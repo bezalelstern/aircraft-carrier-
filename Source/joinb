@@ -1,0 +1,16 @@
+# transient render proxies, never saved
+bpy.context.view_layer.update()
+groups={}
+for o in list(sc.objects):
+ if o.type=='MESH':
+  mw=o.matrix_world.copy()
+  if o.parent:o.parent=None;o.matrix_world=mw
+  groups.setdefault(tuple(o.color),[]).append(o)
+bpy.context.view_layer.update()
+for objs in groups.values():
+ if len(objs)>1:
+  with bpy.context.temp_override(active_object=objs[0],selected_editable_objects=objs):
+   bpy.ops.object.join()
+print('proxy',len(sc.objects))
+sc.display.shading.show_shadows=True;sc.display.shading.shadow_intensity=.28
+sc.display.light_direction=(.38,-.52,.763)

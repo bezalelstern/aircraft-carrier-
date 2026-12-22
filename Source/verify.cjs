@@ -1,0 +1,2 @@
+const elems={};global.Option=function(){};global.document={getElementById:id=>elems[id]??={style:{},children:[],add(){},append(b){this.children.push(b)}},createElement:()=>({})};
+eval(require("fs").readFileSync("/mnt/data/Ford-Compare.html","utf8").split("<script>")[1].split("</script>")[0]);for(const b of elems.nav.children){b.onclick();for(const k of ['bow','stern','top','quarter','edge','bulb','overall','side']){elems.angle.value=k;elems.angle.onchange();if(!elems.now.src||!elems.old.src)throw Error(k)}}elems.ref.onclick();console.log(elems.pic.style)
