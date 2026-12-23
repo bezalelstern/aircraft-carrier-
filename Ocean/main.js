@@ -1,3 +1,4 @@
+import {cameras} from "./cameras.js"
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
@@ -15,11 +16,12 @@ const ship=new T.Group()
 scene.add(ship)
 const params=new URLSearchParams(location.search)
 let t=0,last=0,paused=params.has('qa'),speed=22
-function view(){cam.position.set(298,100,281);cam.lookAt(14,10,0)}
+const {view,c}=cameras(cam,renderer.domElement)
 function frame(ms){
  const dt=Math.min(.1,(ms-last)*.001);last=ms
  if(!paused)t+=dt
  update(t,dt)
+ c.update();cam.position.y=Math.max(cam.position.y,1.3)
  renderer.render(scene,cam)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
@@ -27,6 +29,7 @@ function update(t,dt){}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
  model.position.x=-168
+ model.traverse(m=>{if(m.isMesh){m.material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})}})
  ship.add(model)
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()
