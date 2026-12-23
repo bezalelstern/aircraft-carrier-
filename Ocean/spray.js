@@ -18,7 +18,7 @@ export function spray(scene,sea){
  const mist=new T.Points(g,new T.ShaderMaterial({
   uniforms,depthWrite:false,transparent:true,
   vertexShader:`
-   attribute vec4 seed;uniform float time,travel,knots,scale;uniform sampler2D wave;
+   attribute vec4 seed;uniform float time,travel,knots,scale,gpu;uniform sampler2D wave;
    varying float alpha;
    ${swellGLSL}${hullGLSL}${bowGLSL}
    void main(){

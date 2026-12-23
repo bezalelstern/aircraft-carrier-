@@ -36,7 +36,7 @@ export const sternGLSL=`
   float z=abs(x.y);
   float ridge=z-14.-.22*r;
   float pressure=track(r)*smoothstep(-4.,7.,d);
-  float rough=texture2D(wave,(x+vec2(travel,0.))/160.).r;
+  float rough=texture2D(wave,(x+vec2(travel,0.))/(160.+13.*gpu)).r;
   return pressure*(.78*bell(ridge/3.8)+.23*cos(.58*ridge)*bell(ridge/14.)
    +bell(z/(16.+.095*r))*(rough*2.9+.26*sin((d-travel)*.67+z*.51)))*exp(-r*.012);
  }

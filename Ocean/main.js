@@ -42,7 +42,7 @@ function frame(ms){
  renderer.render(scene,cam)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
-const drops=rain(scene,cam),sea=ocean(scene,ship),air=sky(scene),spritz=spray(scene,sea.uniforms)
+const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
 const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matches)
 function update(t,dt){
  storm=weather.advance(dt)
@@ -61,7 +61,7 @@ async function start(){
  const hull=batch(model);hull.castShadow=hull.receiveShadow=true;ship.add(hull)
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()
- if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
+ if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,gpu:sea.gpu,...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)
 }
 start().catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})

@@ -5,9 +5,10 @@ import {wake,history,sternGLSL} from "./wake.glsl.js"
 import {widths,hullGLSL,bowGLSL} from "./contact.js"
 import {Reflector} from "three/addons/objects/Reflector.js"
 import {details} from "./details.js"
+import {gpuSpectrum} from './gpu.js'
 import {spectrum} from "./spectrum.js"
 import * as T from 'three'
-export function ocean(scene,ship){
+export function ocean(scene,ship,renderer,params){
  // Stretch grid spacing with distance from the waterline.
  const grid=new T.PlaneGeometry(2,2,500,280),pos=grid.attributes.position
  for(let i=0;i<pos.count;i++){
@@ -16,19 +17,23 @@ export function ocean(scene,ship){
   const edge=(v,k)=>Math.sign(v)*(t=>220*t*t+12280*t**12)(Math.max(0,(Math.abs(v)-k)/(1-k)))
   pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
  }
- const fft=spectrum(),trail=history()
- const uniforms={flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
+ const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
+ const uniforms={gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
  varying vec4 swellData;
  uniform float time,travel,knots;
- uniform sampler2D wave,detail;
+ uniform float gpu;uniform sampler2D wave,detail,chop;
  ${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
   swellData=swell(p.xz+vec2(travel,0.));
-  p.y+=swellData.x+(1.+storm*2.)*texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
+  vec2 q=p.xz+vec2(travel,0.);
+  float middle=texture2D(wave,q/(160.+13.*gpu)).r;
+  float fine=texture2D(chop,q/31.).r*gpu;
+  p.y+=swellData.x+(1.+storm*2.)*(middle+fine*.74);
   vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
   float runup=exp(-abs(sideGap(p.xz))*.19)*storm;
   float slam=smoothstep(-1.,4.8,swellData.x+2.6*swellData.w);
@@ -43,12 +48,14 @@ export function ocean(scene,ship){
  varying vec3 p;
  varying vec4 swellData;
  uniform float time,travel,knots;
- uniform sampler2D wave,detail;
+ uniform float gpu;uniform sampler2D wave,detail,chop;
  ${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=p.xz+vec2(travel,0.);
-  vec2 slope=texture2D(wave,q/160.).gb+texture2D(wave,q.yx/42.+time*.014).bg*.99;
+  vec4 mid=texture2D(wave,q/(160.+13.*gpu));
+  vec4 shortWave=texture2D(chop,q/31.);
+  vec2 slope=mid.gb+mix(texture2D(wave,q.yx/42.+time*.014).bg*.99,shortWave.gb*1.21,gpu);
   slope+=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
   slope+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
   slope+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
@@ -113,8 +120,8 @@ export function ocean(scene,ship){
   trail.step(speed,dt,seek)
   distance=seek?t*speed*.51444:distance+speed*.51444*dt
   uniforms.storm.value=storm
-  follow(ship,fft.field,distance,seek?1:dt,t,storm)
+  follow(ship,fft.sample||fft.field,distance,seek?1:dt,t,storm)
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
  }
- return Object.assign(advance,{uniforms,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
+ return Object.assign(advance,{uniforms,gpu,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
 }

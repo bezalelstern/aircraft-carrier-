@@ -5,6 +5,7 @@ import {widthAt} from './contact.js'
 export function follow(ship,field,distance,dt,t,storm){
  const h=(i,j)=>field[4*((i&63)+64*(j&63))]
  function sample(x,z){
+  if(typeof field==='function')return field(x+distance-173/256,z-173/256,t)
   let u=(x+distance)*.4-.5,v=z*.4-.5,i=Math.floor(u),j=Math.floor(v)
   u-=i;v-=j
   return (1-v)*((1-u)*h(i,j)+u*h(i+1,j))+v*((1-u)*h(i,j+1)+u*h(i+1,j+1))
