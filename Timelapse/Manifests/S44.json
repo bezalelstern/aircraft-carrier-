@@ -1,0 +1,13 @@
+{
+ "id": "S44",
+ "parent": "S42",
+ "track": "sea",
+ "summary": "Sunset light, aircraft lights and clear canopies on E02 at sea",
+ "date": "2026-12-23T20:57:17.531343+00:00",
+ "source": "Snapshots/S44.html",
+ "sha256": "0fa8632e49a9404ac9ffb7c86add597f1000c179301ee0bb6e45e5f63b3d5d94",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S44Hero.jpg",
+ "frame_sha256": "ee50064fe857564339a799595d61532d5006f8e68948729a36ddf0e070f2db9d"
+}
