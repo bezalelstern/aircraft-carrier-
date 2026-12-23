@@ -1,0 +1,13 @@
+{
+ "id": "S24",
+ "parent": "S23",
+ "track": "sea",
+ "summary": "Crest transmission and water extinction",
+ "date": "2026-12-23T12:13:56.661318+00:00",
+ "source": "Snapshots/S24.html",
+ "sha256": "e854857d94d57e1e1950ec1530d10736587e7b9cb46d408457d9185b3f36a553",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S24Hero.jpg",
+ "frame_sha256": "89cbfdc280b82e792d4a6dffe79d3c657f8c4887026d5b595012c89431b3f3dd"
+}

@@ -1,3 +1,4 @@
+import {optics} from './optics.js'
 import {height,swellGLSL} from "./swell.js"
 import {bubbles,foamGLSL} from "./foam.js"
 import {follow} from "./motion.js"
@@ -59,23 +60,14 @@ export function ocean(scene,ship,renderer,params){
   slope+=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
   slope+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
   slope+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
-  slope=slope*(1.+.66*storm)+swellData.yz;
+  slope=slope*(.85+.54*storm)*(1.-.86*smoothstep(180.,1000.,length(p-cameraPosition)))+swellData.yz;
   float power=smoothstep(0.,28.,knots);
   vec3 breaking=breaker(p.xz,power);
   vec3 face=normalize(cross(dFdx(p),dFdy(p)));
   slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
-  float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),4.5);
-  vec3 sky=mix(vec3(.38,.61,.89),vec3(.074,.29,.62),smoothstep(.0,.55,R.y));
-  col=mix(vec3(.001,.046,.127)+vec3(.0,.027,.04)*N.z,sky,f*.43);
-  vec2 uv=mirror.xy/mirror.w+N.xz*vec2(.083,.265);
-  vec3 reflected=texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
-  float edge=smoothstep(0.,.04,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
-  col=mix(col,reflected*f*.86+vec3(.001,.026,.058)*(1.-f),.52*edge*(1.-smoothstep(.40,.62,reflected.b)));
-  float shine=max(dot(R,normalize(vec3(.65,.76,.25))),0.);
-  col+=vec3(1.,.89,.72)*(pow(shine,1200.)*2.8+pow(shine,60.)*.064);
-  col=mix(col,vec3(.55,.72,.88),1.-exp(-max(0.,length(cameraPosition-p)-410.)*.00031));
+  ${optics}
   float gap=sideGap(p.xz);
   if(gap<-.65-4.*storm)discard;
   vec2 flow=q*vec2(.62,1.);
@@ -104,7 +96,7 @@ export function ocean(scene,ship,renderer,params){
   float visibility=length(cameraPosition-p);
   vec3 steel=mix(vec3(.021,.046,.057),vec3(.175,.237,.258),f);
   float lift=clamp(.71+.95*dot(N,normalize(vec3(.3,.21,-.7)))+.058*swellData.x,.4,1.4);
-  vec3 dark=mix(steel*lift,col*vec3(.58,.63,.68),clamp(.33+cap*.64+.16*air,0.,1.));
+  vec3 dark=mix(steel*lift,(col+through*rimLight*.57*(1.-cap))*vec3(.61,.69,.74),clamp(.47+cap*.52+.14*air,0.,1.));
   col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000155)),storm);
   col+=flash*vec3(.63,.78,1.)*(.025+.13*f+max(0.,col.r)*.26);
   gl_FragColor=vec4(col,1.);
