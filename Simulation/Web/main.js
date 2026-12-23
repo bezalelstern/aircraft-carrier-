@@ -205,7 +205,7 @@ const spot=p=>{off_.copy(p).sub(cam.position);const dist=off_.length();return{di
 function events(){                                         // [time, sound, place, level, pitch]
  const S=run.sum,g=(a,...b)=>a==null?[]:[[a,...b]];if(mode==='launch')return[[2.78,'clank','jbd',.35,.8],[3.0,'latch','jet',.35,1],[S.t0,'clank','jet',.65,1.1],[S.t0+.01,'thump','cat',.7,1.2],[S.rel,'brake','cat',1.5,1],...g(S.off&&S.off+1.6,'latch','jet',.3,.9),...g(S.off&&S.off+7.1,'thump','jet',.35,1.5),[S.t0+5.7,'clank','jbd',.4,.75]]
  let n=null;for(let i=Math.ceil(S.td*60);i<run.nc.length;i++)if(run.nc[i]>.08){n=i/60;break}
- return[[S.td,'chirp','jet',1.0,1],[S.td+.035,'chirp','jet',.8,1.12],[S.td+.02,'thump','jet',1.7,1],...g(n,'thump','jet',.8,1.35),...g(n&&n+.01,'chirp','jet',.4,1.3),...g(S.hit,'wire','wire',1.7,1),...g(S.hit&&S.hit+.02,'clank','jet',.6,.8),...g(S.stop&&S.stop+.25,'clank','wire',.45,.7),...g(S.stop&&S.stop+4.0,'latch','jet',.4,.8),...g(S.stop&&S.stop+11.0,'clank','jet',.3,1.5)]}
+ return[[S.td,'chirp','jet',1.0,1],[S.td+.035,'chirp','jet',.8,1.12],[S.td,'slam','jet',1,1],[S.td+.032,'slam','jet',.55,1.12],...g(n,'slam','jet',.5,1.3),...g(n&&n+.01,'chirp','jet',.4,1.3),...g(S.hit,'wire','wire',1.7,1),...g(S.hit&&S.hit+.02,'clank','jet',.6,.8),...g(S.stop&&S.stop+.25,'clank','wire',.45,.7),...g(S.stop&&S.stop+4.0,'latch','jet',.4,.8),...g(S.stop&&S.stop+11.0,'clank','jet',.3,1.5)]}
 function hear(at,playNow=playing){
  const S=run.sum,L=mode==='launch',j=nz.set(-6,2.1,0).applyMatrix4(jetRoot.matrixWorld),e=spot(j);off_.multiplyScalar(-1);const angle=Math.acos(clamp(off_.dot(fw.set(-1,0,0).transformDirection(jetRoot.matrixWorld))/Math.max(e.dist,.01),-1,1))/D
  const gap=t-prevT,jump=prevRun!==run||gap<-.001||gap>.4,cut=jump||cam.position.distanceTo(camOld)-j.distanceTo(jetOld)>5;camOld.copy(cam.position);jetOld.copy(j)
@@ -214,10 +214,12 @@ function hear(at,playNow=playing){
  const w=S.wire>=0?WIRE[S.wire]:0,on=t>=S.hit&&!(t>=S.stop),deckRoll=L?(S.off&&t>S.off?0:val('vdeck')):t>S.td&&!(S.off&&t>S.off)?val('vdeck'):0
  deck.update({places:{cat:spot(at_('launch',6.62+(L?val('shut'):0))),jbd:spot(V(204,21,-3.3)),jet:spot(jetRoot.position),wire:spot(at_('landing',w))},speeds:{shuttle:L&&t>=S.t0?Math.max(0,dv('shut')):0,jbd:L?dv('jbd'):0,gear:dv('gear'),flaps:dv('flaps'),fold:dv('fold'),hook:L||t<S.stop?0:dv('hook'),pay:!L&&on?val('vdeck'):0},
   roll:deckRoll,scrape:!L&&t>S.td&&val('hook')>.3&&(S.hit==null||t<S.hit+.05)?1:0,wind:+$('wind').value*KT,inside,slow:slo,cut},at)
- if(playNow&&!jump)for(const[a,n,p,g,r]of events())if(a>prevT&&a<=t)deck.hit(n,p,g*(inside?.6:1),at+.004,r)
+ if(playNow&&!jump)for(const[a,n,p,g,r]of events())if(a>prevT&&a<=t)n==='slam'?deck.slam(g,at+.004,r,inside):deck.hit(n,p,g*(inside?.6:1),at+.004,r)
  prevT=t;prevRun=run}
 const at_=(m,s)=>at(m,s,0,.3)
-async function build(c){const[i,j]=await Promise.all(MP3.map(b=>c.decodeAudioData(b.slice(0))));eng=jetSound(c,c.destination,{idle:i,turbine:j});deck=deckSound(c,eng.bus,eng.noise)}
+async function build(c){const[i,j]=await Promise.all(MP3.map(b=>c.decodeAudioData(b.slice(0))));// last stage: linear up to 0.7, then a soft knee that never passes 0.95
+ const pre=c.createGain(),end=c.createWaveShaper(),k=new Float32Array(4097);for(let n=0;n<4097;n++){const x=(n/2048-1)*2.5,a=Math.abs(x);k[n]=Math.sign(x)*(a<.7?a:.7+.25*Math.tanh((a-.7)/.25))}
+ pre.gain.value=.4;end.curve=k;pre.connect(end).connect(c.destination);eng=jetSound(c,pre,{idle:i,turbine:j});deck=deckSound(c,eng.bus,eng.noise,eng)}
 const tip=s=>{$('tip').textContent=s;$('tip').hidden=false;setTimeout(()=>$('tip').hidden=true,5000)}
 async function sound(o){heard=o;$('snd').setAttribute('aria-pressed',o);
  try{if(o&&!ctx){wake();ctx=new(self.AudioContext??self.webkitAudioContext)();ctx.resume();await build(ctx)}

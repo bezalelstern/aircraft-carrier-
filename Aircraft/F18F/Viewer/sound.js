@@ -27,7 +27,7 @@ export function jetSound(ctx,out,rec){                    // rec: {idle, turbine
  // master: volume, gentle saturation so small speakers still suggest the deep part, limiter
  const vol=G(0),sat=ctx.createWaveShaper(),lim=ctx.createDynamicsCompressor(),c=new Float32Array(2049);for(let i=0;i<2049;i++){const x=i/1024-1;c[i]=Math.tanh((x+.06)*1.5)/1.5-Math.tanh(.09)/1.5}sat.curve=c;sat.oversample='2x';const dip=G(1)
  Object.assign(lim.threshold,{value:-9});lim.ratio.value=14;lim.knee.value=4;lim.attack.value=.003;lim.release.value=.18
- const dc=F('highpass',24),muf=F('lowpass',18000,.5);muf.connect(dc);dc.connect(dip).connect(sat).connect(vol).connect(lim).connect(out)
+ const dc=F('highpass',24),muf=F('lowpass',18000,.5);muf.connect(dc);dc.connect(dip).connect(sat).connect(vol).connect(lim).connect(out);const hitV=G(0)
  const E=[0,1].map(i=>{
   const pan=ctx.createStereoPanner?ctx.createStereoPanner():G(1),del=ctx.createDelay(1.2),air=F('lowpass',16000,.3);air.connect(del).connect(pan).connect(muf)
   const L={};const add=(k,b,...fx)=>{const s=S(B[b],i*3.1+.7),g=G();let p=s;for(const f of fx)p=p.connect(f);p.connect(g).connect(air);L[k]={s,g}}
@@ -38,8 +38,8 @@ export function jetSound(ctx,out,rec){                    // rec: {idle, turbine
  function pop(e,at,k){                                    // burner light-off: a soft pressure thump with a short burst of roar
   const o=ctx.createOscillator(),g=G(),b=ctx.createBufferSource(),h=G();o.frequency.setValueAtTime(88,at);o.frequency.exponentialRampToValueAtTime(31,at+.42);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.42*k,at+.018);g.gain.exponentialRampToValueAtTime(.0006,at+.62);o.connect(g).connect(e.air);o.start(at);o.stop(at+.7)
   b.buffer=B.burn;h.gain.setValueAtTime(.0001,at);h.gain.exponentialRampToValueAtTime(2.6*k,at+.03);h.gain.exponentialRampToValueAtTime(.002,at+.5);b.connect(h).connect(e.air);b.start(at,2.2,.6)}
- return{bus:dc,noise:(sec,f0,seed)=>buffer(ctx,jetNoise(R,sec,f0,0,seed),.1),
-  setVolume(v,at=ctx.currentTime){V=v;to(vol.gain,v*v*1.25,at,.08)},
+ return{bus:dc,impact:hitV,out,duck:(at,to_,back)=>{dip.gain.setTargetAtTime(to_,at,.004);dip.gain.setTargetAtTime(1,at+.10,back)},noise:(sec,f0,seed)=>buffer(ctx,jetNoise(R,sec,f0,0,seed),.1),
+  setVolume(v,at=ctx.currentTime){V=v;to(vol.gain,v*v*1.25,at,.08);to(hitV.gain,v*v*2.04,at,.08)},
   // s: {engines:[{dry,ab}], dist, angle, pan, air, slow}. angle: 0 straight behind the jet, 180 in front of the nose. dist in metres.
   // Optional: inside (cockpit), cut (camera jumped: hide the pitch slide), quiet (do not play a light-off), front (level of the roar in front, 0 to 1).
   update(s,at=ctx.currentTime){

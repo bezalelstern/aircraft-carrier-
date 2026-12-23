@@ -10,7 +10,7 @@ Tap **Sound** to start it. It is silent while the simulation is paused. The volu
 | Holdback release | Start of the stroke |
 | Electromagnetic catapult: hum that rises to about 460 Hz | Shuttle speed |
 | Shuttle brake: heavy thud | The moment the shuttle lets go |
-| Tire chirp and strut thump, main wheels and then nose wheels | Touchdown times from the flight model |
+| Heavy landing blow and tire chirp, main wheels and then nose wheels | Touchdown times from the flight model |
 | Hook scraping | From touchdown until the wire is caught |
 | Arresting wire: ping, then a whir and groan that fall | Speed at which the wire pays out |
 | Gear, flaps, hook and wing fold: motor and latch | Speed of each part |
@@ -21,10 +21,12 @@ Each sound has a place in the scene. It gets quieter and duller with distance, a
 
 **Estimates:** the tone of every sound, all levels, and the pitch range of the catapult. Real levels are far higher.
 
+**Landing blow:** made stronger at Bezalel's request. It has a crack, a body that small speakers can play, a deep boom and ringing deck steel. It passes around the engine limiter, and all other sounds drop for about 0.1 s so that it stands out. Its loudest part is about 5 dB above the first version. Strength: the first number after `slam` in `events()` in `Web/main.js`.
+
 ## Checks
 
 - Events come from the same times as the picture. They start within one frame.
-- Loudest point 0.64 of full scale, no clipping, in the director and cockpit views.
+- Loudest point 0.94 of full scale at touchdown. A soft final stage prevents clipping.
 - At touchdown and at the end of the stroke the deck sounds stand out from the engine. While the burner is held they do not, as expected.
 - The buttons work in headless Chromium at phone size, online and offline. Not tested on a real phone.
 
