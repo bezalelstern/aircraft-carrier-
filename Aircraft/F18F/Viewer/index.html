@@ -31,8 +31,10 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(280px,80vw);text-align:center;color:#fff}
 #load i{display:block;height:6px;margin-top:10px;background:#fff3;border-radius:3px;overflow:hidden}
 #load b{display:block;height:100%;width:0;background:#fff}
+#vol{width:130px;height:44px;margin:0;padding:0 12px;background:var(--panel);border-radius:4px;accent-color:var(--ink)}
+#tip{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:10px 14px 7px;background:var(--ink);color:#fff;border-radius:4px}
 [hidden]{display:none!important}
-@media(max-width:760px){#dock{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));gap:6px}#dock>.seg{flex:1 1 100%}#dock>button{flex:none}#dock>.seg button{padding-inline:4px}#cam{flex:1}#panel{right:10px;top:10px;max-height:calc(100vh - 230px)}}
+@media(max-width:760px){#dock{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));gap:6px}#dock>.seg{flex:1 1 100%}#dock>button{flex:none}#dock>.seg button{padding-inline:4px}#cam{flex:1}#vol{flex:1 1 100%}#panel{right:10px;top:10px;max-height:calc(100vh - 230px)}}
 </style></head><body>
 <canvas id="c" aria-label="3D view of an F/A-18F Super Hornet. Drag to orbit, pinch or scroll to zoom."></canvas>
 <div id="load" role="status"><span id="lt">Loading aircraft</span><i><b id="bar"></b></i></div>
@@ -46,13 +48,16 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 <p>The approach light works by itself in the air with the gear down. Switch the master off on approach to see the white day strobe.</p>
 <p>Aircraft based on <a href="https://sketchfab.com/3d-models/boeing-fa-18f-super-hornet-free-447caa975f534554a83f70f0877b73fb">Boeing F/A-18F Super Hornet - Free</a> by bohmerang, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, changed: gear, moving surfaces, markings, lights and nozzles. Non-commercial use only.</p>
 </section>
+<p id="tip" role="status" hidden>No sound? Check the silent switch and the volume.</p>
 <div id="dock">
 <div class="seg" role="group" aria-label="Time of day"><button data-k="time" data-v="day">Day</button><button data-k="time" data-v="dusk">Dusk</button><button data-k="time" data-v="night">Night</button></div>
 <div class="seg" role="group" aria-label="Engine power"><button data-k="power" data-v="idle">Idle</button><button data-k="power" data-v="mil">Military</button><button data-k="power" data-v="min">Min burner</button><button data-k="power" data-v="max">Max burner</button></div>
 <div class="seg" role="group" aria-label="Situation"><button data-k="place" data-v="ground">Ground</button><button data-k="place" data-v="flight">Flight</button><button data-k="place" data-v="approach">Approach</button></div>
 <select id="cam" aria-label="View"><option value="side">Side</option><option value="tail">Tail</option><option value="nozzle">Nozzles</option><option value="diamonds">Jet close-up</option><option value="front">Front</option><option value="tip">Wing tip</option><option value="gear">Nose gear</option><option value="above">Above</option></select>
-<button id="slow" aria-pressed="false">Slow motion</button>
+<button id="slow" aria-pressed="false">Slow</button>
 <button id="lb" aria-expanded="false" aria-controls="panel">Lights</button>
+<button id="snd" aria-pressed="false">Sound</button>
+<input id="vol" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Volume" hidden>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module" src="main.js"></script>
