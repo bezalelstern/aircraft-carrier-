@@ -1,0 +1,31 @@
+<style>
+#ops{position:fixed;right:16px;top:max(16px,env(safe-area-inset-top));width:310px;background:#071b2bef;border:1px solid #c3dded44;border-radius:15px;padding:13px;box-shadow:0 8px 28px #06162626;backdrop-filter:blur(14px)}
+#ops header,#ops .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#ops header{font:700 11px system-ui;letter-spacing:1.8px;color:#b5d8ed;margin-bottom:10px}
+#ops button{flex:1;min-height:35px}#ops header button{flex:0 0 auto;min-height:27px;padding:4px 10px}
+#ops button[aria-pressed=true]{background:#ffce95;color:#281b10}
+#ops button:hover{outline:1px solid #d9f1ff88}
+#ops footer{margin-top:12px}#seek{margin:8px 0;width:100%;accent-color:#ffce95}
+#phase{font:600 13px system-ui}#stamp{font:12px monospace;color:#a6dbed}#ops .muted{color:#adc6d7}
+#weather{max-height:calc(100dvh - 125px);overflow:auto}
+@media(max-width:750px){#ops{left:8px;top:max(8px,env(safe-area-inset-top));width:auto;right:8px;padding:10px}#weather{top:118px;left:8px;max-height:calc(100dvh - 220px);width:min(318px,calc(100vw - 46px))}body:has(#ops footer:not([hidden])) #weather{top:205px;max-height:calc(100dvh - 310px)}#ops header{margin-bottom:6px}}
+@media(max-height:490px){#ops{left:auto;right:8px;width:min(42vw,295px);top:6px;padding:9px;max-height:calc(100dvh - 90px);overflow:auto}#weather,body:has(#ops footer:not([hidden])) #weather{top:6px;width:42vw;max-height:calc(100dvh - 94px)}}
+#weather.compact{width:auto;padding:7px}
+#weather.compact>:not(#sceneButton){display:none}
+#weather #sceneButton{padding:7px 12px}
+#weather:not(.compact) #sceneButton{width:100%;margin-bottom:7px}
+#weather:not(.compact){max-height:calc(100dvh - 145px)}
+@media(max-width:750px) and (min-height:491px){#weather:not(.compact){max-height:calc(100dvh - 311px)}}
+@media(max-height:460px){
+ #ops{padding:6px 8px}#ops header{margin-bottom:4px}
+ #ops button{min-height:26px;padding:6px 3px}
+ #ops footer{margin-top:5px}#seek{margin:3px 0}
+}
+</style>
+<section id="ops" aria-label="Flight sequences">
+<header>CVN 78 &nbsp; / &nbsp; FLIGHT DECK<button id="audio" aria-pressed="false">Sound off</button></header>
+<div class="row"><button id="explore" aria-pressed="true">Explore</button><button id="launch">Launch</button><button id="landing">Landing</button></div>
+<footer hidden><div class="row"><span id="phase"></span><span id="stamp"></span></div>
+<input type="range" min="0" step="0.01" value="0" id="seek" aria-label="Flight time">
+<div class="row"><button id="follow">Follow</button><button id="side">Side</button><button id="orbit">Free</button><button id="again">Replay</button></div></footer>
+</section>

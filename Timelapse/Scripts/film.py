@@ -8,7 +8,7 @@ def font(size,bold=False):
 def timeline():
  catalog={p.stem:json.loads(p.read_text()) for p in Path('Manifests').glob('*.json')}
  order=[]
- for track in ('model','sea'):
+ for track in ('model','sea','integration'):
   entries={k:r for k,r in catalog.items() if r['track']==track}
   p=None
   while entries:
@@ -30,7 +30,7 @@ def film():
  proc=subprocess.Popen(cmd+[str(tmp)],stdin=subprocess.PIPE)
  previous=None;prevView=None;elapsed=0;cue=[]
  for i,r in enumerate(shots):
-  sea=r['track']=='sea';k=r['id'];view=r['camera']
+  sea=r['track'] in ('sea','integration');k=r['id'];view=r['camera']
   n=18 if sea else 33
   if i in (0,len(shots)-1) or k in ('C08','B05','A10','S01','Base'):n=52
   cue.append(dict(id=k,start=elapsed,frames=n,view=view));elapsed+=n
@@ -40,7 +40,7 @@ def film():
    d.rectangle((0,0,1280,60),(8,20,32,222));d.rectangle((0,654,1280,720),(8,20,32,238))
    tint='#71e1d1';white='#f4f6f6'
    d.text((38,17),'CVN 78    /    GERALD R. FORD',font=font(19,True),fill=white)
-   label={'model':'MODEL','sea':'OCEAN','assembly':'RECONSTRUCTION'}[r['track']]
+   label={'model':'MODEL','sea':'OCEAN','integration':'INTEGRATION','assembly':'RECONSTRUCTION'}[r['track']]
    d.text((1242,18),label+'   /   '+k.upper(),font=font(20),fill=tint,anchor='ra')
    d.text((38,667),r['summary'][:49],font=font(24,True),fill=white)
    stat=f"{r['objects']:,} MESHES   /   {r['polygons']:,} FACES" if 'objects' in r else ('THREE.JS   /   '+view.upper() if sea else 'BASE MODEL   /   LAYER STUDY')

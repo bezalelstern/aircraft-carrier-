@@ -1,0 +1,55 @@
+import { build } from 'esbuild'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+process.chdir(fileURLToPath(new URL('.', import.meta.url)))
+await import('./prepare.mjs')
+const app = '../apps/experience/',
+  v = JSON.parse(fs.readFileSync('../config/versions.json'))
+const read = (p) => fs.readFileSync(p, 'utf8')
+const { outputFiles } = await build({
+  absWorkingDir: process.cwd(),
+  entryPoints: [app + 'index.js'],
+  bundle: true,
+  minify: true,
+  write: false,
+  nodePaths: [path.resolve('node_modules')],
+  alias: {
+    'active-jet': path.resolve(
+      '../Aircraft/F18F/Web/F18F-' + v.aircraft + '-web.glb',
+    ),
+  },
+  loader: {
+    '.glb': 'binary',
+    '.bin': 'binary',
+    '.mp3': 'binary',
+    '.png': 'dataurl',
+    '.jpg': 'dataurl',
+    '.webp': 'dataurl',
+  },
+})
+const page = read('index.html')
+  .replace('Ford • Sea Trials', 'Ford • Flight Deck')
+  .replace('LICENSES', () => read('LICENSES.txt'))
+  .replace(
+    '<section id="weather"',
+    () => read(app + 'controls.html') + '<section id="weather"',
+  )
+  .replace('/*bundle*/', () =>
+    outputFiles[0].text.replaceAll('</script', '<\\/script'),
+  )
+fs.mkdirSync('dist', { recursive: true })
+fs.writeFileSync('dist/Ford-Experience.html', page)
+fs.writeFileSync(
+  'dist/experience.json',
+  JSON.stringify(
+    {
+      ...v,
+      bytes: Buffer.byteLength(page),
+      sha256: createHash('sha256').update(page).digest('hex'),
+    },
+    null,
+    2,
+  ),
+)

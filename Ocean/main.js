@@ -54,8 +54,10 @@ function frame(ms){
  const elapsed=Math.max(0,(ms-last)*.001),dt=Math.min(.24,elapsed);last=ms
  if(!paused)t+=dt
  update(t,dt,elapsed)
- ride();c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
- const near=T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
+ ride();c.update()
+ flight?.tick(paused?0:dt,paused)
+ cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
+ const near=flight?.tracking()?0.18:T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  fleet?.update(cam,innerHeight*sharp.ratio);squad?.update(cam,innerHeight*sharp.ratio)
  shadows?.before(clock.direction)
@@ -64,7 +66,8 @@ function frame(ms){
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
-let shadows
+let shadows,extension,flight
+export function registerExperience(factory){extension=factory}
 const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matches)
 const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0xdfe8ee),haze=new T.Color(0x85959f),mist=new T.Color(0xb37d73),murk=new T.Color(0x806d80)
 function update(t,dt,elapsed){
@@ -91,8 +94,8 @@ async function start(){
 ;[fleet,squad]=await Promise.all([jets(sharpest),wing(sharpest)])
  model.add(fleet.group,squad.group)
  const move=mover(model)
- arrange=name=>{
-  deck=name;fleet.show(name);squad.show(name)
+ arrange=(name,flying=false)=>{
+  deck=name;fleet.show(name,flying);squad.show(name)
   // The aircraft waiting behind catapult 2 needs the raised deflector.
   move('deflector_2',name==='flight'?50:0)
   shadows.redraw()
@@ -103,6 +106,8 @@ async function start(){
  shadows=suncast(renderer,sun,ship,sea.uniforms,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
  arrange(deck)
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
+ if(extension)flight=await extension({model,cam,c,move,arrange,view,shadows,deck:()=>deck,
+  play(){paused=false;document.getElementById('pause').textContent='Pause'}})
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
@@ -118,7 +123,7 @@ function compare(stage){
  sea.uniforms.contactMode.value=Number(stage>31)
  for(const key of ['old','maps','new'])$('#'+key).setAttribute('aria-pressed',key===(stage===26?'old':stage===31?'maps':'new'))
 }
-$('#home').onclick=()=>{lighting(1);$('#swell').click();$('select').value='Golden';view('Golden')}
+$('#home').onclick=()=>{flight?.stop();lighting(1);$('#swell').click();$('select').value='Golden';view('Golden')}
 $('#more').onclick=()=>{const open=$('#extras').hidden;$('#extras').hidden=!open;$('#more').setAttribute('aria-expanded',open);$('#more').textContent=open?'Less −':'More +'}
 $('#beacons').onclick=()=>{beacons=glowing>.5?0:1;$('#beacons').setAttribute('aria-pressed',!!beacons);$('#beacons').textContent='Jet lights '+(beacons?'on':'off')}
 $('#old').onclick=()=>compare(26)
@@ -127,9 +132,9 @@ $('#new').onclick=()=>compare(35)
 compare(params.get('assets')==='off'?26:params.get('contact')==='off'?31:35)
 for(const v of Object.keys(views))$('select').add(new Option(v,v))
 $('select').value=params.get('view')||'Golden'
-$('select').onchange=e=>view(e.target.value)
-$('input').oninput=e=>{speed=+e.target.value;$('output').value=speed+' kn'}
-for(const b of document.querySelectorAll('[data-deck]'))b.onclick=()=>arrange?.(b.dataset.deck)
+$('select').onchange=e=>{flight?.free();view(e.target.value)}
+$('nav input').oninput=e=>{speed=+e.target.value;$('output').value=speed+' kn'}
+for(const b of document.querySelectorAll('[data-deck]'))b.onclick=()=>{flight?.stop();arrange?.(b.dataset.deck)}
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Play':'Pause'}
 $('#toggle').onclick=()=>{$("#weather").hidden=$("nav").hidden=!$('nav').hidden;$('#toggle').textContent=$('nav').hidden?'Show':'Hide'}
 onkeydown=e=>{

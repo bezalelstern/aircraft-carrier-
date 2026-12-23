@@ -1,0 +1,24 @@
+{
+  "id": "I01",
+  "parent": null,
+  "track": "integration",
+  "date": "2026-12-23T22:11:31.393842+00:00",
+  "summary": "G06 flight sequences over E02 in the S45 ocean",
+  "camera": "Follow",
+  "source": "Snapshots/I01.html",
+  "image": "Frames/I01.jpg",
+  "frame_sha256": "752eea26ee2f68332833fc2b479cf0cf294ed5faed1f722817ad85ef96560b99",
+  "experience": "I01",
+  "ship": "E02",
+  "equipment": "Q01",
+  "aircraft": "G06",
+  "airwing": "W01",
+  "layout": "D21",
+  "seaBaseline": "S45",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 27294815,
+  "sha256": "d65e95033f1cd2987734ff483a0009a57315d8a5a50809dde3d7c8ebeeec338b"
+}

@@ -84,8 +84,8 @@ export async function jets(anisotropy){
    mesh.count=rows.length;mesh.instanceMatrix.needsUpdate=a.needsUpdate=true
   }
  }
- function show(name){
-  list=Object.entries(layouts[name]).map(([spot,p])=>{
+ function show(name,flying=false){
+  list=Object.entries(layouts[name]).filter(([,p])=>!flying||p.wings!=='spread').map(([spot,p])=>{
    const i=numbers.numbers.indexOf(p.modex)
    if(i<0)throw Error('No painted number '+p.modex)
    const at=new T.Vector3(p.x,20,-p.y)

@@ -25,3 +25,14 @@ The portable archive includes full historical sources, raw scans, locked renders
 Each Index/*.json.gz stores raw mesh geometry hashes, world matrices, names, object colors, groups and hidden names. Manifests compare render-enabled meshes, counting raw polygons before modifiers. Transform changes include scaling and rotation. Object name fallback can misclassify renamed or reused objects. Explicit replacement pairs are a subset of additions and removals. Hidden archives stay in the original files. Materials, procedural modifiers and animations are not compared. Blender scans never save changes into the source file.
 
 Scripts/history.py is a one-time historical import for Base through S16 using the original snapshots, measurements, scans and stills in a fresh staging directory. For normal replay use film.py. To recreate the opening run Blender with the Base file and Scripts/scan.py followed by -- Base wide --assembly.
+
+## Integrated viewer checkpoints
+
+The integration track follows the model and sea chapters. Its first checkpoint is I01. It uses independent parent IDs. Build and test the viewer following apps/experience/README.md. Keep the HTML as a release artifact. The committed JPEG and manifest are sufficient for film replay. The HTML digest records the exact offline build. Copy the matching artifact to Snapshots/I01.html only if you need local source verification.
+
+For a later revision, set a fresh experience ID in config/versions.json, build it, run tests/experience.py and run the following commands with the actual parent and summary.
+
+```sh
+python3 Timelapse/Scripts/integration.py I01 "Short English description"
+python3 Timelapse/Scripts/film.py
+```
