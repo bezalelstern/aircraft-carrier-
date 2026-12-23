@@ -68,14 +68,15 @@ async function start(){
 ready.then(start).catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
 import {views} from './cameras.js'
 const $=s=>document.querySelector(s)
-function compare(useAssets){
- assets.newMaps.value.setScalar(Number(useAssets))
- $('#old').setAttribute('aria-pressed',!useAssets)
- $('#new').setAttribute('aria-pressed',useAssets)
+function compare(stage){
+ assets.newMaps.value.setScalar(Number(stage!==26))
+ sea.uniforms.contactMode.value=Number(stage>31)
+ for(const key of ['old','maps','new'])$('#'+key).setAttribute('aria-pressed',key===(stage===26?'old':stage===31?'maps':'new'))
 }
-$('#old').onclick=()=>compare(false)
-$('#new').onclick=()=>compare(true)
-compare(params.get('assets')!=='off')
+$('#old').onclick=()=>compare(26)
+$('#maps').onclick=()=>compare(31)
+$('#new').onclick=()=>compare(32)
+compare(params.get('assets')==='off'?26:params.get('contact')==='off'?31:32)
 for(const v of Object.keys(views))$('select').add(new Option(v,v))
 $('select').value=params.get('view')||'Hero'
 $('select').onchange=e=>view(e.target.value)

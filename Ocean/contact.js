@@ -14,7 +14,20 @@ export function widths(){
  return t
 }
 export const hullGLSL=`
- uniform sampler2D beam;
+ uniform sampler2D beam,hullSlices;
+ uniform mat4 intoShip;
+ uniform float contactMode;
+ float halfBeam(float x,float y){
+  vec2 uv=(vec2(x+168.,clamp(y,-10.,12.)+10.)*2.+.5)/vec2(677.,45.);
+  return texture2D(hullSlices,uv).r*25.5;
+ }
+ float hullGap(vec3 point){
+  vec3 local=(intoShip*vec4(point,1.)).xyz;
+  float w=halfBeam(local.x,local.y);
+  // Open water beyond a disappearing cross section must not grow a foam line.
+  float endGap=max(max(-162.-local.x,local.x-155.),0.);
+  return abs(local.z)-w+endGap*(1.-smoothstep(.0,.25,w));
+ }
  float sideGap(vec2 q){
   float halfWidth=texture2D(beam,vec2((q.x+162.)/317.,.5)).r*25.5;
   return max(abs(q.y)-halfWidth,max(q.x-155.,-162.-q.x));

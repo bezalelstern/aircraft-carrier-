@@ -18,3 +18,32 @@ for(let i=0;i<hull.count;i++){
 const profile=Array.from(stations).sort(([x],[y])=>x-y)
 console.log(profile.length,profile.slice(0,3),profile.slice(-5))
 fs.writeFileSync('profile.json',JSON.stringify(profile)+'\n')
+
+// S32. Slice actual wetted meshes every half metre. Sample both sides of
+// each horizontal contour, retaining the widest absolute transverse extent.
+const sections=[]
+for(const name of ['Hull','Underwater']){
+ const mesh=scene.getObjectByName(name),g=mesh.geometry
+ const points=Array.from({length:g.attributes.position.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(g.attributes.position,i).applyMatrix4(mesh.matrixWorld))
+ for(let h=name==='Hull'?1:-20;h<=(name==='Hull'?24:0);h++){
+  const level=h===0?-.01:h*.5
+  const row=new Uint8Array(677)
+  for(let i=0;i<g.index.count;i+=3){
+   let ends=[]
+   for(let k=0;k<3;k++){
+    const a=points[g.index.getX(i+k)],b=points[g.index.getX(i+(k+1)%3)]
+    if((a.y<level)===(b.y<level))continue
+    ends.push(a.clone().lerp(b,(level-a.y)/(b.y-a.y)))
+   }
+   if(ends.length!==2)continue
+   let [a,b]=ends
+   if(a.x>b.x)[a,b]=[b,a]
+   for(let j=Math.ceil(a.x*2+336);j<=Math.floor(b.x*2+336);j++){
+    const u=(j*.5-168-a.x)/(b.x-a.x||1)
+    row[j]=Math.max(row[j],Math.round(10*Math.abs(a.z+u*(b.z-a.z))))
+   }
+  }
+  sections[h+20]=row
+ }
+}
+fs.writeFileSync('sections.bin',Buffer.concat(sections))
