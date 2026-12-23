@@ -7,7 +7,7 @@ import {launch,landing} from './sim.js'
 const $=id=>document.getElementById(id),V=(x,y,z)=>new THREE.Vector3(x,y,z),D=Math.PI/180,KT=.514444
 const clamp=THREE.MathUtils.clamp,mix=THREE.MathUtils.lerp,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 const DECK=20.02,SHIPV=20*KT
-// Tracks measured on ship model D14: bow catapult 2 and the angled landing line through the middle of the wires
+// Tracks measured on ship models D14 to D18: bow catapult 2 and the angled landing line through the middle of the wires
 const TRACK={launch:{p:V(221.62,0,-4.29),a:1.499*D,edge:113.5},landing:{p:V(60.83,0,-1.83),a:9.09*D,edge:183}}
 const WIRE=[0,12.39,25.3],HALF=16.67,HINGE=V(205.76,20.03,-3.3)
 const NOZ={y:2.12,z:.445}
@@ -180,8 +180,8 @@ ctl.enabled=false
 function size(){renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size()
 // Paths are relative to this page inside the repository. The single-file version carries the same files in self.SIM_FILES as base64.
-const FILES=['../../Web/Ford-D14-web.glb','../../Aircraft/F18F/Web/F18F-G04-web.glb','../../Aircraft/F18F/Web/F18F-G04-rig.json']
-let got=0;async function grab(u){if(self.SIM_FILES)return Uint8Array.from(atob(SIM_FILES[u]),c=>c.charCodeAt(0)).buffer;const r=await fetch(u);if(!r.ok)throw Error(u+' HTTP '+r.status);const q=[],d=r.body.getReader();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;$('lt').textContent=`Loading ship and aircraft, ${(got/1e6).toFixed(1)} of 11.6 MB`;$('bar').style.width=Math.min(100,got/11.6e4)+'%'}return new Blob(q).arrayBuffer()}
+const FILES=['../../Web/Ford-D18-web.glb','../../Aircraft/F18F/Web/F18F-G05-web.glb','../../Aircraft/F18F/Web/F18F-rig.json']
+let got=0;async function grab(u){if(self.SIM_FILES)return Uint8Array.from(atob(SIM_FILES[u]),c=>c.charCodeAt(0)).buffer;const r=await fetch(u);if(!r.ok)throw Error(u+' HTTP '+r.status);const q=[],d=r.body.getReader();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;$('lt').textContent=`Loading ship and aircraft, ${(got/1e6).toFixed(1)} of 11.3 MB`;$('bar').style.width=Math.min(100,got/11.3e4)+'%'}return new Blob(q).arrayBuffer()}
 const gl=b=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b,'')
 try{
  const [a,b,r]=await Promise.all(FILES.map(grab));$('lt').textContent='Preparing the scene';rig=JSON.parse(new TextDecoder().decode(r))

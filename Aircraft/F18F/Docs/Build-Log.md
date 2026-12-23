@@ -59,6 +59,34 @@ The base model had no moving surfaces. G04 cuts and hinges them.
 
 **Repaired:** a black strip on the upper tailplanes came from one missing panel on each side of the original model.
 
+## G05: VFA-213 markings
+
+The aircraft is now **202 of VFA-213 "Blacklions"**, with tail code AJ of Carrier Air Wing 8. Only the color texture changed. Geometry and rig are the same as in G04.
+
+![Two Navy photos beside the model seen from the same camera](../Previews/F18F-G05-Photo-Comparison.jpg)
+
+Two U.S. Navy photos from CVN-78 in 2023 set the size and position of the markings: aircraft 202 from port and aircraft 212 from starboard. The camera of each photo was solved from landmarks on the airframe. The error is 4.4 pixels for port and 2.7 for starboard. Positions read from the two photos agree within about 0.2 m along the fuselage.
+
+| Marking | Placement | Source |
+| --- | --- | --- |
+| Number, black | Nose, 0.27 m high. Fin tips, 0.21 m high | Both photos |
+| VFA-213, gray | Upper fuselage behind the canopy | Both photos |
+| AJ, gray | One letter above the other, ahead of the rudder | Both photos |
+| Lion, gray | Lower front of the outer fin faces | Position and size from photos. **The drawing is original** |
+| Number on the flaps | 0.40 m high | Kept from the base model, not confirmed by a photo |
+| NAVY, gray | Rear fuselage | Kept from the base model, not confirmed by a photo |
+
+**Removed:** the number 112 and the dark fin caps of the base model. The photos show neither.
+
+**Known differences**
+
+- The lion is a new silhouette, not a copy of the squadron emblem.
+- The lettering is a new block alphabet that imitates the Navy style.
+- The national insignia is about 0.95 m wide. The photos suggest about 0.79 m.
+- Both photographed aircraft carry external fuel tanks. The model has none.
+
+To paint another number, run `python markings/build.py OUT.blend 212`.
+
 ## Web export
 
 - Textures are 2048 pixels for color and normals and 1024 for roughness and metalness, in WebP.

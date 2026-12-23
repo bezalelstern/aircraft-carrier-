@@ -16,7 +16,7 @@
 | Catapult | Constant acceleration. The shuttle supplies what thrust does not |
 | Arresting wire | Two cable halves pull from the deck edge sheaves. Force = 2 × tension × run / √(run² + 16.67²) |
 
-Strut travel against wheel height was measured on the rigged G04 aircraft, so the drawn wheels meet the deck.
+Strut travel against wheel height was measured on the rigged aircraft, so the drawn wheels meet the deck.
 
 ## Launch
 
@@ -38,7 +38,7 @@ If the hook lands past wire 3, the aircraft uses afterburner, leaves the angled 
 
 ## Positions on the ship
 
-Measured on model D14 with [measure_ship.py](../Source/measure_ship.py). Metres, +X forward, +Y port.
+Measured on model D14 with [measure_ship.py](../Source/measure_ship.py). The same measurements on D18 give the same positions. Metres, +X forward, +Y port.
 
 | Item | Value |
 | --- | --- |

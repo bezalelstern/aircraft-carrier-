@@ -36,4 +36,13 @@ U.S. Navy photographs, public domain. Copies are in [Source/calibration/photos](
 | [DVIDS 1277458](https://www.dvidshub.net/image/1277458/naval-air-station-oceana), front quarter, VFA-103 | F | 1.99 m at the main wheels, 2.03 m at the nose wheels |
 | [DVIDS 6574043](https://www.dvidshub.net/image/6574043/f-18e-super-hornet), front, VFA-106 | E by its caption | 1.92 m. Used only as a check on wheel track, not for height |
 
+## Marking photos
+
+U.S. Navy photographs taken on CVN-78, public domain. Screenshots of the DVIDS pages are in [Source/markings/photos](../Source/markings/photos).
+
+| Photo | Variant | Used for |
+| --- | --- | --- |
+| [DVIDS 7867056](https://www.dvidshub.net/image/7867056), June 2023 | F, aircraft 202 of VFA-213 | Port side markings |
+| [DVIDS 7896206](https://www.dvidshub.net/image/7896206), July 2023 | F, aircraft 212 of VFA-213. The caption names VFA-37 and the E, but the aircraft has two seats and a Blacklions fuel tank | Starboard side markings |
+
 Strut compression depends on fuel and stores, so parked height varies between aircraft.

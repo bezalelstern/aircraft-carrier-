@@ -1,12 +1,12 @@
-"""Ship D14 + F/A-18F G04 with the launch and the landing baked as keyframes, 30 fps. Metres, X forward, Y port, Z up.
+"""Ship D18 + F/A-18F G05 with the launch and the landing baked as keyframes, 30 fps. Metres, X forward, Y port, Z up.
 Run from this folder: node bake.mjs run.json, then python bake_blend.py run.json OUT.blend"""
 import bpy,json,math,os,sys
 from mathutils import Vector,Euler
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'); RUN,OUT=(os.path.abspath(p) for p in sys.argv[1:3])
-bpy.ops.wm.open_mainfile(filepath=ROOT+'/Models/Ford-D14.blend',use_scripts=False)
+bpy.ops.wm.open_mainfile(filepath=ROOT+'/Models/Ford-D18.blend',use_scripts=False)
 sc=bpy.context.scene; D=json.load(open(RUN)); sc.render.fps=30
 have=set(bpy.data.objects.keys())
-with bpy.data.libraries.load(os.path.abspath(ROOT+'/Aircraft/F18F/Models/F18F-G04.blend')) as (a,b): b.objects=a.objects; b.texts=['README']
+with bpy.data.libraries.load(os.path.abspath(ROOT+'/Aircraft/F18F/Models/F18F-G05.blend')) as (a,b): b.objects=a.objects; b.texts=['README']
 col=bpy.data.collections.new('F/A-18F  |  flight simulation'); sc.collection.children.link(col)
 for o in b.objects:
     if o is None: continue
@@ -68,10 +68,10 @@ S=D['launch']['sum']; sc.timeline_markers.new('Catapult stroke',frame=mk['launch
 sc.frame_start=1; sc.frame_end=off-11; sc.frame_set(1)
 # camera that follows the aircraft from the port side
 cd=bpy.data.cameras.new('Camera • Flight'); cd.lens=32; c=bpy.data.objects.new('Camera • Flight',cd); c.parent=root; c.location=(17,17,5); col.objects.link(c); t=c.constraints.new('TRACK_TO'); e=bpy.data.objects.new('Camera • Flight target',None); e.parent=root; e.location=(1,0,2); col.objects.link(e); t.target=e; t.track_axis='TRACK_NEGATIVE_Z'; t.up_axis='UP_Y'; sc.camera=c
-x=bpy.data.texts.new('Flight simulation README'); x.write("""Launch and arrested landing of one F/A-18F on ship model D14. 30 fps, metres, X forward, Y port, Z up.
+x=bpy.data.texts.new('Flight simulation README'); x.write("""Launch and arrested landing of one F/A-18F on ship model D18. 30 fps, metres, X forward, Y port, Z up.
 Markers: Launch, Catapult stroke, Landing, Wire 2, Stopped. Keyframes are baked from the flight model in sim.js.
 F18F_Flight moves the whole aircraft. F18F and F18_Gear hold the control surface and landing gear properties.
-Moved ship parts: blast deflector 2, catapult 2 shuttle and wire 2. They are copies of D14 parts in this file only. The project model is not changed.
+Moved ship parts: blast deflector 2, catapult 2 shuttle and wire 2. They are copies of D18 parts in this file only. The project model is not changed.
 Estimates: weights, aerodynamic data, thrust, strut damping, pitch inertia, cable tension profile and deflector angle.
 Aircraft: based on "Boeing F/A-18F Super Hornet - Free" by bohmerang, CC BY-NC-SA 4.0, non-commercial use only. See F18F README.
 """)

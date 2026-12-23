@@ -6,9 +6,9 @@ An F/A-18F launches from catapult 2 and lands on the arresting wires of the CVN-
 
 | File | Use | Size |
 | --- | --- | ---: |
-| [Ford-F18F-Simulation.html](Ford-F18F-Simulation.html) | **Start here.** Download and open in a browser. Works offline | 16.2 MB |
+| [Ford-F18F-Simulation.html](Ford-F18F-Simulation.html) | **Start here.** Download and open in a browser. Works offline | 15.9 MB |
 | [Video/Ford-F18F-Simulation.mp4](Video/Ford-F18F-Simulation.mp4) | 42 seconds, 1280 × 720 | 14.0 MB |
-| [Models/Ford-F18F-Flight.blend](Models/Ford-F18F-Flight.blend) | Ship D14 and aircraft G04 with both maneuvers as keyframes | 58.2 MB |
+| [Models/Ford-F18F-Flight.blend](Models/Ford-F18F-Flight.blend) | Ship D18 and aircraft G05 with both maneuvers as keyframes | 63.3 MB |
 | [Web](Web) | Readable source of the page | |
 | [Source](Source) | Tests, Blender bake, video capture, ship measurements | |
 
@@ -57,12 +57,11 @@ python film.py launch 1 21 0 && python film.py landing 2.5 25 1000   # video fra
 
 30 fps, frames 1 to 1615. Markers: Launch 1, Catapult stroke 286, Landing 776, Wire 2 1170, Stopped 1267. `F18F_Flight` moves the whole aircraft. `Camera • Flight` follows it.
 
-Blast deflector 2, the shuttle of catapult 2 and wire 2 move in this file and on the page only. The ship model in `Models/Ford-D14.blend` is unchanged.
+Blast deflector 2, the shuttle of catapult 2 and wire 2 move in this file and on the page only. The ship model in `Models/Ford-D18.blend` is unchanged.
 
 ## Not included yet
 
 - Deck crew, sound, ship motion in waves and other aircraft on deck
-- VFA-213 markings. The aircraft still carries the number 112
 - A test on a real phone. The page lowers its resolution when frames are slow
 - Water in the Blender file
 

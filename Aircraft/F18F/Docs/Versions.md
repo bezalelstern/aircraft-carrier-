@@ -6,7 +6,7 @@
 
 ## Why it is needed
 
-The current web aircraft has 144,698 triangles and 173 draw calls. The whole ship has 463,178 and 102. Example deck with 24 aircraft:
+The current web aircraft has 144,698 triangles and 173 draw calls. The whole ship, model D18, has 443,126 and 123. Example deck with 24 aircraft:
 
 | Deck | Triangles | Draw calls |
 | --- | ---: | ---: |
@@ -36,7 +36,7 @@ The stand-ins were made by automatic reduction, only to test the budgets. The li
 
 ## Measurements behind the budgets
 
-[measure.py](../Source/versions/measure.py) reduces the parked G04 model and measures how far the original surface lies from the result.
+[measure.py](../Source/versions/measure.py) reduces the parked G04 model and measures how far the original surface lies from the result. G05 has the same geometry.
 
 | Part | Triangles | Mean error | 99% of the surface within |
 | --- | ---: | ---: | ---: |
@@ -95,23 +95,21 @@ All versions use the same origin: the parked ground plane, midway between the ma
 - **Light:** one `InstancedMesh` for the airframe, gear and dark canopy together. To hide one aircraft, swap its instance with the last one and lower `count`.
 - **Medium:** three `InstancedMesh` objects, for painted airframe, gear and glass.
 - **Full:** merge the 16 plain materials into one material with vertex colors. Each moving node then needs one draw call.
-- **Aircraft numbers:** each instance needs its own number. Use a small number atlas and one offset per instance. This depends on stage 4.
+- **Aircraft numbers:** each instance needs its own number. Use a small number atlas and one offset per instance. [paint.py](../Source/markings/paint.py) has the position and size of every number.
 - **Unreal Engine, later:** medium and light can serve as the parked mesh and its lower detail level. Full becomes the animated actor.
 
 ## Work plan
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| 1 | Finish the VFA-213 markings, stage 4 | Markings approved. They are baked into every version |
-| 2 | **Full:** merge plain materials, keep the nodes | 80 draw calls or fewer. Poses match G04 within 1 mm |
+| 1 | Finish the VFA-213 markings, stage 4 | **Done, G05.** They will be baked into every version |
+| 2 | **Full:** merge plain materials, keep the nodes | 80 draw calls or fewer. Poses match G05 within 1 mm |
 | 3 | **Medium:** export the parked pose, remove hidden faces, reduce, merge | 28,000 triangles or fewer. 99% of the surface within 0.7 cm |
 | 4 | **Light:** reduce, clean up the canopy and fold by hand, bake one color map | 9,000 triangles or fewer. 99% within 3.1 cm, no visible dents at 53 m |
 | 5 | Swap manager and pool in Three.js | Recorded swap shows no jump. Difference between frames stays under 1 pixel |
 | 6 | Place aircraft on the ship from deck photographs | No clash with the island, lifts, landing area or each other |
 | 7 | Speed test on a phone and a laptop | 24 aircraft, 30 fps on the phone. Report the real figures |
 | 8 | Register the first Timelapse round with aircraft, following [Timelapse/README.md](../../../Timelapse/README.md) | Manifest, frame and index pushed with the models |
-
-Steps 2 to 5 can start before step 1 with the current paint. Only the textures would be exported again.
 
 ## Risks
 

@@ -22,8 +22,9 @@ A commercial version of this project needs a different airframe. The landing gea
 - Gear doors, control surfaces, outer wings, canopy and arresting hook separated and hinged
 - One missing panel on each tailplane repaired
 - New landing gear, wheel bays, wing fold hinges and canopy actuator added
+- Markings replaced: aircraft 202 of VFA-213, tail code AJ. The lion and the lettering are original drawings, not copies of the squadron emblem
 - Web version: textures reduced from 4096 to 2048 pixels or less, gear triangles reduced
 
 ## Photographs
 
-The three photos in `Source/calibration/photos` are U.S. Navy photographs from DVIDS and are in the public domain. The appearance of U.S. Department of Defense visual information does not imply or constitute endorsement. Links are in [Docs/Variants.md](Docs/Variants.md).
+The three photos in `Source/calibration/photos` and the two in `Source/markings/photos` are U.S. Navy photographs from DVIDS and are in the public domain. The appearance of U.S. Department of Defense visual information does not imply or constitute endorsement. Links are in [Docs/Variants.md](Docs/Variants.md).

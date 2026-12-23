@@ -1,7 +1,7 @@
-"""Catapult and wire lines, shuttle position and deck edges on ship model D14. Run: python measure_ship.py"""
+"""Catapult and wire lines, shuttle position and deck edges on ship model D18. Run: python measure_ship.py"""
 import bpy,os,numpy as np,math
 from mathutils import Vector
-bpy.ops.wm.open_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../Models/Ford-D14.blend'),use_scripts=False)
+bpy.ops.wm.open_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../Models/Ford-D18.blend'),use_scripts=False)
 sc=bpy.context.scene; dg=bpy.context.evaluated_depsgraph_get(); O=bpy.data.objects
 def z(x,y): h=sc.ray_cast(dg,Vector((x,y,24)),Vector((0,0,-1)),distance=60); return round(h[1].z,2) if h[0] else None, h[4].name[:28] if h[0] else ''
 def pts(n): o=O[n]; return np.array([o.matrix_world@v.co for v in o.data.vertices])
