@@ -6,6 +6,7 @@ import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {carrier,DECK} from './carrier.js'
 import {daylight} from './daylight.js'
+import {wetness} from './wet.js'
 import {cameras} from "./cameras.js"
 import * as T from 'three'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.5,22000)
@@ -28,7 +29,7 @@ const relight=daylight(scene,renderer)
 // The shadow map is drawn once. Its lookup follows the ship, so the shadows
 // stay in place on deck while the ship heaves, pitches and rolls.
 const cast=new T.Matrix4(),turn=new T.Matrix4()
-let drawn=false
+let drawn=false,soak=()=>{}
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
@@ -62,9 +63,9 @@ function update(t,dt){
  const flash=weather.light?lightning(t,storm):0
  drops(t,storm,speed);spritz(t,speed);air(t,storm,flash)
  sea.uniforms.flash.value=flash
- relight(storm)
+ relight(storm);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=3.3-2.9*storm+1.5*flash
- scene.environmentIntensity=1.5+.15*storm+.6*flash
+ scene.environmentIntensity=1.5+.15*storm+.35*flash
  sun.color.setHex(0xfff4df).lerp(new T.Color(0xdfe8ee),storm)
  scene.fog.density=storm*.00090
  sea(t,paused?0:dt,speed,params.has("qa"),storm)}
@@ -72,6 +73,7 @@ async function start(){
  const model=await carrier(renderer)
  model.position.x=-168
  ship.add(model)
+ soak=wetness(model,sea.uniforms);soak(storm,0,true)
  renderer.shadowMap.needsUpdate=true
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()

@@ -1,0 +1,13 @@
+{
+ "id": "S39",
+ "parent": "S38",
+ "track": "sea",
+ "summary": "Wet deck and hull, tractor contact shade",
+ "date": "2026-12-23T19:30:23.937319+00:00",
+ "source": "Snapshots/S39.html",
+ "sha256": "092914168b47177b5bca2aa9eb13fb75be1876763e20d99d2007c3551971804f",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S39Hero.jpg",
+ "frame_sha256": "59ba5435929a72143363fc6016427186734f6d7254402a79f8e4bfbda359ab43"
+}

@@ -42,7 +42,8 @@ function equipment(scene,anisotropy){
   mesh.computeBoundingSphere();group.add(mesh)
  }
  for(const [material,list] of single)group.add(new T.Mesh(mergeGeometries(list.map(plain)),material))
- for(const o of group.children){finish(o,anisotropy);o.castShadow=true;o.layers.set(DECK)}
+ group.add(contact(scene))
+ for(const o of group.children){if(o.isShade)continue;finish(o,anisotropy);o.castShadow=true;o.layers.set(DECK)}
  return group
 }
 // Undo integer quantization before baking a world transform into positions.
@@ -55,4 +56,22 @@ function plain(o){
  }
  g.setIndex(new T.BufferAttribute(Uint32Array.from(o.geometry.index.array),1))
  return g.applyMatrix4(o.matrixWorld)
+}
+// A soft dark patch under each tractor. The ship-wide shadow map is too coarse
+// to close the gap between tires and deck.
+function contact(scene){
+ const n=64,data=new Uint8Array(n*n*4),edge=v=>T.MathUtils.smoothstep(1-Math.abs(v*2-1),0,.36)
+ for(let i=0;i<n*n;i++)data[i*4+3]=200*edge((i%n+.5)/n)*edge(((i/n|0)+.5)/n)
+ const map=new T.DataTexture(data,n,n);map.magFilter=T.LinearFilter;map.needsUpdate=true
+ const list=scene.getObjectByName('CVN78_Equipment').children
+ const patch=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),list.length)
+ const box=new T.Box3(),back=new T.Matrix4(),size=new T.Vector3(),mid=new T.Vector3()
+ list.forEach((t,i)=>{
+  box.makeEmpty();back.copy(t.matrixWorld).invert()
+  t.traverse(o=>{if(o.isMesh&&!/Chains/.test(o.name)){o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(back))}})
+  box.getSize(size);box.getCenter(mid).setY(.03).applyMatrix4(t.matrixWorld)
+  patch.setMatrixAt(i,new T.Matrix4().compose(mid,t.getWorldQuaternion(new T.Quaternion()),new T.Vector3(size.x*1.12,1,size.z*1.3)))
+ })
+ patch.computeBoundingSphere();patch.isShade=true;patch.layers.set(DECK);patch.renderOrder=1
+ return patch
 }
