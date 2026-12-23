@@ -1,0 +1,107 @@
+"""Medium and light F/A-18F in the parked pose. python versions.py G04.blend OUT_DIR"""
+import sys
+exec(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'base.py')).read())
+import bmesh,cv2
+from mathutils.bvhtree import BVHTree
+SRC,D=[os.path.abspath(p) for p in sys.argv[-2:]];D+='/';os.makedirs(D,exist_ok=True);O=load(SRC);state(O,**PARKED);dg=bpy.context.evaluated_depsgraph_get()
+# palette of the plain materials
+PAL={}
+for m in bpy.data.materials:
+ b=next((n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None) if m.node_tree else None
+ if b and (m.name.startswith('F18_') or m.name=='Lights'):PAL[m.name]=([*b.inputs['Base Color'].default_value[:3]],b.inputs['Metallic'].default_value,b.inputs['Roughness'].default_value)
+PAL['Canopy']=([.012,.016,.018],.0,.12);PAL['Seat']=([.03,.032,.03],0,.8);NAMES=list(PAL);N=32;srgb=lambda c:np.where(np.array(c)<=.0031308,np.array(c)*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055)
+pb=np.zeros((8,N*8,3),'u1');po=pb.copy()
+for i,n in enumerate(NAMES):
+ c,me,ro=PAL[n];me=min(me,.85);pb[:,i*8:i*8+8]=(np.clip(srgb(c),0,1)*255+.5).astype('u1');po[:,i*8:i*8+8]=[255,int(ro*255),int(me*255)]
+cv2.imwrite(D+'pal_base.png',pb[:,:,::-1]);cv2.imwrite(D+'pal_orm.png',po[:,:,::-1]);json.dump(NAMES,open(D+'palette.json','w'))
+# all triangles: corners, uv, group
+IN=('Bay','CanopySeal','CanopyActuator','CanopyRod','HUD','CanopyMirrors')
+P,U,K,T=[],[],[],[]     # position, uv, material index (-1 airframe, -2 glass, else palette), object tag
+for o in O:
+ if o.type!='MESH' or o.name.endswith('_Ref') or not o.name.startswith(('F18F','F18_')):continue
+ e=o.evaluated_get(dg);m=e.to_mesh();m.calc_loop_triangles();mw=np.array(e.matrix_world);v=np.array([q.co[:] for q in m.vertices])@mw[:3,:3].T+mw[:3,3];n=len(m.loop_triangles);t=np.array([q.vertices[:] for q in m.loop_triangles]);l=np.array([q.loops[:] for q in m.loop_triangles]);uv=np.zeros((len(m.loops),2))
+ if m.uv_layers:uv=np.array([q.uv[:] for q in m.uv_layers.active.data])
+ mi=np.array([q.material_index for q in m.loop_triangles]);nm=[s.material.name if s.material else '' for s in o.material_slots] or ['']
+ code={i:(-1 if x=='airframe' else -2 if x=='Glass' else NAMES.index(x) if x in NAMES else NAMES.index('F18_Dark')) for i,x in enumerate(nm)}
+ if mw[:3,:3].shape and np.linalg.det(mw[:3,:3])<0:t=t[:,::-1];l=l[:,::-1]
+ P.append(v[t]);U.append(uv[l]);K.append(np.array([code[min(i,len(nm)-1)] for i in mi]));T+=[o.name]*n
+P=np.concatenate(P);U=np.concatenate(U);K=np.concatenate(K);T=np.array(T);print('source triangles',len(P),{int(k):int((K==k).sum()) for k in(-1,-2)})
+nr=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);A=np.linalg.norm(nr,axis=1);ok=A>1e-10;P,U,K,T,nr,A=P[ok],U[ok],K[ok],T[ok],nr[ok],A[ok];nr/=A[:,None]
+def seen(block):
+ """triangles that some direction outside can see"""
+ f=np.where(block)[0];B=BVHTree.FromPolygons([tuple(q) for q in P[f].reshape(-1,3)],np.arange(len(f)*3).reshape(-1,3).tolist(),all_triangles=True)
+ g=np.arange(42)+.5;ph=np.arccos(1-2*g/42);th=math.pi*(1+5**.5)*g;Q=np.column_stack((np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)));Q=Q[Q[:,2]>-.45];C=P.mean(1);r=np.zeros(len(P),bool)
+ for i in range(len(P)):
+  for c in(C[i],*(P[i]*.8+C[i]*.2)) if A[i]>.004 else (C[i],):
+   for q in Q:
+    s=q@nr[i]
+    if s<.05 and (K[i]!=-1 or s>-.05 or True):
+     if s<.05:continue
+    if B.ray_cast(Vector(c+nr[i]*.002+q*.001),Vector(q),30)[0] is None:r[i]=True;break
+   if r[i]:break
+ return r
+glass=K==-2;inside=np.array([any(k in n for k in IN) for n in T]);cock=np.array(['Cockpit' in n for n in T])
+if os.path.exists(D+'seen.npz') and len(np.load(D+'seen.npz')['a'])==len(P):z=np.load(D+'seen.npz');vm,vl=z['a'],z['b']
+else:vm=seen(~glass);vl=seen(np.ones(len(P),bool));np.savez(D+'seen.npz',a=vm,b=vl)
+print('visible with clear canopy',vm.sum(),'with dark canopy',vl.sum())
+def mesh(name,sel,target,uvf,weight=None):
+ me=bpy.data.meshes.new(name);me.from_pydata([tuple(q) for q in P[sel].reshape(-1,3)],[],np.arange(sel.sum()*3).reshape(-1,3).tolist());l=me.uv_layers.new(name='UVMap');l.data.foreach_set('uv',uvf(sel).astype('f').ravel());b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts[:],dist=.0015);b.to_mesh(me);b.free()
+ o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(o);n=len(me.polygons)
+ if n>target:
+  d=o.modifiers.new('d','DECIMATE');d.ratio=target/n;d.use_collapse_triangulate=True
+  if weight:
+   g=o.vertex_groups.new(name='w')
+   for v in me.vertices:g.add([v.index],weight(v.co),'REPLACE')
+   d.vertex_group='w';d.vertex_group_factor=1.
+  r=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.vertex_groups.clear();o.data=r
+ o.data.materials.clear()
+ for p in o.data.polygons:p.use_smooth=True
+ o.data.set_sharp_from_angle(angle=math.radians(38)) if hasattr(o.data,'set_sharp_from_angle') else None
+ return o
+def err(o,sel):
+ rng=np.random.default_rng(1);w=A[sel];i=rng.choice(np.where(sel)[0],9000,p=w/w.sum());r=rng.random((9000,2));m=r.sum(1)>1;r[m]=1-r[m];q=P[i,0]+(P[i,1]-P[i,0])*r[:,:1]+(P[i,2]-P[i,0])*r[:,1:];t=BVHTree.FromPolygons([v.co[:] for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons]);d=np.array([t.find_nearest(x)[3] for x in q])*100;return 'mean %.2f p99 %.2f max %.1f cm'%(d.mean(),np.percentile(d,99),d.max())
+puv=lambda s:np.repeat(((np.column_stack((K[s]*8+4,np.full(s.sum(),4)))/[N*8,8]))[:,None],3,1)
+R={}
+# medium
+a=(K==-1)&vm&~inside&~cock;R['paint']=[mesh('F18F_Medium_Paint',a,12000,lambda s:U[s]),a];c=(K==-1)&cock&vm;R['cockpit']=[mesh('F18F_Medium_Cockpit',c,3600,lambda s:U[s]),c];g=(K>=0)&vm&~inside;R['plain']=[mesh('F18F_Medium_Plain',g,11200,puv),g];gl=glass;R['glass']=[mesh('F18F_Medium_Glass',gl,600,lambda s:U[s]),gl]
+# light: one mesh, one atlas. Airframe map on top, palette in the bottom strip
+V0=32/1024
+def luv(s):
+ u=np.where((K[s]==-1)[:,None,None],U[s]*[1,1-V0]+[0,V0],0);m=K[s]!=-1;k=np.where(K[s]==-2,NAMES.index('Canopy'),K[s]);q=np.column_stack(((k*32+16)/1024,np.full(s.sum(),16/1024)));u[m]=q[m][:,None];return u
+def canopy(co):
+ return 1.
+a=((K==-1)&~cock|glass)&vl&~inside;R['light_paint']=[mesh('L_paint',a,4450,luv),a];g=(K>=0)&vl&~inside;R['light_plain']=[mesh('L_plain',g,4500,luv),g]
+for k,(o,s) in R.items():print(k,'from',int(s.sum()),'to',len(o.data.polygons),err(o,s))
+# textures
+def img(n):
+ i=bpy.data.images[n+'.png'];a=np.empty(4096*4096*4,'f');i.pixels.foreach_get(a);return (np.clip(a.reshape(4096,4096,4)[::-1,:,:3],0,1)*255+.5).astype('u1')
+b=img('basecolor');nn=img('normal');ro=img('roughness');me=img('metallic');rs=lambda x,w,h=None:cv2.resize(x,(w,h or w),interpolation=cv2.INTER_AREA)
+cv2.imwrite(D+'base.jpg',rs(b,2048)[:,:,::-1],[1,93]);cv2.imwrite(D+'nrm.jpg',rs(nn,2048)[:,:,::-1],[1,93]);orm=np.dstack([np.full((4096,4096),255,'u1'),ro[:,:,0],me[:,:,0]]);cv2.imwrite(D+'orm.jpg',rs(orm,1024)[:,:,::-1],[1,92])
+at=np.zeros((1024,1024,3),'u1');at[:992]=rs(b,1024,992);ao=np.zeros((1024,1024,3),'u1');ao[:992]=rs(orm,1024,992)
+for i in range(N):at[992:,i*32:i*32+32]=pb[4,i*8+4];ao[992:,i*32:i*32+32]=po[4,i*8+4]
+cv2.imwrite(D+'light_base.png',at[:,:,::-1]);cv2.imwrite(D+'light_orm.png',ao[:,:,::-1])
+def mat(n,base,orm=None,nrm=None,glass=False):
+ m=bpy.data.materials.new(n);m.use_nodes=True;t=m.node_tree;b=next(q for q in t.nodes if q.type=='BSDF_PRINCIPLED');m['License']='CC BY-NC-SA 4.0, airframe by bohmerang'
+ def tx(f,c):
+  q=t.nodes.new('ShaderNodeTexImage');q.image=bpy.data.images.load(D+f);q.image.colorspace_settings.name=c;q.image.pack();return q
+ if glass:b.inputs['Base Color'].default_value=(.10,.085,.045,1);b.inputs['Alpha'].default_value=.38;b.inputs['Roughness'].default_value=.04;m.surface_render_method='BLENDED';return m
+ t.links.new(tx(base,'sRGB').outputs[0],b.inputs['Base Color'])
+ if orm:s=t.nodes.new('ShaderNodeSeparateColor');t.links.new(tx(orm,'Non-Color').outputs[0],s.inputs[0]);t.links.new(s.outputs[1],b.inputs['Roughness']);t.links.new(s.outputs[2],b.inputs['Metallic'])
+ if nrm:q=t.nodes.new('ShaderNodeNormalMap');t.links.new(tx(nrm,'Non-Color').outputs[0],q.inputs[1]);t.links.new(q.outputs[0],b.inputs['Normal'])
+ return m
+def join(obs,name):
+ with bpy.context.temp_override(active_object=obs[0],selected_editable_objects=obs,selected_objects=obs):bpy.ops.object.join()
+ obs[0].name=obs[0].data.name=name;return obs[0]
+mp=mat('F18F Paint','base.jpg','orm.jpg','nrm.jpg');mq=mat('F18F Plain','pal_base.png','pal_orm.png');mg=mat('F18F Glass',None,glass=True);ml=mat('F18F Light','light_base.png','light_orm.png')
+for k,m in(('paint',mp),('cockpit',mp),('plain',mq),('glass',mg),('light_paint',ml),('light_plain',ml)):R[k][0].data.materials.append(m)
+M=join([R['paint'][0],R['cockpit'][0]],'F18F_Medium_Paint');med=[M,R['plain'][0],R['glass'][0]];lit=join([R['light_paint'][0],R['light_plain'][0]],'F18F_Light')
+tri=lambda L:sum(len(p.vertices)-2 for o in L for p in o.data.polygons);print('MEDIUM',tri(med),'LIGHT',tri([lit]))
+for o in list(bpy.data.objects):
+ if o not in med+[lit]:bpy.data.objects.remove(o)
+for n,L in(('F18F-Medium',med),('F18F-Light',[lit])):
+ for o in bpy.data.objects:o.select_set(o in L)
+ bpy.ops.export_scene.gltf(filepath=D+n+'-raw.glb',export_format='GLB',use_selection=True,export_yup=True,export_animations=False,export_image_format='AUTO')
+for c in(bpy.data.materials,bpy.data.images,bpy.data.meshes,bpy.data.actions,bpy.data.texts):
+ for q in list(c):
+  if not q.users:c.remove(q)
+bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=D+'F18F-Parked.blend',compress=True)
