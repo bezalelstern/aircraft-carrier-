@@ -31,19 +31,21 @@ export function spray(scene,sea){
     p.z+=sign(p.z)*min(4.,run*.107)*shoulder;
     vec3 waveHit=breaker(p.xz,power);
     float impact=waveHit.y;
-    float jet=power*(.22+.78*shoulder)*(.25+.98*impact);
+    vec4 swellAtHull=swell(p.xz+vec2(travel,0.));
+    float impactWave=storm*smoothstep(-1.,4.4,swellAtHull.x+2.6*swellAtHull.w);
+    float jet=impactWave*(.47+1.05*shoulder)+power*(.22+.78*shoulder)*(.25+.98*impact);
     p.x-=a*(.32+.55*seed.y)*knots*.51444;
     p.z+=sign(p.z)*a*(1.+seed.w*6.+2.*jet)*power;
-    p.y=swell(p.xz+vec2(travel,0.)).x+waveHit.x+.08+(2.+seed.z*6.5)*jet*a-4.905*a*a;
+    p.y=swellAtHull.x+waveHit.x+impactWave*2.1+.08+(2.+seed.z*6.5)*jet*a-4.905*a*a;
     vec4 mv=modelViewMatrix*vec4(p,1.);
     gl_Position=projectionMatrix*mv;
-    gl_PointSize=clamp((.036+.39*pow(seed.w,3.))*scale/max(1.,-mv.z),1.,21.);
-    alpha=power*(1.-age*age)*(.13+.47*(1.-seed.w))*(.22+.78*impact);
+    gl_PointSize=clamp((.036+(.39+.92*impactWave)*pow(seed.w,3.))*scale/max(1.,-mv.z),1.,21.);
+    alpha=max(power,impactWave)*(1.-age*age)*(.13+.47*(1.-seed.w))*(.22+.78*impact+.37*impactWave);
    }`,
    fragmentShader:`
     varying float alpha;
     void main(){gl_FragColor=vec4(.91,.98,1.,alpha*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}`
  }))
  scene.add(mist)
- return (t,k)=>{uniforms.scale.value=innerHeight*1.52;mist.visible=k>2}
+ return (t,k)=>{uniforms.scale.value=innerHeight*1.52;mist.visible=k>2||sea.storm.value>.05}
 }

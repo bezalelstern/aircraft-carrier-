@@ -13,7 +13,7 @@ export function ocean(scene,ship){
  for(let i=0;i<pos.count;i++){
   let x=pos.getX(i),y=pos.getY(i)
   // Keep sub-metre cells all the way to the bow, then expand offshore.
-  const edge=(v,k)=>Math.sign(v)*12500*Math.max(0,(Math.abs(v)-k)/(1-k))**4
+  const edge=(v,k)=>Math.sign(v)*(t=>220*t*t+12280*t**12)(Math.max(0,(Math.abs(v)-k)/(1-k)))
   pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
  }
  const fft=spectrum(),trail=history()
@@ -30,7 +30,10 @@ export function ocean(scene,ship){
   swellData=swell(p.xz+vec2(travel,0.));
   p.y+=swellData.x+(1.+storm*2.)*texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
   vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
-  p.y+=crest.x+sternHeight(p.xz);
+  float runup=exp(-abs(sideGap(p.xz))*.19)*storm;
+  float slam=smoothstep(-1.,4.8,swellData.x+2.6*swellData.w);
+  p.y+=crest.x+sternHeight(p.xz)+runup*slam*(2.6+crest.x*.95);
+  p.xz+=swellData.yz*1.43*(1.-runup);
   p.z+=sign(p.z)*crest.z*.51;
   mirror=textureMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -67,7 +70,7 @@ export function ocean(scene,ship){
   col+=vec3(1.,.89,.72)*(pow(shine,1200.)*2.8+pow(shine,60.)*.064);
   col=mix(col,vec3(.55,.72,.88),1.-exp(-max(0.,length(cameraPosition-p)-410.)*.00031));
   float gap=sideGap(p.xz);
-  if(gap<-.65)discard;
+  if(gap<-.65-4.*storm)discard;
   vec2 flow=q*vec2(.62,1.);
   float a=texture2D(detail,flow/29.+time*.014).b;
   float b=texture2D(detail,flow/8.-time*.04).b;
@@ -80,6 +83,14 @@ export function ocean(scene,ship){
   float churn=.57*foam+power*.39*wall;
   float skirt=power*bell((band-4.-a*3.)/5.)*bell((p.x-108.)/58.);
   foam+=skirt*(.25+.68*foamNoise);churn+=skirt*.39;
+  // Wind strips white water from the compressed side of each crest.
+  float stress=swellData.w*.92+swellData.x*.023;
+  float capFront=smoothstep(.16,.42,stress+foamNoise*.32);
+  float fleck=texture2D(detail,(q+vec2(6.,-2.)*time)*vec2(.011,.028)).b;
+  float washout=smoothstep(.06,.34,stress+.26*(fleck-.5));
+  float contact=exp(-band*.155)*smoothstep(-.7,4.6,swellData.x+2.6*swellData.w);
+  foam+=storm*(.97*capFront+.23*washout+.89*contact);
+  churn+=storm*(.42*washout+.47*contact);
   ${wake}
   ${foamGLSL}
   col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
