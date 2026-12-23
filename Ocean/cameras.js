@@ -1,16 +1,31 @@
+import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 export const views={
  Hero:[251,72,229,31,9,0],Stern:[-308,78,151,-58,9,0],Broadside:[0,31,335,0,13,0],
  Port:[-45,58,-318,-14,6,0],Aerial:[-172,409,185,-21,0,0],Waterline:[243,3,92,104,10,0],
- Trail:[-116,65,13,-281,0,0],Wake:[-378,124,70,-167,0,0],Impact:[173,6,31,136,2,0],Bow:[201,9,48,142,5,0],Deck:[97,23,-5,-67,29,23],Bridge:[-78,42,35,51,15,1]}
-export function cameras(cam,canvas){
+ Trail:[-116,65,13,-281,0,0],Wake:[-378,124,70,-167,0,0],Impact:[173,6,31,136,2,0],Bow:[201,9,48,142,5,0],Deck:[97,23,-5,-67,29,23],Bridge:[-78,42,35,51,15,1],Tractors:[16.2,25.4,19,29.5,20.4,31]}
+// These views stand on the ship and move with her. The horizon stays level.
+const aboard=new Set(['Deck','Bridge','Tractors'])
+export function cameras(cam,canvas,ship){
+ let riding=false
+ const before=new T.Matrix4(),change=new T.Matrix4()
  const c=new OrbitControls(cam,canvas)
  c.enableDamping=true;c.maxDistance=1900;c.minDistance=3;c.maxPolarAngle=Math.PI/2
  function view(key){
   const [x,y,z,a,b,d]=views[key]||views.Hero
   c.target.set(a,b,d);cam.position.set(x,y,z)
   if(cam.aspect<1.45)cam.position.sub(c.target).multiplyScalar(1.61/cam.aspect).add(c.target)
+  riding=aboard.has(key)
+  before.copy(ship.matrixWorld)
+  if(riding)for(const p of [cam.position,c.target])p.applyMatrix4(ship.matrixWorld)
   c.update()
  }
- return {view,c}
+ function ride(){
+  if(riding){
+   change.copy(before).invert().premultiply(ship.matrixWorld)
+   cam.position.applyMatrix4(change);c.target.applyMatrix4(change)
+  }
+  before.copy(ship.matrixWorld)
+ }
+ return {view,ride,c}
 }

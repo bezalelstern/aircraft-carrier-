@@ -35,13 +35,13 @@ scene.add(ship)
 const params=new URLSearchParams(location.search)
 let storm=params.get("weather")==="calm"?0:1
 let t=0,last=0,paused=params.has('qa'),speed=22
-const {view,c}=cameras(cam,renderer.domElement)
+const {view,ride,c}=cameras(cam,renderer.domElement,ship)
  onresize=()=>{size();view(document.querySelector("select").value||"Hero")}
 function frame(ms){
  const dt=Math.max(0,Math.min(.24,(ms-last)*.001));last=ms
  if(!paused)t+=dt
  update(t,dt)
- c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
+ ride();c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
  const near=T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  if(drawn){

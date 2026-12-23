@@ -165,7 +165,8 @@ export function ocean(scene,ship,renderer,params){
   trail.step(speed,dt,seek)
   distance=seek?t*speed*.51444:distance+speed*.51444*dt
   uniforms.storm.value=storm
-  const short=follow(ship,fft.sample||fft.field,distance,seek?(lastSeek===t?0:1):dt,t,storm)
+  const jump=seek&&lastSeek!==t
+  const short=follow(ship,fft.sample||fft.field,distance,seek?0:dt,t,storm,jump?Math.max(speed*.51444,.001):0)
   lastSeek=t
   impacts.step(t,distance,speed,storm,ship,short)
   past.step(t,impacts.field)
