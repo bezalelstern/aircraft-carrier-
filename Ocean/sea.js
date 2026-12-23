@@ -1,4 +1,4 @@
-import {widths,hullGLSL} from "./contact.js"
+import {widths,hullGLSL,bowGLSL} from "./contact.js"
 import {Reflector} from "three/addons/objects/Reflector.js"
 import {details} from "./details.js"
 import {spectrum} from "./spectrum.js"
@@ -17,10 +17,11 @@ export function ocean(scene){
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
- ${hullGLSL}
+ ${hullGLSL}${bowGLSL}
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
   p.y+=texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
+  p.y+=1.85*bow(p.xz,smoothstep(0.,28.,knots));
   mirror=textureMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
@@ -29,7 +30,7 @@ export function ocean(scene){
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
- ${hullGLSL}
+ ${hullGLSL}${bowGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=p.xz+vec2(travel,0.);
@@ -58,6 +59,8 @@ export function ocean(scene){
   float foamNoise=(a-.5)*.85+(b-.5)*.82+(grain-.5)*.43;
   float power=smoothstep(0.,28.,knots);
   float foam=exp(-max(0.,gap)/(.33+3.2*power))*(.27+power);
+  float crest=bow(p.xz,power);
+  foam+=crest*(1.35+.7*foamNoise)+power*bell((gap-2.)/4.)*bell((p.x-126.)/38.);
   float churn=.45*foam;
   col=mix(col,vec3(.014,.38,.43),clamp(churn*(1.+foamNoise),0.,.89));
   col=mix(col,vec3(.85,.965,1.),smoothstep(.18,1.,foam+foamNoise*min(1.,foam*3.)));

@@ -21,3 +21,10 @@ export const hullGLSL=`
  }
  float bell(float x){return exp(-x*x);}
 `
+export const bowGLSL=`
+ float bow(vec2 x,float power){
+  float s=155.-x.x;
+  float ridge=abs(x.y)-.395*s;
+  return power*smoothstep(-2.,7.,s)*exp(-max(s,0.)*.016)*bell(ridge/(3.3+.022*max(0.,s)));
+ }
+`
