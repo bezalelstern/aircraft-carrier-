@@ -1,3 +1,4 @@
+import {height,swellGLSL} from "./swell.js"
 import {bubbles,foamGLSL} from "./foam.js"
 import {follow} from "./motion.js"
 import {wake,history,sternGLSL} from "./wake.glsl.js"
@@ -16,16 +17,18 @@ export function ocean(scene,ship){
   pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
  }
  const fft=spectrum(),trail=history()
- const uniforms={trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const uniforms={storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
+ varying vec4 swellData;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
- ${hullGLSL}${bowGLSL}${sternGLSL}
+ ${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
-  p.y+=texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
+  swellData=swell(p.xz+vec2(travel,0.));
+  p.y+=swellData.x+(1.+storm*2.)*texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
   vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
   p.y+=crest.x+sternHeight(p.xz);
   p.z+=sign(p.z)*crest.z*.51;
@@ -35,9 +38,10 @@ export function ocean(scene,ship){
  const fragmentShader=`
  uniform sampler2D tDiffuse,cells; varying vec4 mirror;
  varying vec3 p;
+ varying vec4 swellData;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
- ${hullGLSL}${bowGLSL}${sternGLSL}
+ ${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=p.xz+vec2(travel,0.);
@@ -45,6 +49,7 @@ export function ocean(scene,ship){
   slope+=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
   slope+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
   slope+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
+  slope=slope*(1.+.66*storm)+swellData.yz;
   float power=smoothstep(0.,28.,knots);
   vec3 breaking=breaker(p.xz,power);
   vec3 face=normalize(cross(dFdx(p),dFdy(p)));
@@ -77,6 +82,7 @@ export function ocean(scene,ship){
   foam+=skirt*(.25+.68*foamNoise);churn+=skirt*.39;
   ${wake}
   ${foamGLSL}
+  col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`
@@ -85,12 +91,13 @@ export function ocean(scene,ship){
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
  scene.add(sea)
  let distance=0
- const advance=(t,dt,speed,seek)=>{
+ const advance=(t,dt,speed,seek,storm)=>{
   fft.step(t)
   trail.step(speed,dt,seek)
   distance=seek?t*speed*.51444:distance+speed*.51444*dt
-  follow(ship,fft.field,distance,seek?1/24:dt)
+  uniforms.storm.value=storm
+  follow(ship,fft.field,distance,seek?1:dt,t,storm)
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
  }
- return Object.assign(advance,{uniforms})
+ return Object.assign(advance,{uniforms,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
 }

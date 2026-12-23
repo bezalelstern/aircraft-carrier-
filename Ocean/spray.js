@@ -1,3 +1,4 @@
+import {swellGLSL} from "./swell.js"
 import * as T from 'three'
 import {widthAt,bowGLSL,hullGLSL} from './contact.js'
 export function spray(scene,sea){
@@ -19,7 +20,7 @@ export function spray(scene,sea){
   vertexShader:`
    attribute vec4 seed;uniform float time,travel,knots,scale;uniform sampler2D wave;
    varying float alpha;
-   ${hullGLSL}${bowGLSL}
+   ${swellGLSL}${hullGLSL}${bowGLSL}
    void main(){
     float power=smoothstep(0.,28.,knots);
     float run=155.-position.x;
@@ -33,7 +34,7 @@ export function spray(scene,sea){
     float jet=power*(.22+.78*shoulder)*(.25+.98*impact);
     p.x-=a*(.32+.55*seed.y)*knots*.51444;
     p.z+=sign(p.z)*a*(1.+seed.w*6.+2.*jet)*power;
-    p.y=waveHit.x+.08+(2.+seed.z*6.5)*jet*a-4.905*a*a;
+    p.y=swell(p.xz+vec2(travel,0.)).x+waveHit.x+.08+(2.+seed.z*6.5)*jet*a-4.905*a*a;
     vec4 mv=modelViewMatrix*vec4(p,1.);
     gl_Position=projectionMatrix*mv;
     gl_PointSize=clamp((.036+.39*pow(seed.w,3.))*scale/max(1.,-mv.z),1.,21.);

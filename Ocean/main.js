@@ -24,6 +24,7 @@ scene.add(sun,new T.HemisphereLight(0xe5f3ff,0x728499,1.21))
 const ship=new T.Group()
 scene.add(ship)
 const params=new URLSearchParams(location.search)
+let storm=params.get("weather")==="calm"?0:1
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,c}=cameras(cam,renderer.domElement)
  onresize=()=>{size();view(document.querySelector("select").value||"Hero")}
@@ -31,12 +32,12 @@ function frame(ms){
  const dt=Math.min(.24,(ms-last)*.001);last=ms
  if(!paused)t+=dt
  update(t,dt)
- c.update();cam.position.y=Math.max(cam.position.y,1.3)
+ c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
  renderer.render(scene,cam)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const sea=ocean(scene,ship),air=sky(scene),spritz=spray(scene,sea.uniforms)
-function update(t,dt){spritz(t,speed);air(t);sea(t,paused?0:dt,speed,params.has("qa"))}
+function update(t,dt){spritz(t,speed);air(t);sea(t,paused?0:dt,speed,params.has("qa"),storm)}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
  model.position.x=-168
