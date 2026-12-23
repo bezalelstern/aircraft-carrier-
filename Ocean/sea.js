@@ -89,11 +89,16 @@ export function ocean(scene,ship){
   float fleck=texture2D(detail,(q+vec2(6.,-2.)*time)*vec2(.011,.028)).b;
   float washout=smoothstep(.06,.34,stress+.26*(fleck-.5));
   float contact=exp(-band*.155)*smoothstep(-.7,4.6,swellData.x+2.6*swellData.w);
-  foam+=storm*(.97*capFront+.23*washout+.89*contact);
+  foam+=storm*(.61*capFront+.16*washout+.89*contact);
   churn+=storm*(.42*washout+.47*contact);
   ${wake}
   ${foamGLSL}
   col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
+  float visibility=length(cameraPosition-p);
+  vec3 steel=mix(vec3(.021,.046,.057),vec3(.175,.237,.258),f);
+  float lift=clamp(.71+.95*dot(N,normalize(vec3(.3,.21,-.7)))+.058*swellData.x,.4,1.4);
+  vec3 dark=mix(steel*lift,col*vec3(.58,.63,.68),clamp(.33+cap*.64+.16*air,0.,1.));
+  col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000124)),storm);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`

@@ -20,7 +20,9 @@ sun.position.set(195,228,75)
  Object.assign(sun.shadow.camera,{left:-128,right:128,bottom:-176,top:176,near:10,far:560});sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.normalBias=.095;sun.shadow.bias=-.00012
  sun.intensity=2.65
-scene.add(sun,new T.HemisphereLight(0xe5f3ff,0x728499,1.21))
+const fill=new T.HemisphereLight(0xe5f3ff,0x728499,1.21)
+scene.add(sun,fill)
+scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
 const params=new URLSearchParams(location.search)
@@ -37,7 +39,12 @@ function frame(ms){
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const sea=ocean(scene,ship),air=sky(scene),spritz=spray(scene,sea.uniforms)
-function update(t,dt){spritz(t,speed);air(t);sea(t,paused?0:dt,speed,params.has("qa"),storm)}
+function update(t,dt){spritz(t,speed);air(t,storm)
+ sun.intensity=2.65-1.97*storm
+ sun.color.setHex(0xfff4df).lerp(new T.Color(0xccdcff),storm)
+ fill.intensity=1.21+.24*storm
+ scene.fog.density=storm*.00108
+ sea(t,paused?0:dt,speed,params.has("qa"),storm)}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
  model.position.x=-168
