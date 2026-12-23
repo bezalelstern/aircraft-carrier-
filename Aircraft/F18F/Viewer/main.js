@@ -152,7 +152,12 @@ let avg=16,cnt=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(
  if(++cnt>70&&avg>30&&ratio>.75){ratio=Math.max(.75,ratio*.82);cnt=0;avg=16;size()}}
 const FILES=['../Web/F18F-G06-web.glb','../Web/F18F-rig.json'],SIZE=3.3
 let got=0;async function grab(u){if(self.SIM_FILES)return Uint8Array.from(atob(SIM_FILES[u]),c=>c.charCodeAt(0)).buffer;const r=await fetch(u);if(!r.ok)throw Error(u+' HTTP '+r.status);const q=[],d=r.body.getReader();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;$('bar').style.width=Math.min(100,got/1e4/SIZE)+'%'}return new Blob(q).arrayBuffer()}
-const gl=b=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b,'')
+// Decode the packed images straight from the file. The loader's own way goes through blob: links, which some previews block, and the paint is lost.
+const inline=parser=>({name:'EXT_texture_webp',async loadTexture(i){
+ const j=parser.json,d=j.textures[i],s=j.images[d.extensions?.EXT_texture_webp?.source??d.source],q=j.samplers?.[d.sampler]??{};if(s.bufferView==null)return parser.loadTextureImage(i,d.extensions?.EXT_texture_webp?.source??d.source,parser.textureLoader)
+ const blob=new Blob([await parser.getDependency('bufferView',s.bufferView)],{type:s.mimeType}),im=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'}).catch(()=>createImageBitmap(blob))
+ const t=new THREE.Texture(im);t.flipY=false;t.name=d.name||s.name||'';t.wrapS=t.wrapT=q.wrapS===33071?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;parser.associations.set(t,{textures:i});return t}})
+const gl=b=>new GLTFLoader().register(inline).setMeshoptDecoder(MeshoptDecoder).parseAsync(b,'')
 try{
  const [a,b]=await Promise.all(FILES.map(grab));rig=JSON.parse(new TextDecoder().decode(b));jet=(await gl(a)).scene;root.add(jet)
  jet.traverse(o=>{if(rig.nodes[o.name])node[o.name]=o;if(!o.isMesh)return;const m=o.material;o.castShadow=o.receiveShadow=true;if(m.name==='Glass'||m.name==='HUD'){m.transparent=true;m.opacity=m.name==='Glass'?.32:.35;m.roughness=.06;m.metalness=0;m.depthWrite=false;o.castShadow=false}

@@ -182,7 +182,12 @@ addEventListener('resize',size);size()
 // Paths are relative to this page inside the repository. The single-file version carries the same files in self.SIM_FILES as base64.
 const FILES=['../../Web/Ford-D18-web.glb','../../Aircraft/F18F/Web/F18F-G05-web.glb','../../Aircraft/F18F/Web/F18F-rig.json']
 let got=0;async function grab(u){if(self.SIM_FILES)return Uint8Array.from(atob(SIM_FILES[u]),c=>c.charCodeAt(0)).buffer;const r=await fetch(u);if(!r.ok)throw Error(u+' HTTP '+r.status);const q=[],d=r.body.getReader();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;$('lt').textContent=`Loading ship and aircraft, ${(got/1e6).toFixed(1)} of 11.3 MB`;$('bar').style.width=Math.min(100,got/11.3e4)+'%'}return new Blob(q).arrayBuffer()}
-const gl=b=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b,'')
+// Decode the packed images straight from the file. The loader's own way goes through blob: links, which some previews block, and the paint is lost.
+const inline=parser=>({name:'EXT_texture_webp',async loadTexture(i){
+ const j=parser.json,d=j.textures[i],s=j.images[d.extensions?.EXT_texture_webp?.source??d.source],q=j.samplers?.[d.sampler]??{};if(s.bufferView==null)return parser.loadTextureImage(i,d.extensions?.EXT_texture_webp?.source??d.source,parser.textureLoader)
+ const blob=new Blob([await parser.getDependency('bufferView',s.bufferView)],{type:s.mimeType}),im=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'}).catch(()=>createImageBitmap(blob))
+ const t=new THREE.Texture(im);t.flipY=false;t.name=d.name||s.name||'';t.wrapS=t.wrapT=q.wrapS===33071?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;parser.associations.set(t,{textures:i});return t}})
+const gl=b=>new GLTFLoader().register(inline).setMeshoptDecoder(MeshoptDecoder).parseAsync(b,'')
 try{
  const [a,b,r]=await Promise.all(FILES.map(grab));$('lt').textContent='Preparing the scene';rig=JSON.parse(new TextDecoder().decode(r))
  ship=(await gl(a)).scene;jet=(await gl(b)).scene
