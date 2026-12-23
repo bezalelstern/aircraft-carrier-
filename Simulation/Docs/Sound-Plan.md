@@ -1,6 +1,13 @@
 # Sound plan
 
-**Status:** plan, 23 December 2026. Nothing is built yet.
+**Status, 23 December 2026:** steps 1 and 2 are built in the [aircraft viewer](../../Aircraft/F18F/Docs/Lights-and-Afterburner.md) and wait for approval by ear. Direction, distance and delay from step 3 are already included. Cockpit sound and steps 4 and 5 are open.
+
+**Changes from the plan below**
+
+- No `AudioWorklet`. The noise is computed once at start, in about 0.2 s, and played by ordinary audio nodes. Nothing can be blocked and the load on a phone is low.
+- Two verified CC0 recordings are used, an F-22 at idle and a jet engine test. Neither is an F/A-18F. [Sources](../../Aircraft/F18F/Viewer/sound/SOURCES.md)
+- The burner is computed, because the license of the burner recording could not be verified.
+- The crackle comes from steepening the noise, as loud sound does in air. Skewness of the pressure slope is about 3.8 behind the jet and near 0 in front. Research calls more than 3 continuous crackle.
 
 **Goal:** the F/A-18F should sound right in the lights and afterburner viewer first, then in the launch and landing simulation. The same module can later serve the combined scene with the sea.
 

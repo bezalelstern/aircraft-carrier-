@@ -4,6 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {makePlume,noise3,cell} from './plume.js'
 import {makePost} from './post.js'
+import {jetSound,wake} from './sound.js'
 // Metres, Y up, nose toward +X, starboard toward +Z. The aircraft stands on Y 0.
 const $=id=>document.getElementById(id),V=(x,y,z)=>new THREE.Vector3(x,y,z),D=Math.PI/180,clamp=THREE.MathUtils.clamp,mix=THREE.MathUtils.lerp,ss=THREE.MathUtils.smoothstep
 const CAP=location.hash==='#capture',mobile=Math.min(innerWidth,innerHeight)<700,calm=matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -148,9 +149,22 @@ const press=()=>{for(const b of document.querySelectorAll('[data-k]'))b.setAttri
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){S[b.dataset.k]=b.dataset.v;press();if(b.dataset.k==='place')setView(S.cam)}})
 document.addEventListener('change',e=>{const c=e.target.dataset.c;if(c){S[c]=e.target.checked;press()}})
 $('cam').onchange=()=>setView($('cam').value);$('slow').onclick=()=>{S.slow=!S.slow;press()};$('lb').onclick=()=>{const h=$('panel').hidden=!$('panel').hidden;$('lb').setAttribute('aria-expanded',!h);$('lb').setAttribute('aria-pressed',!h)}
-let avg=16,cnt=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);avg=mix(avg,t-last,.05);last=t;step(dt);draw()
+// ---------------------------------------------------------------- sound: starts only after a tap, stops with the page
+let MP3,ctx,snd,heard=false,nextS=0
+const nozzleW=V(),toCam=V(),aft=V(),right=V()
+function listen(){                                        // where the camera is relative to the jet
+ nozzleW.set(-6,2.1,0).applyMatrix4(root.matrixWorld);toCam.copy(cam.position).sub(nozzleW);aft.set(-1,0,0).transformDirection(root.matrixWorld);const dist=toCam.length();right.set(1,0,0).applyQuaternion(cam.quaternion)
+ return{engines,dist,angle:Math.acos(clamp(toCam.dot(aft)/dist,-1,1))/D,pan:clamp(-toCam.dot(right)/dist*1.3,-1,1),air:S.place!=='ground',slow:S.slow}}
+async function sound(on){
+ heard=on;$('snd').setAttribute('aria-pressed',on);$('vol').hidden=!on
+ try{if(on&&!ctx){wake();ctx=new(self.AudioContext??self.webkitAudioContext)();ctx.resume();const[i,j]=await Promise.all(MP3.map(b=>ctx.decodeAudioData(b.slice(0))));snd=jetSound(ctx,ctx.destination,{idle:i,turbine:j})}
+  if(!ctx)return;if(on){await ctx.resume();if(snd){snd.update(listen());snd.setVolume(+$('vol').value)}if(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)){$('tip').hidden=false;setTimeout(()=>$('tip').hidden=true,5000)}}else{snd?.setVolume(0);setTimeout(()=>{if(!heard)ctx.suspend()},400)}
+ }catch(e){console.error(e);heard=false;$('snd').setAttribute('aria-pressed',false);$('vol').hidden=true;$('tip').textContent='Sound is blocked in this preview. Open the file in a browser.';$('tip').hidden=false;setTimeout(()=>$('tip').hidden=true,5000)}}
+$('snd').onclick=()=>{if(ready)sound(!heard)};$('vol').oninput=()=>snd?.setVolume(+$('vol').value)
+addEventListener('visibilitychange',()=>{if(ctx&&heard)document.hidden?ctx.suspend():ctx.resume()})
+let avg=16,cnt=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);avg=mix(avg,t-last,.05);last=t;step(dt);draw();if(snd&&heard&&t>nextS){nextS=t+30;snd.update(listen())}
  if(++cnt>70&&avg>30&&ratio>.75){ratio=Math.max(.75,ratio*.82);cnt=0;avg=16;size()}}
-const FILES=['../Web/F18F-G06-web.glb','../Web/F18F-rig.json'],SIZE=3.3
+const FILES=['../Web/F18F-G06-web.glb','../Web/F18F-rig.json','sound/idle.mp3','sound/turbine.mp3'],SIZE=3.5
 let got=0;async function grab(u){if(self.SIM_FILES)return Uint8Array.from(atob(SIM_FILES[u]),c=>c.charCodeAt(0)).buffer;const r=await fetch(u);if(!r.ok)throw Error(u+' HTTP '+r.status);const q=[],d=r.body.getReader();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;$('bar').style.width=Math.min(100,got/1e4/SIZE)+'%'}return new Blob(q).arrayBuffer()}
 // Decode the packed images straight from the file. The loader's own way goes through blob: links, which some previews block, and the paint is lost.
 const inline=parser=>({name:'EXT_texture_webp',async loadTexture(i){
@@ -159,13 +173,13 @@ const inline=parser=>({name:'EXT_texture_webp',async loadTexture(i){
  const t=new THREE.Texture(im);t.flipY=false;t.name=d.name||s.name||'';t.wrapS=t.wrapT=q.wrapS===33071?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;parser.associations.set(t,{textures:i});return t}})
 const gl=b=>new GLTFLoader().register(inline).setMeshoptDecoder(MeshoptDecoder).parseAsync(b,'')
 try{
- const [a,b]=await Promise.all(FILES.map(grab));rig=JSON.parse(new TextDecoder().decode(b));jet=(await gl(a)).scene;root.add(jet)
+ const [a,b,...mp3]=await Promise.all(FILES.map(grab));MP3=mp3;rig=JSON.parse(new TextDecoder().decode(b));jet=(await gl(a)).scene;root.add(jet)
  jet.traverse(o=>{if(rig.nodes[o.name])node[o.name]=o;if(!o.isMesh)return;const m=o.material;o.castShadow=o.receiveShadow=true;if(m.name==='Glass'||m.name==='HUD'){m.transparent=true;m.opacity=m.name==='Glass'?.32:.35;m.roughness=.06;m.metalness=0;m.depthWrite=false;o.castShadow=false}
   if(m.name==='F18_Liner'){liner=m;m.emissive.set('#ff5a14')}if(m.name==='F18_Flameholder'){holder=m;m.emissive.set('#ff9440')}if(m.name==='F18_Turbine'){turbine=m;m.emissive.set('#ff3c0c')}for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=8})
  // Two materials make the nozzle a group of two meshes; both follow the same shape keys
  const N=[];jet.getObjectByName('F18F_Nozzle').traverse(o=>{if(o.isMesh)N.push(o)});noz=N[0];for(const o of N.slice(1))o.morphTargetInfluences=noz.morphTargetInfluences;N.forEach(o=>o.frustumCulled=false)
  lampsUp();for(const e of engines){const m=makePlume(noise,mobile?22:34);m.position.set(rig.nozzle.x,rig.nozzle.z,e.z);jroot.add(m);ENG.push(m)}
  setView('side',true);press();step(0);$('load').remove();ready=true
- self.sim={S,THREE,renderer,cam,ctl,engines,post,set(o,t){Object.assign(S,o);press();if(o.cam)setView(o.cam,true);T=t??T;Tw=T;for(let i=0;i<3;i++)step(0,true)},step,draw}
+ self.sim={S,spool,listen,jetSound,get MP3(){return MP3},THREE,renderer,cam,ctl,engines,post,set(o,t){Object.assign(S,o);press();if(o.cam)setView(o.cam,true);T=t??T;Tw=T;for(let i=0;i<3;i++)step(0,true)},step,draw}
  if(!CAP)requestAnimationFrame(t=>{last=t;loop(t)})
 }catch(e){console.error(e);$('lt').textContent='The aircraft did not load. Reload the page to try again.'}

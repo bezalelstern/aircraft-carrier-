@@ -6,7 +6,7 @@ A two-seat Super Hornet for the flight deck of CVN-78, with working landing gear
 
 | File | Use | Size |
 | --- | --- | ---: |
-| [F18F-Lights-Afterburner.html](F18F-Lights-Afterburner.html) | **Start here.** Lights and afterburner by day and at night. Works offline | 5.3 MB |
+| [F18F-Lights-Afterburner.html](F18F-Lights-Afterburner.html) | **Start here.** Lights, afterburner and engine sound by day and at night. Works offline | 5.4 MB |
 | [Models/F18F-G06.blend](Models/F18F-G06.blend) | Current model, for editing. 279,000 triangles | 37.4 MB |
 | [Web/F18F-G06-web.glb](Web/F18F-G06-web.glb) | Three.js. 153,536 triangles, 196 draw calls or 182 with the lights off, 98 nodes | 3.2 MB |
 | [Web/F18F-rig.json](Web/F18F-rig.json) | Pose tables that move the web model. Same movements for G04 to G06 | 0.1 MB |

@@ -55,6 +55,20 @@ The jet is a volume that the graphics card steps through, not a stack of transpa
 
 Turbulence, brightness and light-off timing are tuned by eye. This is a visual model, not a flow simulation.
 
+## Sound
+
+The **Sound** button in the viewer starts the engine sound. It is off until tapped. `Viewer/sound.js` does not depend on three.js.
+
+| Layer | Source | Follows |
+| --- | --- | --- |
+| Turbine whine | Two recordings, cut into random overlapping grains so that no loop is heard | Power. Strongest in front |
+| Roar | Computed noise, peak near 330 Hz | Power. Strongest about 45° off the jet |
+| Burner | Computed noise, peak near 175 Hz, steepened into crackle | Afterburner of each engine |
+| Rumble | Computed, below 60 Hz | Power and afterburner |
+| Light-off | Computed thump for each engine | The moment the burner lights |
+
+Sound also gets duller and quieter with distance and arrives late at 343 m/s. Levels are far below reality. Balance and tone are estimates and still need approval by ear. [Plan and status](../../../Simulation/Docs/Sound-Plan.md)
+
 ## Controls in Blender
 
 These properties are on `F18F`, next to the older ones in [Rig.md](Rig.md).

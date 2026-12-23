@@ -28,6 +28,10 @@ A commercial version of this project needs a different airframe. The landing gea
 - Lamp lenses, exhaust interior and afterburner jets added. Nozzle flaps separated and given shape keys
 - Web version: textures reduced from 4096 to 2048 pixels or less, gear triangles reduced
 
+## Sound
+
+The two recordings in `Viewer/sound` are CC0. See [SOURCES.md](Viewer/sound/SOURCES.md). The rest of the sound is computed and is original work.
+
 ## Photographs
 
 The three photos in `Source/calibration/photos` and the two in `Source/markings/photos` are U.S. Navy photographs from DVIDS and are in the public domain. The appearance of U.S. Department of Defense visual information does not imply or constitute endorsement. Links are in [Docs/Variants.md](Docs/Variants.md).
