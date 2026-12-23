@@ -21,3 +21,37 @@ export const duskGLSL=`
   raw=mix(veil,raw,smoothstep(0.,.055,d.y)*.95+.05);
   return mix(raw,vec3(.098,.112,.155)+.17*raw,k*.76);
  }`
+
+// In ship space, intersect a low solar ray with a softened flight-deck
+// envelope. The second slab casts the wider deck shadow only near 19 m.
+export const glitterGLSL=`
+ float sunOcclusion(vec3 p, vec3 toward){
+  vec3 a=(intoShip*vec4(p,1.)).xyz;
+  vec3 d=(intoShip*vec4(toward,0.)).xyz;
+  float t=clamp(-a.z/(abs(d.z)<.001?.001:d.z),.0,220.);
+  vec3 b=a+t*d;
+  float width=20.5-14.*smoothstep(79.,161.,b.x);
+  float hull=max(abs(b.z)-width,max(abs(b.x)-156.,b.y-18.));
+  float s=clamp((18.7-a.y)/max(d.y,.015),0.,270.);
+  vec3 deck=a+d*s;
+  float shade=max(abs(deck.z)-31.,abs(deck.x)-162.);
+  return smoothstep(-1.5,3.,min(hull,shade));
+ }
+ vec3 sunsetSea(vec3 p,vec3 V,vec3 N,vec3 R,float f,float storm,float resolve,
+                float hullWeight,vec3 reflected,float occlusion,vec3 through){
+  vec3 env=twilight(vec3(R.x,abs(R.y),R.z),storm,mix(4.3,2.55,resolve));
+  vec3 shade=vec3(.009,.021,.048)+through*vec3(.34,.21,.23);
+  vec3 body=mix(shade,env,.045+.64*f);
+  body=mix(body,reflected,.69*hullWeight)*occlusion;
+  // Each moving normal reflects the same world-space disc. A broad lobe
+  // covers unresolved ripples. A narrow lobe produces broken highlights.
+  float spec=clamp(dot(solar,R),0.,1.);
+  float lit=sunVisible(storm)*sunOcclusion(p,solar)*occlusion;
+  float roughness=mix(.034,.053,resolve)+storm*.062;
+  float core=exp((spec-1.)/(roughness*roughness));
+  float halo=pow(spec,75.);
+  float forward=max(0.,dot(normalize(-V.xz),normalize(solar.xz)));
+  float glitter=(core*3.65+halo*.23)*smoothstep(-.05,.09,R.y);
+  body+=lit*vec3(1.,.425,.108)*(glitter+.038*pow(forward,9.));
+  return body;
+ }`

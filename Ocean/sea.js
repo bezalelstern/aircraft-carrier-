@@ -1,3 +1,4 @@
+import {duskGLSL,glitterGLSL} from './dusk.js'
 import {loads,launchHistory} from './impact.js'
 import {sectionUniforms} from './sections.js'
 import {panorama} from './panorama.js'
@@ -60,14 +61,14 @@ export function ocean(scene,ship,renderer,params){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
- ${panorama}
+ ${duskGLSL}${panorama}
  uniform vec4 newMaps; uniform sampler2D rippleMap,laceMap;
  uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;
  varying vec4 swellData;
  uniform float time,travel,knots;
  uniform float gpu;uniform sampler2D wave,detail,chop;
- ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
+ ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${glitterGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=distort(p.xz,p.xz+vec2(travel,0.));
@@ -145,6 +146,10 @@ export function ocean(scene,ship,renderer,params){
    farFade=max(depthFade,smoothstep(180.,540.,visibility)*(1.-smoothstep(.0,.024,angle)));
    farFade=max(farFade,.66*storm*smoothstep(265.,740.,length(p.xz)));
    if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
+  }
+  if(dusk>0. && farFade>.0){
+   vec3 haze=twilight(vec3(-V.x,.0,-V.z),storm,4.6);
+   fogTint=mix(fogTint,haze,dusk*(1.-storm*.80));
   }
   col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
   gl_FragColor=vec4(col,1.);

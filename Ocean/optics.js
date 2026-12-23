@@ -1,7 +1,7 @@
 // Thin crests transmit more blue-green light. Approximate optical path
 // length from curvature and elevation, not a second underwater camera.
 export const optics=`
-  vec3 L=normalize(vec3(.65,.76,.25));
+  vec3 L=solar;
   float nv=clamp(dot(N,V),0.,1.);
   float nl=max(0.,dot(N,L));
   float f=.0204+.9796*pow(1.-nv,5.);
@@ -31,4 +31,8 @@ export const optics=`
   float glint=pow(shine,mix(245.,920.,resolve))*mix(.29,2.75,resolve);
   col+=vec3(1.,.914,.803)*(glint+.042*pow(shine,47.))*(1.-storm)*occlusion;
   col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.)*.00033));
+  if(dusk>0.){
+   vec3 gold=sunsetSea(p,V,N,R,f,storm,resolve,hullWeight,reflected,occlusion,through);
+   col=mix(col,gold,dusk);
+  }
 `

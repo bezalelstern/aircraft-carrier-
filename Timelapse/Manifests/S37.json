@@ -1,0 +1,13 @@
+{
+ "id": "S37",
+ "parent": "S36",
+ "track": "sea",
+ "summary": "Sun path on moving wave facets",
+ "date": "2026-12-23T20:07:20.031186+00:00",
+ "source": "Snapshots/S37.html",
+ "sha256": "ce46f39278e51be5dbd9732d944169cd2f58d65e1c1d1afd7b62bfded9ee4a7c",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S37Hero.jpg",
+ "frame_sha256": "5b8be6f201719d9e402cd98a2810f534bfa0fd2866fbfe7f84e89563a7c18ca3"
+}
