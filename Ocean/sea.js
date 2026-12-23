@@ -31,7 +31,12 @@ export function ocean(scene){
   slope+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.21;
   slope+=(texture2D(detail,q/6.+time*.07).rg-.5)*.14;
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
-  col*=1.+N.z*4.;
+  vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
+  float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),4.5);
+  vec3 sky=mix(vec3(.57,.78,.93),vec3(.074,.29,.62),smoothstep(.0,.8,R.y));
+  col=mix(vec3(.001,.053,.119)+vec3(.0,.027,.04)*N.z,sky,f*.77);
+  float shine=max(dot(R,normalize(vec3(.7,.46,-.62))),0.);
+  col+=vec3(1.,.89,.72)*(pow(shine,620.)*4.+pow(shine,42.)*.10);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`
