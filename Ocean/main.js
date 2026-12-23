@@ -1,3 +1,4 @@
+import {batch} from "./batch.js"
 import {cameras} from "./cameras.js"
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -29,8 +30,7 @@ function update(t,dt){}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
  model.position.x=-168
- model.traverse(m=>{if(m.isMesh){m.material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})}})
- ship.add(model)
+ ship.add(batch(model))
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()
  window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {...renderer.info.render,heap:performance.memory?.usedJSHeapSize}}
