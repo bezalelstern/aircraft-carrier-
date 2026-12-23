@@ -1,3 +1,4 @@
+import {widths,hullGLSL} from "./contact.js"
 import {Reflector} from "three/addons/objects/Reflector.js"
 import {details} from "./details.js"
 import {spectrum} from "./spectrum.js"
@@ -10,12 +11,13 @@ export function ocean(scene){
   pos.setXY(i,x*186+12500*x**13,y*85+12500*y**11)
  }
  const fft=spectrum()
- const uniforms={detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const uniforms={beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
+ ${hullGLSL}
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
   p.y+=texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
@@ -27,6 +29,7 @@ export function ocean(scene){
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
+ ${hullGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=p.xz+vec2(travel,0.);
@@ -46,6 +49,18 @@ export function ocean(scene){
   float shine=max(dot(R,normalize(vec3(.65,.76,.25))),0.);
   col+=vec3(1.,.89,.72)*(pow(shine,1200.)*2.8+pow(shine,60.)*.064);
   col=mix(col,vec3(.55,.72,.88),1.-exp(-max(0.,length(cameraPosition-p)-410.)*.00031));
+  float gap=sideGap(p.xz);
+  if(gap<-.65)discard;
+  vec2 flow=q*vec2(.62,1.);
+  float a=texture2D(detail,flow/29.+time*.014).b;
+  float b=texture2D(detail,flow/8.-time*.04).b;
+  float grain=texture2D(detail,flow/3.5).a;
+  float foamNoise=(a-.5)*.85+(b-.5)*.82+(grain-.5)*.43;
+  float power=smoothstep(0.,28.,knots);
+  float foam=exp(-max(0.,gap)/(.33+3.2*power))*(.27+power);
+  float churn=.45*foam;
+  col=mix(col,vec3(.014,.38,.43),clamp(churn*(1.+foamNoise),0.,.89));
+  col=mix(col,vec3(.85,.965,1.),smoothstep(.18,1.,foam+foamNoise*min(1.,foam*3.)));
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`
