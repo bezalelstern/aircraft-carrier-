@@ -1,3 +1,4 @@
+import {ocean} from "./sea.js"
 import {batch} from "./batch.js"
 import {cameras} from "./cameras.js"
 import * as T from 'three'
@@ -26,7 +27,8 @@ function frame(ms){
  renderer.render(scene,cam)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
-function update(t,dt){}
+const sea=ocean(scene)
+function update(t,dt){sea(t,paused?0:dt,speed)}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
  model.position.x=-168
