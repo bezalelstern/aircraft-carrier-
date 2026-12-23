@@ -2,4 +2,8 @@ node_modules
 dist
 carrier.glb
 equipment.glb
+aircraft.glb
+assets/numbers.webp
+numbers.json
+placement.json
 frames

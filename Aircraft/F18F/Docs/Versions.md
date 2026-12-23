@@ -1,8 +1,23 @@
-# Plan: full, medium and light aircraft
+# Full, medium and light aircraft
 
-**Status:** plan with measurements, 23 December 2026. No version has been built yet. The web model in use today is the unoptimized full aircraft.
+**Status:** medium and light were built from G06 on 23 December 2026 and are in use on deck. The full version with fewer draw calls is not built yet.
+
+![Full, medium and light, built from G06](../Previews/F18F-G06-Versions.jpg)
+
+| | Triangles | Budget | 99% of the surface within |
+| --- | ---: | ---: | ---: |
+| Medium | 27,145 | 28,000 | 0.3 cm airframe, 1.3 cm gear |
+| Light | 8,948 | 9,000 | 2.3 cm airframe, 3.2 cm gear |
+
+The gear is less exact than planned: 1.3 cm against 0.7 cm in medium, and 3.2 cm against 3.1 cm in light. Light also has a thin dark gap at the wing fold and no tail lamp. It is shown only below 32 pixels per metre.
+
+Files: `Models/F18F-G06-Parked.blend`, `Models/F18F-G06-Catapult.blend` with spread wings and lowered launch bar, `Web/F18F-G06-Layout-web.glb` (2.06 MB, all versions) and `Web/F18F-Numbers.webp`. Folded width is corrected to 9.32 m in these files only.
+
+Rebuild: `versions.py`, `check.py`, `number_atlas.py` and `export_layout.py` in [Source/versions](../Source/versions), then `Source/D/pack_equipment.mjs`.
 
 **Decision:** keep one aircraft in three versions that share the same origin and the same parked pose. Parked aircraft use the light version, or the medium one near the camera. An aircraft becomes full in the frame before it starts to move.
+
+The sections below are the original plan.
 
 ## Why it is needed
 

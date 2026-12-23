@@ -2,9 +2,9 @@
 
 [Open the E02 Blender model](Models/Ford-E02.blend) · [Web viewer](Web/Ford-E02-Viewer.html) · [E02 launch gear report](Docs/Ford-E02.md) · [Q01 tow tractors report](Docs/Ford-Q01.md) · [E01 lifts report](Docs/Ford-E01.md) · [D15 to D18 report](Docs/Ford-D18.md) · [Wear report](Docs/Ford-D14.md) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
 
-**Aircraft and simulation:** [F/A-18F Super Hornet](Aircraft/F18F/README.md) · [lights and afterburner viewer](Aircraft/F18F/Docs/Lights-and-Afterburner.md) · [flight deck simulation](Simulation/README.md) · [plan for three aircraft versions](Aircraft/F18F/Docs/Versions.md)
+**Aircraft and simulation:** [aircraft on deck, two layouts](Aircraft/Layout/README.md) · [F/A-18F Super Hornet](Aircraft/F18F/README.md) · [lights and afterburner viewer](Aircraft/F18F/Docs/Lights-and-Afterburner.md) · [flight deck simulation](Simulation/README.md) · [plan for three aircraft versions](Aircraft/F18F/Docs/Versions.md)
 
-**Sea:** [ocean simulation with the current ship](Ocean/README.md) · [run it, round S41](Timelapse/Snapshots/S41.html)
+**Sea:** [ocean simulation with the current ship](Ocean/README.md) · [run it, round S42](Timelapse/Snapshots/S42.html)
 
 ![Photographs, model D14 and model D18](Previews/D18/Ford-D18-Compare-Stern-Port.jpg)
 
@@ -16,7 +16,7 @@ D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 10
 
 An F/A-18F with working gear, wing fold and control surfaces launches from catapult 2 and lands on the arresting wires. Download [Simulation/Ford-F18F-Simulation.html](Simulation/Ford-F18F-Simulation.html) and open it in a browser.
 
-The aircraft uses an airframe by bohmerang under CC BY-NC-SA 4.0. The files that contain it are for **non-commercial use only**. See the [license and credits](Aircraft/F18F/LICENSE.md). The ship model is separate and does not contain the aircraft.
+The aircraft uses an airframe by bohmerang under CC BY-NC-SA 4.0. The files that contain it are for **non-commercial use only**. See the [license and credits](Aircraft/F18F/LICENSE.md). The ship files in Models are separate and do not contain the aircraft. The construction film snapshots D19 and later do.
 
 ## Development workflow
 

@@ -81,3 +81,7 @@ Alpha only, padded to square, downsampled to 320 pixels.
 S34    Dynamic splash water drops, UploadMeToday, PurePNG, CC0
 https://purepng.com/photo/787/effects-dynamic-splash-water-drops
 Alpha only, downsampled to 320 pixels.
+
+S42    F/A-18F aircraft. Airframe adapted from "Boeing F/A-18F Super Hornet - Free" by bohmerang, CC BY-NC-SA 4.0
+https://sketchfab.com/3d-models/boeing-fa-18f-super-hornet-free-447caa975f534554a83f70f0877b73fb
+Non-commercial use only. Changes are listed in Aircraft/F18F/LICENSE.md. This license covers the aircraft, not the ship or the sea.

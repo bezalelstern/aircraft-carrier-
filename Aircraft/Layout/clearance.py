@@ -42,6 +42,7 @@ for name,base in L['layouts'].items():
  for k,p in P.items():
   v,t=place(k,p);b=tree(v,t);lo,hi=v[t].min((0,1)),v[t].max((0,1));B[k]=(b,lo,hi,v)
   hit=[S[i][0] for i in range(len(S)) if (np.minimum(hi,S[i][4])-np.maximum(lo,S[i][3])>0).all() and S[i][4][2]>20.12 and b.overlap(ship_tree(i))]
+  if p.get('wings')=='spread':print(name,k,'launch bar on the shuttle:',any('shuttle' in h for h in hit));hit=[h for h in hit if 'shuttle' not in h]
   if hit:bad+=len(hit);print(name,k,'touches',hit[:6])
   a=math.radians(p['heading']);c,s=math.cos(a),math.sin(a);H=[]
   for x,y in((0,1.6),(0,-1.6),(5.8,.2)):

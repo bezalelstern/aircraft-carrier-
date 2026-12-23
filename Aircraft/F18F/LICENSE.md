@@ -6,6 +6,8 @@ Every file that contains the airframe follows the same license:
 
 - everything in `Models`, `Web` and `Previews` in this folder, and `F18F-Lights-Afterburner.html`
 - `Simulation/Ford-F18F-Simulation.html`, `Simulation/Models/Ford-F18F-Flight.blend`, `Simulation/Video` and `Simulation/Previews`
+- `Timelapse/Snapshots/Ford-D19.blend`, `Ford-D20.blend` and later ship snapshots with aircraft, and `S42.html` and later sea snapshots, for the aircraft in them
+- `Previews/D20`
 
 | Condition | What it means here |
 | --- | --- |

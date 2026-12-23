@@ -1,6 +1,6 @@
-# Ford E02 • Sea trials / S41
+# Ford E02 • Sea trials / S42
 
-The current ship at sea: round E02 with the Q01 tow tractors. S36 to S41 are described at the end. Open [the S41 snapshot](../Timelapse/Snapshots/S41.html) in a browser to run it without a build.
+The current ship at sea: round E02 with the Q01 tow tractors and up to 34 F/A-18F. S36 to S42 are described at the end. Open [the S42 snapshot](../Timelapse/Snapshots/S42.html) in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
@@ -15,7 +15,7 @@ node prepare.mjs
 node build.mjs
 ```
 
-Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of thirteen camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
+Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of fifteen camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
 
 ## Model and water
 
@@ -178,3 +178,19 @@ Measured over ten simulated minutes. Two swells of 345 m and 300 m were added, b
 - The wet deck reflects the sky, not the island or the tractors.
 - The buttons S26 and S31 compare the water only. The ship and its motion stay current.
 - The ship pitches enough in a full storm for the bulbous bow to leave the water at times. The size of that motion was tuned by eye.
+
+## S42 • Aircraft on deck
+
+![Parked aircraft in daylight and in a storm](../Previews/D20/Aircraft-Calm-Storm.jpg)
+
+- **Aircraft** in the panel switches between None, Parked (layout A, 34 aircraft) and Flight ops (layout B, 24 aircraft). Flight ops is the default. Use `?deck=parked` or `?deck=none` to start with another one.
+- In Flight ops, deflector 2 is raised between the aircraft on the catapult and the one that waits.
+- New cameras: Aircraft and Catapult.
+- Far aircraft share one light mesh. An aircraft switches to the detailed mesh above 32 pixels per metre and back below 27.
+- Each aircraft shows its own number. The shader swaps twelve small places in one shared texture.
+- Aircraft add 5 draw calls and about 230,000 triangles in the wide view of layout B.
+- Aircraft do not show in the water reflection. They cast shadows and get wet in rain.
+
+`node prepare.mjs` also copies the aircraft files and [Placement.json](../Aircraft/Layout/Placement.json).
+
+The aircraft is for **non-commercial use only**: [license and credits](../Aircraft/F18F/LICENSE.md). That limit covers the page as long as aircraft are in it.

@@ -11,14 +11,14 @@ const deckOnly=/^(FlightDeck|Catapults|ArrestingGear|BlastDeflectors|TieDowns|JB
 // Decode textures through <img>. The default loader fetches blob addresses,
 // which strict page policies block.
 const viaImage=parser=>{parser.textureLoader=new T.TextureLoader(parser.options.manager);return {name:'VIA_IMAGE'}}
-const parse=async data=>(await new GLTFLoader().register(viaImage).setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
+export const parseModel=async data=>(await new GLTFLoader().register(viaImage).setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
 function finish(o,anisotropy){
  o.receiveShadow=true
  for(const key of ['map','normalMap','roughnessMap'])if(o.material[key])o.material[key].anisotropy=anisotropy
 }
 export async function carrier(renderer){
  const anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- const root=await parse(ship)
+ const root=await parseModel(ship)
  for(const name of ['Hull','Underwater','FlightDeck'])if(!root.getObjectByName(name))throw Error('The ship file has no '+name)
  root.traverse(o=>{
   if(!o.isMesh)return
@@ -28,7 +28,7 @@ export async function carrier(renderer){
   o.castShadow=!/^TieDowns/.test(name||'')
   if(name)o.layers.set(DECK)
  })
- root.add(equipment(await parse(gear),anisotropy))
+ root.add(equipment(await parseModel(gear),anisotropy))
  return root
 }
 // Parked tractors never move here. Draw repeated shapes as instances and
@@ -77,4 +77,24 @@ function contact(scene){
  })
  patch.computeBoundingSphere();patch.isShade=true;patch.layers.set(DECK);patch.renderOrder=1
  return patch
+}
+// Moving parts. The ship file lists every degree of freedom with its node,
+// axis and linked arms. Value 0 is the parked position in the file.
+export function mover(root){
+ const rest=new Map(),q=new T.Quaternion(),axis=new T.Vector3()
+ const rows=root.getObjectByName('CVN78_Ford').userData.motions
+ function turn(name,a,degrees){
+  const o=root.getObjectByName(name)
+  if(!rest.has(o))rest.set(o,o.quaternion.clone())
+  o.quaternion.copy(rest.get(o)).multiply(q.setFromAxisAngle(axis.fromArray(a),degrees*Math.PI/180))
+ }
+ return (id,value)=>{
+  const r=rows.find(x=>x.id===id)
+  if(!r||r.type!=='turn')throw Error('No hinged part '+id)
+  const v=T.MathUtils.clamp(value,r.min,r.max);turn(r.node,r.axis,v)
+  for(const l of r.links||[]){
+   const u=(v-r.min)/(r.max-r.min)*(l.angles.length-1),i=Math.min(Math.floor(u),l.angles.length-2)
+   turn(l.node,l.axis,T.MathUtils.lerp(l.angles[i],l.angles[i+1],u-i))
+  }
+ }
 }

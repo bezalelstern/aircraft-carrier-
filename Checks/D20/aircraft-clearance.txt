@@ -1,0 +1,5 @@
+ship and equipment meshes at deck level 3567
+Layout A 34 aircraft. Closest pairs, m: [(0.87, 'D3', 'E1'), (1.08, 'D4', 'E2'), (1.2, 'E4', 'E3'), (1.21, 'E3', 'E2')]
+B L1 launch bar on the shuttle: True
+Layout B 24 aircraft. Closest pairs, m: [(0.83, 'D4', 'E2'), (0.87, 'D3', 'E1'), (1.02, 'E3', 'E2'), (1.05, 'E4', 'E3')]
+problems 0

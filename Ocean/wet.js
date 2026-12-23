@@ -18,7 +18,7 @@ export function wetness(root,shared){
    vec3 steel=normalize(cross(dFdx(aboard),dFdy(aboard)));
    float level=smoothstep(.72,.97,abs(steel.y));
    float broad=texture2D(wetNoise,aboard.xz/61.).b*.62+texture2D(wetNoise,aboard.zx/17.).b*.38;
-   float puddle=level*smoothstep(.48,.60,broad+.12*(wet-1.));
+   float puddle=level*smoothstep(.48,.60,broad+.12*(wet-1.))*(1.-smoothstep(20.1,20.4,aboard.y));
    float reach=mix(.7,8.5,wet)+(broad-.5)*mix(1.,9.,wet);
    float washed=(1.-level)*(1.-smoothstep(reach-1.,reach+2.2,aboard.y));
    float film=max(wet*mix(.55,1.,level),washed);
@@ -35,7 +35,18 @@ export function wetness(root,shared){
    vec3 shaken=normalize(nonPerturbedNormal+mat3(viewMatrix)*vec3(drops.x,0.,drops.y)*.085*wet*level);
    normal=normalize(mix(normal,shaken,film*mix(.45,.96,puddle)));`)
  }
- root.traverse(o=>{if(o.isMesh&&!o.isShade)for(const m of [o.material].flat())m.onBeforeCompile=edit})
+ const seen=new Set()
+ root.traverse(o=>{
+  if(!o.isMesh||o.isShade)return
+  for(const m of [o.material].flat()){
+   if(seen.has(m))continue
+   seen.add(m)
+   // Keep an earlier edit, such as the aircraft numbers, and its own program.
+   const own=Object.hasOwn(m,'onBeforeCompile')?m.onBeforeCompile:null
+   m.onBeforeCompile=shader=>{own?.(shader);edit(shader)}
+   m.customProgramCacheKey=()=>'wet '+(m.userData.variant||'')
+  }
+ })
  // The deck wets in seconds and dries over about half a minute.
  return (storm,dt,seek)=>{
   const goal=Math.min(1,Math.max(0,(storm-.22)/.45)),rate=goal>uniforms.wet.value?4:28

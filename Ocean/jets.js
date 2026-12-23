@@ -1,0 +1,101 @@
+import * as T from 'three'
+import {parseModel,DECK} from './carrier.js'
+import file from './aircraft.glb'
+import digits from './assets/numbers.webp'
+import placement from './placement.json' with {type:'json'}
+import numbers from './numbers.json' with {type:'json'}
+// Parked aircraft. Far ones share one light mesh, near ones a detailed one.
+// The choice follows pixels per metre on screen, with a gap against flicker.
+const NEAR=32,FAR=27,STRIP=32/1024,D=Math.PI/180
+export const layouts={
+ none:{},
+ parked:placement.layouts.A,
+ flight:{...placement.layouts.B,...placement.active_in_B}
+}
+// Replace the painted 202 with each aircraft's own number. Only a few small
+// rectangles of the paint change, so all aircraft keep one texture.
+function numbered(material,atlas,strip){
+ const list=a=>a.map(r=>`vec4(${r.map(x=>x.toFixed(6)).join(',')})`).join(','),n=numbers.rects.length
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.numberMap={value:atlas}
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 modex;varying vec2 vModex;').replace('#include <uv_vertex>','#include <uv_vertex>\nvModex=modex;')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+   varying vec2 vModex;uniform sampler2D numberMap;
+   const vec4 places[${n}]=vec4[${n}](${list(numbers.rects)});
+   const vec4 cells[${n}]=vec4[${n}](${list(numbers.cells)});`)
+  .replace('#include <map_fragment>',`#include <map_fragment>
+   vec2 skin=vec2(vMapUv.x,vMapUv.y/${(1-strip).toFixed(6)}),skinX=dFdx(skin),skinY=dFdy(skin);
+   if(skin.y<1.)for(int i=0;i<${n};i++){
+    vec2 at=(skin-places[i].xy)/places[i].zw;
+    if(at.x>0.&&at.x<1.&&at.y>0.&&at.y<1.){
+     vec2 scale=cells[i].zw/places[i].zw;
+     diffuseColor.rgb=diffuse*textureGrad(numberMap,vModex+cells[i].xy+at*cells[i].zw,skinX*scale,skinY*scale).rgb;
+    }
+   }`)
+ }
+ material.userData.variant='numbered'+strip
+}
+export async function jets(anisotropy){
+ const [scene,atlas]=await Promise.all([parseModel(file),new T.TextureLoader().loadAsync(digits)])
+ atlas.flipY=false;atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=anisotropy
+ scene.updateMatrixWorld(true)
+ const group=new T.Group();group.name='Aircraft'
+ const sets={light:[],medium:[],catapult:[]},done=new Set()
+ let shadow
+ scene.traverse(o=>{
+  if(!o.isMesh)return
+  const name=[o.name,o.parent.name].find(n=>/^(Light|Medium|Catapult)/.test(n)),key=/^Light/.test(name)?'light':/^Medium/.test(name)?'medium':'catapult'
+  const m=o.material
+  if(!done.has(m)){
+   done.add(m)
+   if(key==='light')numbered(m,atlas,STRIP);else if(/Paint/.test(m.name))numbered(m,atlas,0)
+   for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy
+  }
+  const mesh=new T.InstancedMesh(o.geometry.clone(),m,key==='catapult'?1:34)
+  mesh.geometry.setAttribute('modex',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2))
+  mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
+  sets[key].push(mesh);group.add(mesh)
+  if(key==='light'){
+   // Casts for every aircraft, whichever version is on screen.
+   shadow=new T.InstancedMesh(o.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),34)
+   shadow.userData.base=mesh.userData.base;shadow.castShadow=true;shadow.frustumCulled=false;shadow.visible=false;shadow.layers.set(DECK);shadow.isShade=true;group.add(shadow)
+  }
+ })
+ for(const m of sets.catapult)m.castShadow=true
+ let list=[],stale=true
+ const eye=new T.Vector3(),M=new T.Matrix4()
+ function fill(meshes,rows){
+  for(const mesh of meshes){
+   const a=mesh.geometry.attributes.modex
+   rows.forEach((r,i)=>{mesh.setMatrixAt(i,M.multiplyMatrices(r.matrix,mesh.userData.base));a.setXY(i,r.offset[0],r.offset[1])})
+   mesh.count=rows.length;mesh.instanceMatrix.needsUpdate=a.needsUpdate=true
+  }
+ }
+ function show(name){
+  list=Object.entries(layouts[name]).map(([spot,p])=>{
+   const i=numbers.numbers.indexOf(p.modex)
+   if(i<0)throw Error('No painted number '+p.modex)
+   const at=new T.Vector3(p.x,20,-p.y)
+   return {spot,at,near:false,spread:p.wings==='spread',offset:[i%numbers.columns*numbers.step[0],Math.floor(i/numbers.columns)*numbers.step[1]],
+    matrix:new T.Matrix4().makeRotationY(p.heading*D).setPosition(at)}
+  })
+  shadow.count=0;list.filter(r=>!r.spread).forEach((r,i)=>{shadow.setMatrixAt(i,M.multiplyMatrices(r.matrix,shadow.userData.base));shadow.count=i+1})
+  shadow.instanceMatrix.needsUpdate=true
+  fill(sets.catapult,list.filter(r=>r.spread));stale=true
+ }
+ // Called once per frame, before rendering. pixels is the drawn height.
+ function update(cam,pixels){
+  if(!list.length&&!stale)return
+  group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld))
+  const k=pixels/(2*Math.tan(cam.fov*D/2))
+  for(const r of list){
+   const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?FAR:NEAR)
+   if(near!==r.near){r.near=near;stale=true}
+  }
+  if(!stale)return
+  stale=false
+  const parked=list.filter(r=>!r.spread)
+  fill(sets.medium,parked.filter(r=>r.near));fill(sets.light,parked.filter(r=>!r.near))
+ }
+ return {group,show,update,shadow,state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+}

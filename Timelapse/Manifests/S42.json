@@ -1,0 +1,13 @@
+{
+ "id": "S42",
+ "parent": "S41",
+ "track": "sea",
+ "summary": "24 F/A-18F on deck, two layouts",
+ "date": "2026-12-23T20:24:47.695124+00:00",
+ "source": "Snapshots/S42.html",
+ "sha256": "eea2983633fbed33de9c7a24cea4aa724a03a832be961e5b7362cd2fd4253266",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S42Hero.jpg",
+ "frame_sha256": "2f93651da862246987416cf70c85657a0eeef2a03e1a232aa764494d6ec7dc4b"
+}
