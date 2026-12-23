@@ -1,4 +1,8 @@
-# Ford D08 • Sea trials / S35
+# Ford E01 • Sea trials / S40
+
+The current ship at sea: round E01 with the Q01 tow tractors. S36 to S40 are described at the end. Open [the S40 snapshot](../Timelapse/Snapshots/S40.html) in a browser to run it without a build.
+
+![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
 ## Run
 
@@ -11,13 +15,13 @@ node prepare.mjs
 node build.mjs
 ```
 
-Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of eleven camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
+Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of thirteen camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
 
 ## Model and water
 
-The D08 web export preserves the named parts and uses flat tie-downs. The ocean viewer combines those parts for rendering. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0. The preparation script expects the D08 web export and extracts its waterline profile.
+`prepare.mjs` copies the ship and equipment exports and derives the waterline from them. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0.
 
-On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. S32 and later use a moving waterline mask. This is a visual approximation. PBR materials are future work.
+On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll follow a plane fitted to 48 water samples, as damped springs since S38. The wake assumes straight travel and stores track energy for 1,024 metres. S32 and later use a moving waterline mask. This is a visual approximation.
 
 ## Validation
 
@@ -39,7 +43,7 @@ S16C readback measurements preceded the last adjustment to stern foam distributi
 
 S21 opens in Storm. Choose Calm or Storm for a 1.4 second blend, drag Intensity for manual mixing, or use Clear / Storm for a 30-second transition. Stop holds the intermediate mix. The Lightning button disables flashes independently. Flashes start disabled with prefers-reduced-motion. Use ?weather=calm to open in daylight. Landscape is recommended on phones because portrait framing puts the camera farther into the haze.
 
-S17 adds nine travelling components to the short-wave FFT field. CPU and shader share the same phases. The long-wave field alone has a significant height estimate of 9.4 m at full intensity (four times the standard deviation of 100,000 samples at 0.15-second intervals). The estimate excludes FFT detail, the hull and the wake. S18 adds compression-driven whitecaps, run-up and spray. S19 layers overcast sky, haze and a steel-grey sea. S20 adds wind-driven rain and atmospheric lightning with synchronized light pulses. S21 joins those channels to a single weather control. Rain is a camera-space effect. Sky layers and breaking waves are visual approximations. This is not a fluid solver.
+S17 adds nine travelling components to the short-wave FFT field. CPU and shader share the same phases. The long-wave field alone has a significant height estimate of 9.4 m at full intensity, or 9.9 m since S38 (four times the standard deviation of 100,000 samples at 0.15-second intervals). The estimate excludes FFT detail, the hull and the wake. S18 adds compression-driven whitecaps, run-up and spray. S19 layers overcast sky, haze and a steel-grey sea. S20 adds wind-driven rain and atmospheric lightning with synchronized light pulses. S21 joins those channels to a single weather control. Rain is a camera-space effect. Sky layers and breaking waves are visual approximations. This is not a fluid solver.
 
 The sea track keeps C08 for continuity with S16C. Later Blender models remain in the separate construction track. In QA mode, capture Hero at 4.24 seconds after warm-up at 4 and 4.12 seconds. S21 and S20 have similar Hero frames because the final controls are hidden in QA. Check ?qa&weather=calm as well. Run node weather.test.mjs and node wake.test.mjs for numerical checks.
 
@@ -126,3 +130,49 @@ For the matched camera review use 768 × 432 in QA, 22 kn, Hero at 4,
 same timestamp holds the ship pose. These tests do not calibrate the
 response against measured forces. A sunset lighting proposal is kept in
 SUNSET.md separately from these changes.
+
+## S36–S40 • Current ship
+
+![S35 and S40 in daylight](../Previews/S40/Ocean-S40-Calm.jpg)
+
+| Round | Change |
+|---|---|
+| S36 | Ship E01 with its materials and wear, nine Q01 tractors, light and reflections taken from the visible sky |
+| S37 | The ship's shadow falls on the water. Waves stay visible from above. New Port camera |
+| S38 | Ship motion with realistic periods, a long swell, deck cameras that move with the ship, new Tractors camera |
+| S39 | Wet deck with puddles in rain, wet hull at the waterline, contact shade under the tractors |
+| S40 | Resolution adapts to the device. Upright phone screens frame the ship correctly |
+
+### Load another ship round
+
+```sh
+node prepare.mjs ../Web/Ford-E02-web.glb ../Web/Ford-Equipment-Q02-web.glb
+node build.mjs
+```
+
+This rewrites the waterline data. From D08 to E01 the stern waterline moved by up to 2.1 m, so foam from the old data would sit in the wrong place. `ship.json` records the rounds in use.
+
+### Ship motion
+
+| At 100% storm and 22 knots | S35 | S38 |
+|---|---:|---:|
+| Heave | ±0.7 m | ±1.6 m |
+| Pitch | ±0.2° | ±1.5° |
+| Roll | ±0.3° | ±1.4° |
+| Time for one roll | 4.5 s | 17.6 s |
+
+Measured over ten simulated minutes. Two swells of 345 m and 300 m were added, because only waves about as long as the ship can move her. The natural periods in `motion.js` are typical values for a large carrier. They are **estimates**, not published figures for CVN-78.
+
+### Checks
+
+- Run `impact`, `weather`, `wake` and `sharpness` with `node NAME.test.mjs`.
+- All controls ran without page errors in headless Chrome. Calm and storm were viewed in landscape and at 390 × 844. The lite FFT path was checked in a storm.
+- The page also runs under a strict content policy that blocks network and blob requests.
+- **Not tested:** frame rate on a real phone or graphics card.
+
+### Known limits
+
+- The ship needs 247 draw calls in the wide view, against 7 in S35, because it now has 32 materials. Triangles stay about the same, 1.13 million with the reflection pass. S40 lowers resolution on slow devices, but that does not reduce draw calls.
+- The wet deck reflects the sky, not the island or the tractors.
+- The buttons S26 and S31 compare the water only. The ship and its motion stay current.
+- The ship pitches enough in a full storm for the bulbous bow to leave the water at times. The size of that motion was tuned by eye.

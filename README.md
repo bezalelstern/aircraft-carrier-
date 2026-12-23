@@ -4,6 +4,8 @@
 
 **Aircraft and simulation:** [F/A-18F Super Hornet](Aircraft/F18F/README.md) · [flight deck simulation](Simulation/README.md) · [plan for three aircraft versions](Aircraft/F18F/Docs/Versions.md)
 
+**Sea:** [ocean simulation with the current ship](Ocean/README.md) · [run it, round S40](Timelapse/Snapshots/S40.html)
+
 ![Photographs, model D14 and model D18](Previews/D18/Ford-D18-Compare-Stern-Port.jpg)
 
 D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a GLB for Three.js. D10 to D13 add physically based materials based on Navy color standards and photo measurements. D14 adds wear mapped from March 2023 photographs. Download the web viewer and open it in a browser. D15 to D18 correct the island, bow, stern and deck-edge galleries after an independent photo review. E01 makes the three aircraft lifts move. Q01 adds nine tow tractors to the flight deck.

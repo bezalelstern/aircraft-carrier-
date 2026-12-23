@@ -14,11 +14,11 @@ export function spray(scene,sea){
  }
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('seed',new T.Float32BufferAttribute(seeds,4))
- const uniforms={...sea,scale:{value:0}}
+ const uniforms={...sea,scale:{value:0},px:{value:1}}
  const mist=new T.Points(g,new T.ShaderMaterial({
   uniforms,depthWrite:false,transparent:true,
   vertexShader:`
-   uniform vec4 newMaps; attribute vec4 seed;uniform float time,travel,knots,scale,gpu;uniform sampler2D wave,launchMap;
+   uniform vec4 newMaps; attribute vec4 seed;uniform float time,travel,knots,scale,gpu,px;uniform sampler2D wave,launchMap;
    varying float alpha; varying vec3 sprite;
    ${swellGLSL}${hullGLSL}${bowGLSL}
    void main(){
@@ -56,7 +56,7 @@ export function spray(scene,sea){
      float fade=smoothstep(.0,.085,phase)*(1.-smoothstep(.42,.96,phase));
      float jetSize=(1.28+1.52*seed.z+1.45*strength)*(.66+phase);
      float dropSize=.023+.128*seed.w*seed.w+.078*strength;
-     gl_PointSize=clamp(mix(dropSize,jetSize,layer)*scale/max(1.,-eye.z),1.,85.);
+     gl_PointSize=clamp(mix(dropSize,jetSize,layer)*scale/max(1.,-eye.z),px,85.*px);
      alpha=fade*smoothstep(.09,.65,load)*mix(.51,.42,layer)*(.65+.35*strength);
      return;
     }
@@ -76,10 +76,10 @@ export function spray(scene,sea){
     sprite=vec3(cos(angle),sin(angle),packet*(seed.x>.5?1.:-1.));
     vec4 mv=modelViewMatrix*vec4(p,1.);
     gl_Position=projectionMatrix*mv;
-    gl_PointSize=clamp((.036+(.39+.92*impactWave)*pow(seed.w,3.))*scale/max(1.,-mv.z),1.,21.);
+    gl_PointSize=clamp((.036+(.39+.92*impactWave)*pow(seed.w,3.))*scale/max(1.,-mv.z),px,21.*px);
     alpha=max(power,impactWave)*(1.-age*age)*(.13+.47*(1.-seed.w))*(.22+.78*impact+.37*impactWave);
     float size=(1.3+2.25*seed.w+2.45*impactWave)*(.62+age)*scale/max(1.,-mv.z);
-    gl_PointSize=mix(gl_PointSize,clamp(size,1.,94.),packet);
+    gl_PointSize=mix(gl_PointSize,clamp(size,px,94.*px),packet);
     float life=smoothstep(.0,.115,age)*(1.-smoothstep(.39,.96,age));
     alpha=mix(alpha,energy*life*(.29+.19*impactWave),packet);
    }`,
@@ -105,5 +105,5 @@ export function spray(scene,sea){
     }`
  }))
  scene.add(mist)
- return (t,k)=>{uniforms.scale.value=innerHeight*1.52;mist.visible=k>2||sea.storm.value>.05}
+ return (t,k,ratio=1)=>{uniforms.px.value=ratio;uniforms.scale.value=innerHeight*1.52*ratio;mist.visible=k>2||sea.storm.value>.05}
 }

@@ -5,6 +5,7 @@ export const views={
  Port:[-45,58,-318,-14,6,0],Aerial:[-172,409,185,-21,0,0],Waterline:[243,3,92,104,10,0],
  Trail:[-116,65,13,-281,0,0],Wake:[-378,124,70,-167,0,0],Impact:[173,6,31,136,2,0],Bow:[201,9,48,142,5,0],Deck:[97,23,-5,-67,29,23],Bridge:[-78,42,35,51,15,1],Tractors:[16.2,25.4,19,29.5,20.4,31]}
 // These views stand on the ship and move with her. The horizon stays level.
+const LANDSCAPE=Math.tan(Math.PI/10)*1.5
 const aboard=new Set(['Deck','Bridge','Tractors'])
 export function cameras(cam,canvas,ship){
  let riding=false
@@ -14,8 +15,13 @@ export function cameras(cam,canvas,ship){
  function view(key){
   const [x,y,z,a,b,d]=views[key]||views.Hero
   c.target.set(a,b,d);cam.position.set(x,y,z)
-  if(cam.aspect<1.45)cam.position.sub(c.target).multiplyScalar(1.61/cam.aspect).add(c.target)
   riding=aboard.has(key)
+  // Upright screens get a wider lens first, then step back only as far as the
+  // ship still needs. Deck views never step back, or they would leave the ship.
+  const narrow=T.MathUtils.clamp((1.45-cam.aspect)/.9,0,1)
+  cam.fov=36+27*narrow;cam.updateProjectionMatrix()
+  const back=LANDSCAPE/(Math.tan(T.MathUtils.degToRad(cam.fov/2))*cam.aspect)
+  if(!riding&&cam.aspect<1.45&&back>1)cam.position.sub(c.target).multiplyScalar(back).add(c.target)
   before.copy(ship.matrixWorld)
   if(riding)for(const p of [cam.position,c.target])p.applyMatrix4(ship.matrixWorld)
   c.update()

@@ -7,6 +7,7 @@ import {ocean} from "./sea.js"
 import {carrier,DECK} from './carrier.js'
 import {daylight} from './daylight.js'
 import {wetness} from './wet.js'
+import {sharpness} from './sharpness.js'
 import {cameras} from "./cameras.js"
 import * as T from 'three'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.5,22000)
@@ -38,7 +39,9 @@ let storm=params.get("weather")==="calm"?0:1
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,ride,c}=cameras(cam,renderer.domElement,ship)
  onresize=()=>{size();view(document.querySelector("select").value||"Hero")}
+const sharp=sharpness(params.has('qa')?1:devicePixelRatio,r=>renderer.setPixelRatio(r))
 function frame(ms){
+ sharp.frame(ms-last)
  const dt=Math.max(0,Math.min(.24,(ms-last)*.001));last=ms
  if(!paused)t+=dt
  update(t,dt)
@@ -61,7 +64,7 @@ const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matche
 function update(t,dt){
  storm=weather.advance(dt)
  const flash=weather.light?lightning(t,storm):0
- drops(t,storm,speed);spritz(t,speed);air(t,storm,flash)
+ drops(t,storm,speed);spritz(t,speed,sharp.ratio);air(t,storm,flash)
  sea.uniforms.flash.value=flash
  relight(storm);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=3.3-2.9*storm+1.5*flash

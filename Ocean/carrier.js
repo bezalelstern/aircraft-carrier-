@@ -8,7 +8,10 @@ import gear from './equipment.glb'
 // waterline and cannot see the deck, so its fittings stay out of that pass.
 export const DECK=2
 const deckOnly=/^(FlightDeck|Catapults|ArrestingGear|BlastDeflectors|TieDowns)/
-const parse=async data=>(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
+// Decode textures through <img>. The default loader fetches blob addresses,
+// which strict page policies block.
+const viaImage=parser=>{parser.textureLoader=new T.TextureLoader(parser.options.manager);return {name:'VIA_IMAGE'}}
+const parse=async data=>(await new GLTFLoader().register(viaImage).setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
 function finish(o,anisotropy){
  o.receiveShadow=true
  for(const key of ['map','normalMap','roughnessMap'])if(o.material[key])o.material[key].anisotropy=anisotropy

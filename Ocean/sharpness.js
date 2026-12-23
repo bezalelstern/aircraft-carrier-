@@ -1,0 +1,24 @@
+// Match the screen's pixel density as far as the device can keep up. Starts
+// moderate, then moves in small steps after each block of measured frames.
+export const FLOOR=.7
+export function sharpness(density,apply,start=Math.min(density,1.5)){
+ const top=Math.min(density,2)
+ let ratio=Math.min(start,top),ceiling=top,sum=0,n=0,rest=20
+ const set=r=>{ratio=r;sum=n=0;rest=20;apply(r)}
+ apply(ratio)
+ return {
+  get ratio(){return ratio},
+  frame(ms){
+   // Skip the frames after a change, and pauses such as a hidden tab.
+   if(rest>0){rest--;return}
+   if(!(ms>0)||ms>400)return
+   sum+=ms;if(++n<40)return
+   const mean=sum/n;sum=n=0
+   if(mean>27&&ratio>FLOOR){
+    // Never climb back to a ratio that was too slow.
+    ceiling=ratio*.97
+    set(Math.max(FLOOR,ratio*Math.min(.9,Math.max(.6,Math.sqrt(20/mean)))))
+   }else if(mean<18&&ratio*1.12<=ceiling)set(ratio*1.12)
+  }
+ }
+}

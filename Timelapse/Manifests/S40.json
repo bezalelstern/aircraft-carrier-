@@ -1,0 +1,13 @@
+{
+ "id": "S40",
+ "parent": "S39",
+ "track": "sea",
+ "summary": "Sharper on dense screens, upright framing",
+ "date": "2026-12-23T19:43:09.920452+00:00",
+ "source": "Snapshots/S40.html",
+ "sha256": "cfaa9bff2d253b9934831b8dadc2ac303c05ab9a21b7528b20690400d1a389f0",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S40Hero.jpg",
+ "frame_sha256": "8113be53494321b6c666c2b073673783aa6f110250375ffb393ac3682b87a28c"
+}
