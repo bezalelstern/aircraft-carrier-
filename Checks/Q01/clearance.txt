@@ -1,0 +1,10 @@
+tractors 9 touching the ship or each other: 3 [('Tractor T3 | chains', 'Tractor T2 | chains'), ('Tractor T4 | chains', 'Tractor T2 | chains'), ('Tractor T9 | chains', 'Tractor T8 | chains')]
+Tractor_T1 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.004
+Tractor_T2 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.004
+Tractor_T3 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.004
+Tractor_T4 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.004
+Tractor_T5 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.004
+Tractor_T6 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.004
+Tractor_T7 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.004
+Tractor_T8 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.003
+Tractor_T9 deck contact: ['chains', 'wheel FL', 'wheel FR', 'wheel RL', 'wheel RR'] lowest point -0.004

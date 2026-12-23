@@ -31,6 +31,7 @@ S=json.loads(bpy.data.objects['Web | deck sheet']['flattened']);sheet=bpy.data.o
 BASES=json.loads(sheet['bases']);cols=json.loads(sheet['colours']);basecol=[bpy.data.objects[n].color[:3] for n in BASES]
 skipped=0;ties=[];studs=[];orig=0
 for o in visible():
+ if col(o).name[:2]=='52':continue          # deck equipment has its own web file, see export_equipment.py
  m=o.data;w=verts(o);c=col(o).name[:2];b=base(o);m.calc_loop_triangles();orig+=len(m.loop_triangles)
  if mode=='web':
   if c=='47' or o.name in S:continue

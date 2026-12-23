@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CVN-78 web viewer</title>
-<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round E01 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and lower and raise the three aircraft lifts, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round Q01 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, lower and raise the three aircraft lifts, look at nine tow tractors on the flight deck, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -23,7 +23,7 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #load b{display:block;height:100%;width:0;background:var(--ink)}
 </style>
 <canvas id="c" aria-label="3D model of USS Gerald R. Ford. Drag to orbit, scroll or pinch to zoom."></canvas>
-<h1>USS Gerald R. Ford<small>CVN-78, model round E01</small></h1>
+<h1>USS Gerald R. Ford<small>CVN-78, model round Q01</small></h1>
 <div id="load" role="status"><span id="loadtext">Loading model</span><i><b id="bar"></b></i></div>
 <style>
 #stats{position:fixed;right:20px;top:18px;width:236px;margin:0;padding:12px 14px;background:var(--panel);border-radius:4px;font-size:15px}
@@ -58,7 +58,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 const $=id=>document.getElementById(id),t0=performance.now()
 // Model axes: metres, Y up, bow toward +X, starboard toward +Z, waterline at Y 0, flight deck at Y 20.
-const VIEWS={Hero:[455,95,235,170,14,0],Island:[150,62,125,76,40,27],Deck:[-55,95,0,150,12,0],Bow:[425,16,70,300,12,0],Stern:[-95,42,95,30,16,8],Lifts:[139,50,84,107,16,26],Above:[168,470,1,168,0,0],Surface:[108.5,21.9,3.2,113,20,1.2]}
+const VIEWS={Hero:[455,95,235,170,14,0],Island:[150,62,125,76,40,27],Deck:[-55,95,0,150,12,0],Bow:[425,16,70,300,12,0],Stern:[-95,42,95,30,16,8],Lifts:[139,50,84,107,16,26],Tractors:[186.5,24.4,21.5,197.6,20.2,31.4],Above:[168,470,1,168,0,0],Surface:[108.5,21.9,3.2,113,20,1.2]}
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'})
 renderer.setPixelRatio(Math.min(devicePixelRatio,2))
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92
@@ -76,7 +76,7 @@ sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-190,rig
 scene.add(sun,sun.target)
 const sea=new THREE.Mesh(new THREE.CircleGeometry(4200,96).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:'#0d3345',roughness:.35}))
 sea.position.x=168;sea.receiveShadow=true;scene.add(sea)
-let dirty=2,ship,current='Hero',busy=false
+let dirty=2,ship,gear,current='Hero',busy=false
 const liftView=({x,z})=>z>0?[x+32,50,84,x-2,14,27]:[x+34,48,-92,x+2,13,-27]
 function view(k){
  current=k;const [x,y,z,a,b,c]=VIEWS[k]||liftView(DOF[k].rest);ctl.target.set(a,b,c);cam.position.set(x,y,z)
@@ -123,8 +123,54 @@ function panel(){
   bar.oninput=()=>{d.run=0;face();pose(id,+bar.value)};$('rig').append(row);d.show()
  }
 }
+// Deck equipment. The GLB keeps one node per tractor with wheel pivots. Parked ones are drawn as instances: one call per shape.
+// ford.release('Tractor_T1') takes a tractor out of the instances, so that its nodes can move. ford.park() puts all of them back.
+const loose=new Set()
+let batches=[]
+const contact=(()=>{
+ const n=128,c=Object.assign(document.createElement('canvas'),{width:n,height:n}),x=c.getContext('2d'),d=x.createImageData(n,n),e=t=>{const u=Math.min(1,(1-Math.abs(t*2-1))/.30);return u*u*(3-2*u)}
+ for(let i=0;i<n*n;i++)d.data[i*4+3]=205*e((i%n+.5)/n)*e(((i/n|0)+.5)/n)
+ x.putImageData(d,0,0);const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}),64)
+ m.count=0;m.frustumCulled=false;m.renderOrder=1;scene.add(m);return m
+})()
+function batch(){
+ for(const b of batches){scene.remove(b);b.isInstancedMesh?b.dispose():b.geometry.dispose()}
+ batches=[];gear.updateMatrixWorld(true);const shared=new Map(),single=new Map()
+ for(const t of gear.getObjectByName('CVN78_Equipment').children){
+  const free=loose.has(t.name);t.visible=free;if(free)continue
+  t.traverse(o=>{if(o.isMesh)(shared.get(o.geometry)||shared.set(o.geometry,[]).get(o.geometry)).push(o)})
+ }
+ for(const [g,L] of shared){
+  if(L.length<2){const m=L[0].material;(single.get(m)||single.set(m,[]).get(m)).push(L[0]);continue}
+  const b=new THREE.InstancedMesh(g,L[0].material,L.length);L.forEach((o,i)=>b.setMatrixAt(i,o.matrixWorld));batches.push(b)
+ }
+ for(const [m,L] of single){   // chains and numbers: one merged mesh per material
+  const P=[],N=[],I=[],v=new THREE.Vector3(),k=new THREE.Matrix3()
+  for(const o of L){const {position:p,normal:n}=o.geometry.attributes,off=P.length/3;k.getNormalMatrix(o.matrixWorld)
+   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray(P,P.length);v.fromBufferAttribute(n,i).applyMatrix3(k).normalize().toArray(N,N.length)}
+   for(const i of o.geometry.index.array)I.push(i+off)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);batches.push(new THREE.Mesh(g,m))
+ }
+ // soft contact shade: the shadow map is too coarse to darken the deck right under a tractor
+ const T=gear.getObjectByName('CVN78_Equipment').children,box=new THREE.Box3(),inv=new THREE.Matrix4(),size=new THREE.Vector3(),mid=new THREE.Vector3(),q=new THREE.Quaternion()
+ contact.count=0
+ for(const t of T){
+  box.makeEmpty();inv.copy(t.matrixWorld).invert()
+  t.traverse(o=>{if(!o.isMesh||/Chains/.test(o.name))return;o.geometry.boundingBox||o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv))})
+  box.getSize(size);box.getCenter(mid);mid.y=.03;t.getWorldQuaternion(q)
+  if(!loose.has(t.name))contact.setMatrixAt(contact.count++,new THREE.Matrix4().compose(mid.applyMatrix4(t.matrixWorld),q,new THREE.Vector3(size.x*1.12,1,size.z*1.3)))
+ }
+ contact.instanceMatrix.needsUpdate=true
+ for(const b of batches){b.castShadow=b.receiveShadow=true;b.frustumCulled=false;scene.add(b)}
+ renderer.shadowMap.needsUpdate=true;dirty=2
+}
+async function equip(url){
+ const buf=await bytes(url),g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf,'');gear=g.scene
+ gear.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;for(const t of['map','normalMap','roughnessMap'])if(o.material[t])o.material[t].anisotropy=8}})
+ scene.add(gear);batch();return buf.byteLength
+}
 async function bytes(url){
- if(self.FORD_GLB)return Uint8Array.from(atob(self.FORD_GLB),c=>c.charCodeAt(0)).buffer
+ if(self.FORD_GLB)return Uint8Array.from(atob(self.FORD_GLB[url]),c=>c.charCodeAt(0)).buffer
  const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status)
  const parts=[],rd=r.body.getReader();let n=0
  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(ship)continue;$('loadtext').textContent=`Loading model, ${(n/1e6).toFixed(1)} MB`;$('bar').style.width=Math.min(100,n/8e4)+'%'}
@@ -150,10 +196,10 @@ $('measure').onclick=async e=>{
  $('note').hidden=false;$('note').textContent=`${r.fps.toFixed(0)} fps on average. Slowest 1% of frames: ${r.slow.toFixed(0)} ms. ${renderer.domElement.width} × ${renderer.domElement.height} px, ${gpu}. The display refresh rate caps this figure.`
  b.disabled=false;b.textContent='Measure again'
 }
-self.ford={load,pose,go,step,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
+self.ford={load,equip,release:id=>{loose.add(id);batch();return gear.getObjectByName(id)},park:()=>{loose.clear();batch()},pose,go,step,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
 try{
- const n=await load('Ford-E01-web.glb');$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
- let tri=0;ship.traverse(o=>{if(o.isMesh)tri+=o.geometry.index.count/3});$('s-tri').textContent=tri.toLocaleString('en-US');$('s-draw').textContent=renderer.info.render.calls
+ const n=await load('Ford-E01-web.glb')+await equip('Ford-Equipment-Q01-web.glb');draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
+ let tri=0;ship.traverse(o=>{if(o.isMesh)tri+=o.geometry.index.count/3});for(const b of batches)tri+=b.geometry.index.count/3*(b.count??1);$('s-tri').textContent=tri.toLocaleString('en-US');$('s-draw').textContent=renderer.info.render.calls
  $('load').remove();$('stats').hidden=false;panel();if(!Object.keys(DOF).length)$('move').remove();ford.ready=true
  let before;renderer.setAnimationLoop(t=>{const dt=Math.min(.1,(t-(before??t))/1000);before=t;if(busy||ford.stop)return;step(dt);ctl.update();if(dirty>0){dirty--;draw()}})
 }catch(e){$('loadtext').textContent='The model could not be loaded: '+e.message+'. Open this page through a web server, or use the standalone file.'}

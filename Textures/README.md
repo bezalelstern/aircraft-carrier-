@@ -10,6 +10,10 @@ Two seamless 1024 px sets for the CVN-78 materials. `Paint` covers 4 m and `NonS
 
 Derived from Poly Haven scans [green_metal_rust](https://polyhaven.com/a/green_metal_rust) and [asphalt_floor](https://polyhaven.com/a/asphalt_floor), both [CC0](https://polyhaven.com/license). The non-skid ridges are generated. Rebuild with `Source/D/textures.py`.
 
+## Tow tractor
+
+`Tractor_BaseColor`, `Tractor_Normal` and `Tractor_ORM` (2048 px) belong to the web shape of the A/S32A-49 tractor. They are baked from the detailed model and use its own UV layout. Rebuild with `Source/D/bake_tractor.py`.
+
 ## Wear maps
 
 `Wear_Deck`, `Wear_Hull` and `Wear_Island` replace the BaseColor tile on worn materials and use the second UV set. They hold the ratio worn / clean paint times 0.8, in sRGB. `Wear_Deck` is derived from U.S. Navy photo [DVIDS 7694421](https://www.dvidshub.net/image/7694421), a work of the U.S. government. Its use does not imply endorsement. Rebuild with `Source/D/wear/wearmaps.py`.
