@@ -30,7 +30,22 @@ export function breaking(renderer,shared,n=512){
    float injection=max(breakage,contact*(.31+.66*storm)+drive*bell(gap/1.9)*.24);
    float white=max(injection,old.r*exp(-delta*(.8+.26*shift.y)));
    float air=max(white,old.g*exp(-delta*.31));
-   gl_FragColor=vec4(white,air,0.,1.);
+   // Keep the reference RG history intact. BA carries new local impacts
+   // and re-entry foam for the S35 comparison, even while S31 is selected.
+   vec4 hit=loadAt(p);
+   float g=hullGap(vec3(p.x,hit.b,p.y));
+   float activeHull=smoothstep(-164.,-159.,p.x)*(1.-smoothstep(154.,158.,p.x));
+   float jet=hit.r*activeHull;
+   float wall=exp(-abs(g)*.35);
+   float flow=(1.45*drive+jet*4.1)*wall;
+   vec2 back=uv-(drift+vec2(-.91*jet,sign(p.y)*flow))*delta/vec2(560.,432.);
+   vec2 priorHit=texture2D(previous,clamp(back,.001,.999)).ba*retain;
+   priorHit*=smoothstep(0.,.022,min(min(back.x,back.y),min(1.-back.x,1.-back.y)));
+   float lip=bell((g-1.25-.98*jet)/(1.35+jet));
+   float fresh=clamp(jet*(.74*lip+.41*wall)*(.86+shift.x),0.,1.);
+   float residual=max(fresh,priorHit.r*exp(-delta*(1.37+.4*shift.y)));
+   float bubbles=max(residual,priorHit.g*exp(-delta*.53));
+   gl_FragColor=vec4(white,air,residual,bubbles);
   }`,u)
  let index=0,prior=-1
  return t=>{
@@ -48,9 +63,12 @@ export function breaking(renderer,shared,n=512){
 export const accumulated=`
   vec2 relative=p.xz/vec2(560.,432.);
   float weight=gpu*(1.-smoothstep(.31,.49,max(abs(relative.x),abs(relative.y))));
-  vec2 aged=texture2D(froth,relative+.5+vec2(a-.5,b-.5)*.005).rg*weight;
+  vec4 historyData=texture2D(froth,relative+.5+vec2(a-.5,b-.5)*.005)*weight;
+  vec2 aged=historyData.rg;
   float fragmented=clamp(.76+foamNoise+fleck*.4,.25,1.45);
   foam=max(foam*(1.-.32*weight*storm),aged.r*.76*fragmented);
   foam+=max(0.,aged.g-aged.r)*(.13+.26*fleck);
   churn+=aged.g*.28;
+  foam=max(foam,contactMode*historyData.b*fragmented);
+  churn+=contactMode*max(0.,historyData.a-historyData.b)*.63;
 `

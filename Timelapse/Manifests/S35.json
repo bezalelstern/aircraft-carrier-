@@ -1,0 +1,13 @@
+{
+ "id": "S35",
+ "parent": "S34",
+ "track": "sea",
+ "summary": "Residual impact foam and entrained air",
+ "date": "2026-12-23T16:18:39.412742+00:00",
+ "source": "Snapshots/S35.html",
+ "sha256": "4491c9d9cdda89eefe4cc1231879a963d5fb150611f97ab9b24bb8b8ca4cb6ec",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S35Hero.jpg",
+ "frame_sha256": "7b092eac2a461b081bdcfa9aaaee6100411f98168149aba6be6b6f376c86e3c9"
+}

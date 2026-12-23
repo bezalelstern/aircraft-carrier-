@@ -34,7 +34,7 @@ export function loads(){
    const immersion=smooth(level-local,-3.5,2.7)
    const hit=clamp(speed*normal,0,6)
    const head=hit*hit/19.62
-   const pulse=clamp(.5+ripple*1.65+.24*Math.sin(.6*a+1.8*t+side),0,1)
+   const pulse=clamp(.5+ripple*1.92,0,1)
    const entry=drive*(.25+.75*pulse)*(.17+2.4*normal)*(.6+.6*immersion)
    const slam=storm*smooth(rise,.18,5.5)*(.34+.66*immersion)
    const pressure=taper*Math.min(1.5,entry*.73+slam*1.17+storm*.26*immersion)

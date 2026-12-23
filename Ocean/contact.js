@@ -65,8 +65,8 @@ export const bowGLSL=`
    float returnFlow=bell((lane-1.66*waveWidth)/(1.27*waveWidth));
    float entry=exp(-run*.020)*smoothstep(-1.8,3.4,s);
    float advancing=power*entry;
-   float pile=hit.g*exp(-abs(g)*.36);
-   float sheet=advancing*(1.13+1.35*u+.48*impact);
+   float pile=hit.g*.84*exp(-abs(g)*.32);
+   float sheet=advancing*(1.14+1.12*u+.45*impact);
    float tip=power*bell((x.x-155.)/3.4)*bell(x.y/2.8);
    float foam=sheet*.62*bell((lane-.35*waveWidth)/(.69*waveWidth))+
      .94*u*bell(g/(1.1+.8*u))+.61*tip;

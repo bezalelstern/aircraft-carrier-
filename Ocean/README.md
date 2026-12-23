@@ -1,4 +1,4 @@
-# Ford D08 • Sea trials / S31
+# Ford D08 • Sea trials / S35
 
 ## Run
 
@@ -17,7 +17,7 @@ Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required b
 
 The D08 web export preserves the named parts and uses flat tie-downs. The ocean viewer combines those parts for rendering. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0. The preparation script expects the D08 web export and extracts its waterline profile.
 
-On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. The waterline mask does not deform with roll. This is a visual approximation. PBR materials are future work.
+On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. S32 and later use a moving waterline mask. This is a visual approximation. PBR materials are future work.
 
 ## Validation
 
@@ -59,7 +59,7 @@ The environment commits have their own S IDs. Model history lives under Timelaps
 
 ## S27–S31 • Embedded environmental textures
 
-The S31 viewer opens in storm mode. Pause, choose a camera, then switch between
+The S31 snapshot opens in storm mode. Pause, choose a camera, then switch between
 **S26 · Original** and **S31 · Assets** under Compare. This changes only material
 uniforms and the spray variant. The D08 ship, animation clock, camera, FFT
 heights and foam history are shared. Use `?assets=off` to start in the original
@@ -91,3 +91,38 @@ timestamp capture Impact followed by Wake for calm or Waterline followed by
 Bow for storm. Compare to the S26 snapshot using the same sequence. For the
 lighter FFT backend append `&quality=lite`. A GPU with insufficient float
 render target support automatically uses the light path.
+
+## S32–S35 • Hull interaction
+
+The S35 build keeps the original D08 ship, FFT and weather states. Press Pause
+and compare S26, S31 and S35 without changing the view. The S31 button uses
+the prior assets and hull response. The new mode is enabled by default.
+Use `?contact=off` to start in S31 or `?assets=off` for S26. The comparison
+shares the sea, camera and clock. For a full replay, open each committed
+snapshot separately.
+
+* S32 samples the D08 Hull and Underwater triangles at 45 levels from -10 m
+  to +12 m, every half metre. The outer envelope is symmetric. The actual
+  inverse ship matrix maps water samples into hull space. Extremes clamp
+  to the nearest slice. Rebuild sections.bin with node prepare.mjs.
+* S33 estimates incoming water speed relative to ship heave, pitch and roll.
+  Each side has 319 one-metre stations. Forward normal speed and relative
+  wave rise feed the attached ridge, outward flow and trailing depression.
+  Head uses v²/(2g) with bounded artistic gains. This is a real-time
+  surface approximation, without a pressure solver or an overturning mesh.
+* S34 keeps 32 samples per station at 20 Hz. Droplets use the launch field,
+  gravity and a wind term. Samples reset on a seek or a gap over 450 ms.
+  The first frame approximates earlier impacts using its current field.
+  A second PurePNG alpha mask adds thin spindrift alongside the S30 mask.
+* S35 dedicates the other two channels of the existing GPU history to
+  residual foam and slower entrained air. Both are transported down the
+  hull. The lite path retains direct foam and spray without this history.
+  The mesh has finer spacing near the shoulders. The pressure variation
+  comes from the waves, with no arbitrary port/starboard phase offset.
+
+Run node impact.test.mjs, node weather.test.mjs and node wake.test.mjs.
+For the matched camera review use 768 × 432 in QA, 22 kn, Hero at 4,
+4.12 and 4.24 s, then Bow, Impact and Waterline at 4.24 s. Repeating the
+same timestamp holds the ship pose. These tests do not calibrate the
+response against measured forces. A sunset lighting proposal is kept in
+SUNSET.md separately from these changes.

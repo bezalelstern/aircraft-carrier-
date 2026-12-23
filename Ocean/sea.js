@@ -39,6 +39,9 @@ export function ocean(scene,ship,renderer,params){
  ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
+  if(contactMode>.5 && p.x>68. && p.x<218.){
+   p.x+=14.4*sin((p.x-68.)*.041887902);
+  }
   float radius=length(p.xz);
   float smoothFar=smoothstep(285.,1250.,radius);
   swellData=swell(p.xz+vec2(travel,0.))*(1.-smoothFar);
@@ -53,7 +56,7 @@ export function ocean(scene,ship,renderer,params){
   p.xz+=swellData.yz*1.43*(1.-runup);
   float curl=contactMode>.5?.77*min(1.6,crest.z)*smoothstep(0.,2.5,abs(p.z)):crest.z*.51;
   p.z+=sign(p.z)*curl;
-  mirror=textureMatrix*vec4(position,1.);
+  mirror=textureMatrix*vec4(mix(position.x,p.x,contactMode),position.yz,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
@@ -118,6 +121,13 @@ export function ocean(scene,ship,renderer,params){
   foam+=storm*(.65*capFront+.16*washout+.89*contact);
   churn+=storm*(.42*washout+.47*contact);
   ${accumulated}
+  if(contactMode>.5){
+   float zone=exp(-band*.070)*smoothstep(53.,112.,p.x)*(1.-smoothstep(156.,167.,p.x));
+   float turbulence=smoothstep(.04,.94,breaking.z);
+   float flood=1.-exp(-foam*.87);
+   foam=mix(foam,flood*(.89+foamNoise*.61),zone);
+   churn=mix(churn,min(.81,.80*churn+.21*turbulence),zone);
+  }
   ${wake}
   ${foamGLSL}
   col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
@@ -144,13 +154,14 @@ export function ocean(scene,ship,renderer,params){
  Object.assign(sea.material.uniforms,uniforms)
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
  scene.add(sea)
- let distance=0
+ let distance=0,lastSeek=-1
  const advance=(t,dt,speed,seek,storm)=>{
   fft.step(t)
   trail.step(speed,dt,seek)
   distance=seek?t*speed*.51444:distance+speed*.51444*dt
   uniforms.storm.value=storm
-  const short=follow(ship,fft.sample||fft.field,distance,seek?1:dt,t,storm)
+  const short=follow(ship,fft.sample||fft.field,distance,seek?(lastSeek===t?0:1):dt,t,storm)
+  lastSeek=t
   impacts.step(t,distance,speed,storm,ship,short)
   past.step(t,impacts.field)
   ship.updateMatrixWorld(true)
