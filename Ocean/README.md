@@ -1,6 +1,6 @@
-# Ford E01 • Sea trials / S40
+# Ford E02 • Sea trials / S41
 
-The current ship at sea: round E01 with the Q01 tow tractors. S36 to S40 are described at the end. Open [the S40 snapshot](../Timelapse/Snapshots/S40.html) in a browser to run it without a build.
+The current ship at sea: round E02 with the Q01 tow tractors. S36 to S41 are described at the end. Open [the S41 snapshot](../Timelapse/Snapshots/S41.html) in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
@@ -131,7 +131,7 @@ same timestamp holds the ship pose. These tests do not calibrate the
 response against measured forces. A sunset lighting proposal is kept in
 SUNSET.md separately from these changes.
 
-## S36–S40 • Current ship
+## S36–S41 • Current ship
 
 ![S35 and S40 in daylight](../Previews/S40/Ocean-S40-Calm.jpg)
 
@@ -142,15 +142,16 @@ SUNSET.md separately from these changes.
 | S38 | Ship motion with realistic periods, a long swell, deck cameras that move with the ship, new Tractors camera |
 | S39 | Wet deck with puddles in rain, wet hull at the waterline, contact shade under the tractors |
 | S40 | Resolution adapts to the device. Upright phone screens frame the ship correctly |
+| S41 | Ship E02 with the new blast deflectors and catapult shuttles, in their parked position |
 
 ### Load another ship round
 
 ```sh
-node prepare.mjs ../Web/Ford-E02-web.glb ../Web/Ford-Equipment-Q02-web.glb
+node prepare.mjs ../Web/Ford-E03-web.glb ../Web/Ford-Equipment-Q02-web.glb
 node build.mjs
 ```
 
-This rewrites the waterline data. From D08 to E01 the stern waterline moved by up to 2.1 m, so foam from the old data would sit in the wrong place. `ship.json` records the rounds in use.
+This rewrites the waterline data. From D08 to E01 and E02 the stern waterline moved by up to 2.1 m, so foam from the old data would sit in the wrong place. `ship.json` records the rounds in use.
 
 ### Ship motion
 
@@ -172,7 +173,8 @@ Measured over ten simulated minutes. Two swells of 345 m and 300 m were added, b
 
 ### Known limits
 
-- The ship needs 247 draw calls in the wide view, against 7 in S35, because it now has 32 materials. Triangles stay about the same, 1.13 million with the reflection pass. S40 lowers resolution on slow devices, but that does not reduce draw calls.
+- The lifts, deflectors and shuttles do not move here yet. The [E02 viewer](../Web/Ford-E02-Viewer.html) plays their motion.
+- The ship needs 280 draw calls in the wide view, against 8 in S35, because it now has 35 materials and separate moving parts. Triangles stay about the same, 1.16 million with the reflection pass. S40 lowers resolution on slow devices, but that does not reduce draw calls.
 - The wet deck reflects the sky, not the island or the tractors.
 - The buttons S26 and S31 compare the water only. The ship and its motion stay current.
 - The ship pitches enough in a full storm for the bulbous bow to leave the water at times. The size of that motion was tuned by eye.

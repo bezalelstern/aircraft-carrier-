@@ -7,7 +7,7 @@ import gear from './equipment.glb'
 // Layer 2 is drawn by the main camera only. The mirrored camera is below the
 // waterline and cannot see the deck, so its fittings stay out of that pass.
 export const DECK=2
-const deckOnly=/^(FlightDeck|Catapults|ArrestingGear|BlastDeflectors|TieDowns)/
+const deckOnly=/^(FlightDeck|Catapults|ArrestingGear|BlastDeflectors|TieDowns|JBD_|Shuttle_)/
 // Decode textures through <img>. The default loader fetches blob addresses,
 // which strict page policies block.
 const viaImage=parser=>{parser.textureLoader=new T.TextureLoader(parser.options.manager);return {name:'VIA_IMAGE'}}

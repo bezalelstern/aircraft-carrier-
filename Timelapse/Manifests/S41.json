@@ -1,0 +1,13 @@
+{
+ "id": "S41",
+ "parent": "S40",
+ "track": "sea",
+ "summary": "Ship E02 with launch gear",
+ "date": "2026-12-23T19:45:13.945330+00:00",
+ "source": "Snapshots/S41.html",
+ "sha256": "a83f4fef870544d59ebda219b8853316f79ae64b298400162755a893d827a9c3",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S41Hero.jpg",
+ "frame_sha256": "f2dbac03d122d02c9b9483736ab621d959167926d92b8ebf9007721039dd3a43"
+}

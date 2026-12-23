@@ -4,7 +4,7 @@
 
 **Aircraft and simulation:** [F/A-18F Super Hornet](Aircraft/F18F/README.md) · [flight deck simulation](Simulation/README.md) · [plan for three aircraft versions](Aircraft/F18F/Docs/Versions.md)
 
-**Sea:** [ocean simulation with the current ship](Ocean/README.md) · [run it, round S40](Timelapse/Snapshots/S40.html)
+**Sea:** [ocean simulation with the current ship](Ocean/README.md) · [run it, round S41](Timelapse/Snapshots/S41.html)
 
 ![Photographs, model D14 and model D18](Previews/D18/Ford-D18-Compare-Stern-Port.jpg)
 
