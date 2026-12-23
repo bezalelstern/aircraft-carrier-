@@ -1,16 +1,16 @@
 # USS Gerald R. Ford · CVN-78
 
-[Open the D08 Blender model](Models/Ford-D08.blend) · [Web viewer](Web/Ford-D08-Viewer.html) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
+[Open the D13 Blender model](Models/Ford-D13.blend) · [Web viewer](Web/Ford-D13-Viewer.html) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
 
 ![Photo, C08 and D07](Previews/D07/CVN78_C08_vs_D07_comparison.jpg)
 
-D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a 3 MB GLB for Three.js. Download the web viewer and open it in a browser.
+D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a GLB for Three.js. D10 to D13 add physically based materials based on Navy color standards and photo measurements. Download the web viewer and open it in a browser.
 
 ## Development workflow
 
 Each round ends with a full Blender snapshot registered in the shared timeline. Follow [Timelapse/README.md](Timelapse/README.md). A round is complete only when its manifest, frames and index are pushed with the model changes. New objects need a unique `tl_id`. [Source/D/tag_ids.py](Source/D/tag_ids.py) assigns them.
 
-The editable ship targets Three.js first, with Unreal Engine as a possible later target. Use Blender 4.3.2 in Solid mode with object colors. The model uses metres, +X forward, +Y port and waterline Z = 0. Geometry follows photographic estimates. No materials are assigned.
+The editable ship targets Three.js first, with Unreal Engine as a possible later target. Use Blender 4.3.2 in Solid mode with object colors. The model uses metres, +X forward, +Y port and waterline Z = 0. Geometry follows photographic estimates. From D13 on, use Material Preview to see the materials.
 
 ## Restore the C08 project and GLB files
 
