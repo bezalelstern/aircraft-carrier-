@@ -73,3 +73,7 @@ S29    Hemisphere maps adapted from 2K HDR files, Poly Haven, CC0 1.0
 https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
 https://polyhaven.com/a/mud_road_puresky
 Upper hemisphere only, square-root encoding, radiance clipped at 4.
+
+S30    Dynamic splash water drops, UploadMeToday, PurePNG, CC0
+https://purepng.com/photo/795/effects-dynamic-splash-water-drops
+Alpha only, padded to square, downsampled to 320 pixels.
