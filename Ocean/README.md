@@ -1,4 +1,4 @@
-# Ford C08 • Pacific daylight / S16C
+# Ford C08 • Sea trials / S21
 
 ## Run
 
@@ -19,7 +19,7 @@ Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required b
 
 The original C08 stays intact. The web derivative skips the tie-down mesh, retains vertex colors, uses meshopt compression and combines 34 draws. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0. The preparation script expects the original C08 layout and extracts its waterline profile.
 
-A 64 × 64 inverse FFT evolves a directional JONSWAP spectrum across a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. The waterline mask does not deform with roll. This is a visual approximation. Full storm weather and PBR materials are future work.
+A 64 × 64 inverse FFT evolves a directional JONSWAP spectrum across a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. The waterline mask does not deform with roll. This is a visual approximation. PBR materials are future work.
 
 ## Validation
 
@@ -36,3 +36,11 @@ Reference for wake width, color and stern perspective: [Quarterdeck, p. 11](http
 Run `node wake.test.mjs` to check acceleration, stopping, decay and restart at three step rates. The wake is an approximation of straight motion. Wind drift, a curved course and propeller CFD are outside this pass. The denser grid and second reflection pass together give 1,267,284 submitted triangles in the wide camera. Sprite counts include reflections.
 
 S16C readback measurements preceded the last adjustment to stern foam distribution. S16A–C were captured during software rendering, so rates are diagnostic only.
+
+## Weather • S17–S21
+
+S21 opens in Storm. Choose Calm or Storm for a 1.4 second blend, drag Intensity for manual mixing, or use Clear / Storm for a 30-second transition. Stop holds the intermediate mix. The Lightning button disables flashes independently. Flashes start disabled with prefers-reduced-motion. Use ?weather=calm to open in daylight. Landscape is recommended on phones because portrait framing puts the camera farther into the haze.
+
+S17 adds nine travelling components to the short-wave FFT field. CPU and shader share the same phases. The long-wave field alone has a significant height estimate of 9.4 m at full intensity (four times the standard deviation of 100,000 samples at 0.15-second intervals). The estimate excludes FFT detail, the hull and the wake. S18 adds compression-driven whitecaps, run-up and spray. S19 layers overcast sky, haze and a steel-grey sea. S20 adds wind-driven rain and atmospheric lightning with synchronized light pulses. S21 joins those channels to a single weather control. Rain is a camera-space effect. Sky layers and breaking waves are visual approximations. This is not a fluid solver.
+
+The sea track keeps C08 for continuity with S16C. Later Blender models remain in the separate construction track. In QA mode, capture Hero at 4.24 seconds after warm-up at 4 and 4.12 seconds. S21 and S20 have similar Hero frames because the final controls are hidden in QA. Check ?qa&weather=calm as well. Run node weather.test.mjs and node wake.test.mjs for numerical checks.

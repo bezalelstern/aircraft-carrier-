@@ -1,3 +1,4 @@
+import {panel} from "./panel.js"
 import {rain,lightning} from "./weather.js"
 import {spray} from "./spray.js"
 import {sky} from "./sky.js"
@@ -32,7 +33,7 @@ let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,c}=cameras(cam,renderer.domElement)
  onresize=()=>{size();view(document.querySelector("select").value||"Hero")}
 function frame(ms){
- const dt=Math.min(.24,(ms-last)*.001);last=ms
+ const dt=Math.max(0,Math.min(.24,(ms-last)*.001));last=ms
  if(!paused)t+=dt
  update(t,dt)
  c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
@@ -40,9 +41,10 @@ function frame(ms){
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship),air=sky(scene),spritz=spray(scene,sea.uniforms)
-let flashes=!matchMedia("(prefers-reduced-motion: reduce)").matches
+const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matches)
 function update(t,dt){
- const flash=flashes?lightning(t,storm):0
+ storm=weather.advance(dt)
+ const flash=weather.light?lightning(t,storm):0
  drops(t,storm,speed);spritz(t,speed);air(t,storm,flash)
  sea.uniforms.flash.value=flash
  sun.intensity=2.65-1.97*storm+1.15*flash
@@ -56,7 +58,7 @@ async function start(){
  const hull=batch(model);hull.castShadow=hull.receiveShadow=true;ship.add(hull)
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()
- window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
+ if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)
 }
 start().catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
@@ -67,9 +69,9 @@ $('select').value=params.get('view')||'Hero'
 $('select').onchange=e=>view(e.target.value)
 $('input').oninput=e=>{speed=+e.target.value;$('output').value=speed+' kn'}
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Play':'Pause'}
-$('#toggle').onclick=()=>{$('nav').hidden=!$('nav').hidden;$('#toggle').textContent=$('nav').hidden?'Show':'Hide'}
+$('#toggle').onclick=()=>{$("#weather").hidden=$("nav").hidden=!$('nav').hidden;$('#toggle').textContent=$('nav').hidden?'Show':'Hide'}
 onkeydown=e=>{
  if(e.key==='h')$('#toggle').click()
- if(e.key==='f'){$('nav').hidden=$('#toggle').hidden=!$('#toggle').hidden;$('#toggle').textContent='Hide'}
+ if(e.key==='f'){$("#weather").hidden=$("nav").hidden=$('#toggle').hidden=!$('#toggle').hidden;$('#toggle').textContent='Hide'}
 }
-if(params.has('qa'))$('nav').hidden=$('#toggle').hidden=true
+if(params.has('qa'))$("#weather").hidden=$("nav").hidden=$('#toggle').hidden=true
