@@ -52,7 +52,7 @@ export function ocean(scene,ship,renderer,params){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
- uniform vec4 newMaps; uniform sampler2D rippleMap;
+ uniform vec4 newMaps; uniform sampler2D rippleMap,laceMap;
  uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;
  varying vec4 swellData;

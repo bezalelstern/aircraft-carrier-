@@ -35,9 +35,18 @@ export const foamGLSL=`
   vec3 film=texture2D(cells,warped/13.).rgb;
   vec3 fine=texture2D(cells,warped.yx/4.3+.039*time).rgb;
   float lace=film.r*.69+fine.r*.54-film.g*.38+fine.b*.35-.36;
+  // Anchor the larger films to the track. Thin filaments shear downcurrent.
+  vec2 raft=drift+twist*.48+vec2(a,b)*.43;
+  float sheet=texture2D(laceMap,raft/38.+vec2(.004,-.002)*time).r;
+  float threads=texture2D(laceMap,mat2(.6,-.8,.8,.6)*raft/12.-.008*time).r;
+  float density=clamp((sheet-.20)*2.5+(threads-.20)*1.85,-.76,1.1);
+  float mixFoam=newMaps.y*(1.-smoothstep(240.,640.,distanceEye));
+  lace=mix(lace,.28*lace+density,mixFoam);
   float turbulent=texture2D(detail,warped/11.-time*.042).b-.5;
   float broken=foam+min(1.,foam*4.)*(foamNoise*mix(.84,.40,smoothstep(160.,183.,-p.x))+lace*.58+turbulent*.85);
   float cap=smoothstep(.18,.96,broken);
+  // Avoid an opaque ribbon of white where the wake saturates the cap.
+  cap*=1.-mixFoam*.44*(1.-smoothstep(.06,.31,sheet*.68+threads*.32));
   float air=clamp(churn*(1.+.81*foamNoise+turbulent)+.32*cap,0.,.95);
   vec3 shallow=mix(vec3(.005,.126,.191),vec3(.092,.53,.57),clamp(air+.35*foamNoise,0.,1.));
   col=mix(col,shallow,air);
