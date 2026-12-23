@@ -1,4 +1,4 @@
-# Ford D08 • Sea trials / S40
+# Ford D08 • Sea trials / S41
 
 ## Run
 
@@ -147,3 +147,17 @@ looks across the deck with the sun off the stern. Low keeps the S39
 framing. Press Home to return to Golden, Swell and Sunset. Home preserves
 the simulation clock, speed, wake and pause state. Use ?weather=calm or
 ?weather=storm to override the initial wave level.
+
+## S41 • Water and framing
+
+Golden balances the sun off the stern with a view of the deck. At narrow
+aspect ratios it changes height, range and azimuth to frame the whole
+ship below the controls. A weak directional light approximates warm
+bounce under overhangs. Offshore the water resolves the longer slopes
+per fragment in the region where the mesh spacing grows. The distant
+ocean gradually loses detail as it approaches the haze.
+
+Try the default view at 4.24 s. The storm lightning event should be
+absent at Swell. Choose Storm to see the lightning, Day to change the
+light and Home to return. More opens the longer transitions, lightning
+preference and sea-model comparisons.

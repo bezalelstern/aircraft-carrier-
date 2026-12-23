@@ -1,0 +1,13 @@
+{
+ "id": "S41",
+ "parent": "S40",
+ "track": "sea",
+ "summary": "Reflected light on the hull, wave detail and mobile framing",
+ "date": "2026-12-23T20:18:40.104065+00:00",
+ "source": "Snapshots/S41.html",
+ "sha256": "2e82d37c50578d70065b8b50d20c69005703327226627b1ce4ce3d474d707e0a",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S41Hero.jpg",
+ "frame_sha256": "dd87c707a97f36b5a940a9c13c88bb1f78682ae881d9dbb31abe16053e76cdc9"
+}

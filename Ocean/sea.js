@@ -88,7 +88,16 @@ export function ocean(scene,ship,renderer,params){
   vec2 ripples=.29*oldDetail+.58*n1+.43*(n2*turn)+.28*n3;
   slope+=mix(oldDetail,ripples,newMaps.x*(.24+.76*closeDetail));
   float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye);
-  slope=slope*(.87+.52*storm)*slopeFade+swellData.yz;
+  // A stretched grid at sea can turn swell into triangular streaks.
+  // Resolve the slope in world space offshore and filter near the horizon.
+  float offshore=length(p.xz);
+  float refine=smoothstep(165.,360.,offshore);
+  vec2 longSlope=swellData.yz;
+  if(refine>0. && offshore<1250. && storm>0.){
+   vec2 full=swell(p.xz+vec2(travel,0.)).yz;
+   longSlope=mix(longSlope,full*(1.-smoothstep(300.,1120.,offshore)),refine);
+  }
+  slope=slope*(.87+.52*storm)*slopeFade+longSlope;
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
   vec2 secondary=mat2(.798,.603,-.603,.798)*q;
   slope+=texture2D(wave,secondary/129.+.0019*time).bg*.46*slopeFade*offshoreWeight;
@@ -152,6 +161,10 @@ export function ocean(scene,ship,renderer,params){
    vec3 haze=eveningAir(fogTint,vec3(-V.x,.0,-V.z),storm,0.);
    fogTint=mix(fogTint,haze,dusk);
   }
+  // Retain a cooler distant sea before the horizon disappears into mist.
+  float edgeHaze=smoothstep(.001,.010,abs(V.y));
+  float clearDusk=dusk*(1.-smoothstep(.28,.7,storm));
+  fogTint*=mix(vec3(1.),vec3(.57,.63,.82),edgeHaze*clearDusk);
   col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
