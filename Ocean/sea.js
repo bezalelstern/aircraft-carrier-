@@ -1,3 +1,4 @@
+import {wake} from "./wake.glsl.js"
 import {widths,hullGLSL,bowGLSL} from "./contact.js"
 import {Reflector} from "three/addons/objects/Reflector.js"
 import {details} from "./details.js"
@@ -62,6 +63,7 @@ export function ocean(scene){
   float crest=bow(p.xz,power);
   foam+=crest*(1.35+.7*foamNoise)+power*bell((gap-2.)/4.)*bell((p.x-126.)/38.);
   float churn=.45*foam;
+  ${wake}
   col=mix(col,vec3(.014,.38,.43),clamp(churn*(1.+foamNoise),0.,.89));
   col=mix(col,vec3(.85,.965,1.),smoothstep(.18,1.,foam+foamNoise*min(1.,foam*3.)));
   gl_FragColor=vec4(col,1.);
