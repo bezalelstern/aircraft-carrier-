@@ -37,7 +37,7 @@ export const bowGLSL=`
   float lip=bell((front-.85)/(1.1+run*.032));
   float nearWall=bell(max(0.,gap)/2.3)*smoothstep(-1.,1.,s)*smoothstep(-1.,5.,x.x+162.);
   float wash=nearWall*(.18+.86*impact)*(.54+.46*cos(.37*s-time*1.15));
-  float lift=stem*(core*(1.36+impact*1.5)-.41*bell((front-5.)/2.4));
+  float lift=stem*(core*(1.28+impact*1.55+.17*sin(probe.x*2.65+side+time*2.))-.41*bell((front-5.)/2.4));
   return vec3(power*(lift+wash)+.14*wash,impact,power*(stem*lip*(.84+.84*impact)+wash*.72));
  }
 `

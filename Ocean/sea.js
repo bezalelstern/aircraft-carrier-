@@ -1,3 +1,4 @@
+import {bubbles,foamGLSL} from "./foam.js"
 import {follow} from "./motion.js"
 import {wake} from "./wake.glsl.js"
 import {widths,hullGLSL,bowGLSL} from "./contact.js"
@@ -15,7 +16,7 @@ export function ocean(scene,ship){
   pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
  }
  const fft=spectrum()
- const uniforms={beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const uniforms={cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
@@ -32,7 +33,7 @@ export function ocean(scene,ship){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
- uniform sampler2D tDiffuse; varying vec4 mirror;
+ uniform sampler2D tDiffuse,cells; varying vec4 mirror;
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
@@ -71,10 +72,11 @@ export function ocean(scene,ship){
   float wall=exp(-band/(.55+power*3.7));
   float foam=wall*(.16+power*(.56+.48*breaking.y))*(.86+foamNoise);
   foam+=breaking.z*(.86+foamNoise)+.25*breaking.y*power*wall;
-  float churn=.58*foam+power*.32*wall;
+  float churn=.57*foam+power*.39*wall;
+  float skirt=power*bell((band-4.-a*3.)/5.)*bell((p.x-108.)/58.);
+  foam+=skirt*(.25+.68*foamNoise);churn+=skirt*.39;
   ${wake}
-  col=mix(col,vec3(.014,.31,.39),clamp(churn*(1.+foamNoise),0.,.89));
-  col=mix(col,vec3(.74,.89,.95)*(.87+.38*foamNoise+.14*grain),smoothstep(.13,1.13,foam+foamNoise*min(1.,foam*3.)));
+  ${foamGLSL}
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`

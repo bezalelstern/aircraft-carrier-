@@ -1,0 +1,46 @@
+import * as T from 'three'
+// Periodic Voronoi edge distance and bubble cores. Repeat with different
+// scales, orientation and UV warping so filaments do not form a regular grid.
+export function bubbles(){
+ const n=24,w=512,out=new Uint8Array(w*w*4)
+ let seed=73891
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const sites=Float32Array.from({length:n*n*2},rand)
+ for(let i=0;i<w*w;i++){
+  const x=i%w*n/w,y=Math.floor(i/w)*n/w
+  let a=9,b=9
+  for(let j=Math.floor(y)-1;j<=Math.floor(y)+1;j++){
+   for(let k=Math.floor(x)-1;k<=Math.floor(x)+1;k++){
+    const v=2*((k+n)%n+n*((j+n)%n))
+    const d=(x-k-sites[v])**2+(y-j-sites[v+1])**2
+    if(d<a){b=a;a=d}else if(d<b)b=d
+   }
+  }
+  const edge=Math.sqrt(b)-Math.sqrt(a)
+  out[4*i]=255*Math.exp(-edge*edge*80)
+  out[4*i+1]=255*Math.exp(-a*24)
+  out[4*i+2]=rand()*255;out[4*i+3]=255
+ }
+ const tex=new T.DataTexture(out,w,w)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.generateMipmaps=true
+ tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+ return tex
+}
+export const foamGLSL=`
+  // Displace the foam in the moving water frame and spread it outboard.
+  vec2 drift=q*vec2(.58,1.);
+  drift.y+=sign(p.z)*min(0.,p.x-155.)*.082;
+  vec2 twist=texture2D(detail,drift/46.+vec2(.014,-.017)*time).rg-.5;
+  vec2 warped=drift+twist*1.22+vec2(a,b)*1.55;
+  vec3 film=texture2D(cells,warped/13.).rgb;
+  vec3 fine=texture2D(cells,warped.yx/4.3+.039*time).rgb;
+  float lace=film.r*.69+fine.r*.54-film.g*.38+fine.b*.35-.36;
+  float turbulent=texture2D(detail,warped/11.-time*.042).b-.5;
+  float broken=foam+min(1.,foam*4.)*(foamNoise*.84+lace*.58+turbulent*.85);
+  float cap=smoothstep(.18,.96,broken);
+  float air=clamp(churn*(1.+.81*foamNoise+turbulent)+.32*cap,0.,.95);
+  vec3 shallow=mix(vec3(.005,.126,.191),vec3(.092,.53,.57),clamp(air+.35*foamNoise,0.,1.));
+  col=mix(col,shallow,air);
+  float light=clamp(.81+.17*grain+.18*foamNoise+.17*lace+.21*face.x+.18*face.z,.42,1.16);
+  col=mix(col,vec3(.80,.942,1.)*light,cap*.97);
+`
