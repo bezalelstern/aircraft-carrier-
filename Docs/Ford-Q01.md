@@ -9,12 +9,13 @@ Nine A/S32A-49 tow tractors now stand on the flight deck, where the March 2023 p
 | File | Use | Size |
 | --- | --- | ---: |
 | [Models/Ford-Q01.blend](../Models/Ford-Q01.blend) | The whole ship with the detailed tractors | 28.5 MB |
-| [Models/Tractor-Q01.blend](../Models/Tractor-Q01.blend) | The tractor alone, detailed shape and web shape | 5.4 MB |
-| [Web/Ford-Equipment-Q01-web.glb](../Web/Ford-Equipment-Q01-web.glb) | Three.js, all nine tractors | 1.4 MB |
-| [Web/Ford-Q01-Viewer.html](../Web/Ford-Q01-Viewer.html) | Offline viewer. Choose **Tractors** | 13.3 MB |
+| [Models/Tractor-Q01.blend](../Models/Tractor-Q01.blend) | The tractor alone, in its three versions | 5.6 MB |
+| [Web/Ford-Equipment-Q01-web.glb](../Web/Ford-Equipment-Q01-web.glb) | Three.js, all nine tractors, near version | 1.4 MB |
+| [Web/Ford-Equipment-Q01-light.glb](../Web/Ford-Equipment-Q01-light.glb) | Three.js, all nine tractors, light version for distant views | 0.2 MB |
+| [Web/Ford-Q01-Viewer.html](../Web/Ford-Q01-Viewer.html) | Offline viewer. Choose **Tractors** | 13.5 MB |
 | [Ford/Data/Equipment.json](../Ford/Data/Equipment.json) | Positions, headings, wheel pivots, hooks and chains | |
 
-The ship itself did not change. The viewer loads [Ford-E01-web.glb](../Web/Ford-E01-web.glb) and adds the equipment file.
+The ship itself did not change. The viewer loads [Ford-E01-web.glb](../Web/Ford-E01-web.glb) and adds the two equipment files.
 
 ## What was built
 
@@ -27,21 +28,42 @@ The ship itself did not change. The viewer loads [Ford-E01-web.glb](../Web/Ford-
 
 ![Four tractors at the starboard edge](../Previews/Q01/Ford-Q01-Group.jpg)
 
-## Two levels of detail
+## Three versions
 
-| | Blender | Web |
+This follows the [plan for the aircraft](../Aircraft/F18F/Docs/Versions.md): all versions share one origin and one parked pose, and the viewer swaps them by size on screen.
+
+| | Full | Near | Light |
+| --- | ---: | ---: | ---: |
+| Used for | Blender renders | Web close-ups and moving tractors | Web, parked and far away |
+| Wheels turn and steer | Yes | Yes | No |
+| Tractor | 53,300 triangles | 6,444 | 806 |
+| Tractor with start unit | 72,800 triangles | 7,292 | 914 |
+| All nine with chains and loose gear | 765,000 triangles | 70,656 | 8,772 |
+| Draw calls for all nine | | 9 | 1 |
+| Textures | Procedural | 2048 px, three maps | 512 px, two maps |
+
+![Near and light versions at the size where they swap, enlarged](../Previews/Q01/Ford-Q01-Compare-Light.jpg)
+
+The light version was modeled by hand from simple closed shapes. Automatic reduction left dents in the aircraft test. 95% of the visible surface lies within 4.8 cm of the near version and 99% within 7.1 cm. The largest differences are inside the wheel arches and the driver's place. The painted numbers are left out, because they are about one pixel high at that size.
+
+### When they swap
+
+| Change | Pixels per metre | Distance on a 1080-line screen, 35° view |
 | --- | ---: | ---: |
-| Tractor | 53,300 triangles | about 6,400 |
-| Tractor with start unit | 72,800 triangles | about 7,300 |
-| All nine with chains and loose gear | 765,000 triangles | 70,700 |
+| Light to near | above 24 | under 71 m |
+| Near to light | below 20 | over 86 m |
 
-The web shape carries a 2048 px texture set baked from the detailed one, so bolts, grilles, dirt and chipped paint remain visible. In the viewer the nine tractors add 11 draw calls, including one for soft shade under them.
+The gap stops flicker. A tractor that was released always uses the near version. Shadows are not drawn again at a swap, so it costs almost nothing. `ford.LOD` holds the limits. Set `ford.LOD.force` to `'near'` or `'light'` to compare the versions.
+
+In the Hero view all nine tractors are light. The scene has 448,304 triangles instead of 510,188, and 130 draw calls instead of 138. Most of the rest is the ship. The saving grows with the crane, the carts and more vehicles.
+
+The near version carries a 2048 px texture set baked from the detailed one, so bolts, grilles, dirt and chipped paint remain visible. One more draw call adds soft shade under all the tractors.
 
 ## Moving a tractor
 
 Each tractor is one node with four wheel pivots: `Tractor_T1` holds `T1_Wheel_FL`, `T1_Wheel_FR`, `T1_Wheel_RL` and `T1_Wheel_RR`. The wheels are separate parts, and the front ones can steer.
 
-In the viewer, parked tractors are drawn as instances. `ford.release('Tractor_T1')` returns the node of one tractor so that it can move. `ford.park()` puts all of them back. In Blender, move the empty `RIG | Tractor T1`. No animation was added.
+In the viewer, parked tractors are drawn together. `ford.release('Tractor_T1')` returns the node of one tractor so that it can move. `ford.park()` puts all of them back. In Blender, move the empty `RIG | Tractor T1`. No animation was added.
 
 Hide `T1_Chains` before a tractor drives away.
 
@@ -67,7 +89,9 @@ Hide `T1_Chains` before a tractor drives away.
 - Chains meet at three shared tie-down points. Not every tractor has four free points nearby, so T4 has three chains and T9 has two.
 - All 64 new meshes are closed and correctly oriented.
 - The ship exports with the same 439,532 triangles as E01.
-- The equipment GLB has no glTF Validator errors. The warnings concern engine-generated tangents.
+- Both equipment GLB files have no glTF Validator errors. The warnings for the near file concern engine-generated tangents.
+- All seven light parts are closed and correctly oriented.
+- Flying from 30 m to 140 m and back swapped each of four tractors once in each direction. Shaking the camera at the limit for 200 frames gave one swap.
 - The viewer was tested in headless Chrome at desktop and phone sizes. That included releasing, moving and parking a tractor. Frame rate on a real graphics card is still untested, and so is Unreal import.
 
 ## Timeline
@@ -76,11 +100,14 @@ Hide `T1_Chains` before a tractor drives away.
 | --- | --- | ---: | ---: | ---: | ---: |
 | Q01 | E01 | 389 | 0 | 0 | 0 |
 
+The light version changed only the web files and `Tractor-Q01.blend`. The ship model is the same, so there is no new Timelapse round.
+
 ## Rebuild
 
 1. Run [Source/D/q01.py](../Source/D/q01.py) on Ford-E01.blend. It builds the tractor from [tractor.py](../Source/D/tractor.py).
 2. Run `bake_tractor.py` for the textures. It takes about 14 minutes on two processor cores.
 3. Run `export_equipment.py`, then `pack_equipment.mjs`.
+4. Run `light_tractor.py` for the light version, then `pack_equipment.mjs`. It takes about one minute.
 
 The round was built with the Blender 4.3.0 Python module, which writes the same file format as 4.3.2.
 

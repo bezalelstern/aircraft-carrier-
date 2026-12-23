@@ -46,7 +46,7 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 </style>
 <section id="rig" aria-label="Aircraft lifts" hidden><h2>Aircraft lifts</h2></section>
 <section id="stats" aria-label="Performance" hidden>
-<dl><dt>Download</dt><dd id="s-size"></dd><dt>Model load</dt><dd id="s-load"></dd><dt>Triangles</dt><dd id="s-tri"></dd><dt>Draw calls</dt><dd id="s-draw"></dd></dl>
+<dl><dt>Download</dt><dd id="s-size"></dd><dt>Model load</dt><dd id="s-load"></dd><dt>Triangles</dt><dd id="s-tri"></dd><dt>Draw calls</dt><dd id="s-draw"></dd><dt>Tractors near / light</dt><dd><span id="s-near"></span> / <span id="s-light"></span></dd></dl>
 <button id="measure">Measure frame rate</button><p id="note" role="status" hidden></p>
 </section>
 <nav id="ui" aria-label="Views"></nav>
@@ -93,7 +93,7 @@ function setWear(on){
 function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=2}
 function draw(){
  // The near plane follows the distance to the ship. This keeps depth precision high at long range.
- const d=cam.position.distanceTo(ctl.target);cam.near=Math.max(.1,Math.min(d*.12,60));cam.updateProjectionMatrix();renderer.render(scene,cam)
+ const d=cam.position.distanceTo(ctl.target);cam.near=Math.max(.1,Math.min(d*.12,60));cam.updateProjectionMatrix();swap();renderer.render(scene,cam);$('s-draw').textContent=renderer.info.render.calls
 }
 ctl.addEventListener('change',()=>dirty=2);ctl.addEventListener('start',()=>{for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',false)})
 $('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button id="move" aria-pressed="false">Move lifts</button><button id="wear" aria-pressed="true">Wear</button><button id="under" aria-pressed="false">Below waterline</button>'
@@ -133,41 +133,75 @@ const contact=(()=>{
  x.putImageData(d,0,0);const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}),64)
  m.count=0;m.frustumCulled=false;m.renderOrder=1;scene.add(m);return m
 })()
+// Two versions of each parked tractor: near (instances, 9 calls for all) and light (one merged mesh, one call for all).
+// The swap goes by pixels per metre on screen, not by distance. The gap between LOD.near and LOD.far stops flicker. A released tractor stays near.
+const LOD={near:24,far:20,force:null},nearSet=new Set()
+let far,merged=[],shownAs=''
+function merge(L){   // [mesh, tractor] pairs of one material: one buffer, plus the triangle list of each tractor
+ const P=[],N=[],U=[],own=new Map(),v=new THREE.Vector3(),k=new THREE.Matrix3(),uv=!!L[0][0].material.map
+ for(const [o,id] of L){const {position:p,normal:n,uv:t}=o.geometry.attributes,off=P.length/3,I=own.get(id)||own.set(id,[]).get(id);k.getNormalMatrix(o.matrixWorld)
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray(P,P.length);v.fromBufferAttribute(n,i).applyMatrix3(k).normalize().toArray(N,N.length);if(uv)U.push(t.getX(i),t.getY(i))}
+  for(const i of o.geometry.index.array)I.push(i+off)}
+ const g=new THREE.BufferGeometry(),n=[...own.values()].reduce((a,I)=>a+I.length,0);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2))
+ g.setIndex(new THREE.BufferAttribute(new Uint32Array(n),1));g.computeBoundingSphere();const m=new THREE.Mesh(g,L[0][0].material);m.userData.own=own;return m
+}
+function pick(m,ids){let n=0;const x=m.geometry.index;for(const id of ids){const I=m.userData.own.get(id);if(I){x.array.set(I,n);n+=I.length}}x.needsUpdate=true;m.geometry.setDrawRange(0,n);m.visible=n>0}
+const tractors=()=>gear.getObjectByName('CVN78_Equipment').children
 function batch(){
  for(const b of batches){scene.remove(b);b.isInstancedMesh?b.dispose():b.geometry.dispose()}
- batches=[];gear.updateMatrixWorld(true);const shared=new Map(),single=new Map()
- for(const t of gear.getObjectByName('CVN78_Equipment').children){
-  const free=loose.has(t.name);t.visible=free;if(free)continue
-  t.traverse(o=>{if(o.isMesh)(shared.get(o.geometry)||shared.set(o.geometry,[]).get(o.geometry)).push(o)})
+ batches=[];merged=[];shownAs='';gear.updateMatrixWorld(true);const shared=new Map(),single=new Map(),light=[]
+ for(const t of tractors()){
+  const free=loose.has(t.name);t.visible=free;if(free){nearSet.delete(t.name);continue}
+  t.traverse(o=>{if(o.isMesh)(shared.get(o.geometry)||shared.set(o.geometry,[]).get(o.geometry)).push([o,t.name])})
+  far?.getObjectByName(t.name+'_Light')?.traverse(o=>{if(o.isMesh)light.push([o,t.name])})
  }
  for(const [g,L] of shared){
-  if(L.length<2){const m=L[0].material;(single.get(m)||single.set(m,[]).get(m)).push(L[0]);continue}
-  const b=new THREE.InstancedMesh(g,L[0].material,L.length);L.forEach((o,i)=>b.setMatrixAt(i,o.matrixWorld));batches.push(b)
+  if(L.length<2){const m=L[0][0].material;(single.get(m)||single.set(m,[]).get(m)).push(L[0]);continue}
+  const b=new THREE.InstancedMesh(g,L[0][0].material,L.length);b.userData.list=L;b.frustumCulled=false;batches.push(b)
  }
- for(const [m,L] of single){   // chains and numbers: one merged mesh per material
-  const P=[],N=[],I=[],v=new THREE.Vector3(),k=new THREE.Matrix3()
-  for(const o of L){const {position:p,normal:n}=o.geometry.attributes,off=P.length/3;k.getNormalMatrix(o.matrixWorld)
-   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray(P,P.length);v.fromBufferAttribute(n,i).applyMatrix3(k).normalize().toArray(N,N.length)}
-   for(const i of o.geometry.index.array)I.push(i+off)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);batches.push(new THREE.Mesh(g,m))
- }
+ for(const L of single.values())merged.push(merge(L))   // chains and numbers
+ batches.push(...merged);if(light.length){const m=merge(light);m.userData.light=true;batches.push(m)}
  // soft contact shade: the shadow map is too coarse to darken the deck right under a tractor
- const T=gear.getObjectByName('CVN78_Equipment').children,box=new THREE.Box3(),inv=new THREE.Matrix4(),size=new THREE.Vector3(),mid=new THREE.Vector3(),q=new THREE.Quaternion()
+ const box=new THREE.Box3(),inv=new THREE.Matrix4(),size=new THREE.Vector3(),mid=new THREE.Vector3(),q=new THREE.Quaternion()
  contact.count=0
- for(const t of T){
+ for(const t of tractors()){
   box.makeEmpty();inv.copy(t.matrixWorld).invert()
   t.traverse(o=>{if(!o.isMesh||/Chains/.test(o.name))return;o.geometry.boundingBox||o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv))})
   box.getSize(size);box.getCenter(mid);mid.y=.03;t.getWorldQuaternion(q)
   if(!loose.has(t.name))contact.setMatrixAt(contact.count++,new THREE.Matrix4().compose(mid.applyMatrix4(t.matrixWorld),q,new THREE.Vector3(size.x*1.12,1,size.z*1.3)))
  }
  contact.instanceMatrix.needsUpdate=true
- for(const b of batches){b.castShadow=b.receiveShadow=true;b.frustumCulled=false;scene.add(b)}
- renderer.shadowMap.needsUpdate=true;dirty=2
+ for(const b of batches){b.castShadow=b.receiveShadow=true;scene.add(b)}
+ swap();renderer.shadowMap.needsUpdate=true;dirty=2
 }
-async function equip(url){
- const buf=await bytes(url),g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf,'');gear=g.scene
- gear.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;for(const t of['map','normalMap','roughnessMap'])if(o.material[t])o.material[t].anisotropy=8}})
- scene.add(gear);batch();return buf.byteLength
+const _p=new THREE.Vector3()
+function swap(){   // runs before every draw. It does nothing unless a tractor crosses a limit
+ if(!gear)return
+ const k=renderer.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));cam.updateMatrixWorld()
+ for(const t of tractors()){
+  if(loose.has(t.name))continue
+  const s=k/_p.setFromMatrixPosition(t.matrixWorld).distanceTo(cam.position)
+  if(!far||LOD.force==='near'||!LOD.force&&s>LOD.near)nearSet.add(t.name);else if(LOD.force==='light'||s<LOD.far)nearSet.delete(t.name)
+ }
+ const key=[...nearSet].sort()+'|'+[...loose];if(key===shownAs)return
+ shownAs=key;const rest=tractors().map(t=>t.name).filter(n=>!nearSet.has(n)&&!loose.has(n))
+ for(const b of batches){
+  if(b.userData.light){pick(b,rest);continue}
+  if(!b.isInstancedMesh){pick(b,nearSet);continue}
+  b.count=0;for(const [o,id] of b.userData.list)if(nearSet.has(id))b.setMatrixAt(b.count++,o.matrixWorld)
+  b.visible=b.count>0;b.instanceMatrix.needsUpdate=true
+ }
+ $('s-near').textContent=nearSet.size+loose.size;$('s-light').textContent=rest.length;tally()   // shadows stay as they are: both versions cast the same shape
+}
+function tally(){
+ let n=0;ship?.traverse(o=>{if(o.isMesh)n+=o.geometry.index.count/3})
+ for(const b of batches)if(b.visible)n+=b.isInstancedMesh?b.geometry.index.count/3*b.count:b.geometry.drawRange.count/3
+ for(const t of tractors())if(t.visible)t.traverse(o=>{if(o.isMesh)n+=o.geometry.index.count/3})
+ $('s-tri').textContent=n.toLocaleString('en-US')
+}
+async function equip(url,lightUrl){
+ const read=async u=>{const b=await bytes(u),g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b,'');g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;for(const t of['map','normalMap','roughnessMap'])if(o.material[t])o.material[t].anisotropy=8}});return [g.scene,b.byteLength]}
+ const [[a,n],[b,m]]=await Promise.all([read(url),read(lightUrl)]);gear=a;far=b;scene.add(gear);batch();return n+m
 }
 async function bytes(url){
  if(self.FORD_GLB)return Uint8Array.from(atob(self.FORD_GLB[url]),c=>c.charCodeAt(0)).buffer
@@ -196,10 +230,10 @@ $('measure').onclick=async e=>{
  $('note').hidden=false;$('note').textContent=`${r.fps.toFixed(0)} fps on average. Slowest 1% of frames: ${r.slow.toFixed(0)} ms. ${renderer.domElement.width} × ${renderer.domElement.height} px, ${gpu}. The display refresh rate caps this figure.`
  b.disabled=false;b.textContent='Measure again'
 }
-self.ford={load,equip,release:id=>{loose.add(id);batch();return gear.getObjectByName(id)},park:()=>{loose.clear();batch()},pose,go,step,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
+self.ford={load,equip,LOD,swap,nearSet,release:id=>{loose.add(id);batch();return gear.getObjectByName(id)},park:()=>{loose.clear();batch()},pose,go,step,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
 try{
- const n=await load('Ford-E01-web.glb')+await equip('Ford-Equipment-Q01-web.glb');draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
- let tri=0;ship.traverse(o=>{if(o.isMesh)tri+=o.geometry.index.count/3});for(const b of batches)tri+=b.geometry.index.count/3*(b.count??1);$('s-tri').textContent=tri.toLocaleString('en-US');$('s-draw').textContent=renderer.info.render.calls
+ const n=await load('Ford-E01-web.glb')+await equip('Ford-Equipment-Q01-web.glb','Ford-Equipment-Q01-light.glb');draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
+ tally()
  $('load').remove();$('stats').hidden=false;panel();if(!Object.keys(DOF).length)$('move').remove();ford.ready=true
  let before;renderer.setAnimationLoop(t=>{const dt=Math.min(.1,(t-(before??t))/1000);before=t;if(busy||ford.stop)return;step(dt);ctl.update();if(dirty>0){dirty--;draw()}})
 }catch(e){$('loadtext').textContent='The model could not be loaded: '+e.message+'. Open this page through a web server, or use the standalone file.'}
