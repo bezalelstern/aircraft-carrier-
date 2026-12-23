@@ -5,18 +5,23 @@ import sys;rnd,mode=sys.argv[2:4];sys.argv[2]=mode;sys.path.insert(0,str(H))
 a=src.index('def add(k,P,N,F,c)');b=src.index('S=json.loads');c0=src.index('skipped=0');c1=src.index('D=dict(asset');c2=src.index('yup=');
 head=src[:a].replace("and sc['Pass']=='D08'","and sc['Pass']==%r"%rnd).replace("'../Models/Ford-D08-%s.glb'%mode","'../Models/Ford-%s-%%s.glb'%%mode"%rnd)
 exec(head);import matlib as ML
-def add(k,P,N,F,m,U=None):
- """corner positions, normals, triangles, material name, UVs"""
+import io
+from PIL import Image as PI
+def add(k,P,N,F,m,U=None,U2=None):
+ """corner positions, normals, triangles, material name, tile UVs, wear UVs"""
+ if m in ML.WEAR and U2 is None:U2=ML.wear_uv(ML.WEAR[m][5:-4],P.astype(float),N)
+ if U2 is None:U2=np.zeros((len(P),2))
  if U is None:U=P[:,:2]/ML.TILE.get(ML.M[m][0],4.)
- G[(k,m)].append((P.astype('f'),N.astype('f'),F,U.astype('f')))
+ G[(k,m)].append((P.astype('f'),N.astype('f'),F,U.astype('f'),U2.astype('f')))
 exec(src[b:c0])
 body=src[c0:c1]
-def uvof(o):
- u=np.empty(len(o.data.loops)*2,'f');o.data.uv_layers[0].data.foreach_get('uv',u);return u.reshape(-1,2)
+def uvof(o,n='UVMap'):
+ if n not in o.data.uv_layers:return None
+ u=np.empty(len(o.data.loops)*2,'f');o.data.uv_layers[n].data.foreach_get('uv',u);return u.reshape(-1,2)
 def new(old,newt):
  global body
  assert old in body,old;body=body.replace(old,newt)
-new("add(part(o,w),w[L],nv,T,o.color)","add(part(o,w),w[L],nv,T,m.materials[0].name,uvof(o))")
+new("add(part(o,w),w[L],nv,T,o.color)","add(part(o,w),w[L],nv,T,m.materials[0].name,uvof(o),uvof(o,'Wear'))")
 new("basecol[i] if l<0 else cols[l][1]","'Non-Skid' if l<0 else LAB[l]")
 new("20.010,ro)","20.010,'Bare Steel')");new("20.020,inner)","20.020,'Dark Interior')")
 new("hexes('Catapults',[(x,y,r*1.05) for x,y,r in studs],20.012,so)","hexes('Catapults',[(x,y,r*1.05) for x,y,r in studs],20.012,'Haze Gray')")
@@ -26,16 +31,25 @@ def lab(kind,c):
  if kind=='paint':return {(.91,.90,.83):'Marking White',(.58,.65,.69):'Marking Gray',(.98,.52,.05):'Marking Yellow',(.61,.08,.03):'Marking Red'}.get(t,'Dark Interior')
  return {(.10,.13,.16):'Non-Skid',(.91,.90,.83):'Marking White',(.58,.65,.69):'Bare Steel',(.36,.42,.47):'Bare Steel',(.98,.52,.05):'Marking Yellow',(.49,.38,.23):'Blast Deflector'}.get(t,'Dark Interior')
 LAB=[lab(k,c) for k,c in cols]
+if sc['Pass']!='D13':
+ lift={'Marking White':'Marking White Worn','Marking Gray':'Marking Gray Worn','Marking Yellow':'Marking Yellow Worn','Marking Red':'Marking Red Worn','Non-Skid':'Non-Skid Worn','Blast Deflector':'Blast Deflector Worn'}
+ LAB=['Catapult Track Worn' if k=='relief' and c[2]>.7 else 'Deck Gray Worn' if k=='paint' and max(c)<.1 else lift.get(q,q) for q,(k,c) in zip(LAB,cols)];body=body.replace("'Non-Skid' if l<0","'Non-Skid Worn' if l<0")
 exec(body)
 used=[n for n in ML.M if any(k[1]==n for k in G)];TX=['Paint_BaseColor','Paint_Normal','Paint_ORM','NonSkid_BaseColor','NonSkid_Normal','NonSkid_ORM']
 D=dict(asset=dict(version='2.0',generator='CVN 78 | %s %s'%(rnd,mode)),scene=0,scenes=[dict(name='CVN-78',nodes=[0])],nodes=[dict(name='CVN78_Ford',children=[])],meshes=[],accessors=[],bufferViews=[],materials=[],images=[],textures=[],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)])
 B=bytearray();stat={}
 exec(src[src.index('def acc('):c2]);yup=lambda a:np.column_stack((a[:,0],a[:,2],-a[:,1])).astype('f')
+TX+=[w[:-4] for w in ('Wear_Deck.jpg','Wear_Hull.jpg','Wear_Island.jpg') if w in {ML.WEAR.get(n) for n in used}];webp=mode=='web' and sc['Pass']!='D13'
+if webp:D['extensionsUsed']=D['extensionsRequired']=['EXT_texture_webp']
+def pic(t):
+ d=(ML.TEX/(t+'.jpg')).read_bytes()
+ if webp:b=io.BytesIO();PI.open(io.BytesIO(d)).save(b,'WEBP',quality=88 if 'Normal' in t else 84,method=6);d=b.getvalue()
+ return d
 for t in TX:
- d=(ML.TEX/(t+'.jpg')).read_bytes();D['images'].append(dict(name=t,mimeType='image/jpeg',bufferView=len(D['bufferViews'])));D['textures'].append(dict(source=len(D['images'])-1,sampler=0,name=t));D['bufferViews'].append(dict(buffer=0,byteOffset=len(B),byteLength=len(d)));B.extend(d);B.extend(b'\0'*(-len(B)%4))
+ d=pic(t);D['images'].append(dict(name=t,mimeType='image/webp' if webp else 'image/jpeg',bufferView=len(D['bufferViews'])));D['textures'].append(dict(sampler=0,name=t,**(dict(extensions=dict(EXT_texture_webp=dict(source=len(D['images'])-1))) if webp else dict(source=len(D['images'])-1))));D['bufferViews'].append(dict(buffer=0,byteOffset=len(B),byteLength=len(d)));B.extend(d);B.extend(b'\0'*(-len(B)%4))
 for n in used:
  st,c,r,me,_=ML.M[n];pb=dict(baseColorFactor=[round(x,5) for x in c]+[1],roughnessFactor=r,metallicFactor=me);m=dict(name=n.replace(' ','_'),pbrMetallicRoughness=pb)
- if st:i=0 if st=='P' else 3;pb.update(baseColorFactor=[round(min(1,x/ML.MEAN),5) for x in c]+[1],roughnessFactor=round(min(1,r/ML.RMEAN),4),baseColorTexture=dict(index=i),metallicRoughnessTexture=dict(index=i+2));m.update(normalTexture=dict(index=i+1),occlusionTexture=dict(index=i+2))
+ if st:i=0 if st=='P' else 3;pb.update(baseColorFactor=[round(min(1,x/ML.MEAN),5) for x in c]+[1],roughnessFactor=round(min(1,r/ML.RMEAN),4),baseColorTexture=dict(index=TX.index(ML.WEAR[n][:-4]),texCoord=1) if n in ML.WEAR else dict(index=i),metallicRoughnessTexture=dict(index=i+2));m.update(normalTexture=dict(index=i+1),occlusionTexture=dict(index=i+2))
  D['materials'].append(m)
 for k in sorted({q[0] for q in G}):
  org=np.zeros(3,'f');pr=[];tn=0
@@ -45,12 +59,13 @@ for k in sorted({q[0] for q in G}):
   if not g:continue
   off=0;I=[]
   for q in g:I.append(q[2]+off);off+=len(q[0])
-  p=yup(np.concatenate([q[0] for q in g]))-org;nn=yup(np.concatenate([q[1] for q in g]));uv=np.concatenate([q[3] for q in g])*[1,-1];f=np.concatenate(I);tex=bool(ML.M[n][0])
-  a=np.empty((len(p),8),'f');a[:,:3]=p;a[:,3:6]=np.round(nn,4)+0.;a[:,6:]=uv if tex else 0;_,ix,inv=np.unique(a.view('V32').ravel(),return_index=True,return_inverse=True)
-  f=inv.ravel()[f];p=p[ix];nn=nn[ix];uv=uv[ix].astype('f');q=p[f];f=f[np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)>1e-9]
-  _,o1=np.unique(np.sort(f,axis=1),axis=0,return_index=True);f=f[np.sort(o1)];u,f=np.unique(f,return_inverse=True);f=f.reshape(-1,3);p,nn,uv=p[u],nn[u],uv[u]
+  p=yup(np.concatenate([q[0] for q in g]))-org;nn=yup(np.concatenate([q[1] for q in g]));uv=np.concatenate([q[3] for q in g])*[1,-1];u2=np.concatenate([q[4] for q in g])*[1,-1]+[0,1];wr=n in ML.WEAR;f=np.concatenate(I);tex=bool(ML.M[n][0])
+  a=np.empty((len(p),10),'f');a[:,:3]=p;a[:,3:6]=np.round(nn,4)+0.;a[:,6:8]=uv if tex else 0;a[:,8:]=u2 if wr else 0;_,ix,inv=np.unique(a.view('V40').ravel(),return_index=True,return_inverse=True)
+  f=inv.ravel()[f];p=p[ix];nn=nn[ix];uv=uv[ix].astype('f');u2=u2[ix].astype('f');q=p[f];f=f[np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)>1e-9]
+  _,o1=np.unique(np.sort(f,axis=1),axis=0,return_index=True);f=f[np.sort(o1)];u,f=np.unique(f,return_inverse=True);f=f.reshape(-1,3);p,nn,uv,u2=p[u],nn[u],uv[u],u2[u]
   at=dict(POSITION=acc(p,pos=True),NORMAL=acc(nn))
   if tex:at['TEXCOORD_0']=acc(uv)
+  if wr:at['TEXCOORD_1']=acc(u2)
   pr.append(dict(material=used.index(n),attributes=at,indices=acc(f.ravel().astype('H' if len(p)<65535 else 'I'),True)));tn+=len(f)
  nd=dict(name=k,mesh=len(D['meshes']))
  if org.any():nd['translation']=org.tolist()

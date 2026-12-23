@@ -78,3 +78,29 @@ def box_uv(w,poly_n,poly_of_loop,lv,tile=1.):
  """world-aligned box projection in metres / tile. u follows ship length, or athwartships on end faces."""
  a=np.abs(poly_n);ax=np.where(a[:,2]>=np.maximum(a[:,0],a[:,1])*.75,2,np.where(a[:,1]>=a[:,0],1,0))[poly_of_loop];p=w[lv];s=np.where(poly_n[np.arange(len(poly_n)),np.where(a[:,2]>=np.maximum(a[:,0],a[:,1])*.75,2,np.where(a[:,1]>=a[:,0],1,0))]<0,-1,1)[poly_of_loop]
  u=np.where(ax==2,p[:,0],np.where(ax==1,-s*p[:,0],s*p[:,1]));v=np.where(ax==2,s*p[:,1],p[:,2]);return np.column_stack((u,v))/tile
+# ---- D14: worn materials. Base color comes from a wear map on the second UV set. Normal and ORM stay on the tile.
+WEAR={}
+def _w(new,base,mp,color=None,src=None,rough=None):
+ st,c,r,me,s=M[base];M[new]=(st,color or c,rough or r,me,src or s);WEAR[new]='Wear_'+mp+'.jpg'
+for _n in('Non-Skid','Deck Gray','Marking White','Marking Gray','Marking Yellow','Marking Red','Buff Deck'):_w(_n+' Worn',_n,'Deck')
+_w('Blast Deflector Worn','Blast Deflector','Deck',(.155,.116,.085),'photo 7694421, clean edge of the panels, 1.19/0.85/0.59 of the deck tone')
+_w('Catapult Track Worn','Marking White','Deck',(.222,.212,.206),'photo 7694421, 1.71/1.56/1.44 of the deck tone',.6)
+_st,_c,_r,_m,_s=M['Marking White Worn'];M['Marking White Worn']=(_st,(.50,.495,.48),_r,_m,'worn 37875, dulled toward the 2.5 to 1 line-to-deck ratio in photo 7694421')
+_w('Haze Gray Hull','Haze Gray','Hull');_w('Boot-Top Hull','Boot-Top Black','Hull');_w('Haze Gray Island','Haze Gray','Island')
+M['Anchor Gold']=('P',(.36,.235,.055),.5,0,'est, gold anchors in photos from 2017, 2023 and 2026')
+M['Rusted Steel']=('P',(.205,.088,.040),.85,0,'photo 7694412, lift guides')
+_build=build
+def build(name):
+ m=bpy.data.materials.get(name)
+ if m or name not in WEAR:return m or _build(name)
+ m=_build(name);t=m.node_tree;a=next(n for n in t.nodes if n.type=='TEX_IMAGE' and 'BaseColor' in n.image.name);a.image=image(WEAR[name],0);u=t.nodes.new('ShaderNodeUVMap');u.uv_map='Wear';u.location=(-1000,300);t.links.new(u.outputs[0],a.inputs[0]);return m
+def wear_uv(kind,w,n):
+ """corner positions and corner face normals -> UV in the wear map (v up)"""
+ x,y,z=w.T
+ if kind=='Deck':return np.column_stack((x/340,1-(42-y)/85))
+ a=np.abs(n);flat=a[:,2]>np.maximum(a[:,0],a[:,1])*1.2;side=a[:,1]>=a[:,0]*.8
+ if kind=='Hull':
+  px=x/340*4096;py=np.clip((20-z)/20*256,1,255)+np.where(n[:,1]>0,256,0);st=~side&~flat&(n[:,0]<0)&(x<15);px=np.where(st,np.clip((y+42)/88*2048,1,2046),px);py=np.where(st,512+np.clip((24-z)/24*512,1,510),py)
+  px=np.where(flat,2050+x/340*2040,px);py=np.where(flat,514+np.clip((y+42)/85,0,1)*506,py);return np.column_stack((np.clip(px,1,4095)/4096,1-py/1024))
+ x0=np.where(side,58,-46);t=np.where(side,x,y);j=np.where(side,n[:,1]>0,n[:,0]<0);i=np.where(side,0,1);px=np.clip((t-x0)/38,.002,.998)*1024+j*1024;py=np.clip((48-z)/28,.002,.998)*682+i*682
+ px=np.where(flat,(x-50)/60*2048,px);py=np.where(flat,1366+np.clip((y+50)/45,0,1)*676,py);return np.column_stack((np.clip(px,1,2047)/2048,1-py/2048))

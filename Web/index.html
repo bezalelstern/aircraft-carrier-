@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CVN-78 web viewer</title>
-<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round D13 with PBR materials, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round D14 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -23,7 +23,7 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #load b{display:block;height:100%;width:0;background:var(--ink)}
 </style>
 <canvas id="c" aria-label="3D model of USS Gerald R. Ford. Drag to orbit, scroll or pinch to zoom."></canvas>
-<h1>USS Gerald R. Ford<small>CVN-78, model round D13</small></h1>
+<h1>USS Gerald R. Ford<small>CVN-78, model round D14</small></h1>
 <div id="load" role="status"><span id="loadtext">Loading model</span><i><b id="bar"></b></i></div>
 <style>
 #stats{position:fixed;right:20px;top:18px;width:236px;margin:0;padding:12px 14px;background:var(--panel);border-radius:4px;font-size:15px}
@@ -33,8 +33,8 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #note{margin:8px 0 0;font-size:14px;line-height:1.35}
 #ui{position:fixed;left:0;right:0;bottom:0;padding:14px 20px max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;overflow-x:auto}
 #ui button{flex:none}
-#under{margin-left:auto}
-@media(max-width:640px){#stats{top:auto;bottom:76px;right:12px;left:12px;width:auto;padding:10px 12px}#stats dl{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}#ui{padding-inline:12px}h1{left:14px;top:14px}#under{margin-left:0}}
+#wear{margin-left:auto}
+@media(max-width:640px){#stats{top:auto;bottom:76px;right:12px;left:12px;width:auto;padding:10px 12px}#stats dl{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}#ui{padding-inline:12px}h1{left:14px;top:14px}#wear{margin-left:0}}
 </style>
 <section id="stats" aria-label="Performance" hidden>
 <dl><dt>Download</dt><dd id="s-size"></dd><dt>Model load</dt><dd id="s-load"></dd><dt>Triangles</dt><dd id="s-tri"></dd><dt>Draw calls</dt><dd id="s-draw"></dd></dl>
@@ -73,15 +73,22 @@ function view(k){
  if(cam.aspect<1.6)cam.position.sub(ctl.target).multiplyScalar(Math.min(1.6/cam.aspect,2.6)).add(ctl.target)
  ctl.update();dirty=2;for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===k)
 }
+// Worn materials read their base color from a photo-based map on the second UV set. Clean uses the plain tile instead.
+function setWear(on){
+ if(!ship)return
+ const tile={},worn=[];ship.traverse(o=>{const m=o.material;if(!m?.normalMap)return;if(m.userData.wear||m.map.channel===1){m.userData.wear??=m.map;worn.push(m)}else tile[m.normalMap.name]=m.map})
+ for(const m of worn){m.map=on?m.userData.wear:tile[m.normalMap.name]||m.map;m.needsUpdate=true}
+ dirty=2
+}
 function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=2}
 function draw(){
  // The near plane follows the distance to the ship. This keeps depth precision high at long range.
  const d=cam.position.distanceTo(ctl.target);cam.near=Math.max(.1,Math.min(d*.12,60));cam.updateProjectionMatrix();renderer.render(scene,cam)
 }
 ctl.addEventListener('change',()=>dirty=2);ctl.addEventListener('start',()=>{for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',false)})
-$('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button id="under" aria-pressed="false">Below waterline</button>'
+$('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button id="wear" aria-pressed="true">Wear</button><button id="under" aria-pressed="false">Below waterline</button>'
 $('ui').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
- if(b.dataset.view)view(b.dataset.view);else{sea.visible=!sea.visible;b.setAttribute('aria-pressed',!sea.visible);dirty=2}})
+ if(b.dataset.view)view(b.dataset.view);else if(b.id==='wear'){const on=b.getAttribute('aria-pressed')!=='true';setWear(on);b.setAttribute('aria-pressed',on)}else{sea.visible=!sea.visible;b.setAttribute('aria-pressed',!sea.visible);dirty=2}})
 addEventListener('resize',()=>{size();if(!busy)view(current)});size();view('Hero')
 async function bytes(url){
  if(self.FORD_GLB)return Uint8Array.from(atob(self.FORD_GLB),c=>c.charCodeAt(0)).buffer
@@ -110,9 +117,9 @@ $('measure').onclick=async e=>{
  $('note').hidden=false;$('note').textContent=`${r.fps.toFixed(0)} fps on average. Slowest 1% of frames: ${r.slow.toFixed(0)} ms. ${renderer.domElement.width} × ${renderer.domElement.height} px, ${gpu}. The display refresh rate caps this figure.`
  b.disabled=false;b.textContent='Measure again'
 }
-self.ford={load,view,draw,renderer,cam,ctl,sea,scene,measure}
+self.ford={load,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
 try{
- const n=await load('Ford-D13-web.glb');$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
+ const n=await load('Ford-D14-web.glb');$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
  let tri=0;ship.traverse(o=>{if(o.isMesh)tri+=o.geometry.index.count/3});$('s-tri').textContent=tri.toLocaleString('en-US');$('s-draw').textContent=renderer.info.render.calls
  $('load').remove();$('stats').hidden=false;ford.ready=true
  renderer.setAnimationLoop(()=>{if(busy||ford.stop)return;ctl.update();if(dirty>0){dirty--;draw()}})

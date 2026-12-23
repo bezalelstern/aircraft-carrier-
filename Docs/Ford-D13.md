@@ -57,7 +57,7 @@ All 5,648 visible meshes now have one of 19 physically based materials and real-
 | --- | --- | --- | --- |
 | Hull and island paint | About twice as bright as the standard | Haze gray 26270 | FED-STD-595 |
 | Flight deck | Blue-gray | Near-neutral gray, 1.6 times lighter than the 36076 chip | Photos 7694421 and 7694418 |
-| Blast deflectors | Sand | Dark gray-brown, 0.73 of the deck tone | Photo 7694421 |
+| Blast deflectors | Sand | Dark gray-brown. **Wrong, corrected in [D14](Ford-D14.md):** the sample mixed tan panels with soot | Photo 7694421 |
 | Radomes, radar faces, rafts | White or mid gray | Light gray | Photos 7694413 and 17 |
 | Port quarter deck | Tan | Buff, measured against the flight deck | Photo 7694418 |
 
@@ -92,8 +92,8 @@ Colors are stored in the materials and not in vertex colors, so they do not depe
 
 ## Still open
 
-- **Wear** (D14): rust streaks, tire marks, stains and the patches of older, warmer paint seen in the 2023 photos.
-- **Marking joints:** hairline gaps show at close range where some white deck markings meet.
+- **Wear**, done in [D14](Ford-D14.md): rust streaks, tire marks, stains and the patches of older, warmer paint seen in the 2023 photos.
+- **Marking joints**, closed in D14: hairline gaps show at close range where some white deck markings meet.
 - **Frame rate** on a real GPU.
 - **Film:** the Timelapse capture shows flat colors only. Textured stills from the same camera rig are in [Previews/D13](../Previews/D13) for the final film.
 
