@@ -14,6 +14,11 @@ export function sky(scene){
    vec3 col=mix(vec3(.66,.81,.95),vec3(.045,.245,.63),1.-exp(-h*4.4));
    float s=max(dot(d,normalize(vec3(.65,.76,.25))),0.);
    col+=vec3(1.,.87,.68)*(.45*pow(s,13.)+.9*pow(s,220.)+smoothstep(.99985,.99995,s));
+   vec2 u=d.xz/(h+.031)*.079+vec2(time*.00075,.17);
+   float a=texture2D(cloud,u).b*.71+texture2D(cloud,u*2.83).b*.23+texture2D(cloud,u*8.).b*.06;
+   float shade=texture2D(cloud,u+vec2(.009,.012)).b;
+   float amount=smoothstep(.56,.69,a)*smoothstep(.006,.075,h);
+   col=mix(col,mix(vec3(.65,.74,.84),vec3(1.,.987,.95),smoothstep(.43,.68,shade)),amount);
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`
