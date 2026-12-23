@@ -1,3 +1,4 @@
+import {daylight} from './daylight.js'
 import {assets,ready} from './assets.js'
 import {panel} from "./panel.js"
 import {rain,lightning} from "./weather.js"
@@ -29,7 +30,17 @@ scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
 const params=new URLSearchParams(location.search)
+const initialDusk=params.get('time')==='sunset'
 let storm=params.get("weather")==="calm"?0:1
+const clock=daylight(+initialDusk,matchMedia("(prefers-reduced-motion: reduce)").matches)
+function lighting(value,snap=false){
+ clock.set(value,snap)
+ for(const id of ['day','sunset'])document.getElementById(id).setAttribute('aria-pressed',value===Number(id==='sunset'))
+}
+lighting(+initialDusk,true)
+document.getElementById('day').onclick=()=>lighting(0)
+document.getElementById('sunset').onclick=()=>lighting(1)
+
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,c}=cameras(cam,renderer.domElement)
  onresize=()=>{size();view(document.querySelector("select").value||"Hero")}
@@ -47,6 +58,8 @@ const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene)
 const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matches)
 function update(t,dt){
  storm=weather.advance(dt)
+ assets.dusk.value=clock.advance(dt)
+ assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
  drops(t,storm,speed);spritz(t,speed);air(t,storm,flash)
  sea.uniforms.flash.value=flash
@@ -62,7 +75,8 @@ async function start(){
  const hull=batch(model);hull.castShadow=hull.receiveShadow=true;ship.add(hull)
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()
- if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,gpu:sea.gpu,...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
+ if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
+ if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,solar:clock.direction.toArray(),gpu:sea.gpu,...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)
 }
 ready.then(start).catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})

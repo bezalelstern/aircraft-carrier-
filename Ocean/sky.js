@@ -1,3 +1,4 @@
+import {duskGLSL} from './dusk.js'
 import {assets} from './assets.js'
 import {panorama} from './panorama.js'
 import {offshore} from './offshore.js'
@@ -13,7 +14,7 @@ export function sky(scene){
   void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
   fragmentShader:`
   varying vec3 ray;uniform float time;uniform sampler2D cloud;
-  uniform vec4 newMaps; ${panorama}${clouds}${bolt}${offshore}
+  uniform vec4 newMaps; ${duskGLSL}${panorama}${clouds}${bolt}${offshore}
   void main(){
    vec3 d=normalize(ray);
    float h=max(0.,d.y);
@@ -31,6 +32,16 @@ export function sky(scene){
    col=mix(col,skyPhoto,newMaps.z*mix(.91,.58,storm));
    vec3 air=mix(horizonTint(storm),horizonAir(d,horizonTint(storm),storm),newMaps.z);
    col=mix(air,col,smoothstep(.0,mix(.064,mix(.041,.092,storm),newMaps.z),h));
+   if(dusk>0.){
+    vec3 evening=twilight(d,storm,0.);
+    vec3 cloudsAtDusk=col*vec3(.76,.58,.61)+evening*.27;
+    evening=mix(evening,cloudsAtDusk,storm*.87);
+    col=mix(col,evening,dusk);
+    float a=length(d-solar);
+    float disc=1.-smoothstep(.0066,.0085,a);
+    vec3 glare=vec3(1.,.37,.095)*(.32*exp(-a*10.)+.72*exp(-a*50.));
+    col+=dusk*sunVisible(storm)*(glare+vec3(4.,3.05,1.6)*disc);
+   }
    col+=mix(horizonFlash(d,time,flash),strike(d),smoothstep(.0,.014,h));
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>

@@ -21,6 +21,7 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 #weather div+div{margin-top:9px}
 #weather button{flex:1;padding:8px 4px;font:600 12px system-ui}
 #weather button[aria-pressed=true]{background:#ade8fa;color:#0b2c40}
+#weather #sunset[aria-pressed=true]{background:#ffc586;color:#362119}
 #weather #light[aria-pressed=true]{background:#244557;color:#c9f2fe}
 #weather #light{flex:1.7}#weather #ramp{flex:1.4}
 #weather small{font:600 10px system-ui;letter-spacing:.13em;color:#b5d8ed}
@@ -30,6 +31,7 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 @media(max-height:460px){#weather{top:6px;left:8px;padding:6px 9px}#weather div+div{margin-top:2px}nav,#toggle{bottom:6px}}
 </style>
 <section id="weather" aria-label="Weather">
+<div role="group" aria-label="Time of day"><small>LIGHT</small><button id="day">Day</button><button id="sunset">Sunset</button></div>
 <div><button id="calm">Calm</button><button id="gale">Storm</button><button id="ramp">Clear • 30s</button><button id="light">Lightning on</button></div>
 <div><small>INTENSITY</small><input type="range" id="mix" aria-label="Storm intensity" min="0" max="100"><span id="pc">100%</span></div>
 <div role="group" aria-label="Compare ocean rendering"><small>COMPARE</small><button id="old" aria-pressed="false">S26</button><button id="maps" aria-pressed="false">S31</button><button id="new" aria-pressed="true">S35</button></div>

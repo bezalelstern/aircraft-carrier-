@@ -81,3 +81,7 @@ Alpha only, padded to square, downsampled to 320 pixels.
 S34    Dynamic splash water drops, UploadMeToday, PurePNG, CC0
 https://purepng.com/photo/787/effects-dynamic-splash-water-drops
 Alpha only, downsampled to 320 pixels.
+
+S36    Qwantani Sunset (Pure Sky), Poly Haven, CC0 1.0
+https://polyhaven.com/a/qwantani_sunset_puresky
+2K HDR, upper hemisphere only. Solar disc masked and radiance log-encoded.

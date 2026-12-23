@@ -1,0 +1,13 @@
+{
+ "id": "S36",
+ "parent": "S35",
+ "track": "sea",
+ "summary": "Qwantani sky and independent sunset control",
+ "date": "2026-12-23T20:07:19.881446+00:00",
+ "source": "Snapshots/S36.html",
+ "sha256": "05860d5bfb69cb8e7bb76710ae8e00acda9d351c523ae508b5a2f3feb7a70c21",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S36Hero.jpg",
+ "frame_sha256": "16bd3db80ec7709e7c4f68990b54d23ed7a6db7a3965cb2806f7c25c0b231adb"
+}
