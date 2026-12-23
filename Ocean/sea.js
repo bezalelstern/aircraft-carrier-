@@ -1,0 +1,120 @@
+import {height,swellGLSL} from "./swell.js"
+import {bubbles,foamGLSL} from "./foam.js"
+import {follow} from "./motion.js"
+import {wake,history,sternGLSL} from "./wake.glsl.js"
+import {widths,hullGLSL,bowGLSL} from "./contact.js"
+import {Reflector} from "three/addons/objects/Reflector.js"
+import {details} from "./details.js"
+import {spectrum} from "./spectrum.js"
+import * as T from 'three'
+export function ocean(scene,ship){
+ // Stretch grid spacing with distance from the waterline.
+ const grid=new T.PlaneGeometry(2,2,500,280),pos=grid.attributes.position
+ for(let i=0;i<pos.count;i++){
+  let x=pos.getX(i),y=pos.getY(i)
+  // Keep sub-metre cells all the way to the bow, then expand offshore.
+  const edge=(v,k)=>Math.sign(v)*(t=>220*t*t+12280*t**12)(Math.max(0,(Math.abs(v)-k)/(1-k)))
+  pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
+ }
+ const fft=spectrum(),trail=history()
+ const uniforms={flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const vertexShader=`
+ uniform mat4 textureMatrix; varying vec4 mirror;
+ varying vec3 p;
+ varying vec4 swellData;
+ uniform float time,travel,knots;
+ uniform sampler2D wave,detail;
+ ${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
+ void main(){
+  p=(modelMatrix*vec4(position,1.)).xyz;
+  swellData=swell(p.xz+vec2(travel,0.));
+  p.y+=swellData.x+(1.+storm*2.)*texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
+  vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
+  float runup=exp(-abs(sideGap(p.xz))*.19)*storm;
+  float slam=smoothstep(-1.,4.8,swellData.x+2.6*swellData.w);
+  p.y+=crest.x+sternHeight(p.xz)+runup*slam*(2.6+crest.x*.95);
+  p.xz+=swellData.yz*1.43*(1.-runup);
+  p.z+=sign(p.z)*crest.z*.51;
+  mirror=textureMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ }`
+ const fragmentShader=`
+ uniform float flash;uniform sampler2D tDiffuse,cells; varying vec4 mirror;
+ varying vec3 p;
+ varying vec4 swellData;
+ uniform float time,travel,knots;
+ uniform sampler2D wave,detail;
+ ${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
+ void main(){
+  vec3 col=vec3(.008,.107,.23);
+  vec2 q=p.xz+vec2(travel,0.);
+  vec2 slope=texture2D(wave,q/160.).gb+texture2D(wave,q.yx/42.+time*.014).bg*.99;
+  slope+=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
+  slope+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
+  slope+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
+  slope=slope*(1.+.66*storm)+swellData.yz;
+  float power=smoothstep(0.,28.,knots);
+  vec3 breaking=breaker(p.xz,power);
+  vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+  slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.));
+  vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
+  vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
+  float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),4.5);
+  vec3 sky=mix(vec3(.38,.61,.89),vec3(.074,.29,.62),smoothstep(.0,.55,R.y));
+  col=mix(vec3(.001,.046,.127)+vec3(.0,.027,.04)*N.z,sky,f*.43);
+  vec2 uv=mirror.xy/mirror.w+N.xz*vec2(.083,.265);
+  vec3 reflected=texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
+  float edge=smoothstep(0.,.04,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+  col=mix(col,reflected*f*.86+vec3(.001,.026,.058)*(1.-f),.52*edge*(1.-smoothstep(.40,.62,reflected.b)));
+  float shine=max(dot(R,normalize(vec3(.65,.76,.25))),0.);
+  col+=vec3(1.,.89,.72)*(pow(shine,1200.)*2.8+pow(shine,60.)*.064);
+  col=mix(col,vec3(.55,.72,.88),1.-exp(-max(0.,length(cameraPosition-p)-410.)*.00031));
+  float gap=sideGap(p.xz);
+  if(gap<-.65-4.*storm)discard;
+  vec2 flow=q*vec2(.62,1.);
+  float a=texture2D(detail,flow/29.+time*.014).b;
+  float b=texture2D(detail,flow/8.-time*.04).b;
+  float grain=texture2D(detail,flow/3.5).a;
+  float foamNoise=(a-.5)*.85+(b-.5)*.82+(grain-.5)*.43;
+  float band=max(gap,0.);
+  float wall=exp(-band/(.55+power*3.7));
+  float foam=wall*(.16+power*(.56+.48*breaking.y))*(.86+foamNoise);
+  foam+=breaking.z*(.86+foamNoise)+.25*breaking.y*power*wall;
+  float churn=.57*foam+power*.39*wall;
+  float skirt=power*bell((band-4.-a*3.)/5.)*bell((p.x-108.)/58.);
+  foam+=skirt*(.25+.68*foamNoise);churn+=skirt*.39;
+  // Wind strips white water from the compressed side of each crest.
+  float stress=swellData.w*.92+swellData.x*.023;
+  float capFront=smoothstep(.16,.42,stress+foamNoise*.32);
+  float fleck=texture2D(detail,(q+vec2(6.,-2.)*time)*vec2(.011,.028)).b;
+  float washout=smoothstep(.06,.34,stress+.26*(fleck-.5));
+  float contact=exp(-band*.155)*smoothstep(-.7,4.6,swellData.x+2.6*swellData.w);
+  foam+=storm*(.65*capFront+.16*washout+.89*contact);
+  churn+=storm*(.42*washout+.47*contact);
+  ${wake}
+  ${foamGLSL}
+  col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
+  float visibility=length(cameraPosition-p);
+  vec3 steel=mix(vec3(.021,.046,.057),vec3(.175,.237,.258),f);
+  float lift=clamp(.71+.95*dot(N,normalize(vec3(.3,.21,-.7)))+.058*swellData.x,.4,1.4);
+  vec3 dark=mix(steel*lift,col*vec3(.58,.63,.68),clamp(.33+cap*.64+.16*air,0.,1.));
+  col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000155)),storm);
+  col+=flash*vec3(.63,.78,1.)*(.025+.13*f+max(0.,col.r)*.26);
+  gl_FragColor=vec4(col,1.);
+  #include <colorspace_fragment>
+ }`
+ const sea=new Reflector(grid,{textureWidth:640,textureHeight:360,multisample:0,shader:{uniforms:{color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null}},vertexShader,fragmentShader}})
+ Object.assign(sea.material.uniforms,uniforms)
+ sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
+ scene.add(sea)
+ let distance=0
+ const advance=(t,dt,speed,seek,storm)=>{
+  fft.step(t)
+  trail.step(speed,dt,seek)
+  distance=seek?t*speed*.51444:distance+speed*.51444*dt
+  uniforms.storm.value=storm
+  follow(ship,fft.field,distance,seek?1:dt,t,storm)
+  uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
+ }
+ return Object.assign(advance,{uniforms,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
+}

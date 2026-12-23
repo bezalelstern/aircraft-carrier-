@@ -1,0 +1,13 @@
+{
+ "id": "S19",
+ "parent": "S18",
+ "track": "sea",
+ "summary": "Overcast light and low marine cloud",
+ "date": "2026-12-23T11:25:04.808578+00:00",
+ "source": "Snapshots/S19.html",
+ "sha256": "e081a8ebf678a138bfa524a6b1fad3012cc7bb7435ca097430c005c8169af099",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S19Hero.jpg",
+ "frame_sha256": "ee315c5c60769eb2702a4ecac3337e0f671c47f73da9beec3ad1deed6df84a08"
+}

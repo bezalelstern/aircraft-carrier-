@@ -1,0 +1,13 @@
+{
+ "id": "S18",
+ "parent": "S17",
+ "track": "sea",
+ "summary": "Breaking crests and spray at the waterline",
+ "date": "2026-12-23T11:22:18.111919+00:00",
+ "source": "Snapshots/S18.html",
+ "sha256": "82b4d73e031fe08cda6ce15ac46520ace8d45f221dbe71e187a801f329f180cd",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S18Hero.jpg",
+ "frame_sha256": "516c3e8b479a3b3a1b1d322bd3bd4e31b1434c6b20f800177582db5df418c1cf"
+}

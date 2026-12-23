@@ -1,0 +1,13 @@
+{
+ "id": "S17",
+ "parent": "S16C",
+ "track": "sea",
+ "summary": "Storm swell and wave-driven ship motion",
+ "date": "2026-12-23T11:21:48.547782+00:00",
+ "source": "Snapshots/S17.html",
+ "sha256": "564ef4c92c708fc4fc754d586410ab55651f264b06e5e523978ed8ba6c32d935",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S17Hero.jpg",
+ "frame_sha256": "dc03558b0de7241511e61c07899438243ecc36602ba0aa153b473adcbdbf88a0"
+}

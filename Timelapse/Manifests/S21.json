@@ -1,0 +1,13 @@
+{
+ "id": "S21",
+ "parent": "S20",
+ "track": "sea",
+ "summary": "Calm and storm presets with timed transitions",
+ "date": "2026-12-23T11:27:43.000406+00:00",
+ "source": "Snapshots/S21.html",
+ "sha256": "b54fd3fd1b2c8db7da90aca7dc7b8d63f3c57f421e9a0b30ba1bd930d31cbebd",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S21Hero.jpg",
+ "frame_sha256": "e4009a5d8a17cdd9826032f93c5842e4f1d3da69c656da4c65ba070ea3ad0e5f"
+}
