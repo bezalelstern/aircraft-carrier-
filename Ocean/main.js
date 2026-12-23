@@ -1,3 +1,4 @@
+import {spray} from "./spray.js"
 import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {batch} from "./batch.js"
@@ -33,8 +34,8 @@ function frame(ms){
  renderer.render(scene,cam)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
-const sea=ocean(scene),air=sky(scene)
-function update(t,dt){air(t);sea(t,paused?0:dt,speed)}
+const sea=ocean(scene),air=sky(scene),spritz=spray(scene)
+function update(t,dt){spritz(t,speed);air(t);sea(t,paused?0:dt,speed)}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
  model.position.x=-168

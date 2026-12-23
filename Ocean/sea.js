@@ -35,8 +35,8 @@ export function ocean(scene){
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=p.xz+vec2(travel,0.);
-  vec2 slope=texture2D(wave,q/160.).gb+texture2D(wave,q.yx/42.+time*.014).bg*.83;
-  slope+=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.35;
+  vec2 slope=texture2D(wave,q/160.).gb+texture2D(wave,q.yx/42.+time*.014).bg*.99;
+  slope+=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
   slope+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
   slope+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
@@ -59,13 +59,13 @@ export function ocean(scene){
   float grain=texture2D(detail,flow/3.5).a;
   float foamNoise=(a-.5)*.85+(b-.5)*.82+(grain-.5)*.43;
   float power=smoothstep(0.,28.,knots);
-  float foam=exp(-max(0.,gap)/(.33+3.2*power))*(.27+power);
+  float foam=(.68+.6*foamNoise)*exp(-max(0.,gap)/(.33+3.2*power))*(.27+power);
   float crest=bow(p.xz,power);
-  foam+=crest*(1.35+.7*foamNoise)+power*bell((gap-2.)/4.)*bell((p.x-126.)/38.);
+  foam+=crest*(1.05+.7*foamNoise)+.65*power*bell((gap-2.)/4.)*bell((p.x-126.)/38.);
   float churn=.45*foam;
   ${wake}
-  col=mix(col,vec3(.014,.38,.43),clamp(churn*(1.+foamNoise),0.,.89));
-  col=mix(col,vec3(.85,.965,1.),smoothstep(.18,1.,foam+foamNoise*min(1.,foam*3.)));
+  col=mix(col,vec3(.014,.31,.39),clamp(churn*(1.+foamNoise),0.,.89));
+  col=mix(col,vec3(.74,.89,.95)*(.87+.38*foamNoise+.14*grain),smoothstep(.13,1.13,foam+foamNoise*min(1.,foam*3.)));
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`
