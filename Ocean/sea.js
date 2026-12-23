@@ -1,3 +1,4 @@
+import {panorama} from './panorama.js'
 import {assets} from './assets.js'
 import {offshore} from './offshore.js'
 import {breaking,accumulated} from "./breaking.js"
@@ -52,6 +53,7 @@ export function ocean(scene,ship,renderer,params){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
+ ${panorama}
  uniform vec4 newMaps; uniform sampler2D rippleMap,laceMap;
  uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;

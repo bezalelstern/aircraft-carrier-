@@ -1,17 +1,19 @@
+import {assets} from './assets.js'
+import {panorama} from './panorama.js'
 import {offshore} from './offshore.js'
 import {bolt} from "./weather.js"
 import {clouds} from "./clouds.js"
 import * as T from 'three'
 import {details} from './details.js'
 export function sky(scene){
- const uniforms={flash:{value:0},storm:{value:0},time:{value:0},cloud:{value:details()}}
+ const uniforms={...assets,flash:{value:0},storm:{value:0},time:{value:0},cloud:{value:details()}}
  const dome=new T.Mesh(new T.SphereGeometry(14500,48,24),new T.ShaderMaterial({
   uniforms,side:T.BackSide,depthWrite:false,
   vertexShader:`varying vec3 ray;
   void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
   fragmentShader:`
   varying vec3 ray;uniform float time;uniform sampler2D cloud;
-  ${clouds}${bolt}${offshore}
+  uniform vec4 newMaps; ${panorama}${clouds}${bolt}${offshore}
   void main(){
    vec3 d=normalize(ray);
    float h=max(0.,d.y);
@@ -24,6 +26,9 @@ export function sky(scene){
    float amount=smoothstep(.56,.69,a)*smoothstep(.006,.075,h);
    col=mix(col,mix(vec3(.65,.74,.84),vec3(1.,.987,.95),smoothstep(.43,.68,shade)),amount);
    if(storm>0.)col=mix(col,overcast(d),storm);
+   vec3 skyPhoto=panoramaAt(d,storm,0.);
+   skyPhoto+=vec3(1.,.94,.83)*smoothstep(.99982,.99998,s)*(1.-storm);
+   col=mix(col,skyPhoto,newMaps.z*mix(.87,.68,storm));
    col=mix(horizonTint(storm),col,smoothstep(.0,.064,h));
    col+=mix(horizonFlash(d,time,flash),strike(d),smoothstep(.0,.014,h));
    gl_FragColor=vec4(col,1.);

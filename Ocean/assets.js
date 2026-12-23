@@ -1,3 +1,5 @@
+import day from './assets/cumulus.jpg'
+import front from './assets/front.jpg'
 import lace from './assets/lace.jpg'
 import * as T from 'three'
 import normals from './assets/waternormals.jpg'
@@ -18,6 +20,7 @@ function map(url,wrapY=true){
 }
 export const assets={
  newMaps:{value:new T.Vector4(1,1,1,1)},
+ daySky:map(day,false),rainSky:map(front,false),
  rippleMap:map(normals),laceMap:map(lace)
 }
 export const ready=Promise.all(loading)

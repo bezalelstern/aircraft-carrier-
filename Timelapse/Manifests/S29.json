@@ -1,0 +1,13 @@
+{
+ "id": "S29",
+ "parent": "S28",
+ "track": "sea",
+ "summary": "Photographic sky and wave reflections",
+ "date": "2026-12-23T15:38:32.510477+00:00",
+ "source": "Snapshots/S29.html",
+ "sha256": "b4ef439982c12044ff0cb9f419d8c297c1750f287700a11d471cf097b67be9df",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S29Hero.jpg",
+ "frame_sha256": "2a5c74b1ad8918590d81b25fd0c90d9db0716149c1534260c8b8c035fb7b3a30"
+}
