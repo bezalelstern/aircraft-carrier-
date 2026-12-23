@@ -35,7 +35,7 @@ function frame(ms){
  renderer.render(scene,cam)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
-const sea=ocean(scene,ship),air=sky(scene),spritz=spray(scene)
+const sea=ocean(scene,ship),air=sky(scene),spritz=spray(scene,sea.uniforms)
 function update(t,dt){spritz(t,speed);air(t);sea(t,paused?0:dt,speed,params.has("qa"))}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene

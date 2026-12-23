@@ -7,10 +7,12 @@ import {spectrum} from "./spectrum.js"
 import * as T from 'three'
 export function ocean(scene,ship){
  // Stretch grid spacing with distance from the waterline.
- const grid=new T.PlaneGeometry(2,2,320,240),pos=grid.attributes.position
+ const grid=new T.PlaneGeometry(2,2,500,280),pos=grid.attributes.position
  for(let i=0;i<pos.count;i++){
   let x=pos.getX(i),y=pos.getY(i)
-  pos.setXY(i,x*186+12500*x**13,y*85+12500*y**11)
+  // Keep sub-metre cells all the way to the bow, then expand offshore.
+  const edge=(v,k)=>Math.sign(v)*12500*Math.max(0,(Math.abs(v)-k)/(1-k))**4
+  pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
  }
  const fft=spectrum()
  const uniforms={beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
@@ -23,7 +25,9 @@ export function ocean(scene,ship){
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
   p.y+=texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
-  p.y+=1.85*bow(p.xz,smoothstep(0.,28.,knots));
+  vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
+  p.y+=crest.x;
+  p.z+=sign(p.z)*crest.z*.51;
   mirror=textureMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
@@ -40,6 +44,10 @@ export function ocean(scene,ship){
   slope+=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
   slope+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
   slope+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
+  float power=smoothstep(0.,28.,knots);
+  vec3 breaking=breaker(p.xz,power);
+  vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+  slope-=face.xz*min(1.,abs(breaking.x)*2.);
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
   float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),4.5);
@@ -59,11 +67,11 @@ export function ocean(scene,ship){
   float b=texture2D(detail,flow/8.-time*.04).b;
   float grain=texture2D(detail,flow/3.5).a;
   float foamNoise=(a-.5)*.85+(b-.5)*.82+(grain-.5)*.43;
-  float power=smoothstep(0.,28.,knots);
-  float foam=(.68+.6*foamNoise)*exp(-max(0.,gap)/(.33+3.2*power))*(.27+power);
-  float crest=bow(p.xz,power);
-  foam+=crest*(1.05+.7*foamNoise)+.65*power*bell((gap-2.)/4.)*bell((p.x-126.)/38.);
-  float churn=.45*foam;
+  float band=max(gap,0.);
+  float wall=exp(-band/(.55+power*3.7));
+  float foam=wall*(.16+power*(.56+.48*breaking.y))*(.86+foamNoise);
+  foam+=breaking.z*(.86+foamNoise)+.25*breaking.y*power*wall;
+  float churn=.58*foam+power*.32*wall;
   ${wake}
   col=mix(col,vec3(.014,.31,.39),clamp(churn*(1.+foamNoise),0.,.89));
   col=mix(col,vec3(.74,.89,.95)*(.87+.38*foamNoise+.14*grain),smoothstep(.13,1.13,foam+foamNoise*min(1.,foam*3.)));
@@ -75,10 +83,11 @@ export function ocean(scene,ship){
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
  scene.add(sea)
  let distance=0
- return (t,dt,speed,seek)=>{
+ const advance=(t,dt,speed,seek)=>{
   fft.step(t)
   distance=seek?t*speed*.51444:distance+speed*.51444*dt
   follow(ship,fft.field,distance,seek?1/24:dt)
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
  }
+ return Object.assign(advance,{uniforms})
 }
