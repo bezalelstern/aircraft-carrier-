@@ -1,15 +1,16 @@
+import {bolt} from "./weather.js"
 import {clouds} from "./clouds.js"
 import * as T from 'three'
 import {details} from './details.js'
 export function sky(scene){
- const uniforms={storm:{value:0},time:{value:0},cloud:{value:details()}}
+ const uniforms={flash:{value:0},storm:{value:0},time:{value:0},cloud:{value:details()}}
  const dome=new T.Mesh(new T.SphereGeometry(14500,48,24),new T.ShaderMaterial({
   uniforms,side:T.BackSide,depthWrite:false,
   vertexShader:`varying vec3 ray;
   void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
   fragmentShader:`
   varying vec3 ray;uniform float time;uniform sampler2D cloud;
-  ${clouds}
+  ${clouds}${bolt}
   void main(){
    vec3 d=normalize(ray);
    float h=max(0.,d.y);
@@ -22,11 +23,12 @@ export function sky(scene){
    float amount=smoothstep(.56,.69,a)*smoothstep(.006,.075,h);
    col=mix(col,mix(vec3(.65,.74,.84),vec3(1.,.987,.95),smoothstep(.43,.68,shade)),amount);
    if(storm>0.)col=mix(col,overcast(d),storm);
+   col+=strike(d);
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`
  }))
  dome.frustumCulled=false;dome.renderOrder=100
  scene.add(dome)
- return (t,k)=>{uniforms.time.value=t;uniforms.storm.value=k}
+ return (t,k,f)=>{uniforms.flash.value=f;uniforms.time.value=t;uniforms.storm.value=k}
 }

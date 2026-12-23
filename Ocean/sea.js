@@ -17,7 +17,7 @@ export function ocean(scene,ship){
   pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
  }
  const fft=spectrum(),trail=history()
- const uniforms={storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const uniforms={flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
@@ -39,7 +39,7 @@ export function ocean(scene,ship){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
- uniform sampler2D tDiffuse,cells; varying vec4 mirror;
+ uniform float flash;uniform sampler2D tDiffuse,cells; varying vec4 mirror;
  varying vec3 p;
  varying vec4 swellData;
  uniform float time,travel,knots;
@@ -99,6 +99,7 @@ export function ocean(scene,ship){
   float lift=clamp(.71+.95*dot(N,normalize(vec3(.3,.21,-.7)))+.058*swellData.x,.4,1.4);
   vec3 dark=mix(steel*lift,col*vec3(.58,.63,.68),clamp(.33+cap*.64+.16*air,0.,1.));
   col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000124)),storm);
+  col+=flash*vec3(.63,.78,1.)*(.025+.13*f+max(0.,col.r)*.26);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`

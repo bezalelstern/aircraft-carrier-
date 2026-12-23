@@ -16,9 +16,9 @@ export const clouds=`
   float density=smoothstep(.16,.93,low*.87+high*.32);
   float gap=pow(max(0.,1.-density),2.);
   vec3 ceiling=mix(vec3(.034,.047,.069),vec3(.38,.453,.495),gap);
-  ceiling+=.12*relief+.11*max(0.,high-.3);
+  ceiling+=.27*relief+.11*max(0.,high-.3);
   vec3 haze=vec3(.202,.255,.286)*(.88+.19*high);
   float curtain=texture2D(cloud,d.xz*.44+wind*.35).b;
-  return mix(haze,ceiling,smoothstep(.004,.19,h+curtain*.068))*(1.-.27*curtain);
+  return mix(haze,ceiling,smoothstep(.017,.145,h+curtain*.068))*(1.-.27*curtain);
  }
 `

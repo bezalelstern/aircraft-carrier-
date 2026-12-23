@@ -1,3 +1,4 @@
+import {rain,lightning} from "./weather.js"
 import {spray} from "./spray.js"
 import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
@@ -38,12 +39,16 @@ function frame(ms){
  renderer.render(scene,cam)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
-const sea=ocean(scene,ship),air=sky(scene),spritz=spray(scene,sea.uniforms)
-function update(t,dt){spritz(t,speed);air(t,storm)
- sun.intensity=2.65-1.97*storm
+const drops=rain(scene,cam),sea=ocean(scene,ship),air=sky(scene),spritz=spray(scene,sea.uniforms)
+let flashes=!matchMedia("(prefers-reduced-motion: reduce)").matches
+function update(t,dt){
+ const flash=flashes?lightning(t,storm):0
+ drops(t,storm,speed);spritz(t,speed);air(t,storm,flash)
+ sea.uniforms.flash.value=flash
+ sun.intensity=2.65-1.97*storm+1.15*flash
  sun.color.setHex(0xfff4df).lerp(new T.Color(0xccdcff),storm)
- fill.intensity=1.21+.24*storm
- scene.fog.density=storm*.00108
+ fill.intensity=1.21+.24*storm+.51*flash
+ scene.fog.density=storm*.00090
  sea(t,paused?0:dt,speed,params.has("qa"),storm)}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
