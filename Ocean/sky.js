@@ -28,8 +28,9 @@ export function sky(scene){
    if(storm>0.)col=mix(col,overcast(d),storm);
    vec3 skyPhoto=panoramaAt(d,storm,0.);
    skyPhoto+=vec3(1.,.94,.83)*smoothstep(.99982,.99998,s)*(1.-storm);
-   col=mix(col,skyPhoto,newMaps.z*mix(.87,.68,storm));
-   col=mix(horizonTint(storm),col,smoothstep(.0,.064,h));
+   col=mix(col,skyPhoto,newMaps.z*mix(.91,.58,storm));
+   vec3 air=mix(horizonTint(storm),horizonAir(d,horizonTint(storm),storm),newMaps.z);
+   col=mix(air,col,smoothstep(.0,mix(.064,mix(.041,.092,storm),newMaps.z),h));
    col+=mix(horizonFlash(d,time,flash),strike(d),smoothstep(.0,.014,h));
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>

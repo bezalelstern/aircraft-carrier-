@@ -1,4 +1,4 @@
-# Ford D08 • Sea trials / S26
+# Ford D08 • Sea trials / S31
 
 ## Run
 
@@ -56,3 +56,38 @@ The sea track keeps C08 for continuity with S16C. Later Blender models remain in
 Run node weather.test.mjs and node wake.test.mjs. For a WebGL2 numerical test, bundle gpu-check.js using npx esbuild gpu-check.js --bundle --outfile=dist/check.js and load that script in a blank page. Inspect window.result. The test checks 12 heights against direct Fourier summation with a 1.5 mm tolerance. The measured maximum error on the software WebGL2 renderer was 0.199 mm at 4.24 s. This tests arithmetic, not agreement with real sea states.
 
 The environment commits have their own S IDs. Model history lives under Timelapse and D08 stays fixed for all five rounds. Save deterministic Hero frames with ?qa and shot('Hero', t) at 4, 4.12 and 4.24 seconds. Keep only the last frame. The render counters in shot() describe the scene and reflection only, excluding the preceding FFT and foam passes.
+
+## S27–S31 • Embedded environmental textures
+
+The S31 viewer opens in storm mode. Pause, choose a camera, then switch between
+**S26 · Original** and **S31 · Assets** under Compare. This changes only material
+uniforms and the spray variant. The D08 ship, animation clock, camera, FFT
+heights and foam history are shared. Use `?assets=off` to start in the original
+look. Both modes load the same offline bundle. To measure the original startup
+cost, use the archived S26 build instead.
+
+| Round | Embedded input | Treatment | Suggested camera |
+|---|---|---|---|
+| S27 | Three.js waternormals.jpg | Three scales with two wind directions and distance attenuation | Calm, Impact |
+| S28 | ambientCG Foam001 opacity | Two advected scales modulate the procedural foam, bubbles and track | Calm, Wake |
+| S29 | Poly Haven Kloofendal 48d Partly Cloudy and Mud Road pure skies | Match the visible hemisphere to filtered reflections, preserve animated cloud relief and lightning | Waterline |
+| S30 | PurePNG 795 splash | Opacity mask on a small fraction of existing ballistic particles, oriented and faded with age | Storm, Bow |
+| S31 | Combined tuning | Reduce broad-view mottling, soften the foam, thin spray packets and blend distant water into the panorama | Hero, both weather states |
+
+All five derived or original files are in `assets/`. The source pages and
+credits are embedded via LICENSES.txt. The materials work without runtime
+HTTP requests. The normal and foam maps are data, and the splash uses only
+the original alpha channel. The daylight and rain panoramas store the upper
+half of 4K and 2K HDR sources respectively as square-root encoded RGB JPEGs.
+The shader recovers approximate linear radiance up to 4, then applies exposure.
+The direct sun remains analytical. The ship uses its existing light rig.
+The sky maps do not model volumetric cloud dynamics or full HDR lighting.
+
+### Reproduce the review
+
+Use a 960 × 540 viewport with `?qa&weather=calm` or `?qa` at 22 knots. Run
+`shot('Hero', 4)`, `shot('Hero', 4.12)`, then `shot('Hero', 4.24)`. At the same
+timestamp capture Impact followed by Wake for calm or Waterline followed by
+Bow for storm. Compare to the S26 snapshot using the same sequence. For the
+lighter FFT backend append `&quality=lite`. A GPU with insufficient float
+render target support automatically uses the light path.

@@ -38,7 +38,7 @@ export function spray(scene,sea){
     p.z+=sign(p.z)*a*(1.+seed.w*6.+2.*jet)*power;
     p.y=swellAtHull.x+waveHit.x+impactWave*2.1+.08+(2.+seed.z*6.5)*jet*a-4.905*a*a;
     // Larger jets use a soft opacity mask. Retain discrete ballistic droplets.
-    float packet=step(.935,seed.z)*newMaps.w;
+    float packet=step(.966,seed.z)*newMaps.w;
     float energy=smoothstep(.11,.84,jet);
     p.y-=packet*(.54+.7*impactWave)*age;
     float angle=(seed.y-.5)*1.5+(seed.x-.5)*age*.88;
@@ -47,10 +47,10 @@ export function spray(scene,sea){
     gl_Position=projectionMatrix*mv;
     gl_PointSize=clamp((.036+(.39+.92*impactWave)*pow(seed.w,3.))*scale/max(1.,-mv.z),1.,21.);
     alpha=max(power,impactWave)*(1.-age*age)*(.13+.47*(1.-seed.w))*(.22+.78*impact+.37*impactWave);
-    float size=(1.3+2.7*seed.w+2.5*impactWave)*(.62+age)*scale/max(1.,-mv.z);
+    float size=(1.3+2.25*seed.w+2.45*impactWave)*(.62+age)*scale/max(1.,-mv.z);
     gl_PointSize=mix(gl_PointSize,clamp(size,1.,94.),packet);
     float life=smoothstep(.0,.115,age)*(1.-smoothstep(.39,.96,age));
-    alpha=mix(alpha,energy*life*(.43+.22*impactWave),packet);
+    alpha=mix(alpha,energy*life*(.29+.19*impactWave),packet);
    }`,
    fragmentShader:`
     varying float alpha; varying vec3 sprite;
@@ -63,7 +63,7 @@ export function spray(scene,sea){
       if(abs(sprite.z)>.5){
         vec2 q=mat2(sprite.x,sprite.y,-sprite.y,sprite.x)*uv;
         q.x*=sprite.z;
-        mask=texture2D(sprayMap,q+.5).r*(1.-smoothstep(.41,.5,length(uv)));
+        mask=texture2D(sprayMap,q+.5,-.75).r*(1.-smoothstep(.41,.5,length(uv)));
         tint=mix(tint,vec3(.73,.81,.86),storm);
       }
       gl_FragColor=vec4(tint,alpha*mask);

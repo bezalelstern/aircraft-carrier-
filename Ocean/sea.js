@@ -72,11 +72,13 @@ export function ocean(scene,ship,renderer,params){
   oldDetail+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
   oldDetail+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
   mat2 turn=mat2(.8,.6,-.6,.8);
-  vec2 n1=texture2D(rippleMap,q/87.+vec2(.011,-.004)*time).rg-.498;
+  vec2 n1=texture2D(rippleMap,q/59.+vec2(.011,-.004)*time).rg-.498;
   vec2 n2=texture2D(rippleMap,turn*q/24.-vec2(.006,.016)*time).rg-.498;
   vec2 n3=texture2D(rippleMap,q.yx/7.+vec2(-.016,.019)*time).gr-.498;
-  slope+=mix(oldDetail,.31*oldDetail+.88*n1+.51*(n2*turn)+.29*n3,newMaps.x);
   float distanceEye=length(p-cameraPosition);
+  float closeDetail=1.-smoothstep(45.,275.,distanceEye);
+  vec2 ripples=.29*oldDetail+.58*n1+.43*(n2*turn)+.28*n3;
+  slope+=mix(oldDetail,ripples,newMaps.x*(.24+.76*closeDetail));
   float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye);
   slope=slope*(.87+.52*storm)*slopeFade+swellData.yz;
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
@@ -122,7 +124,15 @@ export function ocean(scene,ship,renderer,params){
   col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000155)),storm);
   col+=flash*vec3(.63,.78,1.)*(.025+.13*f+max(0.,col.r)*.26);
   float farFade=mix(smoothstep(900.,4200.,visibility),smoothstep(380.,1270.,visibility),storm);
-  col=mix(col,horizonTint(storm)+horizonFlash(-V,time,flash),farFade);
+  vec3 fogTint=horizonTint(storm);
+  if(newMaps.z>.5){
+   float angle=abs(V.y);
+   float depthFade=mix(smoothstep(1200.,6000.,visibility),smoothstep(420.,2200.,visibility),storm);
+   farFade=max(depthFade,smoothstep(180.,540.,visibility)*(1.-smoothstep(.0,.024,angle)));
+   farFade=max(farFade,.66*storm*smoothstep(265.,740.,length(p.xz)));
+   if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
+  }
+  col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`

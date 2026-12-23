@@ -1,4 +1,4 @@
-import {ready} from './assets.js'
+import {assets,ready} from './assets.js'
 import {panel} from "./panel.js"
 import {rain,lightning} from "./weather.js"
 import {spray} from "./spray.js"
@@ -68,6 +68,14 @@ async function start(){
 ready.then(start).catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
 import {views} from './cameras.js'
 const $=s=>document.querySelector(s)
+function compare(useAssets){
+ assets.newMaps.value.setScalar(Number(useAssets))
+ $('#old').setAttribute('aria-pressed',!useAssets)
+ $('#new').setAttribute('aria-pressed',useAssets)
+}
+$('#old').onclick=()=>compare(false)
+$('#new').onclick=()=>compare(true)
+compare(params.get('assets')!=='off')
 for(const v of Object.keys(views))$('select').add(new Option(v,v))
 $('select').value=params.get('view')||'Hero'
 $('select').onchange=e=>view(e.target.value)
