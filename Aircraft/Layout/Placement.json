@@ -361,5 +361,92 @@
    "modex": "227"
   }
  },
- "modex": "Aircraft numbers. Invented, 200 to 241 without the digits 8 and 9, so that no two aircraft on deck look the same. Aircraft 202 is the one in the photographs"
+ "modex": "Aircraft numbers. Invented, 200 to 241 without the digits 8 and 9, so that no two aircraft on deck look the same. Aircraft 202 is the one in the photographs",
+ "air_wing": {
+  "about": "E-2D and MH-60. A comes from the overhead photo 7694421, W1 also from 7694418. In B, W1 and W2 keep their photo positions, W8 is an assumption",
+  "A": {
+   "W1": {
+    "type": "E2D",
+    "pose": "folded",
+    "number": "600",
+    "x": 40.84,
+    "y": -24.77,
+    "heading": 98.3
+   },
+   "W2": {
+    "type": "MH60S",
+    "pose": "folded",
+    "number": "613",
+    "x": 55.88,
+    "y": -24.22,
+    "heading": 269.7
+   },
+   "W3": {
+    "type": "E2D",
+    "pose": "folded",
+    "number": "601",
+    "x": 210.39,
+    "y": 17.05,
+    "heading": 192.3
+   },
+   "W4": {
+    "type": "E2D",
+    "pose": "folded",
+    "number": "602",
+    "x": 215.84,
+    "y": 3.43,
+    "heading": 9.3
+   },
+   "W5": {
+    "type": "MH60R",
+    "pose": "spread",
+    "number": "701",
+    "x": 122.7,
+    "y": 28.33,
+    "heading": 359.1
+   },
+   "W6": {
+    "type": "MH60R",
+    "pose": "spread",
+    "number": "704",
+    "x": 180.65,
+    "y": 28.33,
+    "heading": 0.0
+   },
+   "W7": {
+    "type": "MH60S",
+    "pose": "spread",
+    "number": "610",
+    "x": 210.23,
+    "y": 37.02,
+    "heading": 358.8
+   }
+  },
+  "B": {
+   "W1": {
+    "type": "E2D",
+    "pose": "folded",
+    "number": "600",
+    "x": 40.84,
+    "y": -24.77,
+    "heading": 98.3
+   },
+   "W2": {
+    "type": "MH60S",
+    "pose": "folded",
+    "number": "613",
+    "x": 55.88,
+    "y": -24.22,
+    "heading": 269.7
+   },
+   "W8": {
+    "type": "MH60R",
+    "pose": "folded",
+    "number": "701",
+    "x": 197.5,
+    "y": -17.5,
+    "heading": 90.0
+   }
+  }
+ }
 }

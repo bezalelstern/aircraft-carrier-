@@ -1,6 +1,6 @@
-# Ford E02 • Sea trials / S44
+# Ford E02 • Sea trials / S45
 
-The current ship at sea: round E02 with the Q01 tow tractors and up to 34 F/A-18F. S36 to S44 are described at the end. Open [the S44 snapshot](../Timelapse/Snapshots/S44.html) in a browser to run it without a build.
+The current ship at sea: round E02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S45 are described at the end. Open [the S45 snapshot](../Timelapse/Snapshots/S45.html) in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
@@ -228,3 +228,11 @@ It was built as S36 to S41 on the branches `ocean-s36-s39` and `ocean-s40-s41`, 
 - Aircraft lights do not light the deck or show in the water.
 - Aircraft lights are brighter than real ones, so that they can be seen from a distance.
 - The ship itself has no lights yet.
+
+## S45 • E-2D and MH-60 on deck
+
+![Both layouts at sea](../Previews/D21/Air-Wing-Sea.jpg)
+
+`wing.js` adds the parked [E-2D and MH-60](../Aircraft/AirWing/README.md) to both layouts: seven aircraft in Parked, three in Flight ops. They use the same near and light limits as the F/A-18F, get wet in rain and cast shadows. The page is 22.7 MB.
+
+Tested in Chromium with software WebGL 2 at 1280 × 720, by day and at sunset. The storm view and the deck buttons at 390 × 780 were tested on the build before S44 was merged in. **Not tested:** a real phone or graphics card. The new types have no lights yet, so only the F/A-18F light up at sunset.

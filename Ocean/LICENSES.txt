@@ -89,3 +89,9 @@ Non-commercial use only. Changes are listed in Aircraft/F18F/LICENSE.md. This li
 S44    Qwantani Sunset (Pure Sky), Poly Haven, CC0 1.0
 https://polyhaven.com/a/qwantani_sunset_puresky
 Upper hemisphere of the 2K HDR, sun disc masked, log-encoded.
+
+S45    E-2D aircraft. Based on "Grumman E-2D Advanced Hawkeye" by Muhamad Mirza Arrafi, CC BY 4.0, changed
+https://sketchfab.com/3d-models/grumman-e-2d-advanced-hawkeye-0082cf8f15044cfd80ebd4e11b96789d
+MH-60R and MH-60S helicopters. Based on "Sikorsky MH-60R Seahawk" and a UH-60A model by mgg8, CC0
+https://sketchfab.com/3d-models/sikorsky-mh-60r-seahawk-166563-bc3016ba639043b7b354544625c94348
+Changes are listed in Aircraft/AirWing/README.md.

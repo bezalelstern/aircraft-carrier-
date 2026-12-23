@@ -1,0 +1,13 @@
+{
+ "id": "S45",
+ "parent": "S44",
+ "track": "sea",
+ "summary": "E-2D and MH-60 join the deck at sea",
+ "date": "2026-12-23T21:03:09.285251+00:00",
+ "source": "Snapshots/S45.html",
+ "sha256": "020c62671f2e0aa73958575a07c302cf8a0ada568c4460d1d7b30d08687f03c1",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S45Hero.jpg",
+ "frame_sha256": "91885bc04630c9f86410fe1911f0e6a7b31b3f9e903a81945f5481d3f95843e0"
+}

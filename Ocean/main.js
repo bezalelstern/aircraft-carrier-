@@ -6,6 +6,7 @@ import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
+import {wing} from './wing.js'
 import {daylight} from './daylight.js'
 import {sunclock} from './sunclock.js'
 import {suncast} from './suncast.js'
@@ -28,7 +29,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.095
 scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
-let soak=()=>{},fleet,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
+let soak=()=>{},fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
@@ -56,7 +57,7 @@ function frame(ms){
  ride();c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
  const near=T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
- fleet?.update(cam,innerHeight*sharp.ratio)
+ fleet?.update(cam,innerHeight*sharp.ratio);squad?.update(cam,innerHeight*sharp.ratio)
  shadows?.before(clock.direction)
  renderer.render(scene,cam)
  shadows?.after()
@@ -86,11 +87,12 @@ function update(t,dt,elapsed){
 let arrange
 async function start(){
  const model=await carrier(renderer)
- fleet=await jets(Math.min(8,renderer.capabilities.getMaxAnisotropy()))
- model.add(fleet.group)
+ const sharpest=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+;[fleet,squad]=await Promise.all([jets(sharpest),wing(sharpest)])
+ model.add(fleet.group,squad.group)
  const move=mover(model)
  arrange=name=>{
-  deck=name;fleet.show(name)
+  deck=name;fleet.show(name);squad.show(name)
   // The aircraft waiting behind catapult 2 needs the raised deflector.
   move('deflector_2',name==='flight'?50:0)
   shadows.redraw()
@@ -98,14 +100,14 @@ async function start(){
  }
  model.position.x=-168
  ship.add(model)
- shadows=suncast(renderer,sun,ship,sea.uniforms,()=>fleet.shadow.visible=true,()=>fleet.shadow.visible=false)
+ shadows=suncast(renderer,sun,ship,sea.uniforms,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
  arrange(deck)
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
  if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
- if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,gpu:sea.gpu,jets:fleet.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
+ if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)
 }
 ready.then(start).catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
