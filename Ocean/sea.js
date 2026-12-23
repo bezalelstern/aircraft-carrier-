@@ -131,12 +131,13 @@ export function ocean(scene,ship,renderer,params){
   }
   ${wake}
   ${foamGLSL}
-  col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
+  float cloudMix=mix(storm,cover(storm),dusk);
+  col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*cloudMix);
   float visibility=length(cameraPosition-p);
   vec3 steel=mix(vec3(.021,.046,.057),vec3(.175,.237,.258),f);
   float lift=clamp(.71+.95*dot(N,normalize(vec3(.3,.21,-.7)))+.058*swellData.x,.4,1.4);
   vec3 dark=mix(steel*lift,(col+through*rimLight*.57*(1.-cap))*vec3(.61,.69,.74),clamp(.47+cap*.52+.14*air,0.,1.));
-  col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000155)),storm);
+  col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000155)),cloudMix);
   col+=flash*vec3(.63,.78,1.)*(.025+.13*f+max(0.,col.r)*.26);
   float farFade=mix(smoothstep(900.,4200.,visibility),smoothstep(380.,1270.,visibility),storm);
   vec3 fogTint=horizonTint(storm);

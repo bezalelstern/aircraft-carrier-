@@ -4,6 +4,8 @@ export const duskGLSL=`
  uniform sampler2D sunsetMap;
  uniform float dusk;
  uniform vec3 solar;
+ // Keep open sky over the gentle swell. A storm closes in later.
+ float cover(float k){return mix(k,smoothstep(.19,.81,k),.72);}
  float sunVisible(float k){return 1.-smoothstep(.08,.96,k);}
  vec3 amberSky(vec3 d,float level){
   float az=atan(d.z,d.x)*.159154943+.008186849;
@@ -21,12 +23,12 @@ export const duskGLSL=`
   float fwd=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(solar.xz)));
   vec3 veil=vec3(.16,.085,.108)+vec3(.69,.114,.009)*pow(fwd,8.);
   raw=mix(veil,raw,smoothstep(0.,.045,d.y)*.86+.14);
-  return mix(raw,vec3(.098,.112,.155)+.081*raw,k*.91);
+  return mix(raw,vec3(.098,.112,.155)+.081*raw,cover(k)*.91);
  }
  vec3 eveningAir(vec3 original,vec3 d,float k,float level){
   vec3 evening=twilight(d,k,level);
   vec3 cloudy=original*vec3(.71,.57,.67)+evening*.24;
-  return mix(evening,cloudy,k*.87);
+  return mix(evening,cloudy,cover(k)*.87);
  }`
 
 // In ship space, intersect a low solar ray with a softened flight-deck
@@ -48,13 +50,15 @@ export const glitterGLSL=`
                 float hullWeight,vec3 reflected,float occlusion,vec3 through){
   vec3 env=twilight(vec3(R.x,abs(R.y),R.z),storm,mix(4.3,2.55,resolve));
   vec3 shade=vec3(.006,.017,.048)+through*vec3(.34,.21,.23);
-  vec3 body=mix(shade,env,.045+.64*f);
+  // Keep deep blue troughs under the orange sky at grazing angles.
+  vec3 body=mix(shade,env,.035+.63*f);
+  body*=mix(vec3(.68,.81,1.),vec3(1.),smoothstep(.28,.94,f));
   body=mix(body,reflected,.69*hullWeight)*occlusion;
   // Each moving normal reflects the same world-space disc. A broad lobe
   // covers unresolved ripples. A narrow lobe produces broken highlights.
   float spec=clamp(dot(solar,R),0.,1.);
   float lit=sunVisible(storm)*sunOcclusion(p,solar)*occlusion;
-  float roughness=mix(.034,.053,resolve)+storm*.062;
+  float roughness=mix(.031,.051,resolve)+storm*.044;
   float core=exp((spec-1.)/(roughness*roughness));
   float halo=pow(spec,75.);
   float forward=max(0.,dot(normalize(-V.xz),normalize(solar.xz)));

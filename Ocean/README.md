@@ -1,4 +1,4 @@
-# Ford D08 • Sea trials / S39
+# Ford D08 • Sea trials / S40
 
 ## Run
 
@@ -11,15 +11,15 @@ node prepare.mjs
 node build.mjs
 ```
 
-Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of twelve camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
+Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of thirteen camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
 
 ## S36–S39 • Sunset
 
-The viewer starts in Golden at sunset on calm water. Switch between Day
+The viewer starts in Golden at sunset with Swell at 24%. Switch between Day
 and Sunset separately from the weather controls. The four-second fade
 also works while paused. Reduced motion switches the light immediately.
 To restore the S35 start view, use `?weather=storm&time=day&view=Hero`.
-The SEA row compares the earlier water and contact models under the
+The MODEL row under More compares the earlier water and contact models under the
 current lighting. Choose Hide or press H to clear the controls.
 
 Use `node daylight.test.mjs` to check the clock, reversals and reduced
@@ -137,3 +137,13 @@ For the matched camera review use 768 × 432 in QA, 22 kn, Hero at 4,
 4.12 and 4.24 s, then Bow, Impact and Waterline at 4.24 s. Repeating the
 same timestamp holds the ship pose. These tests do not calibrate the
 response against measured forces. See SUNSET.md for S36–S39.
+
+## S40 • Default sunset
+
+Swell sets a 24% long-wave amplitude. The cloud response is gentler at
+this setting, with no rain or lightning. The size of the long waves
+alone is around 2.26 m significant height in the visual model. Golden
+looks across the deck with the sun off the stern. Low keeps the S39
+framing. Press Home to return to Golden, Swell and Sunset. Home preserves
+the simulation clock, speed, wake and pause state. Use ?weather=calm or
+?weather=storm to override the initial wave level.

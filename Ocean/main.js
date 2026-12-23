@@ -1,7 +1,7 @@
 import {shipLighting} from './rig.js'
 import {daylight} from './daylight.js'
 import {assets,ready} from './assets.js'
-import {panel} from "./panel.js"
+import {panel,breeze} from "./panel.js"
 import {rain,lightning} from "./weather.js"
 import {spray} from "./spray.js"
 import {sky} from "./sky.js"
@@ -33,7 +33,7 @@ const ship=new T.Group()
 scene.add(ship)
 const params=new URLSearchParams(location.search)
 const initialDusk=params.get('time')!=='day'
-let storm=params.get("weather")==="storm"?1:0
+let storm=params.get("weather")==="storm"?1:params.get("weather")==="calm"?0:breeze
 const clock=daylight(+initialDusk,matchMedia("(prefers-reduced-motion: reduce)").matches)
 function lighting(value,snap=false){
  clock.set(value,snap)
@@ -104,6 +104,18 @@ function compare(stage){
  assets.newMaps.value.setScalar(Number(stage!==26))
  sea.uniforms.contactMode.value=Number(stage>31)
  for(const key of ['old','maps','new'])$('#'+key).setAttribute('aria-pressed',key===(stage===26?'old':stage===31?'maps':'new'))
+}
+$('#home').onclick=()=>{
+ lighting(1)
+ $('#swell').click()
+ $('select').value='Golden'
+ view('Golden')
+}
+$('#more').onclick=()=>{
+ const expanded=$('#extras').hidden
+ $('#extras').hidden=!expanded
+ $('#more').setAttribute('aria-expanded',expanded)
+ $('#more').textContent=expanded?'Less −':'More +'
 }
 $('#old').onclick=()=>compare(26)
 $('#maps').onclick=()=>compare(31)

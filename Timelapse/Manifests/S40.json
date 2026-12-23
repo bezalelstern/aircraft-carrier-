@@ -1,0 +1,13 @@
+{
+ "id": "S40",
+ "parent": "S39",
+ "track": "sea",
+ "summary": "Golden camera, gentle swell and sunset by default",
+ "date": "2026-12-23T20:15:55.848292+00:00",
+ "source": "Snapshots/S40.html",
+ "sha256": "e4a81ec8f4588d51874badebbf5e98802ebcd710c2004347088a75781abe2de2",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S40Hero.jpg",
+ "frame_sha256": "8db42a134330e5a996ec7e01b8983a249b7bd4ba9f2aa561518af260fe78495f"
+}
