@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "fft.js": "^4.0.4",
+    "gltfpack": "^1.3.0",
+    "meshoptimizer": "^1.3.0",
+    "three": "^0.180.0"
+  }
+}
