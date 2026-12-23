@@ -1,4 +1,5 @@
 {
+  "type": "module",
   "dependencies": {
     "esbuild": "^0.28.2",
     "fft.js": "^4.0.4",

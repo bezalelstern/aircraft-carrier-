@@ -1,6 +1,6 @@
 import {bubbles,foamGLSL} from "./foam.js"
 import {follow} from "./motion.js"
-import {wake} from "./wake.glsl.js"
+import {wake,history,sternGLSL} from "./wake.glsl.js"
 import {widths,hullGLSL,bowGLSL} from "./contact.js"
 import {Reflector} from "three/addons/objects/Reflector.js"
 import {details} from "./details.js"
@@ -15,19 +15,19 @@ export function ocean(scene,ship){
   const edge=(v,k)=>Math.sign(v)*12500*Math.max(0,(Math.abs(v)-k)/(1-k))**4
   pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
  }
- const fft=spectrum()
- const uniforms={cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const fft=spectrum(),trail=history()
+ const uniforms={trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
- ${hullGLSL}${bowGLSL}
+ ${hullGLSL}${bowGLSL}${sternGLSL}
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
   p.y+=texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
   vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
-  p.y+=crest.x;
+  p.y+=crest.x+sternHeight(p.xz);
   p.z+=sign(p.z)*crest.z*.51;
   mirror=textureMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -37,7 +37,7 @@ export function ocean(scene,ship){
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
- ${hullGLSL}${bowGLSL}
+ ${hullGLSL}${bowGLSL}${sternGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=p.xz+vec2(travel,0.);
@@ -48,7 +48,7 @@ export function ocean(scene,ship){
   float power=smoothstep(0.,28.,knots);
   vec3 breaking=breaker(p.xz,power);
   vec3 face=normalize(cross(dFdx(p),dFdy(p)));
-  slope-=face.xz*min(1.,abs(breaking.x)*2.);
+  slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
   float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),4.5);
@@ -87,6 +87,7 @@ export function ocean(scene,ship){
  let distance=0
  const advance=(t,dt,speed,seek)=>{
   fft.step(t)
+  trail.step(speed,dt,seek)
   distance=seek?t*speed*.51444:distance+speed*.51444*dt
   follow(ship,fft.field,distance,seek?1/24:dt)
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
