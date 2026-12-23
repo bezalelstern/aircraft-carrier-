@@ -25,9 +25,9 @@ export function jetSound(ctx,out,rec){                    // rec: {idle, turbine
  const R=ctx.sampleRate,G=(v=0)=>{const g=ctx.createGain();g.gain.value=v;return g},F=(type,f,q=.7)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b},S=(b,at=0)=>{const s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.start(0,at);return s}
  const n=Math.round(R*9),B={idle:buffer(ctx,grains(rec.idle.getChannelData(0),R,n,3),.1),turb:buffer(ctx,grains(rec.turbine.getChannelData(0),R,n,5),.1),roar:buffer(ctx,jetNoise(R,9.7,330,1.1,11),.1),burn:buffer(ctx,jetNoise(R,10.9,175,2.1,17),.1),low:buffer(ctx,jetNoise(R,7.3,48,0,23),.1),air:buffer(ctx,jetNoise(R,8.1,620,0,29),.1)}
  // master: volume, gentle saturation so small speakers still suggest the deep part, limiter
- const vol=G(0),sat=ctx.createWaveShaper(),lim=ctx.createDynamicsCompressor(),c=new Float32Array(2049);for(let i=0;i<2049;i++){const x=i/1024-1;c[i]=Math.tanh((x+.06)*1.5)/1.5-Math.tanh(.09)/1.5}sat.curve=c;sat.oversample='2x'
+ const vol=G(0),sat=ctx.createWaveShaper(),lim=ctx.createDynamicsCompressor(),c=new Float32Array(2049);for(let i=0;i<2049;i++){const x=i/1024-1;c[i]=Math.tanh((x+.06)*1.5)/1.5-Math.tanh(.09)/1.5}sat.curve=c;sat.oversample='2x';const dip=G(1)
  Object.assign(lim.threshold,{value:-9});lim.ratio.value=14;lim.knee.value=4;lim.attack.value=.003;lim.release.value=.18
- const dc=F('highpass',24),muf=F('lowpass',18000,.5);muf.connect(dc).connect(sat).connect(vol).connect(lim).connect(out)
+ const dc=F('highpass',24),muf=F('lowpass',18000,.5);muf.connect(dc);dc.connect(dip).connect(sat).connect(vol).connect(lim).connect(out)
  const E=[0,1].map(i=>{
   const pan=ctx.createStereoPanner?ctx.createStereoPanner():G(1),del=ctx.createDelay(1.2),air=F('lowpass',16000,.3);air.connect(del).connect(pan).connect(muf)
   const L={};const add=(k,b,...fx)=>{const s=S(B[b],i*3.1+.7),g=G();let p=s;for(const f of fx)p=p.connect(f);p.connect(g).connect(air);L[k]={s,g}}
@@ -38,21 +38,22 @@ export function jetSound(ctx,out,rec){                    // rec: {idle, turbine
  function pop(e,at,k){                                    // burner light-off: a soft pressure thump with a short burst of roar
   const o=ctx.createOscillator(),g=G(),b=ctx.createBufferSource(),h=G();o.frequency.setValueAtTime(88,at);o.frequency.exponentialRampToValueAtTime(31,at+.42);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.42*k,at+.018);g.gain.exponentialRampToValueAtTime(.0006,at+.62);o.connect(g).connect(e.air);o.start(at);o.stop(at+.7)
   b.buffer=B.burn;h.gain.setValueAtTime(.0001,at);h.gain.exponentialRampToValueAtTime(2.6*k,at+.03);h.gain.exponentialRampToValueAtTime(.002,at+.5);b.connect(h).connect(e.air);b.start(at,2.2,.6)}
- return{
+ return{bus:dc,noise:(sec,f0,seed)=>buffer(ctx,jetNoise(R,sec,f0,0,seed),.1),
   setVolume(v,at=ctx.currentTime){V=v;to(vol.gain,v*v*1.25,at,.08)},
   // s: {engines:[{dry,ab}], dist, angle, pan, air, slow}. angle: 0 straight behind the jet, 180 in front of the nose. dist in metres.
+  // Optional: inside (cockpit), cut (camera jumped: hide the pitch slide), quiet (do not play a light-off), front (level of the roar in front, 0 to 1).
   update(s,at=ctx.currentTime){
    const d=Math.max(2.5,s.dist),near=(13/(d+1.5))**.45,a=s.angle,g=(m,w)=>Math.exp(-(((a-m)/w)**2))
-   const jet=.24+.76*Math.max(g(48,46),a<48?.70:0),whine=.42+.58*ss(a,55,150),hi=1500+8500*(.25+.75*g(52,50))*Math.exp(-d/160)
-   to(muf.frequency,s.slow?620:18000,at,.12);to(wind.gain,s.air?(s.slow?.05:.16):.012,at,.4)
+   const floor=s.front??.24,jet=floor+(1-floor)*Math.max(g(48,46),a<48?.70:0),whine=.42+.58*ss(a,55,150),hi=1500+8500*(.25+.75*g(52,50))*Math.exp(-d/160)
+   to(muf.frequency,s.inside?620:s.slow?620:18000,at,s.cut?.01:.12);if(s.cut){to(dip.gain,0,at,.006);to(dip.gain,1,at+.04,.015)};to(wind.gain,s.air&&!s.inside?(s.slow?.05:.16):.012,at,.4)
    s.engines.forEach((e,i)=>{const q=E[i],L=q.L,x=e.dry,b=e.ab,h=s.slow?.55:1,k=near*h
-    to(q.air.frequency,hi,at,.1);to(q.del.delayTime,clamp(d/SPEED,0,1.1),at,.12);if(q.pan.pan)to(q.pan.pan,clamp(s.pan*.75+(i?.16:-.16),-1,1),at,.08)
+    to(q.air.frequency,hi,at,.1);s.cut?q.del.delayTime.setValueAtTime(clamp(d/SPEED,0,1.1),at+.03):to(q.del.delayTime,clamp(d/SPEED,0,1.1),at,.12);if(q.pan.pan)to(q.pan.pan,clamp(s.pan*.75+(i?.16:-.16),-1,1),at,.08)
     to(L.idle.g.gain,k*whine*(.62-.42*x),at);to(L.idle.s.playbackRate,.92+.34*x+i*.007,at)
     to(L.turb.g.gain,k*whine*(.03+.30*x**1.6),at);to(L.turb.s.playbackRate,.60+.38*x-i*.006,at)
     to(L.roar.g.gain,k*jet*(1.05*x**2.4*(1-.35*b)),at);to(L.roar.s.playbackRate,.80+.22*x,at)
     const f=b>0?.34+.66*Math.sqrt(b):0;to(L.burn.g.gain,k*jet*1.95*f,at,.05);to(L.burn.s.playbackRate,1.10-.12*b,at)
     to(L.low.g.gain,near*h*(.10*x*x+1.0*f)*(.55+.45*jet),at,.08)
-    if(b>.01&&q.ab<=.01)pop(q,at,k*(.5+.5*jet));q.ab=b})
+    if(b>.01&&q.ab<=.01&&!s.quiet)pop(q,at,k*(.5+.5*jet));q.ab=b})
   }}
 }
 export const wake=()=>{try{navigator.audioSession.type='playback'}catch{}}

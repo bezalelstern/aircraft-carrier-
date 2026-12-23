@@ -1,6 +1,6 @@
 # Sound plan
 
-**Status, 23 December 2026:** steps 1 and 2 are built in the [aircraft viewer](../../Aircraft/F18F/Docs/Lights-and-Afterburner.md) and wait for approval by ear. Direction, distance and delay from step 3 are already included. Cockpit sound and steps 4 and 5 are open.
+**Status, 23 December 2026:** built. The engine sound is in the [aircraft viewer](../../Aircraft/F18F/Docs/Lights-and-Afterburner.md) and was approved by Bezalel. Launch and landing sounds are in the flight deck simulation and wait for approval by ear. See [Sound.md](Sound.md).
 
 **Changes from the plan below**
 

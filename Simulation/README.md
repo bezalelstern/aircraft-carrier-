@@ -6,18 +6,19 @@ An F/A-18F launches from catapult 2 and lands on the arresting wires of the CVN-
 
 | File | Use | Size |
 | --- | --- | ---: |
-| [Ford-F18F-Simulation.html](Ford-F18F-Simulation.html) | **Start here.** Download and open in a browser. Works offline | 15.9 MB |
-| [Video/Ford-F18F-Simulation.mp4](Video/Ford-F18F-Simulation.mp4) | 42 seconds, 1280 × 720 | 14.0 MB |
+| [Ford-F18F-Simulation.html](Ford-F18F-Simulation.html) | **Start here.** Download and open in a browser. Works offline | 16.1 MB |
+| [Video/Ford-F18F-Simulation.mp4](Video/Ford-F18F-Simulation.mp4) | 42 seconds, 1280 × 720, with sound | 14.9 MB |
 | [Models/Ford-F18F-Flight.blend](Models/Ford-F18F-Flight.blend) | Ship D18 and aircraft G05 with both maneuvers as keyframes | 63.3 MB |
 | [Web](Web) | Readable source of the page | |
 | [Source](Source) | Tests, Blender bake, video capture, ship measurements | |
 
-How it is calculated: [Docs/Flight-Model.md](Docs/Flight-Model.md). The aircraft is for **non-commercial use only**: [license and credits](../Aircraft/F18F/LICENSE.md).
+How it is calculated: [Docs/Flight-Model.md](Docs/Flight-Model.md). Sound: [Docs/Sound.md](Docs/Sound.md). The aircraft is for **non-commercial use only**: [license and credits](../Aircraft/F18F/LICENSE.md).
 
 ## Controls
 
 - **Launch / Landing** picks the maneuver.
-- **Conditions** changes aircraft weight, wind over the deck and the touchdown point. Land 20 m or more long and the hook misses every wire. The aircraft then takes off again, which is called a bolter.
+- **Sound** turns on engine and deck sounds.
+- **Conditions** changes the volume, aircraft weight, wind over the deck and the touchdown point. Land 20 m or more long and the hook misses every wire. The aircraft then takes off again, which is called a bolter.
 - **Cameras:** Director, Chase, Cockpit, Deck, Tower and Free. In Free, drag to orbit.
 - The slider moves through time. The speed button gives 1×, ½× and ¼×.
 
@@ -61,7 +62,6 @@ Blast deflector 2, the shuttle of catapult 2 and wire 2 move in this file and on
 
 ## Not included yet
 
-- Sound, see the [plan](Docs/Sound-Plan.md)
 - Deck crew, ship motion in waves and other aircraft on deck
 - A test on a real phone. The page lowers its resolution when frames are slow
 - Water in the Blender file
