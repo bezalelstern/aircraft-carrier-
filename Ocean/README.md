@@ -1,4 +1,4 @@
-# Ford D08 • Sea trials / S35
+# Ford D08 • Sea trials / S39
 
 ## Run
 
@@ -11,13 +11,25 @@ node prepare.mjs
 node build.mjs
 ```
 
-Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of eleven camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
+Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of twelve camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
+
+## S36–S39 • Sunset
+
+The viewer starts in Golden at sunset on calm water. Switch between Day
+and Sunset separately from the weather controls. The four-second fade
+also works while paused. Reduced motion switches the light immediately.
+To restore the S35 start view, use `?weather=storm&time=day&view=Hero`.
+The SEA row compares the earlier water and contact models under the
+current lighting. Choose Hide or press H to clear the controls.
+
+Use `node daylight.test.mjs` to check the clock, reversals and reduced
+motion. See [SUNSET.md](SUNSET.md) for image preparation and review steps.
 
 ## Model and water
 
 The D08 web export preserves the named parts and uses flat tie-downs. The ocean viewer combines those parts for rendering. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0. The preparation script expects the D08 web export and extracts its waterline profile.
 
-On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. S32 and later use a moving waterline mask. This is a visual approximation. PBR materials are future work.
+On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, a sky with procedural and photographic layers and a dynamically fitted shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. S32 and later use a moving waterline mask. This is a visual approximation. PBR materials are future work.
 
 ## Validation
 
@@ -124,5 +136,4 @@ Run node impact.test.mjs, node weather.test.mjs and node wake.test.mjs.
 For the matched camera review use 768 × 432 in QA, 22 kn, Hero at 4,
 4.12 and 4.24 s, then Bow, Impact and Waterline at 4.24 s. Repeating the
 same timestamp holds the ship pose. These tests do not calibrate the
-response against measured forces. A sunset lighting proposal is kept in
-SUNSET.md separately from these changes.
+response against measured forces. See SUNSET.md for S36–S39.

@@ -11,15 +11,17 @@ export const duskGLSL=`
   vec3 sampleSky=textureLod(sunsetMap,vec2(az,v),level).rgb;
   vec3 radiance=(exp2(sampleSky*6.)-1.)*.125;
   float horizon=exp(-max(0.,d.y)*4.);
-  vec3 exposed=radiance*mix(vec3(.26,.27,.385),vec3(.91,.39,.207),horizon);
-  return 1.-exp(-exposed);
+  vec3 exposed=radiance*mix(vec3(.11,.115,.23),vec3(.66,.192,.098),horizon);
+  // Compress the brightest cloud edges, leaving headroom for the disc.
+  vec3 sky=1.-exp(-exposed);
+  return sky*vec3(1.,.82,.81);
  }
  vec3 twilight(vec3 d,float k,float level){
   vec3 raw=amberSky(d,level);
   float fwd=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(solar.xz)));
-  vec3 veil=vec3(.19,.117,.134)+vec3(.5,.156,.026)*pow(fwd,8.);
-  raw=mix(veil,raw,smoothstep(0.,.055,d.y)*.95+.05);
-  return mix(raw,vec3(.098,.112,.155)+.17*raw,k*.76);
+  vec3 veil=vec3(.16,.085,.108)+vec3(.69,.114,.009)*pow(fwd,8.);
+  raw=mix(veil,raw,smoothstep(0.,.045,d.y)*.86+.14);
+  return mix(raw,vec3(.098,.112,.155)+.081*raw,k*.91);
  }
  vec3 eveningAir(vec3 original,vec3 d,float k,float level){
   vec3 evening=twilight(d,k,level);
@@ -45,7 +47,7 @@ export const glitterGLSL=`
  vec3 sunsetSea(vec3 p,vec3 V,vec3 N,vec3 R,float f,float storm,float resolve,
                 float hullWeight,vec3 reflected,float occlusion,vec3 through){
   vec3 env=twilight(vec3(R.x,abs(R.y),R.z),storm,mix(4.3,2.55,resolve));
-  vec3 shade=vec3(.009,.021,.048)+through*vec3(.34,.21,.23);
+  vec3 shade=vec3(.006,.017,.048)+through*vec3(.34,.21,.23);
   vec3 body=mix(shade,env,.045+.64*f);
   body=mix(body,reflected,.69*hullWeight)*occlusion;
   // Each moving normal reflects the same world-space disc. A broad lobe
@@ -56,7 +58,7 @@ export const glitterGLSL=`
   float core=exp((spec-1.)/(roughness*roughness));
   float halo=pow(spec,75.);
   float forward=max(0.,dot(normalize(-V.xz),normalize(solar.xz)));
-  float glitter=(core*3.65+halo*.23)*smoothstep(-.05,.09,R.y);
-  body+=lit*vec3(1.,.425,.108)*(glitter+.038*pow(forward,9.));
+  float glitter=(core*(1.46+2.05*resolve)+halo*.124)*smoothstep(-.05,.09,R.y);
+  body+=lit*vec3(1.,.377,.088)*(glitter+.038*pow(forward,9.));
   return body;
  }`

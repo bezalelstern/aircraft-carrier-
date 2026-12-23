@@ -1,6 +1,6 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Ford • Sea Trials</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Ford • Sunset / S39</title>
 <style>
-body{margin:0;background:#132330;color:white;font:14px system-ui}canvas{display:block}#load{position:fixed;top:48%;width:100%;text-align:center;letter-spacing:.2em}
+body{margin:0;background:#132330;color:white;font:14px system-ui}canvas{display:block;width:100vw;height:100vh;height:100dvh}#load{position:fixed;top:48%;width:100%;text-align:center;letter-spacing:.2em}
 </style>
 <div id=load>CVN 78　 /　 LOADING</div>
 <style>
@@ -16,7 +16,7 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 <nav><b>CVN 78</b><select aria-label="Camera"></select><label><input type=range min=0 max=32 value=22 aria-label="Ship speed"><output>22 kn</output></label><button id=pause>Pause</button></nav>
 <button id=toggle aria-label="Toggle controls">Hide</button>
 <style>
-#weather{position:fixed;left:16px;top:max(16px,env(safe-area-inset-top));padding:12px 14px;width:min(318px,calc(100vw - 58px));background:#081c2cd9;border:1px solid #dbf0ff40;border-radius:15px;backdrop-filter:blur(14px)}
+#weather{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));padding:12px 14px;width:min(304px,calc(100vw - 58px));background:#081c2cd9;border:1px solid #dbf0ff40;border-radius:15px;backdrop-filter:blur(14px)}
 #weather div{display:flex;align-items:center;gap:6px}
 #weather div+div{margin-top:9px}
 #weather button{flex:1;padding:8px 4px;font:600 12px system-ui}
@@ -28,13 +28,19 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 #weather span{font:600 12px monospace;color:#ddf7ff;text-align:right;width:35px}
 #mix{flex:1;min-width:50px}
 @media(max-width:370px){nav select{width:74px}nav input{width:12vw}#toggle{right:6px}}
-@media(max-height:460px){#weather{top:6px;left:8px;padding:6px 9px}#weather div+div{margin-top:2px}nav,#toggle{bottom:6px}}
+@media(max-height:460px){#weather{top:6px;right:max(8px,env(safe-area-inset-right));padding:6px 9px}#weather div+div{margin-top:2px}nav,#toggle{bottom:6px}}
+@media(max-height:710px){
+ #weather{padding:6px 8px;top:6px}#weather div+div{margin-top:2px}
+ #weather button{padding:5px 3px}#weather small{font-size:9px}
+}
+@media(max-width:420px){nav{gap:4px}nav select{width:94px;padding:7px 4px}nav input{width:13vw}nav output{width:36px}#toggle{right:6px}}
+@media(max-width:350px){#weather button{font-size:11px}nav{left:3px}nav select{width:91px;padding:7px 4px}nav input{width:11vw}nav button{padding:7px 5px}}
 </style>
 <section id="weather" aria-label="Weather">
 <div role="group" aria-label="Time of day"><small>LIGHT</small><button id="day">Day</button><button id="sunset">Sunset</button></div>
 <div><button id="calm">Calm</button><button id="gale">Storm</button><button id="ramp">Clear • 30s</button><button id="light">Lightning on</button></div>
 <div><small>INTENSITY</small><input type="range" id="mix" aria-label="Storm intensity" min="0" max="100"><span id="pc">100%</span></div>
-<div role="group" aria-label="Compare ocean rendering"><small>COMPARE</small><button id="old" aria-pressed="false">S26</button><button id="maps" aria-pressed="false">S31</button><button id="new" aria-pressed="true">S35</button></div>
+<div role="group" aria-label="Compare ocean rendering"><small>SEA</small><button id="old" aria-pressed="false">S26</button><button id="maps" aria-pressed="false">S31</button><button id="new" aria-pressed="true">S35</button></div>
 </section>
 <!-- LICENSES -->
 <script>/*bundle*/</script></html>

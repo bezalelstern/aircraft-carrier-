@@ -1,0 +1,13 @@
+{
+ "id": "S39",
+ "parent": "S38",
+ "track": "sea",
+ "summary": "Sunset trials in calm and rough water",
+ "date": "2026-12-23T20:12:48.237880+00:00",
+ "source": "Snapshots/S39.html",
+ "sha256": "c1c5602842cce8c9f87a6a0591e216edb7fbdbd83f99228eecd986e4702a5d19",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S39Hero.jpg",
+ "frame_sha256": "3f94939e9267286d7ac30aab62cc0f76334d46e8029a8d493a4fd7a04f54ddb3"
+}

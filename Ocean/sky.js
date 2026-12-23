@@ -19,7 +19,7 @@ export function sky(scene){
    vec3 d=normalize(ray);
    float h=max(0.,d.y);
    vec3 col=mix(vec3(.66,.81,.95),vec3(.045,.245,.63),1.-exp(-h*4.4));
-   float s=max(dot(d,normalize(vec3(.65,.76,.25))),0.);
+   float s=max(dot(d,solar),0.);
    col+=vec3(1.,.87,.68)*(.45*pow(s,13.)+.9*pow(s,220.)+smoothstep(.99985,.99995,s));
    vec2 u=d.xz/(h+.031)*.079+vec2(time*.00075,.17);
    float a=texture2D(cloud,u).b*.71+texture2D(cloud,u*2.83).b*.23+texture2D(cloud,u*8.).b*.06;
@@ -36,9 +36,11 @@ export function sky(scene){
     vec3 evening=eveningAir(col,d,storm,0.);
     col=mix(col,evening,dusk);
     float a=length(d-solar);
-    float disc=1.-smoothstep(.0066,.0085,a);
-    vec3 glare=vec3(1.,.37,.095)*(.32*exp(-a*10.)+.72*exp(-a*50.));
-    col+=dusk*sunVisible(storm)*(glare+vec3(4.,3.05,1.6)*disc);
+    float disc=1.-smoothstep(.0078,.0098,a);
+    vec3 glare=vec3(1.,.314,.062)*(.18*exp(-a*10.)+.39*exp(-a*50.));
+    float glow=dusk*sunVisible(storm);
+    col=mix(col,col*vec3(1.,.72,.46),glow*exp(-a*6.));
+    col+=glow*(glare+vec3(3.,2.39,1.44)*disc);
    }
    col+=mix(horizonFlash(d,time,flash),strike(d),smoothstep(.0,.014,h));
    gl_FragColor=vec4(col,1.);
