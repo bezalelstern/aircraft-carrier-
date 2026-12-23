@@ -75,8 +75,8 @@ function compare(stage){
 }
 $('#old').onclick=()=>compare(26)
 $('#maps').onclick=()=>compare(31)
-$('#new').onclick=()=>compare(32)
-compare(params.get('assets')==='off'?26:params.get('contact')==='off'?31:32)
+$('#new').onclick=()=>compare(33)
+compare(params.get('assets')==='off'?26:params.get('contact')==='off'?31:33)
 for(const v of Object.keys(views))$('select').add(new Option(v,v))
 $('select').value=params.get('view')||'Hero'
 $('select').onchange=e=>view(e.target.value)

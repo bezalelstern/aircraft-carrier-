@@ -19,4 +19,5 @@ export function follow(ship,field,distance,dt,t,storm){
  ship.position.y+=f*(y/48-ship.position.y)
  ship.rotation.z+=f*(Math.max(-.048,Math.min(.048,xy/xx))-ship.rotation.z)
  ship.rotation.x+=f*(Math.max(-.084,Math.min(.084,-zy/zz*.66))-ship.rotation.x)
+ return sample
 }

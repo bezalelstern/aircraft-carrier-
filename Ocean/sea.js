@@ -1,3 +1,4 @@
+import {loads} from './impact.js'
 import {sectionUniforms} from './sections.js'
 import {panorama} from './panorama.js'
 import {assets} from './assets.js'
@@ -25,7 +26,8 @@ export function ocean(scene,ship,renderer,params){
  }
  const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
  const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
- const uniforms={...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const impacts=loads()
+ const uniforms={loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
  uniforms.froth={value:fft.tex}
  const vertexShader=`
@@ -47,9 +49,10 @@ export function ocean(scene,ship,renderer,params){
   vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
   float runup=exp(-abs(contactMode>.5?hullGap(p):sideGap(p.xz))*.19)*storm;
   float slam=smoothstep(-1.,4.8,swellData.x+2.6*swellData.w);
-  p.y+=crest.x+sternHeight(p.xz)+runup*slam*(2.6+crest.x*.95);
+  p.y+=crest.x+sternHeight(p.xz)+(1.-contactMode)*runup*slam*(2.6+crest.x*.95);
   p.xz+=swellData.yz*1.43*(1.-runup);
-  p.z+=sign(p.z)*crest.z*.51;
+  float curl=contactMode>.5?.77*min(1.6,crest.z)*smoothstep(0.,2.5,abs(p.z)):crest.z*.51;
+  p.z+=sign(p.z)*curl;
   mirror=textureMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
@@ -147,7 +150,8 @@ export function ocean(scene,ship,renderer,params){
   trail.step(speed,dt,seek)
   distance=seek?t*speed*.51444:distance+speed*.51444*dt
   uniforms.storm.value=storm
-  follow(ship,fft.sample||fft.field,distance,seek?1:dt,t,storm)
+  const short=follow(ship,fft.sample||fft.field,distance,seek?1:dt,t,storm)
+  impacts.step(t,distance,speed,storm,ship,short)
   ship.updateMatrixWorld(true)
   uniforms.intoShip.value.copy(ship.matrixWorld).invert()
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
