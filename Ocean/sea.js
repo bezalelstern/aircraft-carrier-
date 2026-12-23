@@ -1,3 +1,4 @@
+import {duskGLSL,glitterGLSL} from './dusk.js'
 import {loads,launchHistory} from './impact.js'
 import {sectionUniforms} from './sections.js'
 import {panorama} from './panorama.js'
@@ -31,7 +32,7 @@ export function ocean(scene,ship,renderer,params){
  const uniforms={launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
  uniforms.froth={value:fft.tex}
- Object.assign(uniforms,{castMap:{value:null},castMatrix:{value:new T.Matrix4()},castOn:{value:0}})
+ Object.assign(uniforms,{castMap:{value:null},castMatrix:{value:new T.Matrix4()},castOn:{value:0},castSpread:{value:new T.Vector2(.0052,.0038)},castBias:{value:.0008}})
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
@@ -62,14 +63,14 @@ export function ocean(scene,ship,renderer,params){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
- ${panorama}
+ ${duskGLSL}${panorama}
  uniform vec4 newMaps; uniform sampler2D rippleMap,laceMap;
  uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;
  varying vec4 swellData;
  uniform float time,travel,knots;
  uniform float gpu;uniform sampler2D wave,detail,chop;
- ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${shade}
+ ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${shade}${glitterGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=distort(p.xz,p.xz+vec2(travel,0.));
@@ -91,7 +92,16 @@ export function ocean(scene,ship,renderer,params){
   // Fade far slopes only at a grazing view, where they alias. From above, keep them.
   float steep=smoothstep(.16,.62,abs(cameraPosition.y-p.y)/distanceEye);
   float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye)*(1.-.8*steep);
-  slope=slope*(.87+.52*storm)*slopeFade+swellData.yz;
+  // A stretched grid at sea can turn swell into triangular streaks.
+  // Resolve the slope in world space offshore and filter near the horizon.
+  float offshore=length(p.xz);
+  float refine=smoothstep(165.,360.,offshore);
+  vec2 longSlope=swellData.yz;
+  if(refine>0. && offshore<1250. && storm>0.){
+   vec2 full=swell(p.xz+vec2(travel,0.)).yz;
+   longSlope=mix(longSlope,full*(1.-smoothstep(300.,1120.,offshore)*(1.-.7*steep)),refine);
+  }
+  slope=slope*(.87+.52*storm)*slopeFade+longSlope;
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
   vec2 secondary=mat2(.798,.603,-.603,.798)*q;
   slope+=texture2D(wave,secondary/129.+.0019*time).bg*.46*slopeFade*offshoreWeight;
@@ -101,7 +111,8 @@ export function ocean(scene,ship,renderer,params){
   slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
-  float shadeHere=shipShade(p)*(1.-storm);
+  float shadeRaw=shipShade(p);
+  float shadeHere=shadeRaw*(1.-storm);
   ${optics}
   float gap=contactMode>.5?hullGap(p):sideGap(p.xz);
   if(gap < (contactMode>.5? -1.6 : -.65-4.*storm))discard;
@@ -135,12 +146,13 @@ export function ocean(scene,ship,renderer,params){
   }
   ${wake}
   ${foamGLSL}
-  col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
+  float cloudMix=mix(storm,cover(storm),dusk);
+  col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*cloudMix);
   float visibility=length(cameraPosition-p);
   vec3 steel=mix(vec3(.021,.046,.057),vec3(.175,.237,.258),f);
   float lift=clamp(.71+.95*dot(N,normalize(vec3(.3,.21,-.7)))+.058*swellData.x,.4,1.4);
   vec3 dark=mix(steel*lift,(col+through*rimLight*.57*(1.-cap))*vec3(.61,.69,.74),clamp(.47+cap*.52+.14*air,0.,1.));
-  col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000155)),storm);
+  col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000155)),cloudMix);
   col+=flash*vec3(.63,.78,1.)*(.025+.13*f+max(0.,col.r)*.26);
   float farFade=mix(smoothstep(900.,4200.,visibility),smoothstep(380.,1270.,visibility),storm);
   vec3 fogTint=horizonTint(storm);
@@ -151,12 +163,30 @@ export function ocean(scene,ship,renderer,params){
    farFade=max(farFade,.66*storm*smoothstep(265.,740.,length(p.xz)));
    if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
   }
+  if(dusk>0. && farFade>.0){
+   vec3 haze=eveningAir(fogTint,vec3(-V.x,.0,-V.z),storm,0.);
+   fogTint=mix(fogTint,haze,dusk);
+  }
+  // Retain a cooler distant sea before the horizon disappears into mist.
+  float edgeHaze=smoothstep(.001,.010,abs(V.y));
+  float clearDusk=dusk*(1.-smoothstep(.28,.7,storm));
+  fogTint*=mix(vec3(1.),vec3(.68,.71,.86),edgeHaze*clearDusk);
   col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`
  const sea=new Reflector(grid,{textureWidth:640,textureHeight:360,multisample:0,shader:{uniforms:{color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null}},vertexShader,fragmentShader}})
  Object.assign(sea.material.uniforms,uniforms)
+ // Mirror the ship alone on a clear background. Its alpha then says exactly
+ // where hull is reflected. The water takes its sky from the panorama.
+ const mirrorPass=sea.onBeforeRender,clear=new T.Color()
+ sea.onBeforeRender=(gl,world,eye,...rest)=>{
+  const back=world.background,alpha=gl.getClearAlpha();gl.getClearColor(clear)
+  const away=world.children.filter(o=>o.userData.sky&&o.visible)
+  world.background=null;gl.setClearColor(0,0);for(const o of away)o.visible=false
+  mirrorPass.call(sea,gl,world,eye,...rest)
+  world.background=back;gl.setClearColor(clear,alpha);for(const o of away)o.visible=true
+ }
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
  scene.add(sea)
  let distance=0,lastSeek=-1

@@ -1,3 +1,4 @@
+import sunset from './assets/sunset.jpg'
 import sprayEdge from './assets/spindrift.png'
 import jets from './assets/spray.png'
 import day from './assets/cumulus.jpg'
@@ -21,6 +22,7 @@ function map(url,wrapY=true){
  return {value:texture}
 }
 export const assets={
+ sunsetMap:map(sunset,false),dusk:{value:0},solar:{value:new T.Vector3()},
  newMaps:{value:new T.Vector4(1,1,1,1)},
  daySky:map(day,false),rainSky:map(front,false),
  sprayMap:map(jets,false),sheetMap:map(sprayEdge,false),rippleMap:map(normals),laceMap:map(lace)

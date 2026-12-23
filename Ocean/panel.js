@@ -1,3 +1,4 @@
+export const breeze=.24
 const el=id=>document.getElementById(id)
 export function panel(start,enabled){
  const state={k:start,light:enabled,from:start,to:start,length:0,elapsed:0}
@@ -5,6 +6,7 @@ export function panel(start,enabled){
   const pc=Math.round(100*state.k)
   el('mix').value=pc;el('pc').textContent=pc+'%'
   el('calm').setAttribute('aria-pressed',pc===0)
+  el('swell').setAttribute('aria-pressed',pc===breeze*100)
   el('gale').setAttribute('aria-pressed',pc===100)
   el('ramp').textContent=state.length===30?'Stop':(pc>50?'Clear • 30s':'Storm • 30s')
   el('light').setAttribute('aria-pressed',state.light)
@@ -17,6 +19,7 @@ export function panel(start,enabled){
  }
  el('mix').oninput=e=>move(+e.target.value/100,0)
  el('calm').onclick=()=>move(0,1.4)
+ el('swell').onclick=()=>move(breeze,1.4)
  el('gale').onclick=()=>move(1,1.4)
  el('light').onclick=()=>{state.light=!state.light;paint()}
  el('ramp').onclick=()=>state.length===30?move(state.k,0):move(state.k>.5?0:1,30)

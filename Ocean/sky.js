@@ -1,3 +1,4 @@
+import {duskGLSL} from './dusk.js'
 import {assets} from './assets.js'
 import {panorama} from './panorama.js'
 import {offshore} from './offshore.js'
@@ -13,12 +14,12 @@ export function sky(scene){
   void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
   fragmentShader:`
   varying vec3 ray;uniform float time;uniform sampler2D cloud;
-  uniform vec4 newMaps; ${panorama}${clouds}${bolt}${offshore}
+  uniform vec4 newMaps; ${duskGLSL}${panorama}${clouds}${bolt}${offshore}
   void main(){
    vec3 d=normalize(ray);
    float h=max(0.,d.y);
    vec3 col=mix(vec3(.66,.81,.95),vec3(.045,.245,.63),1.-exp(-h*4.4));
-   float s=max(dot(d,normalize(vec3(.65,.76,.25))),0.);
+   float s=max(dot(d,solar),0.);
    col+=vec3(1.,.87,.68)*(.45*pow(s,13.)+.9*pow(s,220.)+smoothstep(.99985,.99995,s));
    vec2 u=d.xz/(h+.031)*.079+vec2(time*.00075,.17);
    float a=texture2D(cloud,u).b*.71+texture2D(cloud,u*2.83).b*.23+texture2D(cloud,u*8.).b*.06;
@@ -31,12 +32,22 @@ export function sky(scene){
    col=mix(col,skyPhoto,newMaps.z*mix(.91,.58,storm));
    vec3 air=mix(horizonTint(storm),horizonAir(d,horizonTint(storm),storm),newMaps.z);
    col=mix(air,col,smoothstep(.0,mix(.064,mix(.041,.092,storm),newMaps.z),h));
+   if(dusk>0.){
+    vec3 evening=eveningAir(col,d,storm,0.);
+    col=mix(col,evening,dusk);
+    float a=length(d-solar);
+    float disc=1.-smoothstep(.0078,.0098,a);
+    vec3 glare=vec3(1.,.314,.062)*(.18*exp(-a*10.)+.39*exp(-a*50.));
+    float glow=dusk*sunVisible(storm);
+    col=mix(col,col*vec3(1.,.72,.46),glow*exp(-a*6.));
+    col+=glow*(glare+vec3(3.,2.39,1.44)*disc);
+   }
    col+=mix(horizonFlash(d,time,flash),strike(d),smoothstep(.0,.014,h));
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`
  }))
  dome.frustumCulled=false;dome.renderOrder=100
- scene.add(dome)
+ dome.userData.sky=true;scene.add(dome)
  return (t,k,f)=>{uniforms.flash.value=f;uniforms.time.value=t;uniforms.storm.value=k}
 }

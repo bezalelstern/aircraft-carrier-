@@ -1,6 +1,6 @@
-# Ford E02 • Sea trials / S42
+# Ford E02 • Sea trials / S44
 
-The current ship at sea: round E02 with the Q01 tow tractors and up to 34 F/A-18F. S36 to S42 are described at the end. Open [the S42 snapshot](../Timelapse/Snapshots/S42.html) in a browser to run it without a build.
+The current ship at sea: round E02 with the Q01 tow tractors and up to 34 F/A-18F. S36 to S44 are described at the end. Open [the S44 snapshot](../Timelapse/Snapshots/S44.html) in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
@@ -15,7 +15,7 @@ node prepare.mjs
 node build.mjs
 ```
 
-Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of fifteen camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
+Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required by the viewer. Select one of 17 camera presets, orbit by dragging, pinch or scroll to zoom and change speed between 0 and 32 knots. Pause freezes time while retaining orbit controls. H toggles controls and F hides or restores all UI. Resize resets framing.
 
 ## Model and water
 
@@ -194,3 +194,37 @@ Measured over ten simulated minutes. Two swells of 345 m and 300 m were added, b
 `node prepare.mjs` also copies the aircraft files and [Placement.json](../Aircraft/Layout/Placement.json).
 
 The aircraft is for **non-commercial use only**: [license and credits](../Aircraft/F18F/LICENSE.md). That limit covers the page as long as aircraft are in it.
+
+## S44 • Sunset, aircraft lights and clear canopies
+
+![Sunset, aircraft lights and canopies](../Previews/S44/Sunset.jpg)
+
+The page now opens at sunset with a moderate swell. Day and Storm are one press away.
+
+- **Light:** Day and Sunset fade into each other over four seconds and do not change the sea state. Home restores the opening scene. `?time=day`, `?weather=calm` and `?weather=storm` set the start.
+- **Aircraft lights:** position lights and formation strips from G06 on every aircraft on deck. Strobes flash only on the two aircraft in the launch sequence. They turn on at sunset and in bad weather. The **Jet lights** button under More forces them on or off.
+- **Canopies:** clear glass in the medium and light versions, with seats and panels behind it.
+- New cameras: Golden and Low.
+
+### Where the sunset came from
+
+It was built as S36 to S41 on the branches `ocean-s36-s39` and `ocean-s40-s41`, on top of S35 and ship D08. Those round numbers were already used on main, so the code was ported by hand. **Do not merge those branches.**
+
+| Changed in the port | Reason |
+| --- | --- |
+| The ship's shadow map is fitted and drawn again whenever the sun moves | The shadow on the water follows the real shape of the ship and aircraft, instead of a box |
+| Sky light for the ship is made from the sunset sky | The ship looked flat and blue against an orange sky |
+| The water reflection knows where the hull is | The old one left broken patches at the bow |
+| More sky reflection when looking down | The aerial view was almost black |
+
+### Checks
+
+- All controls ran without page errors at 390 × 844. Sunset, day and storm were viewed in landscape, sunset also in portrait and on the lite path.
+- `sunclock`, `impact`, `weather`, `wake` and `sharpness` pass.
+- **Not tested:** a real phone or graphics card.
+
+### Known limits
+
+- Aircraft lights do not light the deck or show in the water.
+- Aircraft lights are brighter than real ones, so that they can be seen from a distance.
+- The ship itself has no lights yet.

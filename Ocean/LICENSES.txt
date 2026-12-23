@@ -85,3 +85,7 @@ Alpha only, downsampled to 320 pixels.
 S42    F/A-18F aircraft. Airframe adapted from "Boeing F/A-18F Super Hornet - Free" by bohmerang, CC BY-NC-SA 4.0
 https://sketchfab.com/3d-models/boeing-fa-18f-super-hornet-free-447caa975f534554a83f70f0877b73fb
 Non-commercial use only. Changes are listed in Aircraft/F18F/LICENSE.md. This license covers the aircraft, not the ship or the sea.
+
+S44    Qwantani Sunset (Pure Sky), Poly Haven, CC0 1.0
+https://polyhaven.com/a/qwantani_sunset_puresky
+Upper hemisphere of the 2K HDR, sun disc masked, log-encoded.

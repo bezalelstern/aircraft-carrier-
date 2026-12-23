@@ -4,6 +4,7 @@ import file from './aircraft.glb'
 import digits from './assets/numbers.webp'
 import placement from './placement.json' with {type:'json'}
 import numbers from './numbers.json' with {type:'json'}
+import {lamps} from './lamps.js'
 // Parked aircraft. Far ones share one light mesh, near ones a detailed one.
 // The choice follows pixels per metre on screen, with a gap against flicker.
 const NEAR=32,FAR=27,STRIP=32/1024,D=Math.PI/180
@@ -42,20 +43,32 @@ export async function jets(anisotropy){
  const group=new T.Group();group.name='Aircraft'
  const sets={light:[],medium:[],catapult:[]},done=new Set()
  let shadow
+ const lights=lamps();lights.group.traverse(o=>o.layers.set(DECK));group.add(lights.group)
  scene.traverse(o=>{
   if(!o.isMesh)return
-  const name=[o.name,o.parent.name].find(n=>/^(Light|Medium|Catapult)/.test(n)),key=/^Light/.test(name)?'light':/^Medium/.test(name)?'medium':'catapult'
+  const name=[o.name,o.parent.name].find(n=>/^(Light|Medium|Catapult)/.test(n)).replace(/_\d+$/,''),key=/^Light/.test(name)?'light':/^Medium/.test(name)?'medium':'catapult'
   const m=o.material
   if(!done.has(m)){
    done.add(m)
-   if(key==='light')numbered(m,atlas,STRIP);else if(/Paint/.test(m.name))numbered(m,atlas,0)
+   // Clear canopy with a light smoke tint. The cockpit behind it is modeled in every version.
+   if(m.transparent){m.color.setRGB(.30,.29,.25);m.opacity=.13;m.roughness=.06;m.depthWrite=false;m.userData.dry=true
+    // Reflections on glass stay visible even where the glass itself is clear.
+    m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+     vec3 shine=reflectedLight.directSpecular+reflectedLight.indirectSpecular;
+     float rim=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+     diffuseColor.a=clamp(diffuseColor.a+.55*max(shine.r,max(shine.g,shine.b))+.42*rim,0.,.86);
+     outgoingLight+=shine*(1.2+rim*2.5);
+     #include <opaque_fragment>`)}
+   }
+   else if(key==='light')numbered(m,atlas,STRIP);else if(/Paint/.test(m.name))numbered(m,atlas,0)
    for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy
   }
   const mesh=new T.InstancedMesh(o.geometry.clone(),m,key==='catapult'?1:34)
   mesh.geometry.setAttribute('modex',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2))
   mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
   sets[key].push(mesh);group.add(mesh)
-  if(key==='light'){
+  if(m.transparent)mesh.renderOrder=2
+  if(name==='Light'){
    // Casts for every aircraft, whichever version is on screen.
    shadow=new T.InstancedMesh(o.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),34)
    shadow.userData.base=mesh.userData.base;shadow.castShadow=true;shadow.frustumCulled=false;shadow.visible=false;shadow.layers.set(DECK);shadow.isShade=true;group.add(shadow)
@@ -76,12 +89,12 @@ export async function jets(anisotropy){
    const i=numbers.numbers.indexOf(p.modex)
    if(i<0)throw Error('No painted number '+p.modex)
    const at=new T.Vector3(p.x,20,-p.y)
-   return {spot,at,near:false,spread:p.wings==='spread',offset:[i%numbers.columns*numbers.step[0],Math.floor(i/numbers.columns)*numbers.step[1]],
+   return {spot,at,near:false,spread:p.wings==='spread',active:spot in placement.active_in_B,offset:[i%numbers.columns*numbers.step[0],Math.floor(i/numbers.columns)*numbers.step[1]],
     matrix:new T.Matrix4().makeRotationY(p.heading*D).setPosition(at)}
   })
   shadow.count=0;list.filter(r=>!r.spread).forEach((r,i)=>{shadow.setMatrixAt(i,M.multiplyMatrices(r.matrix,shadow.userData.base));shadow.count=i+1})
   shadow.instanceMatrix.needsUpdate=true
-  fill(sets.catapult,list.filter(r=>r.spread));stale=true
+  fill(sets.catapult,list.filter(r=>r.spread));lights.show(list);stale=true
  }
  // Called once per frame, before rendering. pixels is the drawn height.
  function update(cam,pixels){
@@ -97,5 +110,5 @@ export async function jets(anisotropy){
   const parked=list.filter(r=>!r.spread)
   fill(sets.medium,parked.filter(r=>r.near));fill(sets.light,parked.filter(r=>!r.near))
  }
- return {group,show,update,shadow,state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,update,shadow,lights,state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

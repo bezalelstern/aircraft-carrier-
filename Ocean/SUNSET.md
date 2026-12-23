@@ -1,6 +1,6 @@
 # Sunset • lighting proposal
 
-Not built yet. Round numbers moved from S36–S39 to S43–S46, because S36 to S42 were used for the current ship and its aircraft.
+**Status:** built in S44. See [the README](README.md#s44--sunset-aircraft-lights-and-clear-canopies). The text below is the original proposal. Its four steps, S43 to S46, became one round.
 
 Keep time of day independent of storm intensity. The ship mesh and the
 construction timeline are unchanged. A lighting preset must not reset

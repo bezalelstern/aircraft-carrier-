@@ -39,7 +39,7 @@ export function wetness(root,shared){
  root.traverse(o=>{
   if(!o.isMesh||o.isShade)return
   for(const m of [o.material].flat()){
-   if(seen.has(m))continue
+   if(seen.has(m)||m.userData.dry)continue
    seen.add(m)
    // Keep an earlier edit, such as the aircraft numbers, and its own program.
    const own=Object.hasOwn(m,'onBeforeCompile')?m.onBeforeCompile:null

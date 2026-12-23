@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 export const views={
+ Golden:[208,47,296,13,14,0],Low:[226,29,337,0,13,0],
  Hero:[251,72,229,31,9,0],Stern:[-308,78,151,-58,9,0],Broadside:[0,31,335,0,13,0],
  Port:[-45,58,-318,-14,6,0],Aerial:[-172,409,185,-21,0,0],Waterline:[243,3,92,104,10,0],
  Trail:[-116,65,13,-281,0,0],Wake:[-378,124,70,-167,0,0],Impact:[173,6,31,136,2,0],Bow:[201,9,48,142,5,0],Deck:[97,23,-5,-67,29,23],Bridge:[-78,42,35,51,15,1],Aircraft:[8,27.5,-17,-25,20.5,16],Catapult:[67.5,25.6,16.5,55,21.3,-4],Tractors:[16.2,25.4,19,29.5,20.4,31]}
@@ -13,6 +14,8 @@ export function cameras(cam,canvas,ship){
  const c=new OrbitControls(cam,canvas)
  c.enableDamping=true;c.maxDistance=1900;c.minDistance=3;c.maxPolarAngle=Math.PI/2
  function view(key){
+  // Drain any pending drag before moving to an exact preset.
+  c.enableDamping=false;c.update();c.enableDamping=true
   const [x,y,z,a,b,d]=views[key]||views.Hero
   c.target.set(a,b,d);cam.position.set(x,y,z)
   riding=aboard.has(key)
@@ -22,6 +25,11 @@ export function cameras(cam,canvas,ship){
   cam.fov=36+27*narrow;cam.updateProjectionMatrix()
   const back=LANDSCAPE/(Math.tan(T.MathUtils.degToRad(cam.fov/2))*cam.aspect)
   if(!riding&&cam.aspect<1.45&&back>1)cam.position.sub(c.target).multiplyScalar(back).add(c.target)
+  if(key==='Golden'&&cam.aspect<1.45){
+   // Keep the setting sun in the left third of an upright screen.
+   const az=33*Math.PI/180+Math.atan(.62*cam.aspect*Math.tan(cam.fov*Math.PI/360)),r=Math.hypot(cam.position.x-a,cam.position.z-d)
+   cam.position.x=a+r*Math.cos(az);cam.position.z=d+r*Math.sin(az)
+  }
   before.copy(ship.matrixWorld)
   if(riding)for(const p of [cam.position,c.target])p.applyMatrix4(ship.matrixWorld)
   c.update()

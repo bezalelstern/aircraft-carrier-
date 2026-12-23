@@ -7,13 +7,17 @@
 | | Triangles | Budget | 99% of the surface within |
 | --- | ---: | ---: | ---: |
 | Medium | 27,145 | 28,000 | 0.3 cm airframe, 1.3 cm gear |
-| Light | 8,948 | 9,000 | 2.3 cm airframe, 3.2 cm gear |
+| Light | 9,950 | 9,000 | 2.3 cm airframe, 3.2 cm gear |
 
-The gear is less exact than planned: 1.3 cm against 0.7 cm in medium, and 3.2 cm against 3.1 cm in light. Light also has a thin dark gap at the wing fold and no tail lamp. It is shown only below 32 pixels per metre.
+**Clear canopies:** the light version first had a dark canopy, which stood out. It now has clear glass with seats behind it. This takes it 950 triangles over the budget and adds one draw call for all light aircraft.
 
-Files: `Models/F18F-G06-Parked.blend`, `Models/F18F-G06-Catapult.blend` with spread wings and lowered launch bar, `Web/F18F-G06-Layout-web.glb` (2.06 MB, all versions) and `Web/F18F-Numbers.webp`. Folded width is corrected to 9.32 m in these files only.
+**Lights:** `Web/F18F-Lamps.json` holds the position, color and direction of the G06 position lights, formation strips and strobes, for folded and spread wings. It is made by [lamps.py](../Source/versions/lamps.py) and works with both versions.
 
-Rebuild: `versions.py`, `check.py`, `number_atlas.py` and `export_layout.py` in [Source/versions](../Source/versions), then `Source/D/pack_equipment.mjs`.
+The gear is less exact than planned: 1.3 cm against 0.7 cm in medium, and 3.2 cm against 3.1 cm in light. Light also has a thin dark gap at the wing fold. It is shown only below 32 pixels per metre.
+
+Files: `Models/F18F-G06-Parked.blend`, `Models/F18F-G06-Catapult.blend` with spread wings and lowered launch bar, `Web/F18F-G06-Layout-web.glb` (2.09 MB, all versions) and `Web/F18F-Numbers.webp`. Folded width is corrected to 9.32 m in these files only.
+
+Rebuild: `versions.py`, `lamps.py`, `check.py`, `number_atlas.py` and `export_layout.py` in [Source/versions](../Source/versions), then `Source/D/pack_equipment.mjs`.
 
 **Decision:** keep one aircraft in three versions that share the same origin and the same parked pose. Parked aircraft use the light version, or the medium one near the camera. An aircraft becomes full in the frame before it starts to move.
 

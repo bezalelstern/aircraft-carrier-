@@ -7,6 +7,7 @@ fs.copyFileSync(ship,'carrier.glb');fs.copyFileSync(gear,'equipment.glb')
 const air='../Aircraft/F18F/Web/'
 fs.copyFileSync(air+'F18F-G06-Layout-web.glb','aircraft.glb')
 fs.copyFileSync(air+'F18F-Numbers.webp','assets/numbers.webp');fs.copyFileSync(air+'F18F-Numbers.json','numbers.json')
+fs.copyFileSync(air+'F18F-Lamps.json','lamps.json')
 fs.copyFileSync('../Aircraft/Layout/Placement.json','placement.json')
 const round=/-([A-Z]\d\d)-/
 fs.writeFileSync('ship.json',JSON.stringify({ship:round.exec(ship)[1],equipment:round.exec(gear)[1],aircraft:'G06'})+'\n')

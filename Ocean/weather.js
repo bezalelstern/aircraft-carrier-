@@ -43,7 +43,7 @@ export function rain(scene,cam){
 export function lightning(t,k){
  const dt=t%13.8
  const pulse=x=>Math.exp(-((dt-x)**2)/.026)
- return k*k*Math.max(pulse(4.24),.78*pulse(11.45))
+ return T.MathUtils.smoothstep(k,.36,.91)*k*k*Math.max(pulse(4.24),.78*pulse(11.45))
 }
 export const bolt=`
  uniform float flash;

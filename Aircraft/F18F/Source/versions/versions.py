@@ -78,9 +78,9 @@ a=(K==-1)&vm&~inside&~cock;R['paint']=[mesh('F18F_Medium_Paint',a,12000,lambda s
 V0=32/1024
 def luv(s):
  u=np.where((K[s]==-1)[:,None,None],U[s]*[1,1-V0]+[0,V0],0);m=K[s]!=-1;k=np.where(K[s]==-2,NAMES.index('Canopy'),K[s]);q=np.column_stack(((k*32+16)/1024,np.full(s.sum(),16/1024)));u[m]=q[m][:,None];return u
-def canopy(co):
- return 1.
-a=((K==-1)&~cock|glass)&vl&~inside;R['light_paint']=[mesh('L_paint',a,4450,luv),a];ex=np.array(['Exhaust' in n for n in T]);g=(K>=0)&vl&~inside&~ex;R['light_plain']=[mesh('L_plain',g,4500,luv),g]
+a=(K==-1)&~cock&(vl|vm)&~inside;R['light_paint']=[mesh('L_paint',a,4350,luv),a];
+c=(K==-1)&cock&vm;R['light_cockpit']=[mesh('L_cockpit',c,900,luv),c];R['light_glass']=[mesh('F18F_Light_Glass',glass,300,lambda s:U[s]),glass]
+ex=np.array(['Exhaust' in n for n in T]);g=(K>=0)&vl&~inside&~ex;R['light_plain']=[mesh('L_plain',g,4400,luv),g]
 def worst(o,sel):
  t=BVHTree.FromPolygons([v.co[:] for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons]);f=np.where(sel)[0];d=np.array([t.find_nearest(x)[3] for x in P[f].mean(1)])*100;w={}
  for i in f[d>3]:w[T[i]]=w.get(T[i],0)+1
@@ -108,12 +108,12 @@ def join(obs,name):
  with bpy.context.temp_override(active_object=obs[0],selected_editable_objects=obs,selected_objects=obs):bpy.ops.object.join()
  obs[0].name=obs[0].data.name=name;return obs[0]
 mp=mat('F18F Paint','base.jpg','orm.jpg','nrm.jpg');mq=mat('F18F Plain','pal_base.png','pal_orm.png');mg=mat('F18F Glass',None,glass=True);ml=mat('F18F Light','light_base.png','light_orm.png')
-for k,m in(('paint',mp),('cockpit',mp),('plain',mq),('glass',mg),('light_paint',ml),('light_plain',ml)):R[k][0].data.materials.append(m)
-M=join([R['paint'][0],R['cockpit'][0]],'F18F_Medium_Paint');med=[M,R['plain'][0],R['glass'][0]];lit=join([R['light_paint'][0],R['light_plain'][0]],'F18F_Light')
-tri=lambda L:sum(len(p.vertices)-2 for o in L for p in o.data.polygons);print('MEDIUM',tri(med),'LIGHT',tri([lit]))
+for k,m in(('paint',mp),('cockpit',mp),('plain',mq),('glass',mg),('light_paint',ml),('light_cockpit',ml),('light_plain',ml),('light_glass',mg)):R[k][0].data.materials.append(m)
+M=join([R['paint'][0],R['cockpit'][0]],'F18F_Medium_Paint');med=[M,R['plain'][0],R['glass'][0]];lit=join([R['light_paint'][0],R['light_cockpit'][0],R['light_plain'][0]],'F18F_Light');lig=[lit,R['light_glass'][0]]
+tri=lambda L:sum(len(p.vertices)-2 for o in L for p in o.data.polygons);print('MEDIUM',tri(med),'LIGHT',tri(lig))
 for o in list(bpy.data.objects):
- if o not in med+[lit]:bpy.data.objects.remove(o)
-for n,L in(('F18F-Medium',med),('F18F-Light',[lit])):
+ if o not in med+lig:bpy.data.objects.remove(o)
+for n,L in(('F18F-Medium',med),('F18F-Light',lig)):
  for o in bpy.data.objects:o.select_set(o in L)
  bpy.ops.export_scene.gltf(filepath=D+n+'-raw.glb',export_format='GLB',use_selection=True,export_yup=True,export_animations=False,export_image_format='AUTO')
 for c in(bpy.data.materials,bpy.data.images,bpy.data.meshes,bpy.data.actions,bpy.data.texts):

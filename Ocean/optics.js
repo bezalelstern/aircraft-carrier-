@@ -1,7 +1,7 @@
 // Thin crests transmit more blue-green light. Approximate optical path
 // length from curvature and elevation, not a second underwater camera.
 export const optics=`
-  vec3 L=normalize(vec3(.65,.76,.25));
+  vec3 L=solar;
   float nv=clamp(dot(N,V),0.,1.);
   float nl=max(0.,dot(N,L));
   float f=.0204+.9796*pow(1.-nv,5.);
@@ -21,14 +21,20 @@ export const optics=`
   vec3 env=panoramaAt(vec3(R.x,abs(R.y),R.z),storm,mix(4.6,2.6,resolve));
   sky=mix(sky,env,newMaps.z*mix(.34,.55,storm)*smoothstep(.005,.15,abs(R.y)));
   vec2 uv=mirror.xy/mirror.w+N.xz*vec2(.081,.22);
-  vec3 reflected=texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
+  vec4 mirrored=texture2D(tDiffuse,clamp(uv,.001,.999));
+  // Same response as the tone mapping of the ship itself.
+  vec3 reflected=1.-exp(-1.15*mirrored.rgb/max(mirrored.a,.05));
   float edge=smoothstep(0.,.048,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
   float nearShip=exp(-contactDistance*.023);
-  float hullWeight=edge*nearShip*(1.-smoothstep(.24,.63,reflected.b));
+  float hullWeight=edge*nearShip*clamp(mirrored.a,0.,1.);
   sky=mix(sky,reflected,.77*hullWeight);
   col=mix(through*occlusion*(1.-.46*shadeHere),sky,f*.59);
   float shine=clamp(dot(R,L),0.,1.);
   float glint=pow(shine,mix(245.,920.,resolve))*mix(.29,2.75,resolve);
   col+=vec3(1.,.914,.803)*(glint+.042*pow(shine,47.))*(1.-storm)*occlusion*(1.-shadeHere);
   col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.)*.00033));
+  if(dusk>0.){
+   vec3 gold=sunsetSea(p,V,N,R,f,storm,resolve,hullWeight,reflected,occlusion,through,shadeRaw,steep);
+   col=mix(col,gold,dusk);
+  }
 `
