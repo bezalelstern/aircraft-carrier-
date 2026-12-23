@@ -235,4 +235,4 @@ It was built as S36 to S41 on the branches `ocean-s36-s39` and `ocean-s40-s41`, 
 
 `wing.js` adds the parked [E-2D and MH-60](../Aircraft/AirWing/README.md) to both layouts: seven aircraft in Parked, three in Flight ops. They use the same near and light limits as the F/A-18F, get wet in rain and cast shadows. The page is 22.7 MB.
 
-Tested in Chromium with software WebGL 2 at 1280 × 720, by day and at sunset. The storm view and the deck buttons at 390 × 780 were tested on the build before S44 was merged in. **Not tested:** a real phone or graphics card. The new types have no lights yet, so only the F/A-18F light up at sunset.
+Tested in Chromium with software WebGL 2 at 1280 × 720, by day and at sunset. The deck buttons were tested at 390 × 844. The storm view was tested on the build before S44 was merged in. **Not tested:** a real phone or graphics card. The new types have no lights yet, so only the F/A-18F light up at sunset.
