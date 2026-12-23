@@ -1,4 +1,4 @@
-import profile from './profile.json'
+import profile from './profile.json' with {type:'json'}
 import * as T from 'three'
 export function widthAt(x){
  const i=profile.findIndex(v=>v[0]>=x)

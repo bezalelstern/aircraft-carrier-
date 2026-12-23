@@ -77,3 +77,7 @@ Upper hemisphere only, square-root encoding, radiance clipped at 4.
 S30    Dynamic splash water drops, UploadMeToday, PurePNG, CC0
 https://purepng.com/photo/795/effects-dynamic-splash-water-drops
 Alpha only, padded to square, downsampled to 320 pixels.
+
+S34    Dynamic splash water drops, UploadMeToday, PurePNG, CC0
+https://purepng.com/photo/787/effects-dynamic-splash-water-drops
+Alpha only, downsampled to 320 pixels.

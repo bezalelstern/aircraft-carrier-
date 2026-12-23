@@ -18,7 +18,7 @@ export function spray(scene,sea){
  const mist=new T.Points(g,new T.ShaderMaterial({
   uniforms,depthWrite:false,transparent:true,
   vertexShader:`
-   uniform vec4 newMaps; attribute vec4 seed;uniform float time,travel,knots,scale,gpu;uniform sampler2D wave;
+   uniform vec4 newMaps; attribute vec4 seed;uniform float time,travel,knots,scale,gpu;uniform sampler2D wave,launchMap;
    varying float alpha; varying vec3 sprite;
    ${swellGLSL}${hullGLSL}${bowGLSL}
    void main(){
@@ -29,6 +29,37 @@ export function spray(scene,sea){
     float a=age*(.65+.55*seed.y);
     vec3 p=position;
     p.z+=sign(p.z)*min(4.,run*.107)*shoulder;
+    if(contactMode>.5){
+     float side=sign(p.z);
+     float period=.80+.66*seed.y;
+     float phase=fract(seed.x+time/period);
+     float flight=period*phase;
+     float tick=min(floor(time*20.),(time-flight)*20.);
+     vec4 launch=texture2D(launchMap,vec2((position.x+162.5+step(0.,side)*319.)/638.,(tick+.5)/32.));
+     float load=launch.x;
+     float strength=smoothstep(.09,1.31,load);
+     float atWall=launch.b+.61*launch.g;
+     float width=halfBeam(position.x,atWall);
+     float stem=power*shoulder;
+     float base=.22+stem*(.68+min(run*.14,3.));
+     float radial=(1.45+4.5*seed.w+1.9*strength)*(.37+strength);
+     float up=(2.3+5.3*seed.z)*(.32+.84*strength)+clamp(.26*launch.a,0.,1.4);
+     float height=atWall+stem*(.6+.76*load)+.16;
+     p.x=position.x-flight*(knots*.51444*(.32+.44*seed.y)+storm*flight*2.6);
+     p.z=side*(width+base+radial*flight)+storm*flight*flight*1.65;
+     p.y=height+up*flight-4.905*flight*flight;
+     vec4 eye=modelViewMatrix*vec4(p,1.);
+     gl_Position=projectionMatrix*eye;
+     float layer=step(.93,seed.w);
+     float roll=(seed.x-.5)*.91+.18*flight;
+     sprite=vec3(cos(roll),sin(roll),layer*(seed.x>.5?1.:-1.));
+     float fade=smoothstep(.0,.085,phase)*(1.-smoothstep(.42,.96,phase));
+     float jetSize=(1.28+1.52*seed.z+1.45*strength)*(.66+phase);
+     float dropSize=.023+.128*seed.w*seed.w+.078*strength;
+     gl_PointSize=clamp(mix(dropSize,jetSize,layer)*scale/max(1.,-eye.z),1.,85.);
+     alpha=fade*smoothstep(.09,.65,load)*mix(.51,.42,layer)*(.65+.35*strength);
+     return;
+    }
     vec3 waveHit=breaker(p.xz,power);
     float impact=waveHit.y;
     vec4 swellAtHull=swell(p.xz+vec2(travel,0.));
@@ -54,7 +85,7 @@ export function spray(scene,sea){
    }`,
    fragmentShader:`
     varying float alpha; varying vec3 sprite;
-    uniform sampler2D sprayMap;
+    uniform sampler2D sprayMap,sheetMap; uniform float contactMode;
     uniform float storm;
     void main(){
       vec2 uv=gl_PointCoord-.5;
@@ -64,6 +95,10 @@ export function spray(scene,sea){
         vec2 q=mat2(sprite.x,sprite.y,-sprite.y,sprite.x)*uv;
         q.x*=sprite.z;
         mask=texture2D(sprayMap,q+.5,-.75).r*(1.-smoothstep(.41,.5,length(uv)));
+        if(contactMode>.5){
+         float edge=texture2D(sheetMap,q+.5,-.65).r;
+         mask=(sprite.z<0.?edge:.61*mask+.39*edge)*(1.-smoothstep(.41,.5,length(uv)));
+        }
         tint=mix(tint,vec3(.73,.81,.86),storm);
       }
       gl_FragColor=vec4(tint,alpha*mask);

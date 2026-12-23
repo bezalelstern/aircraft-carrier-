@@ -47,3 +47,31 @@ export function loads(){
  }
  return {tex,step,field}
 }
+
+// Launch time is sampled on a fixed 20 Hz clock, independently of draw rate.
+// The texture holds two banks side by side and wraps only along time.
+export function launchHistory(){
+ const stride=count*8,frames=32
+ const buffer=new Uint16Array(stride*frames)
+ const tex=new T.DataTexture(buffer,count*2,frames,T.RGBAFormat,T.HalfFloatType)
+ tex.wrapT=T.RepeatWrapping;tex.minFilter=tex.magFilter=T.LinearFilter
+ let written=-1,prior=-1
+ const prev=new Float32Array(stride)
+ function step(t,samples){
+  const end=Math.floor(t*20)
+  if(prior<0||t<prior||t-prior>.45){
+   for(let i=0;i<stride;i++)buffer[i]=T.DataUtils.toHalfFloat(samples[i])
+   for(let row=1;row<frames;row++)buffer.copyWithin(row*stride,0,stride)
+   tex.needsUpdate=true
+  }else if(t>prior){
+   for(let j=written+1;j<=end;j++){
+    const u=T.MathUtils.clamp((j/20-prior)/(t-prior),0,1)
+    const offset=(j%frames)*stride
+    for(let i=0;i<stride;i++)buffer[offset+i]=T.DataUtils.toHalfFloat(prev[i]+(samples[i]-prev[i])*u)
+   }
+   if(end!==written)tex.needsUpdate=true
+  }
+  prev.set(samples);written=end;prior=t
+ }
+ return {tex,step}
+}

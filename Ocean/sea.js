@@ -1,4 +1,4 @@
-import {loads} from './impact.js'
+import {loads,launchHistory} from './impact.js'
 import {sectionUniforms} from './sections.js'
 import {panorama} from './panorama.js'
 import {assets} from './assets.js'
@@ -26,8 +26,8 @@ export function ocean(scene,ship,renderer,params){
  }
  const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
  const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
- const impacts=loads()
- const uniforms={loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const impacts=loads(),past=launchHistory()
+ const uniforms={launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
  uniforms.froth={value:fft.tex}
  const vertexShader=`
@@ -152,6 +152,7 @@ export function ocean(scene,ship,renderer,params){
   uniforms.storm.value=storm
   const short=follow(ship,fft.sample||fft.field,distance,seek?1:dt,t,storm)
   impacts.step(t,distance,speed,storm,ship,short)
+  past.step(t,impacts.field)
   ship.updateMatrixWorld(true)
   uniforms.intoShip.value.copy(ship.matrixWorld).invert()
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
