@@ -38,13 +38,14 @@ export function ocean(scene){
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
   float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),4.5);
   vec3 sky=mix(vec3(.57,.78,.93),vec3(.074,.29,.62),smoothstep(.0,.8,R.y));
-  col=mix(vec3(.001,.053,.119)+vec3(.0,.027,.04)*N.z,sky,f*.77);
-  vec2 uv=mirror.xy/mirror.w+N.xz*vec2(.044,.158);
+  col=mix(vec3(.001,.046,.127)+vec3(.0,.027,.04)*N.z,sky,f*.43);
+  vec2 uv=mirror.xy/mirror.w+N.xz*vec2(.083,.265);
   vec3 reflected=texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
   float edge=smoothstep(0.,.04,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
-  col=mix(col,reflected*f*.86+vec3(.001,.026,.058)*(1.-f),edge*(1.-smoothstep(.40,.62,reflected.b)));
-  float shine=max(dot(R,normalize(vec3(.7,.46,-.62))),0.);
-  col+=vec3(1.,.89,.72)*(pow(shine,620.)*4.+pow(shine,42.)*.10);
+  col=mix(col,reflected*f*.86+vec3(.001,.026,.058)*(1.-f),.66*edge*(1.-smoothstep(.40,.62,reflected.b)));
+  float shine=max(dot(R,normalize(vec3(.65,.76,.25))),0.);
+  col+=vec3(1.,.89,.72)*(pow(shine,1200.)*2.8+pow(shine,60.)*.064);
+  col=mix(col,vec3(.55,.72,.88),1.-exp(-max(0.,length(cameraPosition-p)-410.)*.00031));
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`
