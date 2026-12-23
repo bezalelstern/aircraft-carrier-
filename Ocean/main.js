@@ -14,7 +14,12 @@ onresize=size;size()
 scene.background=new T.Color(0x9cc9eb)
 const sun=new T.DirectionalLight(0xfff4df,2.1)
 sun.position.set(195,228,75)
-scene.add(sun,new T.HemisphereLight(0xe5f3ff,0x667994,1.6))
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+ Object.assign(sun.shadow.camera,{left:-128,right:128,bottom:-176,top:176,near:10,far:560});sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.normalBias=.095;sun.shadow.bias=-.00012
+ sun.intensity=2.65
+scene.add(sun,new T.HemisphereLight(0xe5f3ff,0x728499,1.21))
 const ship=new T.Group()
 scene.add(ship)
 const params=new URLSearchParams(location.search)
@@ -33,7 +38,7 @@ function update(t,dt){air(t);sea(t,paused?0:dt,speed)}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
  model.position.x=-168
- ship.add(batch(model))
+ const hull=batch(model);hull.castShadow=hull.receiveShadow=true;ship.add(hull)
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()
  window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {...renderer.info.render,heap:performance.memory?.usedJSHeapSize}}
