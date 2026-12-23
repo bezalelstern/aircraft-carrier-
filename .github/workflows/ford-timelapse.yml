@@ -1,0 +1,23 @@
+name: Ford timelapse
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Timelapse/**', '.github/workflows/ford-timelapse.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg python3-pil fonts-dejavu-core
+      - run: /usr/bin/python3 Timelapse/Scripts/film.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ford-Timelapse
+          path: Timelapse/Animation/
+          if-no-files-found: error

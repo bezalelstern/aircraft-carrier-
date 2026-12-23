@@ -1,0 +1,13 @@
+{
+ "id": "S16B",
+ "parent": "S16A",
+ "track": "sea",
+ "summary": "Wake study B",
+ "date": "2026-12-23",
+ "source": "Snapshots/S16B.html",
+ "sha256": "f2d165d3cbd68c7f6602178e7594ff9c7259189cd8b187f3f8629ce6df2e029f",
+ "camera": "Stern",
+ "metrics": {},
+ "image": "Frames/S16BHero.jpg",
+ "frame_sha256": "ccdba5b5c984f4266d4a2038ceaf9438456f3a9bb9c476ecb3e17014c65633d2"
+}

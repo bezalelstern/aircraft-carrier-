@@ -1,0 +1,13 @@
+{
+ "id": "S16C",
+ "parent": "S16B",
+ "track": "sea",
+ "summary": "Revised wake",
+ "date": "2026-12-23",
+ "source": "Snapshots/S16C.html",
+ "sha256": "8b0ea3917dbe0eb0ee9ba56150de1ca16ce92016499fadd0277bd17a901a6fd4",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S16CHero.jpg",
+ "frame_sha256": "be8c1e13e083c6b6e37119137ff629c04896408acb92f77cf5aa8916fc983dab"
+}

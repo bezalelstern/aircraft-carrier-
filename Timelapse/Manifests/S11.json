@@ -1,0 +1,20 @@
+{
+ "id": "S11",
+ "parent": "S10",
+ "track": "sea",
+ "summary": "Ocean study",
+ "date": "2026-12-23",
+ "source": "Snapshots/S11.html",
+ "sha256": "46406fb5e111253e2935ce4298647ac36fdcaafad12d78b55989c57f95a6ddcb",
+ "camera": "Hero",
+ "metrics": {
+  "Round": "S11",
+  "View": "Hero",
+  "Draw calls": "5",
+  "Triangles": "1140884",
+  "JS heap bytes (estimate)": "139000000",
+  "Readbacks/s": "1.87"
+ },
+ "image": "Frames/S11Hero.jpg",
+ "frame_sha256": "f36df83a3cc37e22b0a2f481a17e0650eb46e0ac872c33f5d55fdfa85fbb5b36"
+}
