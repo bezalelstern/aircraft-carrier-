@@ -1,15 +1,13 @@
-# Ford C08 • Sea trials / S21
+# Ford D08 • Sea trials / S22
 
 ## Run
 
-From the repository root, restore the original C08 snapshot once, then build the self-contained viewer. Use Node 22+, Python 3.12+ and NumPy.
+From the repository root, build the self-contained viewer. Use Node 22+.
 
 ```sh
-python restore_c08.py
 cd Ocean
 npm ci
-python -m pip install numpy
-python prepare.py ../snapshot/C08/Models/Ford-C08.glb
+node prepare.mjs
 node build.mjs
 ```
 
@@ -17,7 +15,7 @@ Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required b
 
 ## Model and water
 
-The original C08 stays intact. The web derivative skips the tie-down mesh, retains vertex colors, uses meshopt compression and combines 34 draws. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0. The preparation script expects the original C08 layout and extracts its waterline profile.
+The D08 web export preserves the named parts and uses flat tie-downs. The ocean viewer combines those parts for rendering. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0. The preparation script expects the D08 web export and extracts its waterline profile.
 
 A 64 × 64 inverse FFT evolves a directional JONSWAP spectrum across a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. The waterline mask does not deform with roll. This is a visual approximation. PBR materials are future work.
 

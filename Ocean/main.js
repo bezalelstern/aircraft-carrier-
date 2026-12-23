@@ -37,6 +37,8 @@ function frame(ms){
  if(!paused)t+=dt
  update(t,dt)
  c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
+ const near=T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
+ if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  renderer.render(scene,cam)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
@@ -54,6 +56,7 @@ function update(t,dt){
  sea(t,paused?0:dt,speed,params.has("qa"),storm)}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
+ if(!model.getObjectByName("Hull")||!model.getObjectByName("FlightDeck"))throw Error("Missing D08 hull or deck")
  model.position.x=-168
  const hull=batch(model);hull.castShadow=hull.receiveShadow=true;ship.add(hull)
  view(params.get('view')||'Hero')
