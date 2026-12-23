@@ -4,7 +4,7 @@ The aircraft airframe is adapted from **[Boeing F/A-18F Super Hornet - Free](htt
 
 Every file that contains the airframe follows the same license:
 
-- everything in `Models`, `Web` and `Previews` in this folder
+- everything in `Models`, `Web` and `Previews` in this folder, and `F18F-Lights-Afterburner.html`
 - `Simulation/Ford-F18F-Simulation.html`, `Simulation/Models/Ford-F18F-Flight.blend`, `Simulation/Video` and `Simulation/Previews`
 
 | Condition | What it means here |
@@ -23,6 +23,7 @@ A commercial version of this project needs a different airframe. The landing gea
 - One missing panel on each tailplane repaired
 - New landing gear, wheel bays, wing fold hinges and canopy actuator added
 - Markings replaced: aircraft 202 of VFA-213, tail code AJ. The lion and the lettering are original drawings, not copies of the squadron emblem
+- Lamp lenses, exhaust interior and afterburner jets added. Nozzle flaps separated and given shape keys
 - Web version: textures reduced from 4096 to 2048 pixels or less, gear triangles reduced
 
 ## Photographs

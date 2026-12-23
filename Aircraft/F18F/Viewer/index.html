@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>F/A-18F lights and afterburner</title>
+<meta name="claude:search" content="Interactive three.js view of an F/A-18F Super Hornet by day, at dusk and at night. Switch position, formation, strobe, taxi and approach lights, and light the afterburners to see shock diamonds, heat shimmer and the glow on the airframe. Also called: fighter jet afterburner simulator, aircraft navigation lights viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0d2230;--panel:#f4f8f9;--mark:#f0a92c;--line:#c9d6db}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#070b12;color:var(--ink);font:16px/1.4 Overpass,"Segoe UI",sans-serif;overflow:hidden}
+button,select{font:600 16px/1 Overpass,"Segoe UI",sans-serif;height:44px;padding:3px 14px 0;border:0;border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.seg{display:flex;border-radius:4px;background:var(--panel);overflow:hidden}
+.seg button{border-radius:0;flex:1 0 auto}
+.seg button:focus-visible{outline-offset:-4px}
+#dock>*{flex:none}
+#dock{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#panel{position:fixed;right:16px;top:16px;width:min(320px,calc(100vw - 32px));padding:8px 16px 14px;background:var(--panel);border-radius:4px;max-height:calc(100vh - 150px);overflow:auto}
+#panel label{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;cursor:pointer}
+#panel label span{flex:1;padding-top:3px}
+#panel label[data-off] span{text-decoration:line-through}
+#panel input{width:24px;height:24px;margin:0;accent-color:var(--ink)}
+#panel p{margin:8px 0 0;font-size:15px;line-height:1.4}
+#panel a{color:inherit}
+#aoaw{margin:4px 0 8px}
+#aoaw b{display:block;margin-bottom:4px;font-weight:600}
+#aoaw .seg{outline:1px solid var(--line)}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(280px,80vw);text-align:center;color:#fff}
+#load i{display:block;height:6px;margin-top:10px;background:#fff3;border-radius:3px;overflow:hidden}
+#load b{display:block;height:100%;width:0;background:#fff}
+[hidden]{display:none!important}
+@media(max-width:760px){#dock{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));gap:6px}#dock>.seg{flex:1 1 100%}#dock>button{flex:none}#dock>.seg button{padding-inline:4px}#cam{flex:1}#panel{right:10px;top:10px;max-height:calc(100vh - 230px)}}
+</style></head><body>
+<canvas id="c" aria-label="3D view of an F/A-18F Super Hornet. Drag to orbit, pinch or scroll to zoom."></canvas>
+<div id="load" role="status"><span id="lt">Loading aircraft</span><i><b id="bar"></b></i></div>
+<section id="panel" aria-label="Lights" hidden>
+<label><span>Exterior lights master</span><input type="checkbox" data-c="master"></label>
+<label id="l-pos"><span>Position lights</span><input type="checkbox" data-c="pos"></label>
+<label id="l-form"><span>Formation strips</span><input type="checkbox" data-c="form"></label>
+<label id="l-strobe"><span>Red strobes</span><input type="checkbox" data-c="strobe"></label>
+<label><span>Taxi light</span><input type="checkbox" data-c="taxi"></label>
+<div id="aoaw" hidden><b>Approach light</b><div class="seg" role="group" aria-label="Approach light"><button data-k="aoa" data-v="slow">Slow</button><button data-k="aoa" data-v="onspeed">On speed</button><button data-k="aoa" data-v="fast">Fast</button></div></div>
+<p>The approach light works by itself in the air with the gear down. Switch the master off on approach to see the white day strobe.</p>
+<p>Aircraft based on <a href="https://sketchfab.com/3d-models/boeing-fa-18f-super-hornet-free-447caa975f534554a83f70f0877b73fb">Boeing F/A-18F Super Hornet - Free</a> by bohmerang, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, changed: gear, moving surfaces, markings, lights and nozzles. Non-commercial use only.</p>
+</section>
+<div id="dock">
+<div class="seg" role="group" aria-label="Time of day"><button data-k="time" data-v="day">Day</button><button data-k="time" data-v="dusk">Dusk</button><button data-k="time" data-v="night">Night</button></div>
+<div class="seg" role="group" aria-label="Engine power"><button data-k="power" data-v="idle">Idle</button><button data-k="power" data-v="mil">Military</button><button data-k="power" data-v="min">Min burner</button><button data-k="power" data-v="max">Max burner</button></div>
+<div class="seg" role="group" aria-label="Situation"><button data-k="place" data-v="ground">Ground</button><button data-k="place" data-v="flight">Flight</button><button data-k="place" data-v="approach">Approach</button></div>
+<select id="cam" aria-label="View"><option value="side">Side</option><option value="tail">Tail</option><option value="nozzle">Nozzles</option><option value="diamonds">Jet close-up</option><option value="front">Front</option><option value="tip">Wing tip</option><option value="gear">Nose gear</option><option value="above">Above</option></select>
+<button id="slow" aria-pressed="false">Slow motion</button>
+<button id="lb" aria-expanded="false" aria-controls="panel">Lights</button>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>

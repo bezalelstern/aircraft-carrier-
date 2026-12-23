@@ -2,7 +2,7 @@
 
 ## Blender
 
-Two empties hold custom properties that drive every moving part.
+Two empties hold custom properties that drive every moving part. Lights, nozzles and afterburner have their own table in [Lights-and-Afterburner.md](Lights-and-Afterburner.md).
 
 | `F18F` | Range | Effect |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Extend both struts (compress 0) before retracting the gear.
 
 ## Three.js
 
-`F18F-G05-web.glb` contains the parts in the zero pose. `F18F-rig.json` says how each control moves them, sampled from the Blender drivers and converted to glTF axes (Y up).
+`F18F-G06-web.glb` contains the parts in the zero pose. `F18F-rig.json` says how each control moves them, sampled from the Blender drivers and converted to glTF axes (Y up).
 
 ```text
 nodes.<name>          t: rest position, q: rest rotation (x y z w), p: parent

@@ -1,5 +1,5 @@
 """Aircraft blend -> raw GLB and rig.json (pose tables for every moving node, glTF axes).
-Run: python export_f18.py ../../Models/F18F-G04.blend BUILD_DIR, then node pack.mjs BUILD_DIR/f18raw.glb ../../Web/F18F-G04-web.glb"""
+Run: python export_f18.py ../../Models/F18F-G06.blend BUILD_DIR, then node pack.mjs BUILD_DIR/f18raw.glb ../../Web/F18F-G06-web.glb"""
 import bpy,json,os,sys,numpy as np
 from mathutils import Quaternion,Vector
 SRC,D=(os.path.abspath(p) for p in sys.argv[1:3]); D+='/'; os.makedirs(D,exist_ok=True)
@@ -13,7 +13,7 @@ def st(**k):
     for r in(R,G): r.update_tag()
     bpy.context.view_layer.update()
 for o in list(O):
-    if o.name.endswith('_Ref') or o.type in('CAMERA','LIGHT'): O.remove(o)
+    if o.name.endswith('_Ref') or 'Plume' in o.name or o.type in('CAMERA','LIGHT'): O.remove(o)
 dg=bpy.context.evaluated_depsgraph_get(); tree=[o for o in O if o==R or o==G or o.parent]
 def loc(o):
     m=o.matrix_world if not o.parent else o.parent.matrix_world.inverted()@o.matrix_world; t,q,s=m.decompose(); return np.array(t),np.array(q)
@@ -38,6 +38,12 @@ for k,xs in S.items():
     rig['props'][k]=dict(min=float(xs[0]),max=float(xs[-1]),n=len(xs),nodes=mv); print(k,sorted(mv))
 st(); 
 for n,(t,q) in P0.items(): rig['nodes'][n]=dict(t=yt(t),q=yq(q),p=O[n].parent.name if O[n].parent else None)
+# lamps: centre, outward direction and half length in the axes of their own node; nozzle: shape keys
+if 'lamps' in R:
+    rig['lamps']=[]; yv=lambda v:[round(float(x),4)+0. for x in (v[0],v[2],-v[1])]
+    for l in json.loads(R['lamps']):
+        i=O[l['object']].matrix_world.inverted(); r3=i.to_3x3(); rig['lamps'].append(dict(node=l['object'],group=l['group'],color=l['color'],p=yv(i@Vector(l['p'])),n=yv(r3@Vector(l['n'])),a=yv(r3@Vector(l['axis'])),cm2=l['area_cm2']))
+    rig['nozzle']=dict(json.loads(R['nozzle_exit']),mesh='F18F_Nozzle',open='nozzle_open',close='nozzle_close'); print('lamps',len(rig['lamps']))
 json.dump(rig,open(D+'rig.json','w'),separators=(',',':'))
 # freeze: drop drivers, keep rest transforms
 for o in tree:
@@ -48,6 +54,15 @@ for o in O:
     if o.type=='MESH':
         n=sum(len(p.vertices)-2 for p in o.data.polygons); r=.33 if 'Wheel' in o.name else .55 if o.name.startswith('F18_') or 'Bay' in o.name else 1
         if r<1 and n>900: m=o.modifiers.new('d','DECIMATE'); m.ratio=r
+# shape keys and modifiers cannot be exported together, so modifiers are applied here
+dg=bpy.context.evaluated_depsgraph_get()
+for o in list(O):
+    if o.type=='MESH' and o.modifiers and not o.data.shape_keys: me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); o.modifiers.clear(); o.data=me
+for o in O:
+    if o.type=='MESH' and o.data.shape_keys: o.data.shape_keys.animation_data_clear(); [setattr(k,'value',0) for k in o.data.shape_keys.key_blocks[1:]]
+for m in bpy.data.materials:
+    if m.name.startswith('F18_Lamp'):
+        c=[*m['color']]; m.node_tree.nodes.clear(); b=m.node_tree.nodes.new('ShaderNodeBsdfPrincipled'); q=m.node_tree.nodes.new('ShaderNodeOutputMaterial'); m.node_tree.links.new(b.outputs[0],q.inputs[0]); b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=.5
 # compact airframe textures
 import cv2
 for n in('basecolor','normal','roughness','metallic'):
@@ -60,4 +75,4 @@ nt.links.new(tex('base.jpg','sRGB').outputs[0],b.inputs['Base Color']); s=N('Sha
 nm=N('ShaderNodeNormalMap'); nt.links.new(tex('nrm.jpg','Non-Color').outputs[0],nm.inputs[1]); nt.links.new(nm.outputs[0],b.inputs['Normal'])
 for n in('Glass','HUD'):
     g=bpy.data.materials[n]; g.node_tree.nodes.clear(); b=g.node_tree.nodes.new('ShaderNodeBsdfPrincipled'); o_=g.node_tree.nodes.new('ShaderNodeOutputMaterial'); g.node_tree.links.new(b.outputs[0],o_.inputs[0]); b.inputs['Base Color'].default_value=(.30,.24,.18,1) if n=='Glass' else (.02,.5,.08,1)
-bpy.ops.export_scene.gltf(filepath=D+'f18raw.glb',export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_image_format='AUTO',export_cameras=False,export_lights=False,export_extras=False)
+bpy.ops.export_scene.gltf(filepath=D+'f18raw.glb',export_format='GLB',export_yup=True,export_apply=False,export_morph=True,export_morph_normal=False,export_animations=False,export_image_format='AUTO',export_cameras=False,export_lights=False,export_extras=False)

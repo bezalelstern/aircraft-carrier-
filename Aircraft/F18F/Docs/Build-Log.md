@@ -87,6 +87,14 @@ Two U.S. Navy photos from CVN-78 in 2023 set the size and position of the markin
 
 To paint another number, run `python markings/build.py OUT.blend 212`.
 
+## G06: lights, nozzles and afterburner
+
+38 lens patches for 22 lights, two nozzles that open and close, the inside of the exhaust, and a jet for Blender and Three.js. Details, estimates and sources are in [Lights-and-Afterburner.md](Lights-and-Afterburner.md).
+
+- The nozzle flaps moved from `F18F_Airframe` to the new object `F18F_Nozzle`. Every other existing object keeps its name, shape and origin.
+- The pose tables of all older controls are unchanged. The rig file only gained two sections.
+- The viewer was tested in headless Chromium at phone and desktop sizes. It was not tested on a real phone. It lowers its resolution when frames are slow.
+
 ## Web export
 
 - Textures are 2048 pixels for color and normals and 1024 for roughness and metalness, in WebP.

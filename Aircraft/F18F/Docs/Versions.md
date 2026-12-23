@@ -102,8 +102,8 @@ All versions use the same origin: the parked ground plane, midway between the ma
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| 1 | Finish the VFA-213 markings, stage 4 | **Done, G05.** They will be baked into every version |
-| 2 | **Full:** merge plain materials, keep the nodes | 80 draw calls or fewer. Poses match G05 within 1 mm |
+| 1 | Finish the VFA-213 markings, stage 4 | **Done, G05.** They will be baked into every version. G06 adds lamp lenses as separate `F18F_Light_*` objects: leave them out of the medium and light meshes and draw the few parked aircraft lights from the `lamps` list |
+| 2 | **Full:** merge plain materials, keep the nodes | 80 draw calls or fewer. Poses match G06 within 1 mm |
 | 3 | **Medium:** export the parked pose, remove hidden faces, reduce, merge | 28,000 triangles or fewer. 99% of the surface within 0.7 cm |
 | 4 | **Light:** reduce, clean up the canopy and fold by hand, bake one color map | 9,000 triangles or fewer. 99% within 3.1 cm, no visible dents at 53 m |
 | 5 | Swap manager and pool in Three.js | Recorded swap shows no jump. Difference between frames stays under 1 pixel |
