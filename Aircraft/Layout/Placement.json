@@ -8,284 +8,340 @@
    "A1": {
     "x": 7.1,
     "y": 11.0,
-    "heading": 5.3
+    "heading": 5.3,
+    "modex": "227"
    },
    "A2": {
     "x": 23.5,
     "y": 7.4,
-    "heading": 191.2
+    "heading": 191.2,
+    "modex": "230"
    },
    "A3": {
     "x": 8.4,
     "y": -1.6,
-    "heading": 4.7
+    "heading": 4.7,
+    "modex": "231"
    },
    "A4": {
     "x": 26.3,
     "y": -7.8,
-    "heading": 185.4
+    "heading": 185.4,
+    "modex": "232"
    },
    "A5": {
     "x": 10.4,
     "y": -16.3,
-    "heading": 7.0
+    "heading": 7.0,
+    "modex": "233"
    },
    "B1": {
     "x": 20.0,
     "y": -30.1,
-    "heading": 90.4
+    "heading": 90.4,
+    "modex": "200"
    },
    "B2": {
     "x": 30.8,
     "y": -30.5,
-    "heading": 91.9
+    "heading": 91.9,
+    "modex": "201"
    },
    "C1": {
     "x": 54.8,
     "y": 29.0,
-    "heading": 272.3
+    "heading": 272.3,
+    "modex": "203"
    },
    "C2": {
     "x": 67.8,
     "y": 34.2,
-    "heading": 267.7
+    "heading": 267.7,
+    "modex": "204"
    },
    "C3": {
     "x": 82.8,
     "y": 34.4,
-    "heading": 225.6
+    "heading": 225.6,
+    "modex": "205"
    },
    "D1": {
     "x": 109.8,
     "y": -24.3,
-    "heading": 90.0
+    "heading": 90.0,
+    "modex": "206"
    },
    "E1": {
     "x": 131.1,
     "y": -11.5,
-    "heading": 147.1
+    "heading": 147.1,
+    "modex": "207"
    },
    "E2": {
     "x": 144.7,
     "y": -9.5,
-    "heading": 141.7
+    "heading": 141.7,
+    "modex": "210"
    },
    "E3": {
     "x": 157.1,
     "y": -7.8,
-    "heading": 136.9
+    "heading": 136.9,
+    "modex": "211"
    },
    "E4": {
     "x": 168.2,
     "y": -5.3,
-    "heading": 140.3
+    "heading": 140.3,
+    "modex": "212"
    },
    "D2": {
     "x": 122.7,
     "y": -34.1,
-    "heading": 89.0
+    "heading": 89.0,
+    "modex": "213"
    },
    "D3": {
     "x": 136.5,
     "y": -29.6,
-    "heading": 102.4
+    "heading": 102.4,
+    "modex": "214"
    },
    "D4": {
     "x": 147.3,
     "y": -28.6,
-    "heading": 90.6
+    "heading": 90.6,
+    "modex": "215"
    },
    "D5": {
     "x": 161.4,
     "y": -34.4,
-    "heading": 91.5
+    "heading": 91.5,
+    "modex": "216"
    },
    "D6": {
     "x": 210.0,
     "y": -26.1,
-    "heading": 90.0
+    "heading": 90.0,
+    "modex": "217"
    },
    "D7": {
     "x": 221.1,
     "y": -34.4,
-    "heading": 91.5
+    "heading": 91.5,
+    "modex": "220"
    },
    "D8": {
     "x": 231.8,
     "y": -32.0,
-    "heading": 94.8
+    "heading": 94.8,
+    "modex": "221"
    },
    "F1": {
     "x": 233.5,
     "y": 6.0,
-    "heading": 224.5
+    "heading": 224.5,
+    "modex": "234"
    },
    "F2": {
     "x": 249.8,
     "y": 8.2,
-    "heading": 208.4
+    "heading": 208.4,
+    "modex": "235"
    },
    "F3": {
     "x": 266.7,
     "y": 10.6,
-    "heading": 213.4
+    "heading": 213.4,
+    "modex": "236"
    },
    "F4": {
     "x": 282.4,
     "y": 11.5,
-    "heading": 214.8
+    "heading": 214.8,
+    "modex": "237"
    },
    "F5": {
     "x": 299.1,
     "y": 11.5,
-    "heading": 203.5
+    "heading": 203.5,
+    "modex": "240"
    },
    "F6": {
     "x": 314.2,
     "y": 9.6,
-    "heading": 200.6
+    "heading": 200.6,
+    "modex": "241"
    },
    "G1": {
     "x": 289.8,
     "y": -0.6,
-    "heading": 179.6
+    "heading": 179.6,
+    "modex": "202"
    },
    "H1": {
     "x": 248.4,
     "y": -15.4,
-    "heading": 136.8
+    "heading": 136.8,
+    "modex": "222"
    },
    "H2": {
     "x": 264.5,
     "y": -14.5,
-    "heading": 153.4
+    "heading": 153.4,
+    "modex": "223"
    },
    "H3": {
     "x": 279.1,
     "y": -12.3,
-    "heading": 156.8
+    "heading": 156.8,
+    "modex": "224"
    },
    "H4": {
     "x": 295.3,
     "y": -12.1,
-    "heading": 158.1
+    "heading": 158.1,
+    "modex": "225"
    },
    "H5": {
     "x": 311.2,
     "y": -10.5,
-    "heading": 156.0
+    "heading": 156.0,
+    "modex": "226"
    }
   },
   "B": {
    "B1": {
     "x": 20.4,
     "y": -32.8,
-    "heading": 90.4
+    "heading": 90.4,
+    "modex": "200"
    },
    "B2": {
     "x": 30.9,
     "y": -31.1,
-    "heading": 91.9
+    "heading": 91.9,
+    "modex": "201"
    },
    "C1": {
     "x": 54.8,
     "y": 29.1,
-    "heading": 272.3
+    "heading": 272.3,
+    "modex": "203"
    },
    "C2": {
     "x": 67.8,
     "y": 34.2,
-    "heading": 267.7
+    "heading": 267.7,
+    "modex": "204"
    },
    "C3": {
     "x": 82.8,
     "y": 34.4,
-    "heading": 225.6
+    "heading": 225.6,
+    "modex": "205"
    },
    "D1": {
     "x": 109.8,
     "y": -24.3,
-    "heading": 90.0
+    "heading": 90.0,
+    "modex": "206"
    },
    "E1": {
     "x": 131.1,
     "y": -11.5,
-    "heading": 147.1
+    "heading": 147.1,
+    "modex": "207"
    },
    "E2": {
     "x": 144.8,
     "y": -10.0,
-    "heading": 141.7
+    "heading": 141.7,
+    "modex": "210"
    },
    "E3": {
     "x": 157.2,
     "y": -8.6,
-    "heading": 136.9
+    "heading": 136.9,
+    "modex": "211"
    },
    "E4": {
     "x": 168.4,
     "y": -6.4,
-    "heading": 140.3
+    "heading": 140.3,
+    "modex": "212"
    },
    "D2": {
     "x": 122.7,
     "y": -34.1,
-    "heading": 89.0
+    "heading": 89.0,
+    "modex": "213"
    },
    "D3": {
     "x": 136.5,
     "y": -29.6,
-    "heading": 102.4
+    "heading": 102.4,
+    "modex": "214"
    },
    "D4": {
     "x": 147.3,
     "y": -28.6,
-    "heading": 90.6
+    "heading": 90.6,
+    "modex": "215"
    },
    "D5": {
     "x": 161.4,
     "y": -34.4,
-    "heading": 91.5
+    "heading": 91.5,
+    "modex": "216"
    },
    "D6": {
     "x": 210.0,
     "y": -26.1,
-    "heading": 90.0
+    "heading": 90.0,
+    "modex": "217"
    },
    "D7": {
     "x": 221.1,
     "y": -34.4,
-    "heading": 91.5
+    "heading": 91.5,
+    "modex": "220"
    },
    "D8": {
     "x": 231.8,
     "y": -32.0,
-    "heading": 94.8
+    "heading": 94.8,
+    "modex": "221"
    },
    "H1": {
     "x": 248.4,
     "y": -15.4,
-    "heading": 136.8
+    "heading": 136.8,
+    "modex": "222"
    },
    "H2": {
     "x": 264.5,
     "y": -14.5,
-    "heading": 153.4
+    "heading": 153.4,
+    "modex": "223"
    },
    "H3": {
     "x": 279.1,
     "y": -12.3,
-    "heading": 156.8
+    "heading": 156.8,
+    "modex": "224"
    },
    "H4": {
     "x": 295.3,
     "y": -12.1,
-    "heading": 158.1
+    "heading": 158.1,
+    "modex": "225"
    },
    "H5": {
     "x": 311.2,
     "y": -10.5,
-    "heading": 156.0
+    "heading": 156.0,
+    "modex": "226"
    }
   }
  },
@@ -294,13 +350,16 @@
    "x": 219.0,
    "y": 4.25,
    "heading": 1.5,
-   "wings": "spread"
+   "wings": "spread",
+   "modex": "202"
   },
   "L2": {
    "x": 185.0,
    "y": -0.5,
    "heading": 1.5,
-   "wings": "folded"
+   "wings": "folded",
+   "modex": "227"
   }
- }
+ },
+ "modex": "Aircraft numbers. Invented, 200 to 241 without the digits 8 and 9, so that no two aircraft on deck look the same. Aircraft 202 is the one in the photographs"
 }

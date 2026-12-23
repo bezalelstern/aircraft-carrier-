@@ -1,15 +1,16 @@
-"""Medium and light F/A-18F in the parked pose. python versions.py G04.blend OUT_DIR"""
+"""Medium and light F/A-18F. python versions.py G06.blend OUT_DIR [catapult]
+Parked by default. With catapult it writes one medium aircraft with spread wings, ready on the catapult."""
 import sys
 exec(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'base.py')).read())
 import bmesh,cv2
 from mathutils.bvhtree import BVHTree
-SRC,D=[os.path.abspath(p) for p in sys.argv[-2:]];D+='/';os.makedirs(D,exist_ok=True);O=load(SRC);state(O,**PARKED);dg=bpy.context.evaluated_depsgraph_get()
+CAT=sys.argv[-1]=='catapult';SRC,D=[os.path.abspath(p) for p in sys.argv[1:3]];D+='/';os.makedirs(D,exist_ok=True);O=load(SRC);state(O,**(CATAPULT if CAT else PARKED));dg=bpy.context.evaluated_depsgraph_get()
 # palette of the plain materials
 PAL={}
 for m in bpy.data.materials:
  b=next((n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None) if m.node_tree else None
- if b and (m.name.startswith('F18_') or m.name=='Lights'):PAL[m.name]=([*b.inputs['Base Color'].default_value[:3]],b.inputs['Metallic'].default_value,b.inputs['Roughness'].default_value)
-PAL['Canopy']=([.012,.016,.018],.0,.12);PAL['Seat']=([.03,.032,.03],0,.8);NAMES=list(PAL);N=32;srgb=lambda c:np.where(np.array(c)<=.0031308,np.array(c)*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055)
+ if b and (m.name.startswith('F18_') and not m.name.startswith(('F18_Lamp','F18_Plume')) or m.name=='Lights'):PAL[m.name]=([*b.inputs['Base Color'].default_value[:3]],b.inputs['Metallic'].default_value,b.inputs['Roughness'].default_value)
+PAL['Canopy']=([.012,.016,.018],.0,.12);PAL['Seat']=([.03,.032,.03],0,.8);NAMES=list(PAL);N=32;assert len(NAMES)<=N;srgb=lambda c:np.where(np.array(c)<=.0031308,np.array(c)*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055)
 pb=np.zeros((8,N*8,3),'u1');po=pb.copy()
 for i,n in enumerate(NAMES):
  c,me,ro=PAL[n];me=min(me,.85);pb[:,i*8:i*8+8]=(np.clip(srgb(c),0,1)*255+.5).astype('u1');po[:,i*8:i*8+8]=[255,int(ro*255),int(me*255)]
@@ -18,34 +19,43 @@ cv2.imwrite(D+'pal_base.png',pb[:,:,::-1]);cv2.imwrite(D+'pal_orm.png',po[:,:,::
 IN=('Bay','CanopySeal','CanopyActuator','CanopyRod','HUD','CanopyMirrors')
 P,U,K,T=[],[],[],[]     # position, uv, material index (-1 airframe, -2 glass, else palette), object tag
 for o in O:
- if o.type!='MESH' or o.name.endswith('_Ref') or not o.name.startswith(('F18F','F18_')):continue
+ if o.type!='MESH' or o.name.endswith('_Ref') or o.name.startswith(('F18F_Light_','F18F_Plume_')) or not o.name.startswith(('F18F','F18_')):continue
  e=o.evaluated_get(dg);m=e.to_mesh();m.calc_loop_triangles();mw=np.array(e.matrix_world);v=np.array([q.co[:] for q in m.vertices])@mw[:3,:3].T+mw[:3,3];n=len(m.loop_triangles);t=np.array([q.vertices[:] for q in m.loop_triangles]);l=np.array([q.loops[:] for q in m.loop_triangles]);uv=np.zeros((len(m.loops),2))
  if m.uv_layers:uv=np.array([q.uv[:] for q in m.uv_layers.active.data])
  mi=np.array([q.material_index for q in m.loop_triangles]);nm=[s.material.name if s.material else '' for s in o.material_slots] or ['']
  code={i:(-1 if x=='airframe' else -2 if x=='Glass' else NAMES.index(x) if x in NAMES else NAMES.index('F18_Dark')) for i,x in enumerate(nm)}
  if mw[:3,:3].shape and np.linalg.det(mw[:3,:3])<0:t=t[:,::-1];l=l[:,::-1]
  P.append(v[t]);U.append(uv[l]);K.append(np.array([code[min(i,len(nm)-1)] for i in mi]));T+=[o.name]*n
-P=np.concatenate(P);U=np.concatenate(U);K=np.concatenate(K);T=np.array(T);print('source triangles',len(P),{int(k):int((K==k).sum()) for k in(-1,-2)})
+P=np.concatenate(P);U=np.concatenate(U);K=np.concatenate(K);T=np.array(T);print('palette',len(NAMES));print('source triangles',len(P),{int(k):int((K==k).sum()) for k in(-1,-2)})
 nr=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);A=np.linalg.norm(nr,axis=1);ok=A>1e-10;P,U,K,T,nr,A=P[ok],U[ok],K[ok],T[ok],nr[ok],A[ok];nr/=A[:,None]
 def seen(block):
- """triangles that some direction outside can see"""
+ """side from which some direction outside can see each triangle: 1 front, -1 back only, 0 hidden. Some panels of the base model face inward"""
  f=np.where(block)[0];B=BVHTree.FromPolygons([tuple(q) for q in P[f].reshape(-1,3)],np.arange(len(f)*3).reshape(-1,3).tolist(),all_triangles=True)
- g=np.arange(42)+.5;ph=np.arccos(1-2*g/42);th=math.pi*(1+5**.5)*g;Q=np.column_stack((np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)));Q=Q[Q[:,2]>-.45];C=P.mean(1);r=np.zeros(len(P),bool)
+ g=np.arange(42)+.5;ph=np.arccos(1-2*g/42);th=math.pi*(1+5**.5)*g;Q=np.column_stack((np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)));Q=Q[Q[:,2]>-.45];C=P.mean(1);r=np.zeros(len(P),int)
  for i in range(len(P)):
-  for c in(C[i],*(P[i]*.8+C[i]*.2)) if A[i]>.004 else (C[i],):
-   for q in Q:
-    s=q@nr[i]
-    if s<.05 and (K[i]!=-1 or s>-.05 or True):
-     if s<.05:continue
-    if B.ray_cast(Vector(c+nr[i]*.002+q*.001),Vector(q),30)[0] is None:r[i]=True;break
+  for side in(1,-1):
+   for c in(C[i],*(P[i]*.8+C[i]*.2)) if A[i]>.004 else (C[i],):
+    for q in Q[Q@nr[i]*side>.05]:
+     if B.ray_cast(Vector(c+nr[i]*side*.002+q*.001),Vector(q),30)[0] is None:r[i]=side;break
+    if r[i]:break
    if r[i]:break
  return r
 glass=K==-2;inside=np.array([any(k in n for k in IN) for n in T]);cock=np.array(['Cockpit' in n for n in T])
 if os.path.exists(D+'seen.npz') and len(np.load(D+'seen.npz')['a'])==len(P):z=np.load(D+'seen.npz');vm,vl=z['a'],z['b']
 else:vm=seen(~glass);vl=seen(np.ones(len(P),bool));np.savez(D+'seen.npz',a=vm,b=vl)
+back=np.where(vm!=0,vm,vl)==-1;P[back]=P[back][:,::-1];U[back]=U[back][:,::-1];nr[back]*=-1;print('turned outward',int(back.sum()));vm,vl=vm!=0,vl!=0
+w=0      # two panels on the same three corners, such as the tailplane tips, would merge into one. Lift the second by 2.5 mm
+f=np.where(vm|vl)[0];from mathutils.kdtree import KDTree
+kd=KDTree(len(f));C0=P[f].mean(1)
+for i,c in enumerate(C0):kd.insert(c,i)
+kd.balance();same=lambda a,b:max(np.linalg.norm(b-q,axis=1).min() for q in a)<.004
+for i,j in enumerate(f):
+ for _,n_,_ in kd.find_range(C0[i],.004):
+  if n_<i and nr[j]@nr[f[n_]]<-.5 and same(P[j],P[f[n_]]):P[j]+=nr[j]*.0025;w+=1;break
+print('back to back panels',w)
 print('visible with clear canopy',vm.sum(),'with dark canopy',vl.sum())
 def mesh(name,sel,target,uvf,weight=None):
- me=bpy.data.meshes.new(name);me.from_pydata([tuple(q) for q in P[sel].reshape(-1,3)],[],np.arange(sel.sum()*3).reshape(-1,3).tolist());l=me.uv_layers.new(name='UVMap');l.data.foreach_set('uv',uvf(sel).astype('f').ravel());b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts[:],dist=.0015);b.to_mesh(me);b.free()
+ me=bpy.data.meshes.new(name);me.from_pydata([tuple(q) for q in P[sel].reshape(-1,3)],[],np.arange(sel.sum()*3).reshape(-1,3).tolist());l=me.uv_layers.new(name='UVMap');l.data.foreach_set('uv',uvf(sel).astype('f').ravel());b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts[:],dist=.0015);b.to_mesh(me);b.free();me.validate()
  o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(o);n=len(me.polygons)
  if n>target:
   d=o.modifiers.new('d','DECIMATE');d.ratio=target/n;d.use_collapse_triangulate=True
@@ -53,7 +63,7 @@ def mesh(name,sel,target,uvf,weight=None):
    g=o.vertex_groups.new(name='w')
    for v in me.vertices:g.add([v.index],weight(v.co),'REPLACE')
    d.vertex_group='w';d.vertex_group_factor=1.
-  r=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.vertex_groups.clear();o.data=r
+  r=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.vertex_groups.clear();o.data=r;r.validate()
  o.data.materials.clear()
  for p in o.data.polygons:p.use_smooth=True
  o.data.set_sharp_from_angle(angle=math.radians(38)) if hasattr(o.data,'set_sharp_from_angle') else None
@@ -70,7 +80,12 @@ def luv(s):
  u=np.where((K[s]==-1)[:,None,None],U[s]*[1,1-V0]+[0,V0],0);m=K[s]!=-1;k=np.where(K[s]==-2,NAMES.index('Canopy'),K[s]);q=np.column_stack(((k*32+16)/1024,np.full(s.sum(),16/1024)));u[m]=q[m][:,None];return u
 def canopy(co):
  return 1.
-a=((K==-1)&~cock|glass)&vl&~inside;R['light_paint']=[mesh('L_paint',a,4450,luv),a];g=(K>=0)&vl&~inside;R['light_plain']=[mesh('L_plain',g,4500,luv),g]
+a=((K==-1)&~cock|glass)&vl&~inside;R['light_paint']=[mesh('L_paint',a,4450,luv),a];ex=np.array(['Exhaust' in n for n in T]);g=(K>=0)&vl&~inside&~ex;R['light_plain']=[mesh('L_plain',g,4500,luv),g]
+def worst(o,sel):
+ t=BVHTree.FromPolygons([v.co[:] for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons]);f=np.where(sel)[0];d=np.array([t.find_nearest(x)[3] for x in P[f].mean(1)])*100;w={}
+ for i in f[d>3]:w[T[i]]=w.get(T[i],0)+1
+ return dict(sorted(w.items(),key=lambda q:-q[1])[:6])
+print('light parts off by more than 3 cm',worst(*R['light_plain']),worst(*R['light_paint']))
 for k,(o,s) in R.items():print(k,'from',int(s.sum()),'to',len(o.data.polygons),err(o,s))
 # textures
 def img(n):

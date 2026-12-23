@@ -1,4 +1,4 @@
-"""Shared start for the three aircraft versions: loads G04, corrects the folded width and prepares one palette material for all plain parts."""
+"""Shared start for the three aircraft versions: loads the current aircraft, corrects the folded width and prepares one palette material for all plain parts."""
 import bpy,os,math,json,numpy as np
 from mathutils import Vector,Quaternion
 HERE=os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else '.'
@@ -20,3 +20,4 @@ def state(O,**k):
   r.update_tag()
  bpy.context.view_layer.update()
 PARKED=dict(wing_fold=1,main_compress=.8,nose_compress=.8)
+CATAPULT=dict(wing_fold=0,flaps=.5,main_compress=.8,nose_compress=.8,launch_bar=1)
