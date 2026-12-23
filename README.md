@@ -1,10 +1,10 @@
 # USS Gerald R. Ford · CVN-78
 
-[Open the D07 Blender model](Models/Ford-D07.blend) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
+[Open the D08 Blender model](Models/Ford-D08.blend) · [Web viewer](Web/Ford-D08-Viewer.html) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
 
 ![Photo, C08 and D07](Previews/D07/CVN78_C08_vs_D07_comparison.jpg)
 
-D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28.
+D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a 3 MB GLB for Three.js. Download the web viewer and open it in a browser.
 
 ## Development workflow
 

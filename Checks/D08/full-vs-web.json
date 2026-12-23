@@ -1,0 +1,30 @@
+{
+ "Hero": {
+  "mean_level_difference": 0.33,
+  "percent_of_pixels_differing_by_over_40_levels": 0.152
+ },
+ "Island": {
+  "mean_level_difference": 0.41,
+  "percent_of_pixels_differing_by_over_40_levels": 0.109
+ },
+ "Deck": {
+  "mean_level_difference": 0.46,
+  "percent_of_pixels_differing_by_over_40_levels": 0.145
+ },
+ "Bow": {
+  "mean_level_difference": 0.07,
+  "percent_of_pixels_differing_by_over_40_levels": 0.002
+ },
+ "Stern": {
+  "mean_level_difference": 0.32,
+  "percent_of_pixels_differing_by_over_40_levels": 0.094
+ },
+ "Lifts": {
+  "mean_level_difference": 0.84,
+  "percent_of_pixels_differing_by_over_40_levels": 0.316
+ },
+ "Above": {
+  "mean_level_difference": 0.13,
+  "percent_of_pixels_differing_by_over_40_levels": 0.022
+ }
+}

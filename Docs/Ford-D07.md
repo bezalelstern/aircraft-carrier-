@@ -46,7 +46,7 @@ Each script opens the previous model and saves the next. Replaced parts move to 
 ### D03 | Flight deck plan
 - H-04 to H-06: landing area at 9.1°, three wires and their sheaves, catapults 106.8 m long, square blast deflectors.
 - H-16, H-17, H-23, H-24: bow deck width, bow number, tie-down pitch and markings.
-- H-26: marking layers were not merged. Moved to D08.
+- H-26: marking layers were not merged. Done in [D08](Ford-D08.md).
 
 ### D04 | Lifts and hull sides
 - H-07: moved three aircraft lifts and three weapons elevators.
