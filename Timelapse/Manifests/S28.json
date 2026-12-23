@@ -1,0 +1,13 @@
+{
+ "id": "S28",
+ "parent": "S27",
+ "track": "sea",
+ "summary": "Foam detail in the wake and bow wave",
+ "date": "2026-12-23T15:38:32.438389+00:00",
+ "source": "Snapshots/S28.html",
+ "sha256": "bf32d1529bafbb5802c95dc720be6a45fbe99c833cc15441de84ec3ad3a54418",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S28Hero.jpg",
+ "frame_sha256": "bf1038ec86045e9b6638fe8a80c985aab6d8e5c03aef43e095fe583450a8618a"
+}

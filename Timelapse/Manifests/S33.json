@@ -1,0 +1,13 @@
+{
+ "id": "S33",
+ "parent": "S32",
+ "track": "sea",
+ "summary": "Pressure-driven crest and outward displacement",
+ "date": "2026-12-23T16:15:06.855014+00:00",
+ "source": "Snapshots/S33.html",
+ "sha256": "b50af7b79821d3d63300b5792769b5caa9da2e98ee374327273d61f84781bb33",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S33Hero.jpg",
+ "frame_sha256": "39590dd42ba061c3561b9697677e5be843986e43aec5c73659893b41dd90161b"
+}

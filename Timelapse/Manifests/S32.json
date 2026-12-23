@@ -1,0 +1,13 @@
+{
+ "id": "S32",
+ "parent": "S31",
+ "track": "sea",
+ "summary": "Wetted hull sections follow pitch and roll",
+ "date": "2026-12-23T16:15:06.734449+00:00",
+ "source": "Snapshots/S32.html",
+ "sha256": "60fd46163177653d2268735a36dc37d5c04e1a17f05c12d6428165dee5ca5c73",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S32Hero.jpg",
+ "frame_sha256": "325af34be46f47b66ccacd6d083d20fe0a1b9692fba759f5862bdd9ede3dcb47"
+}

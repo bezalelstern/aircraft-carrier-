@@ -1,0 +1,13 @@
+{
+ "id": "S22",
+ "parent": "S21",
+ "track": "sea",
+ "summary": "D08 hull, deck markings and waterline fit",
+ "date": "2026-12-23T12:11:23.006901+00:00",
+ "source": "Snapshots/S22.html",
+ "sha256": "f1a2fedda3797eaa83ed2eba1eff54b772c9059224e5b3c14a8dd019c4cea99d",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S22Hero.jpg",
+ "frame_sha256": "079ba77d7142fe585c248db11e45f185b902ed4cd6fb9d712ce7af116c936132"
+}

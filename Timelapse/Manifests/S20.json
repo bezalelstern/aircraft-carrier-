@@ -1,0 +1,13 @@
+{
+ "id": "S20",
+ "parent": "S19",
+ "track": "sea",
+ "summary": "Wind-driven rain and lightning",
+ "date": "2026-12-23T11:26:18.858026+00:00",
+ "source": "Snapshots/S20.html",
+ "sha256": "3d49f3e30e652e1a1accc99b37285b2e97d362845127d2cd9074e3763052aded",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S20Hero.jpg",
+ "frame_sha256": "89af14fabaea9f09ac8d6ed754ce832a41697d948296c2bd98af0cf89697f7f2"
+}

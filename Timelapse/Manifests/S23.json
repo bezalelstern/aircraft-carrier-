@@ -1,0 +1,13 @@
+{
+ "id": "S23",
+ "parent": "S22",
+ "track": "sea",
+ "summary": "Two-band GPU FFT and directional short waves",
+ "date": "2026-12-23T12:13:08.776481+00:00",
+ "source": "Snapshots/S23.html",
+ "sha256": "5a66678f08bad66e7502c682b7098dcf8a632af257e81cdc0a23ef318a6af24b",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S23Hero.jpg",
+ "frame_sha256": "9e0294e2f443cb98e8afd8c54f3b449f82bd883b4d15bdca7eb8c9e06267269f"
+}

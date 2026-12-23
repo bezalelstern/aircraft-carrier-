@@ -1,0 +1,173 @@
+import {loads,launchHistory} from './impact.js'
+import {sectionUniforms} from './sections.js'
+import {panorama} from './panorama.js'
+import {assets} from './assets.js'
+import {offshore} from './offshore.js'
+import {breaking,accumulated} from "./breaking.js"
+import {optics} from './optics.js'
+import {height,swellGLSL} from "./swell.js"
+import {bubbles,foamGLSL} from "./foam.js"
+import {follow} from "./motion.js"
+import {wake,history,sternGLSL} from "./wake.glsl.js"
+import {widths,hullGLSL,bowGLSL} from "./contact.js"
+import {Reflector} from "three/addons/objects/Reflector.js"
+import {details} from "./details.js"
+import {gpuSpectrum} from './gpu.js'
+import {spectrum} from "./spectrum.js"
+import * as T from 'three'
+export function ocean(scene,ship,renderer,params){
+ // Stretch grid spacing with distance from the waterline.
+ const grid=new T.PlaneGeometry(2,2,500,280),pos=grid.attributes.position
+ for(let i=0;i<pos.count;i++){
+  let x=pos.getX(i),y=pos.getY(i)
+  // Keep sub-metre cells all the way to the bow, then expand offshore.
+  const edge=(v,k)=>Math.sign(v)*(t=>220*t*t+12280*t**12)(Math.max(0,(Math.abs(v)-k)/(1-k)))
+  pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
+ }
+ const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
+ const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
+ const impacts=loads(),past=launchHistory()
+ const uniforms={launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
+ uniforms.froth={value:fft.tex}
+ const vertexShader=`
+ uniform mat4 textureMatrix; varying vec4 mirror;
+ varying vec3 p;
+ varying vec4 swellData;
+ uniform float time,travel,knots;
+ uniform float gpu;uniform sampler2D wave,detail,chop;
+ ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
+ void main(){
+  p=(modelMatrix*vec4(position,1.)).xyz;
+  if(contactMode>.5 && p.x>68. && p.x<218.){
+   p.x+=14.4*sin((p.x-68.)*.041887902);
+  }
+  float radius=length(p.xz);
+  float smoothFar=smoothstep(285.,1250.,radius);
+  swellData=swell(p.xz+vec2(travel,0.))*(1.-smoothFar);
+  vec2 q=distort(p.xz,p.xz+vec2(travel,0.));
+  float middle=texture2D(wave,q/(160.+13.*gpu)).r;
+  float fine=texture2D(chop,q/31.).r*gpu;
+  p.y+=swellData.x+(1.+storm*2.)*(middle+fine*.74)*(1.-smoothstep(180.,510.,radius));
+  vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
+  float runup=exp(-abs(contactMode>.5?hullGap(p):sideGap(p.xz))*.19)*storm;
+  float slam=smoothstep(-1.,4.8,swellData.x+2.6*swellData.w);
+  p.y+=crest.x+sternHeight(p.xz)+(1.-contactMode)*runup*slam*(2.6+crest.x*.95);
+  p.xz+=swellData.yz*1.43*(1.-runup);
+  float curl=contactMode>.5?.77*min(1.6,crest.z)*smoothstep(0.,2.5,abs(p.z)):crest.z*.51;
+  p.z+=sign(p.z)*curl;
+  mirror=textureMatrix*vec4(mix(position.x,p.x,contactMode),position.yz,1.);
+  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ }`
+ const fragmentShader=`
+ ${panorama}
+ uniform vec4 newMaps; uniform sampler2D rippleMap,laceMap;
+ uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
+ varying vec3 p;
+ varying vec4 swellData;
+ uniform float time,travel,knots;
+ uniform float gpu;uniform sampler2D wave,detail,chop;
+ ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
+ void main(){
+  vec3 col=vec3(.008,.107,.23);
+  vec2 q=distort(p.xz,p.xz+vec2(travel,0.));
+  vec4 mid=texture2D(wave,q/(160.+13.*gpu));
+  vec4 shortWave=texture2D(chop,q/31.);
+  vec2 slope=mid.gb+mix(texture2D(wave,q.yx/42.+time*.014).bg*.99,shortWave.gb*1.21,gpu);
+  // Independent wind and crosswind ripples. Retain wave heights and silhouette.
+  vec2 oldDetail=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
+  oldDetail+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
+  oldDetail+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
+  mat2 turn=mat2(.8,.6,-.6,.8);
+  vec2 n1=texture2D(rippleMap,q/59.+vec2(.011,-.004)*time).rg-.498;
+  vec2 n2=texture2D(rippleMap,turn*q/24.-vec2(.006,.016)*time).rg-.498;
+  vec2 n3=texture2D(rippleMap,q.yx/7.+vec2(-.016,.019)*time).gr-.498;
+  float distanceEye=length(p-cameraPosition);
+  float closeDetail=1.-smoothstep(45.,275.,distanceEye);
+  vec2 ripples=.29*oldDetail+.58*n1+.43*(n2*turn)+.28*n3;
+  slope+=mix(oldDetail,ripples,newMaps.x*(.24+.76*closeDetail));
+  float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye);
+  slope=slope*(.87+.52*storm)*slopeFade+swellData.yz;
+  float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
+  vec2 secondary=mat2(.798,.603,-.603,.798)*q;
+  slope+=texture2D(wave,secondary/129.+.0019*time).bg*.46*slopeFade*offshoreWeight;
+  float power=smoothstep(0.,28.,knots);
+  vec3 breaking=breaker(p.xz,power);
+  vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+  slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.));
+  vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
+  vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
+  ${optics}
+  float gap=contactMode>.5?hullGap(p):sideGap(p.xz);
+  if(gap < (contactMode>.5? -1.6 : -.65-4.*storm))discard;
+  vec2 flow=q*vec2(.62,1.);
+  float a=texture2D(detail,flow/29.+time*.014).b;
+  float b=texture2D(detail,flow/8.-time*.04).b;
+  float grain=texture2D(detail,flow/3.5).a;
+  float foamNoise=(a-.5)*.85+(b-.5)*.82+(grain-.5)*.43;
+  float band=max(gap,0.);
+  float wall=exp(-band/(.55+power*3.7));
+  float foam=wall*(.16+power*(.56+.48*breaking.y))*(.86+foamNoise);
+  foam+=breaking.z*(.86+foamNoise)+.25*breaking.y*power*wall;
+  float churn=.57*foam+power*.39*wall;
+  float skirt=power*bell((band-4.-a*3.)/5.)*bell((p.x-108.)/58.);
+  foam+=skirt*(.25+.68*foamNoise);churn+=skirt*.39;
+  // Wind strips white water from the compressed side of each crest.
+  float stress=swellData.w*.92+swellData.x*.023;
+  float capFront=smoothstep(.16,.42,stress+foamNoise*.32);
+  float fleck=texture2D(detail,(q+vec2(6.,-2.)*time)*vec2(.011,.028)).b;
+  float washout=smoothstep(.06,.34,stress+.26*(fleck-.5));
+  float contact=exp(-band*.155)*smoothstep(-.7,4.6,swellData.x+2.6*swellData.w);
+  foam+=storm*(.65*capFront+.16*washout+.89*contact);
+  churn+=storm*(.42*washout+.47*contact);
+  ${accumulated}
+  if(contactMode>.5){
+   float zone=exp(-band*.070)*smoothstep(53.,112.,p.x)*(1.-smoothstep(156.,167.,p.x));
+   float turbulence=smoothstep(.04,.94,breaking.z);
+   float flood=1.-exp(-foam*.87);
+   foam=mix(foam,flood*(.89+foamNoise*.61),zone);
+   churn=mix(churn,min(.81,.80*churn+.21*turbulence),zone);
+  }
+  ${wake}
+  ${foamGLSL}
+  col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
+  float visibility=length(cameraPosition-p);
+  vec3 steel=mix(vec3(.021,.046,.057),vec3(.175,.237,.258),f);
+  float lift=clamp(.71+.95*dot(N,normalize(vec3(.3,.21,-.7)))+.058*swellData.x,.4,1.4);
+  vec3 dark=mix(steel*lift,(col+through*rimLight*.57*(1.-cap))*vec3(.61,.69,.74),clamp(.47+cap*.52+.14*air,0.,1.));
+  col=mix(col,mix(dark,vec3(.167,.21,.235),1.-exp(-visibility*visibility*.00000155)),storm);
+  col+=flash*vec3(.63,.78,1.)*(.025+.13*f+max(0.,col.r)*.26);
+  float farFade=mix(smoothstep(900.,4200.,visibility),smoothstep(380.,1270.,visibility),storm);
+  vec3 fogTint=horizonTint(storm);
+  if(newMaps.z>.5){
+   float angle=abs(V.y);
+   float depthFade=mix(smoothstep(1200.,6000.,visibility),smoothstep(420.,2200.,visibility),storm);
+   farFade=max(depthFade,smoothstep(180.,540.,visibility)*(1.-smoothstep(.0,.024,angle)));
+   farFade=max(farFade,.66*storm*smoothstep(265.,740.,length(p.xz)));
+   if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
+  }
+  col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
+  gl_FragColor=vec4(col,1.);
+  #include <colorspace_fragment>
+ }`
+ const sea=new Reflector(grid,{textureWidth:640,textureHeight:360,multisample:0,shader:{uniforms:{color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null}},vertexShader,fragmentShader}})
+ Object.assign(sea.material.uniforms,uniforms)
+ sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
+ scene.add(sea)
+ let distance=0,lastSeek=-1
+ const advance=(t,dt,speed,seek,storm)=>{
+  fft.step(t)
+  trail.step(speed,dt,seek)
+  distance=seek?t*speed*.51444:distance+speed*.51444*dt
+  uniforms.storm.value=storm
+  const short=follow(ship,fft.sample||fft.field,distance,seek?(lastSeek===t?0:1):dt,t,storm)
+  lastSeek=t
+  impacts.step(t,distance,speed,storm,ship,short)
+  past.step(t,impacts.field)
+  ship.updateMatrixWorld(true)
+  uniforms.intoShip.value.copy(ship.matrixWorld).invert()
+  uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
+  if(memory)uniforms.froth.value=memory(t)
+ }
+ return Object.assign(advance,{uniforms,gpu,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
+}

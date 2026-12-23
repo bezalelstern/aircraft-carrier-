@@ -1,0 +1,34 @@
+// Thin crests transmit more blue-green light. Approximate optical path
+// length from curvature and elevation, not a second underwater camera.
+export const optics=`
+  vec3 L=normalize(vec3(.65,.76,.25));
+  float nv=clamp(dot(N,V),0.,1.);
+  float nl=max(0.,dot(N,L));
+  float f=.0204+.9796*pow(1.-nv,5.);
+  float distEye=length(cameraPosition-p);
+  float resolve=1.-smoothstep(65.,650.,distEye);
+  float convex=max(0.,mid.a*1.8+shortWave.a*.22*gpu+swellData.w*.86);
+  float rimLight=smoothstep(.01,.38,convex+.075*swellData.x+.35*breaking.x);
+  float path=mix(17.,1.7,rimLight)*(.82+.41*nv);
+  vec3 trans=exp(-path*vec3(.71,.166,.084));
+  vec3 deep=mix(vec3(.0012,.029,.084),vec3(.010,.039,.043),storm);
+  float scatter=(.16+.59*nl+.45*pow(max(0.,dot(-V,L)),4.))*(1.-.48*storm);
+  vec3 through=deep*(.62+.59*nl)+scatter*trans*vec3(.052,.35,.325)*(.22+.78*rimLight);
+  float contactDistance=abs(contactMode>.5?hullGap(p):sideGap(p.xz));
+  float occlusion=1.-.46*exp(-contactDistance*.12);
+  vec3 sky=mix(vec3(.48,.683,.87),vec3(.056,.225,.49),smoothstep(.0,.67,R.y));
+  sky=mix(sky,vec3(.194,.245,.286)*(.93-.48*max(R.y,0.)),storm);
+  vec3 env=panoramaAt(vec3(R.x,abs(R.y),R.z),storm,mix(4.6,2.6,resolve));
+  sky=mix(sky,env,newMaps.z*mix(.34,.55,storm)*smoothstep(.005,.15,abs(R.y)));
+  vec2 uv=mirror.xy/mirror.w+N.xz*vec2(.081,.22);
+  vec3 reflected=texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
+  float edge=smoothstep(0.,.048,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+  float nearShip=exp(-contactDistance*.023);
+  float hullWeight=edge*nearShip*(1.-smoothstep(.24,.63,reflected.b));
+  sky=mix(sky,reflected,.77*hullWeight);
+  col=mix(through*occlusion,sky,f*.59);
+  float shine=clamp(dot(R,L),0.,1.);
+  float glint=pow(shine,mix(245.,920.,resolve))*mix(.29,2.75,resolve);
+  col+=vec3(1.,.914,.803)*(glint+.042*pow(shine,47.))*(1.-storm)*occlusion;
+  col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.)*.00033));
+`
