@@ -1,12 +1,12 @@
 # USS Gerald R. Ford · CVN-78
 
-[Open the Q01 Blender model](Models/Ford-Q01.blend) · [Web viewer](Web/Ford-Q01-Viewer.html) · [Q01 tow tractors report](Docs/Ford-Q01.md) · [E01 lifts report](Docs/Ford-E01.md) · [D15 to D18 report](Docs/Ford-D18.md) · [Wear report](Docs/Ford-D14.md) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
+[Open the E02 Blender model](Models/Ford-E02.blend) · [Web viewer](Web/Ford-E02-Viewer.html) · [E02 launch gear report](Docs/Ford-E02.md) · [Q01 tow tractors report](Docs/Ford-Q01.md) · [E01 lifts report](Docs/Ford-E01.md) · [D15 to D18 report](Docs/Ford-D18.md) · [Wear report](Docs/Ford-D14.md) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
 
 **Aircraft and simulation:** [F/A-18F Super Hornet](Aircraft/F18F/README.md) · [flight deck simulation](Simulation/README.md) · [plan for three aircraft versions](Aircraft/F18F/Docs/Versions.md)
 
 ![Photographs, model D14 and model D18](Previews/D18/Ford-D18-Compare-Stern-Port.jpg)
 
-D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a GLB for Three.js. D10 to D13 add physically based materials based on Navy color standards and photo measurements. D14 adds wear mapped from March 2023 photographs. Download the web viewer and open it in a browser. D15 to D18 correct the island, bow, stern and deck-edge galleries after an independent photo review. E01 makes the three aircraft lifts move. Q01 adds nine tow tractors to the flight deck.
+D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a GLB for Three.js. D10 to D13 add physically based materials based on Navy color standards and photo measurements. D14 adds wear mapped from March 2023 photographs. Download the web viewer and open it in a browser. D15 to D18 correct the island, bow, stern and deck-edge galleries after an independent photo review. E01 makes the three aircraft lifts move. Q01 adds nine tow tractors to the flight deck. E02 makes the blast deflectors rise and the catapult shuttles move.
 
 ## Aircraft and flight simulation
 
