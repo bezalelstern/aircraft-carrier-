@@ -61,7 +61,8 @@ Blast deflector 2, the shuttle of catapult 2 and wire 2 move in this file and on
 
 ## Not included yet
 
-- Deck crew, sound, ship motion in waves and other aircraft on deck
+- Sound, see the [plan](Docs/Sound-Plan.md)
+- Deck crew, ship motion in waves and other aircraft on deck
 - A test on a real phone. The page lowers its resolution when frames are slow
 - Water in the Blender file
 
