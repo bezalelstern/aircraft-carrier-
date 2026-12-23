@@ -20,6 +20,11 @@ export const duskGLSL=`
   vec3 veil=vec3(.19,.117,.134)+vec3(.5,.156,.026)*pow(fwd,8.);
   raw=mix(veil,raw,smoothstep(0.,.055,d.y)*.95+.05);
   return mix(raw,vec3(.098,.112,.155)+.17*raw,k*.76);
+ }
+ vec3 eveningAir(vec3 original,vec3 d,float k,float level){
+  vec3 evening=twilight(d,k,level);
+  vec3 cloudy=original*vec3(.71,.57,.67)+evening*.24;
+  return mix(evening,cloudy,k*.87);
  }`
 
 // In ship space, intersect a low solar ray with a softened flight-deck

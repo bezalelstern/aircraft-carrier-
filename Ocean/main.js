@@ -1,3 +1,4 @@
+import {shipLighting} from './rig.js'
 import {daylight} from './daylight.js'
 import {assets,ready} from './assets.js'
 import {panel} from "./panel.js"
@@ -56,6 +57,7 @@ function frame(ms){
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
 const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matches)
+let illuminate
 function update(t,dt){
  storm=weather.advance(dt)
  assets.dusk.value=clock.advance(dt)
@@ -63,16 +65,15 @@ function update(t,dt){
  const flash=weather.light?lightning(t,storm):0
  drops(t,storm,speed);spritz(t,speed);air(t,storm,flash)
  sea.uniforms.flash.value=flash
- sun.intensity=2.65-1.97*storm+1.15*flash
- sun.color.setHex(0xfff4df).lerp(new T.Color(0xccdcff),storm)
- fill.intensity=1.21+.24*storm+.51*flash
- scene.fog.density=storm*.00090
- sea(t,paused?0:dt,speed,params.has("qa"),storm)}
+ sea(t,paused?0:dt,speed,params.has("qa"),storm)
+ illuminate(storm,flash)
+}
 async function start(){
  const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
  if(!model.getObjectByName("Hull")||!model.getObjectByName("FlightDeck"))throw Error("Missing D08 hull or deck")
  model.position.x=-168
  const hull=batch(model);hull.castShadow=hull.receiveShadow=true;ship.add(hull)
+ illuminate=shipLighting(renderer,scene,ship,sun,fill)
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}

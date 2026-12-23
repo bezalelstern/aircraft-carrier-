@@ -148,8 +148,8 @@ export function ocean(scene,ship,renderer,params){
    if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
   }
   if(dusk>0. && farFade>.0){
-   vec3 haze=twilight(vec3(-V.x,.0,-V.z),storm,4.6);
-   fogTint=mix(fogTint,haze,dusk*(1.-storm*.80));
+   vec3 haze=eveningAir(fogTint,vec3(-V.x,.0,-V.z),storm,0.);
+   fogTint=mix(fogTint,haze,dusk);
   }
   col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
   gl_FragColor=vec4(col,1.);

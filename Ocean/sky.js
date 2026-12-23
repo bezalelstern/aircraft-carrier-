@@ -33,9 +33,7 @@ export function sky(scene){
    vec3 air=mix(horizonTint(storm),horizonAir(d,horizonTint(storm),storm),newMaps.z);
    col=mix(air,col,smoothstep(.0,mix(.064,mix(.041,.092,storm),newMaps.z),h));
    if(dusk>0.){
-    vec3 evening=twilight(d,storm,0.);
-    vec3 cloudsAtDusk=col*vec3(.76,.58,.61)+evening*.27;
-    evening=mix(evening,cloudsAtDusk,storm*.87);
+    vec3 evening=eveningAir(col,d,storm,0.);
     col=mix(col,evening,dusk);
     float a=length(d-solar);
     float disc=1.-smoothstep(.0066,.0085,a);

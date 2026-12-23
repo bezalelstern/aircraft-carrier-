@@ -1,0 +1,13 @@
+{
+ "id": "S38",
+ "parent": "S37",
+ "track": "sea",
+ "summary": "Golden light and fitted ship shadows",
+ "date": "2026-12-23T20:08:24.054887+00:00",
+ "source": "Snapshots/S38.html",
+ "sha256": "e3f44f4e7cfa3463354c09ed4ed010a87db80962d141612614d3883492378914",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S38Hero.jpg",
+ "frame_sha256": "6a116a990f343f455321b5a2913edc14586941804f3155a88f3ca5796e6809b1"
+}
