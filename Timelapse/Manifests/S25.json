@@ -1,0 +1,13 @@
+{
+ "id": "S25",
+ "parent": "S24",
+ "track": "sea",
+ "summary": "Drifting whitecaps and residual bubbles",
+ "date": "2026-12-23T15:01:09.701621+00:00",
+ "source": "Snapshots/S25.html",
+ "sha256": "8d6cbe8f01ee3164318899c581064e3f6254cbf92a790da91287aef56ecdcdb4",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S25Hero.jpg",
+ "frame_sha256": "35837e27efd51fc707d1ea3bf2de39ac227b4aeb2eca8513b05cca8cef10b9d1"
+}

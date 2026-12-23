@@ -1,3 +1,4 @@
+import {breaking,accumulated} from "./breaking.js"
 import {optics} from './optics.js'
 import {height,swellGLSL} from "./swell.js"
 import {bubbles,foamGLSL} from "./foam.js"
@@ -21,6 +22,8 @@ export function ocean(scene,ship,renderer,params){
  const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
  const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
  const uniforms={gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const memory=gpu?breaking(renderer,uniforms):null
+ uniforms.froth={value:fft.tex}
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
@@ -45,7 +48,7 @@ export function ocean(scene,ship,renderer,params){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
- uniform float flash;uniform sampler2D tDiffuse,cells; varying vec4 mirror;
+ uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;
  varying vec4 swellData;
  uniform float time,travel,knots;
@@ -90,6 +93,7 @@ export function ocean(scene,ship,renderer,params){
   float contact=exp(-band*.155)*smoothstep(-.7,4.6,swellData.x+2.6*swellData.w);
   foam+=storm*(.65*capFront+.16*washout+.89*contact);
   churn+=storm*(.42*washout+.47*contact);
+  ${accumulated}
   ${wake}
   ${foamGLSL}
   col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*storm);
@@ -114,6 +118,7 @@ export function ocean(scene,ship,renderer,params){
   uniforms.storm.value=storm
   follow(ship,fft.sample||fft.field,distance,seek?1:dt,t,storm)
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
+  if(memory)uniforms.froth.value=memory(t)
  }
  return Object.assign(advance,{uniforms,gpu,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
 }
