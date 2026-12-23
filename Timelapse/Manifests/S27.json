@@ -1,0 +1,13 @@
+{
+ "id": "S27",
+ "parent": "S26",
+ "track": "sea",
+ "summary": "Wind ripples from a water normal map",
+ "date": "2026-12-23T15:38:32.338176+00:00",
+ "source": "Snapshots/S27.html",
+ "sha256": "b95e9e9aceacb1ffb4fef7acd437c20e4ade5ce2bc296a0b606fd82cc792a17b",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S27Hero.jpg",
+ "frame_sha256": "3961594bcdf09970df2e3d70c962ce76c3289932a2b0097a9659e9b3976b65bc"
+}

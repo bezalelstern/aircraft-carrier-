@@ -1,0 +1,22 @@
+import * as T from 'three'
+import normals from './assets/waternormals.jpg'
+// Embedded textures, no CDN. The same uniforms drive the sky, water and particles.
+const loading=[]
+const loader=new T.TextureLoader()
+function map(url,wrapY=true){
+ let texture
+ loading.push(new Promise((resolve,reject)=>{
+  texture=loader.load(url,resolve,undefined,reject)
+ }))
+ texture.flipY=false
+ texture.wrapS=T.RepeatWrapping
+ texture.wrapT=wrapY?T.RepeatWrapping:T.ClampToEdgeWrapping
+ texture.colorSpace=T.NoColorSpace
+ texture.minFilter=T.LinearMipmapLinearFilter
+ return {value:texture}
+}
+export const assets={
+ newMaps:{value:new T.Vector4(1,1,1,1)},
+ rippleMap:map(normals)
+}
+export const ready=Promise.all(loading)

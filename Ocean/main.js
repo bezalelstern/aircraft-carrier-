@@ -1,3 +1,4 @@
+import {ready} from './assets.js'
 import {panel} from "./panel.js"
 import {rain,lightning} from "./weather.js"
 import {spray} from "./spray.js"
@@ -64,7 +65,7 @@ async function start(){
  if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,gpu:sea.gpu,...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)
 }
-start().catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
+ready.then(start).catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
 import {views} from './cameras.js'
 const $=s=>document.querySelector(s)
 for(const v of Object.keys(views))$('select').add(new Option(v,v))

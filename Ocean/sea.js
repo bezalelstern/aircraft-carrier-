@@ -1,3 +1,4 @@
+import {assets} from './assets.js'
 import {offshore} from './offshore.js'
 import {breaking,accumulated} from "./breaking.js"
 import {optics} from './optics.js'
@@ -22,7 +23,7 @@ export function ocean(scene,ship,renderer,params){
  }
  const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
  const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
- const uniforms={gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const uniforms={...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
  uniforms.froth={value:fft.tex}
  const vertexShader=`
@@ -51,6 +52,7 @@ export function ocean(scene,ship,renderer,params){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
+ uniform vec4 newMaps; uniform sampler2D rippleMap;
  uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;
  varying vec4 swellData;
@@ -63,9 +65,15 @@ export function ocean(scene,ship,renderer,params){
   vec4 mid=texture2D(wave,q/(160.+13.*gpu));
   vec4 shortWave=texture2D(chop,q/31.);
   vec2 slope=mid.gb+mix(texture2D(wave,q.yx/42.+time*.014).bg*.99,shortWave.gb*1.21,gpu);
-  slope+=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
-  slope+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
-  slope+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
+  // Independent wind and crosswind ripples. Retain wave heights and silhouette.
+  vec2 oldDetail=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
+  oldDetail+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
+  oldDetail+=(texture2D(detail,q/6.+time*.07).rg-.5)*.20;
+  mat2 turn=mat2(.8,.6,-.6,.8);
+  vec2 n1=texture2D(rippleMap,q/87.+vec2(.011,-.004)*time).rg-.498;
+  vec2 n2=texture2D(rippleMap,turn*q/24.-vec2(.006,.016)*time).rg-.498;
+  vec2 n3=texture2D(rippleMap,q.yx/7.+vec2(-.016,.019)*time).gr-.498;
+  slope+=mix(oldDetail,.31*oldDetail+.88*n1+.51*(n2*turn)+.29*n3,newMaps.x);
   float distanceEye=length(p-cameraPosition);
   float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye);
   slope=slope*(.87+.52*storm)*slopeFade+swellData.yz;
