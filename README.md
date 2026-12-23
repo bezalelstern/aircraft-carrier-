@@ -2,9 +2,19 @@
 
 [Open the D18 Blender model](Models/Ford-D18.blend) · [Web viewer](Web/Ford-D18-Viewer.html) · [D15 to D18 report](Docs/Ford-D18.md) · [Wear report](Docs/Ford-D14.md) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
 
+**Aircraft and simulation:** [F/A-18F Super Hornet](Aircraft/F18F/README.md) · [flight deck simulation](Simulation/README.md) · [plan for three aircraft versions](Aircraft/F18F/Docs/Versions.md)
+
 ![Photographs, model D14 and model D18](Previews/D18/Ford-D18-Compare-Stern-Port.jpg)
 
 D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a GLB for Three.js. D10 to D13 add physically based materials based on Navy color standards and photo measurements. D14 adds wear mapped from March 2023 photographs. Download the web viewer and open it in a browser. D15 to D18 correct the island, bow, stern and deck-edge galleries after an independent photo review.
+
+## Aircraft and flight simulation
+
+![Launch and landing simulation](Simulation/Previews/Ford-F18F-Simulation.jpg)
+
+An F/A-18F with working gear, wing fold and control surfaces launches from catapult 2 and lands on the arresting wires. Download [Simulation/Ford-F18F-Simulation.html](Simulation/Ford-F18F-Simulation.html) and open it in a browser.
+
+The aircraft uses an airframe by bohmerang under CC BY-NC-SA 4.0. The files that contain it are for **non-commercial use only**. See the [license and credits](Aircraft/F18F/LICENSE.md). The ship model is separate and does not contain the aircraft.
 
 ## Development workflow
 

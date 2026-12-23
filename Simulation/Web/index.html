@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ford flight deck simulation</title>
+<meta name="claude:search" content="Interactive 3D simulation of an F/A-18F Super Hornet launching from the catapult and landing with the arresting wires on USS Gerald R. Ford (CVN-78), built with three.js. Change aircraft weight, wind and touchdown point, see the speed, height and g load, and watch from director, chase, cockpit, deck, tower or free cameras. Also called: aircraft carrier takeoff and landing simulator, carrier trap and bolter animation.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0d2230;--panel:#f4f8f9;--mark:#f0a92c;--line:#c9d6db}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#a9c3d1;color:var(--ink);font:16px/1.4 Overpass,"Segoe UI",sans-serif;overflow:hidden}
+button,select{font:600 16px/1 Overpass,"Segoe UI",sans-serif;height:44px;padding:3px 14px 0;border:0;border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;left:16px;right:16px;top:16px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;pointer-events:none}
+#top>*{pointer-events:auto}
+#mode{display:flex;border-radius:4px;overflow:hidden;background:var(--panel)}
+#mode button{border-radius:0}
+h1{margin:0 auto 0 0;padding:12px 14px 9px;background:var(--panel);border-radius:4px;font-size:20px;line-height:1.1;font-weight:800}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80vw);text-align:center}
+#load i{display:block;height:6px;margin-top:10px;background:#fff8;border-radius:3px;overflow:hidden}
+#load b{display:block;height:100%;width:0;background:var(--ink)}
+</style>
+<canvas id="c" aria-label="3D flight deck of USS Gerald R. Ford with an F/A-18F. In the free camera, drag to orbit and pinch or scroll to zoom."></canvas>
+<header id="top"><h1>Ford flight deck</h1>
+<div id="mode" role="group" aria-label="Maneuver"><button data-m="launch" aria-pressed="true">Launch</button><button data-m="landing" aria-pressed="false">Landing</button></div>
+<button id="setb" aria-expanded="false" aria-controls="set">Conditions</button></header>
+<div id="load" role="status"><span id="lt">Loading ship and aircraft</span><i><b id="bar"></b></i></div>
+<style>
+#set{position:fixed;right:16px;top:72px;width:min(330px,calc(100vw - 32px));padding:14px 16px;background:var(--panel);border-radius:4px;max-height:calc(100vh - 260px);overflow:auto}
+#set label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;margin-bottom:8px;font-weight:600}
+#set output{font-variant-numeric:tabular-nums}
+#set input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--ink)}
+#set a{color:inherit}
+#set p{margin:8px 0 0;font-size:15px;line-height:1.4}
+#dock{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;gap:8px;max-width:980px;margin:auto}
+#say{justify-self:start;padding:9px 12px 6px;border-radius:4px;background:var(--ink);color:#fff;font-weight:600}
+#tel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;background:var(--panel);border-radius:4px;padding:10px 14px 7px}
+#tel div+div{border-left:1px solid var(--line);padding-left:14px}
+#tel dt{font-size:14px;line-height:1.2}
+#tel dd{margin:2px 0 0;font-size:26px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tel small{font-size:14px;font-weight:600}
+#bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#seekw{flex:1 1 200px;background:var(--panel);border-radius:4px;height:44px;padding:0 14px;display:flex;align-items:center}
+#seek{width:100%;margin:0;accent-color:var(--ink);height:44px}
+#play{width:92px}
+@media(max-width:640px){#top{left:10px;right:10px;top:10px;gap:6px}h1{display:none}#setb{margin-left:auto}#set{right:10px;top:62px}#dock{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));gap:6px}#tel{padding:8px 10px 5px}#tel div+div{padding-left:9px}#tel dd{font-size:21px}#tel dt,#tel small{font-size:13px}#seekw{flex:1 1 100%;order:-1}#cam{flex:1}}
+</style>
+<section id="set" aria-label="Conditions" hidden>
+<label>Aircraft weight <output id="o-mass"></output><input id="mass" type="range" min="16" max="30" step="0.5"></label>
+<label>Wind over deck <output id="o-wind"></output><input id="wind" type="range" min="10" max="40" step="1"></label>
+<label id="aiml">Touchdown point <output id="o-aim"></output><input id="aim" type="range" min="-5" max="26" step="1"></label>
+<p id="res" role="status"></p>
+<p>Weight sets the speed. Too long a touchdown misses every wire, and the aircraft goes around.</p>
+<p>Speeds, forces and strut travel come from a flight model with estimated aircraft data. It is not a training tool.</p>
+<p>Aircraft based on <a href="https://sketchfab.com/3d-models/boeing-fa-18f-super-hornet-free-447caa975f534554a83f70f0877b73fb">Boeing F/A-18F Super Hornet - Free</a> by bohmerang, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, changed: landing gear, moving surfaces, wing fold, canopy and hook added. Non-commercial use only.</p>
+</section>
+<div id="dock"><div id="say" role="status">Ready</div>
+<dl id="tel"><div><dt>Airspeed</dt><dd><span id="t-v">0</span> <small>kt</small></dd></div><div><dt>Above deck</dt><dd><span id="t-h">0</span> <small>m</small></dd></div><div><dt>G force</dt><dd><span id="t-g">0.0</span> <small>g</small></dd></div><div><dt>Pitch</dt><dd><span id="t-p">0</span><small>°</small></dd></div></dl>
+<div id="bar2"><button id="play">Pause</button><div id="seekw"><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Time"></div>
+<button id="rate" aria-label="Playback speed">1×</button>
+<select id="cam" aria-label="Camera"><option value="film">Director</option><option value="chase">Chase</option><option value="pilot">Cockpit</option><option value="deck">Deck</option><option value="tower">Tower</option><option value="free">Free</option></select></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>

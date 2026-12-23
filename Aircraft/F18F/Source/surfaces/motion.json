@@ -1,0 +1,310 @@
+[
+ {
+  "part": "F18F_WingOuter_L",
+  "parent": "F18F",
+  "pivot": [
+   0.0,
+   4.622,
+   2.236
+  ],
+  "axis": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "angle_rad": "f*1.74533",
+  "inputs": {
+   "f": "wing_fold"
+  },
+  "note": "fold"
+ },
+ {
+  "part": "F18F_Aileron_L",
+  "parent": "F18F_WingOuter_L",
+  "pivot": [
+   -1.4085,
+   5.3716,
+   2.1455
+  ],
+  "axis": [
+   -0.11477,
+   0.99276,
+   -0.03536
+  ],
+  "angle_rad": "-f*0.7330-0.4363*r",
+  "inputs": {
+   "f": "flaps",
+   "r": "roll"
+  },
+  "note": "droops with the flaps"
+ },
+ {
+  "part": "F18F_SlatOuter_L",
+  "parent": "F18F_WingOuter_L",
+  "pivot": [
+   -0.0014,
+   5.4681,
+   2.1039
+  ],
+  "axis": [
+   -0.43748,
+   0.89806,
+   -0.04572
+  ],
+  "angle_rad": "f*0.5934",
+  "inputs": {
+   "f": "flaps"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_Flap_L",
+  "parent": "F18F",
+  "pivot": [
+   -1.0901,
+   2.8003,
+   2.2573
+  ],
+  "axis": [
+   -0.12682,
+   0.99129,
+   -0.03548
+  ],
+  "angle_rad": "-f*0.6981",
+  "inputs": {
+   "f": "flaps"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_SlatInner_L",
+  "parent": "F18F",
+  "pivot": [
+   0.8056,
+   3.229,
+   2.2073
+  ],
+  "axis": [
+   -0.36988,
+   0.928,
+   -0.04483
+  ],
+  "angle_rad": "f*0.5934",
+  "inputs": {
+   "f": "flaps"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_Tailplane_L",
+  "parent": "F18F",
+  "pivot": [
+   -4.86,
+   1.0,
+   2.1481
+  ],
+  "axis": [
+   0.0,
+   0.99836,
+   -0.05725
+  ],
+  "angle_rad": "p*0.3491-0.1047*r",
+  "inputs": {
+   "p": "pitch",
+   "r": "roll"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_Rudder_L",
+  "parent": "F18F",
+  "pivot": [
+   -3.8422,
+   1.2757,
+   3.4644
+  ],
+  "axis": [
+   -0.33213,
+   0.32215,
+   0.88652
+  ],
+  "angle_rad": "y*0.5236",
+  "inputs": {
+   "y": "rudder"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_WingOuter_R",
+  "parent": "F18F",
+  "pivot": [
+   0.0,
+   -4.622,
+   2.236
+  ],
+  "axis": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "angle_rad": "f*1.74533",
+  "inputs": {
+   "f": "wing_fold"
+  },
+  "note": "fold"
+ },
+ {
+  "part": "F18F_Aileron_R",
+  "parent": "F18F_WingOuter_R",
+  "pivot": [
+   -1.4085,
+   -5.3716,
+   2.1455
+  ],
+  "axis": [
+   0.11477,
+   0.99276,
+   0.03536
+  ],
+  "angle_rad": "-f*0.7330+0.4363*r",
+  "inputs": {
+   "f": "flaps",
+   "r": "roll"
+  },
+  "note": "droops with the flaps"
+ },
+ {
+  "part": "F18F_SlatOuter_R",
+  "parent": "F18F_WingOuter_R",
+  "pivot": [
+   -0.0014,
+   -5.4681,
+   2.1039
+  ],
+  "axis": [
+   0.43748,
+   0.89806,
+   0.04572
+  ],
+  "angle_rad": "f*0.5934",
+  "inputs": {
+   "f": "flaps"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_Flap_R",
+  "parent": "F18F",
+  "pivot": [
+   -1.0901,
+   -2.8003,
+   2.2573
+  ],
+  "axis": [
+   0.12682,
+   0.99129,
+   0.03548
+  ],
+  "angle_rad": "-f*0.6981",
+  "inputs": {
+   "f": "flaps"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_SlatInner_R",
+  "parent": "F18F",
+  "pivot": [
+   0.8056,
+   -3.229,
+   2.2073
+  ],
+  "axis": [
+   0.36988,
+   0.928,
+   0.04483
+  ],
+  "angle_rad": "f*0.5934",
+  "inputs": {
+   "f": "flaps"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_Tailplane_R",
+  "parent": "F18F",
+  "pivot": [
+   -4.86,
+   -1.0,
+   2.1481
+  ],
+  "axis": [
+   0.0,
+   0.99836,
+   0.05725
+  ],
+  "angle_rad": "p*0.3491+0.1047*r",
+  "inputs": {
+   "p": "pitch",
+   "r": "roll"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_Rudder_R",
+  "parent": "F18F",
+  "pivot": [
+   -3.8422,
+   -1.2757,
+   3.4644
+  ],
+  "axis": [
+   -0.33213,
+   -0.32215,
+   0.88652
+  ],
+  "angle_rad": "y*0.5236",
+  "inputs": {
+   "y": "rudder"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_Hook",
+  "parent": "F18F",
+  "pivot": [
+   -4.24,
+   0.0,
+   1.365
+  ],
+  "axis": [
+   0.0,
+   -1.0,
+   0.0
+  ],
+  "angle_rad": "h*1.1868",
+  "inputs": {
+   "h": "hook"
+  },
+  "note": ""
+ },
+ {
+  "part": "F18F_CanopyFrame",
+  "parent": "F18F",
+  "pivot": [
+   3.64,
+   0.0,
+   3.0
+  ],
+  "axis": [
+   0.0,
+   -1.0,
+   0.0
+  ],
+  "angle_rad": "c*0.8378",
+  "inputs": {
+   "c": "canopy"
+  },
+  "note": "also rises 0.07 m"
+ }
+]
