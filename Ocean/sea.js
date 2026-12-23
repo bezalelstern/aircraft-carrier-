@@ -1,10 +1,11 @@
+import {follow} from "./motion.js"
 import {wake} from "./wake.glsl.js"
 import {widths,hullGLSL,bowGLSL} from "./contact.js"
 import {Reflector} from "three/addons/objects/Reflector.js"
 import {details} from "./details.js"
 import {spectrum} from "./spectrum.js"
 import * as T from 'three'
-export function ocean(scene){
+export function ocean(scene,ship){
  // Stretch grid spacing with distance from the waterline.
  const grid=new T.PlaneGeometry(2,2,320,240),pos=grid.attributes.position
  for(let i=0;i<pos.count;i++){
@@ -74,9 +75,10 @@ export function ocean(scene){
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
  scene.add(sea)
  let distance=0
- return (t,dt,speed)=>{
+ return (t,dt,speed,seek)=>{
   fft.step(t)
-  distance+=speed*.51444*dt
+  distance=seek?t*speed*.51444:distance+speed*.51444*dt
+  follow(ship,fft.field,distance,seek?1/24:dt)
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
  }
 }
