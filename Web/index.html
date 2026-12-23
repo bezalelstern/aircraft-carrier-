@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CVN-78 web viewer</title>
-<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round Q01 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, lower and raise the three aircraft lifts, look at nine tow tractors on the flight deck, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round E02 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and lower and raise the three aircraft lifts, raise the blast deflectors, fire the four catapults, look at nine tow tractors on the flight deck, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -23,7 +23,7 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #load b{display:block;height:100%;width:0;background:var(--ink)}
 </style>
 <canvas id="c" aria-label="3D model of USS Gerald R. Ford. Drag to orbit, scroll or pinch to zoom."></canvas>
-<h1>USS Gerald R. Ford<small>CVN-78, model round Q01</small></h1>
+<h1>USS Gerald R. Ford<small>CVN-78, model round E02</small></h1>
 <div id="load" role="status"><span id="loadtext">Loading model</span><i><b id="bar"></b></i></div>
 <style>
 #stats{position:fixed;right:20px;top:18px;width:236px;margin:0;padding:12px 14px;background:var(--panel);border-radius:4px;font-size:15px}
@@ -35,18 +35,22 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #ui button{flex:none}
 #wear{margin-left:auto}
 @media(max-width:640px){#stats{top:auto;bottom:76px;right:12px;left:12px;width:auto;padding:10px 12px}#stats dl{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}#ui{padding-inline:12px}h1{left:14px;top:14px}#wear{margin-left:0}}
-#rig{position:fixed;left:20px;top:108px;width:288px;margin:0;padding:12px 14px 14px;background:var(--panel);border-radius:4px}
-#rig h2{margin:0 0 8px;font-size:18px;line-height:1.2}
-#rig div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid #0d223022}
-#rig label{font-weight:600}
-#rig output{display:block;font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}
-#rig button{background:var(--mark);min-width:84px}
-#rig input{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--ink);cursor:pointer}
-@media(max-width:640px){#rig{left:12px;right:12px;top:auto;bottom:76px;width:auto;padding:8px 14px 4px}#rig h2,#rig input{display:none}#rig div{padding:5px 0}#rig div:nth-of-type(1){border:0}body:has(#rig:not([hidden])) #stats{display:none}}
+.rig{position:fixed;left:20px;top:108px;width:288px;margin:0;padding:12px 14px 14px;background:var(--panel);border-radius:4px}
+.rig h2{margin:0 0 8px;font-size:18px;line-height:1.2}
+.rig div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid #0d223022}
+.rig label{font-weight:600}
+.rig output{display:block;font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}
+.rig button{background:var(--mark);min-width:84px}
+#p-launch{width:372px}#p-launch div{grid-template-columns:minmax(0,1fr) auto auto;gap:2px 6px}
+.rig button.sub{background:#fff;box-shadow:inset 0 0 0 1.5px #0d223055}
+.rig button:disabled{opacity:.45;cursor:default}
+.rig input{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--ink);cursor:pointer}
+@media(max-width:640px){.rig{left:12px;right:12px;top:auto;bottom:76px;width:auto;padding:8px 14px 4px}.rig h2,.rig input{display:none}.rig div{padding:5px 0}.rig div:nth-of-type(1){border:0}#p-launch{width:auto}.rig button{min-width:74px;padding-inline:10px}body:has(.rig:not([hidden])) #stats{display:none}}
 </style>
-<section id="rig" aria-label="Aircraft lifts" hidden><h2>Aircraft lifts</h2></section>
+<section class="rig" id="p-lifts" aria-label="Aircraft lifts" hidden><h2>Aircraft lifts</h2></section>
+<section class="rig" id="p-launch" aria-label="Catapults" hidden><h2>Catapults and blast deflectors</h2></section>
 <section id="stats" aria-label="Performance" hidden>
-<dl><dt>Download</dt><dd id="s-size"></dd><dt>Model load</dt><dd id="s-load"></dd><dt>Triangles</dt><dd id="s-tri"></dd><dt>Draw calls</dt><dd id="s-draw"></dd></dl>
+<dl><dt>Download</dt><dd id="s-size"></dd><dt>Model load</dt><dd id="s-load"></dd><dt>Triangles</dt><dd id="s-tri"></dd><dt>Draw calls</dt><dd id="s-draw"></dd><dt>Tractors near / light</dt><dd><span id="s-near"></span> / <span id="s-light"></span></dd></dl>
 <button id="measure">Measure frame rate</button><p id="note" role="status" hidden></p>
 </section>
 <nav id="ui" aria-label="Views"></nav>
@@ -78,8 +82,9 @@ const sea=new THREE.Mesh(new THREE.CircleGeometry(4200,96).rotateX(-Math.PI/2),n
 sea.position.x=168;sea.receiveShadow=true;scene.add(sea)
 let dirty=2,ship,gear,current='Hero',busy=false
 const liftView=({x,z})=>z>0?[x+32,50,84,x-2,14,27]:[x+34,48,-92,x+2,13,-27]
+const catView=({x,z})=>[x-60,35,z-17,x-4,18.5,z-4]   // from behind the deflector, looking up the track
 function view(k){
- current=k;const [x,y,z,a,b,c]=VIEWS[k]||liftView(DOF[k].rest);ctl.target.set(a,b,c);cam.position.set(x,y,z)
+ current=k;const [x,y,z,a,b,c]=VIEWS[k]||(DOF[k].group==='launch'?catView:liftView)(DOF[k].rest);ctl.target.set(a,b,c);cam.position.set(x,y,z)
  if(cam.aspect<1.6)cam.position.sub(ctl.target).multiplyScalar(Math.min(1.6/cam.aspect,2.6)).add(ctl.target)
  ctl.update();dirty=2;for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===k)
 }
@@ -93,34 +98,57 @@ function setWear(on){
 function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=2}
 function draw(){
  // The near plane follows the distance to the ship. This keeps depth precision high at long range.
- const d=cam.position.distanceTo(ctl.target);cam.near=Math.max(.1,Math.min(d*.12,60));cam.updateProjectionMatrix();renderer.render(scene,cam)
+ const d=cam.position.distanceTo(ctl.target);cam.near=Math.max(.1,Math.min(d*.12,60));cam.updateProjectionMatrix();swap();renderer.render(scene,cam);$('s-draw').textContent=renderer.info.render.calls
 }
 ctl.addEventListener('change',()=>dirty=2);ctl.addEventListener('start',()=>{for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',false)})
-$('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button id="move" aria-pressed="false">Move lifts</button><button id="wear" aria-pressed="true">Wear</button><button id="under" aria-pressed="false">Below waterline</button>'
+$('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button data-panel="lifts" aria-pressed="false">Move lifts</button><button data-panel="launch" aria-pressed="false">Launch</button><button id="wear" aria-pressed="true">Wear</button><button id="under" aria-pressed="false">Below waterline</button>'
 $('ui').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
- if(b.dataset.view)view(b.dataset.view);else if(b.id==='move'){const on=$('rig').hidden;$('rig').hidden=!on;b.setAttribute('aria-pressed',on);if(on)view(Object.keys(DOF)[0])}else if(b.id==='wear'){const on=b.getAttribute('aria-pressed')!=='true';setWear(on);b.setAttribute('aria-pressed',on)}else{sea.visible=!sea.visible;b.setAttribute('aria-pressed',!sea.visible);dirty=2}})
+ if(b.dataset.view)view(b.dataset.view);else if(b.dataset.panel){const on=$('p-'+b.dataset.panel).hidden;for(const q of document.querySelectorAll('[data-panel]')){const y=on&&q===b;q.setAttribute('aria-pressed',y);$('p-'+q.dataset.panel).hidden=!y}if(on)view(b.dataset.panel==='lifts'?'lift_starboard_aft':'shuttle_1')}else if(b.id==='wear'){const on=b.getAttribute('aria-pressed')!=='true';setWear(on);b.setAttribute('aria-pressed',on)}else{sea.visible=!sea.visible;b.setAttribute('aria-pressed',!sea.visible);dirty=2}})
 addEventListener('resize',()=>{size();if(!busy)view(current)});size();view('Hero')
 // Moving parts. The GLB carries one row per degree of freedom: node, axis, limits, seconds. Value 0 is the pose in the file.
 const DOF={},still=matchMedia('(prefers-reduced-motion: reduce)')
 function rig(){
- for(const m of ship.getObjectByName('CVN78_Ford')?.userData.motions||[]){const node=ship.getObjectByName(m.node);if(node)DOF[m.id]={...m,node,rest:node.position.clone(),turn:node.quaternion.clone(),dir:new THREE.Vector3(...m.axis),value:DOF[m.id]?.value||0}}
+ const at=n=>{const o=ship.getObjectByName(n);return o&&{o,p:o.position.clone(),q:o.quaternion.clone()}}
+ for(const m of ship.getObjectByName('CVN78_Ford')?.userData.motions||[]){const n=at(m.node);if(n)DOF[m.id]={...m,node:n,rest:n.p,dir:new THREE.Vector3(...m.axis),value:DOF[m.id]?.value||0,links:(m.links||[]).map(l=>({...at(l.node),dir:new THREE.Vector3(...l.axis),angles:l.angles}))}}
  for(const id in DOF)pose(id,DOF[id].value)
 }
+const Q=new THREE.Quaternion(),turn=(n,dir,deg)=>n.o.quaternion.copy(n.q).multiply(Q.setFromAxisAngle(dir,deg*Math.PI/180))
 function pose(id,v){
  const d=DOF[id];d.value=v=Math.min(d.max,Math.max(d.min,v))
- if(d.type==='slide')d.node.position.copy(d.rest).addScaledVector(d.dir,v);else d.node.quaternion.setFromAxisAngle(d.dir,v*Math.PI/180).premultiply(d.turn)
+ if(d.type==='slide')d.node.o.position.copy(d.rest).addScaledVector(d.dir,v);else turn(d.node,d.dir,v)
+ // Linked parts, such as the folding arms of a deflector, follow a table with equal steps over the range.
+ for(const l of d.links){const f=(v-d.min)/(d.max-d.min)*(l.angles.length-1),i=Math.min(l.angles.length-2,Math.floor(f));turn(l,l.dir,l.angles[i]+(l.angles[i+1]-l.angles[i])*(f-i))}
  renderer.shadowMap.needsUpdate=true;dirty=2;d.show?.()
 }
-function go(id,to){const d=DOF[id],from=d.value;if(still.matches||from===to)return d.run=0,pose(id,to);d.run={from,to,t:0,sec:Math.max(.8,d.duration*Math.abs(to-from)/(d.max-d.min))};d.show?.()}
-function step(dt){for(const id in DOF){const r=DOF[id].run;if(!r)continue;r.t=Math.min(1,r.t+dt/r.sec);const e=r.t*r.t*(3-2*r.t),v=r.from+(r.to-r.from)*e;if(r.t===1)DOF[id].run=0;pose(id,v)}}
+// Launch: constant acceleration over the powered stroke, then constant braking to the end stop.
+const EASE={smooth:t=>t*t*(3-2*t),launch:(t,d)=>{const b=d.max-d.power,k=2*b/d.power,a=1/(1+k);if(t<=a)return d.power*(t/a)**2/d.max;const u=(t-a)/(1-a);return(d.power+b*u*(2-u))/d.max}}
+function stopRun(d){const done=d.run?.done;d.run=0;done?.(false)}
+function go(id,to,force){
+ const d=DOF[id],from=d.value;stopRun(d);if(from===to||still.matches&&!force){pose(id,to);return Promise.resolve(true)}
+ const span=Math.abs(to-from)/(d.max-d.min),fire=d.easing==='launch'&&from===d.min&&to===d.max,sec=Math.max(.6,(to<from&&d.back||d.duration)*span)
+ return new Promise(done=>{d.run={from,to,t:0,sec,done,ease:fire?t=>EASE.launch(t,d):EASE.smooth};d.show?.()})
+}
+function step(dt){for(const id in DOF){const d=DOF[id],r=d.run;if(!r)continue;r.t=Math.min(1,r.t+dt/r.sec);const v=r.t===1?r.to:r.from+(r.to-r.from)*r.ease(r.t);if(r.t===1)d.run=0;pose(id,v);if(r.t===1)r.done(true)}for(const w of [...waits])if((w.t-=dt)<=0){waits.delete(w);w.done()}}
+const waits=new Set(),wait=t=>new Promise(done=>waits.add({t,done}))
+// The shuttle fires only when its deflector is fully up.
+async function launch(n){
+ const s=DOF['shuttle_'+n],j=DOF['deflector_'+n];if(s.seq)return;s.seq=1;s.show?.()
+ try{if(s.value>0&&!await go(s.id,0,true))return;if(!await go(j.id,j.max,true))return;await wait(1);await go(s.id,s.max,true);await wait(1.2);go(j.id,0,true);await go(s.id,0,true)}finally{s.seq=0;s.show?.()}
+}
+const goingUp=d=>d.run?d.run.to>d.run.from:d.value>d.max/2
+function row(panel,id,html){const e=document.createElement('div');e.innerHTML=html+`<input id="${id}" type="range" min="${DOF[id].min}" max="${DOF[id].max}" step="any">`;$(panel).append(e);return q=>e.querySelector(q)}
 function panel(){
  for(const id in DOF){
-  const d=DOF[id],name=id.replace('lift_','').replace('_',' ').replace(/^./,c=>c.toUpperCase()),row=document.createElement('div')
-  row.innerHTML=`<label for="${id}">${name}<output for="${id}"></output></label><button></button><input id="${id}" type="range" min="${d.min}" max="${d.max}" step="any">`
-  const [out,btn,bar]=['output','button','input'].map(q=>row.querySelector(q)),face=()=>{if(current!==id)view(id)}
-  d.show=()=>{const down=d.run?d.run.to>d.run.from:d.value>d.max/2;bar.value=d.value;out.textContent=d.value<.005?'At flight deck':d.value>d.max-.005?'At hangar deck':d.value.toFixed(1)+' m below flight deck';btn.textContent=down?'Raise':'Lower';btn.setAttribute('aria-label',btn.textContent+' the '+name.toLowerCase()+' lift')}
-  btn.onclick=()=>{face();const down=d.run?d.run.to>d.run.from:d.value>d.max/2;go(id,down?d.min:d.max)}
-  bar.oninput=()=>{d.run=0;face();pose(id,+bar.value)};$('rig').append(row);d.show()
+  const d=DOF[id],face=k=>{if(current!==k)view(k)}
+  if(d.group==='lifts'){
+   const name=id.replace('lift_','').replace('_',' ').replace(/^./,c=>c.toUpperCase()),q=row('p-lifts',id,`<label for="${id}">${name}<output for="${id}"></output></label><button></button>`),btn=q('button'),bar=q('input')
+   d.show=()=>{const down=goingUp(d);bar.value=d.value;q('output').textContent=d.value<.005?'At flight deck':d.value>d.max-.005?'At hangar deck':d.value.toFixed(1)+' m below flight deck';btn.textContent=down?'Raise':'Lower';btn.setAttribute('aria-label',btn.textContent+' the '+name.toLowerCase()+' lift')}
+   btn.onclick=()=>{face(id);go(id,goingUp(d)?d.min:d.max)};bar.oninput=()=>{stopRun(d);face(id);pose(id,+bar.value)};d.show()
+  }else if(id.startsWith('deflector_')){
+   const n=id.slice(-1),s=DOF['shuttle_'+n],q=row('p-launch',id,`<label for="${id}">Catapult ${n}<output for="${id}"></output></label><button class="sub"></button><button class="fire">Launch</button>`),btn=q('.sub'),fire=q('.fire'),bar=q('input')
+   s.show=d.show=()=>{const up=goingUp(d);bar.value=d.value;bar.disabled=btn.disabled=fire.disabled=!!s.seq;q('output').textContent=s.run?(s.run.to?'Launching':'Shuttle returning'):d.value<.05?'Deflector down':`Deflector at ${d.value.toFixed(0)}°`;btn.textContent=up?'Lower':'Raise';btn.setAttribute('aria-label',btn.textContent+' blast deflector '+n);fire.setAttribute('aria-label','Launch from catapult '+n)}
+   btn.onclick=()=>{face(s.id);go(id,goingUp(d)?0:d.max)};fire.onclick=()=>{face(s.id);launch(n)};bar.oninput=()=>{stopRun(d);face(s.id);pose(id,+bar.value)};d.show()
+  }
  }
 }
 // Deck equipment. The GLB keeps one node per tractor with wheel pivots. Parked ones are drawn as instances: one call per shape.
@@ -133,41 +161,75 @@ const contact=(()=>{
  x.putImageData(d,0,0);const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}),64)
  m.count=0;m.frustumCulled=false;m.renderOrder=1;scene.add(m);return m
 })()
+// Two versions of each parked tractor: near (instances, 9 calls for all) and light (one merged mesh, one call for all).
+// The swap goes by pixels per metre on screen, not by distance. The gap between LOD.near and LOD.far stops flicker. A released tractor stays near.
+const LOD={near:24,far:20,force:null},nearSet=new Set()
+let far,merged=[],shownAs=''
+function merge(L){   // [mesh, tractor] pairs of one material: one buffer, plus the triangle list of each tractor
+ const P=[],N=[],U=[],own=new Map(),v=new THREE.Vector3(),k=new THREE.Matrix3(),uv=!!L[0][0].material.map
+ for(const [o,id] of L){const {position:p,normal:n,uv:t}=o.geometry.attributes,off=P.length/3,I=own.get(id)||own.set(id,[]).get(id);k.getNormalMatrix(o.matrixWorld)
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray(P,P.length);v.fromBufferAttribute(n,i).applyMatrix3(k).normalize().toArray(N,N.length);if(uv)U.push(t.getX(i),t.getY(i))}
+  for(const i of o.geometry.index.array)I.push(i+off)}
+ const g=new THREE.BufferGeometry(),n=[...own.values()].reduce((a,I)=>a+I.length,0);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2))
+ g.setIndex(new THREE.BufferAttribute(new Uint32Array(n),1));g.computeBoundingSphere();const m=new THREE.Mesh(g,L[0][0].material);m.userData.own=own;return m
+}
+function pick(m,ids){let n=0;const x=m.geometry.index;for(const id of ids){const I=m.userData.own.get(id);if(I){x.array.set(I,n);n+=I.length}}x.needsUpdate=true;m.geometry.setDrawRange(0,n);m.visible=n>0}
+const tractors=()=>gear.getObjectByName('CVN78_Equipment').children
 function batch(){
  for(const b of batches){scene.remove(b);b.isInstancedMesh?b.dispose():b.geometry.dispose()}
- batches=[];gear.updateMatrixWorld(true);const shared=new Map(),single=new Map()
- for(const t of gear.getObjectByName('CVN78_Equipment').children){
-  const free=loose.has(t.name);t.visible=free;if(free)continue
-  t.traverse(o=>{if(o.isMesh)(shared.get(o.geometry)||shared.set(o.geometry,[]).get(o.geometry)).push(o)})
+ batches=[];merged=[];shownAs='';gear.updateMatrixWorld(true);const shared=new Map(),single=new Map(),light=[]
+ for(const t of tractors()){
+  const free=loose.has(t.name);t.visible=free;if(free){nearSet.delete(t.name);continue}
+  t.traverse(o=>{if(o.isMesh)(shared.get(o.geometry)||shared.set(o.geometry,[]).get(o.geometry)).push([o,t.name])})
+  far?.getObjectByName(t.name+'_Light')?.traverse(o=>{if(o.isMesh)light.push([o,t.name])})
  }
  for(const [g,L] of shared){
-  if(L.length<2){const m=L[0].material;(single.get(m)||single.set(m,[]).get(m)).push(L[0]);continue}
-  const b=new THREE.InstancedMesh(g,L[0].material,L.length);L.forEach((o,i)=>b.setMatrixAt(i,o.matrixWorld));batches.push(b)
+  if(L.length<2){const m=L[0][0].material;(single.get(m)||single.set(m,[]).get(m)).push(L[0]);continue}
+  const b=new THREE.InstancedMesh(g,L[0][0].material,L.length);b.userData.list=L;b.frustumCulled=false;batches.push(b)
  }
- for(const [m,L] of single){   // chains and numbers: one merged mesh per material
-  const P=[],N=[],I=[],v=new THREE.Vector3(),k=new THREE.Matrix3()
-  for(const o of L){const {position:p,normal:n}=o.geometry.attributes,off=P.length/3;k.getNormalMatrix(o.matrixWorld)
-   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray(P,P.length);v.fromBufferAttribute(n,i).applyMatrix3(k).normalize().toArray(N,N.length)}
-   for(const i of o.geometry.index.array)I.push(i+off)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);batches.push(new THREE.Mesh(g,m))
- }
+ for(const L of single.values())merged.push(merge(L))   // chains and numbers
+ batches.push(...merged);if(light.length){const m=merge(light);m.userData.light=true;batches.push(m)}
  // soft contact shade: the shadow map is too coarse to darken the deck right under a tractor
- const T=gear.getObjectByName('CVN78_Equipment').children,box=new THREE.Box3(),inv=new THREE.Matrix4(),size=new THREE.Vector3(),mid=new THREE.Vector3(),q=new THREE.Quaternion()
+ const box=new THREE.Box3(),inv=new THREE.Matrix4(),size=new THREE.Vector3(),mid=new THREE.Vector3(),q=new THREE.Quaternion()
  contact.count=0
- for(const t of T){
+ for(const t of tractors()){
   box.makeEmpty();inv.copy(t.matrixWorld).invert()
   t.traverse(o=>{if(!o.isMesh||/Chains/.test(o.name))return;o.geometry.boundingBox||o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv))})
   box.getSize(size);box.getCenter(mid);mid.y=.03;t.getWorldQuaternion(q)
   if(!loose.has(t.name))contact.setMatrixAt(contact.count++,new THREE.Matrix4().compose(mid.applyMatrix4(t.matrixWorld),q,new THREE.Vector3(size.x*1.12,1,size.z*1.3)))
  }
  contact.instanceMatrix.needsUpdate=true
- for(const b of batches){b.castShadow=b.receiveShadow=true;b.frustumCulled=false;scene.add(b)}
- renderer.shadowMap.needsUpdate=true;dirty=2
+ for(const b of batches){b.castShadow=b.receiveShadow=true;scene.add(b)}
+ swap();renderer.shadowMap.needsUpdate=true;dirty=2
 }
-async function equip(url){
- const buf=await bytes(url),g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf,'');gear=g.scene
- gear.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;for(const t of['map','normalMap','roughnessMap'])if(o.material[t])o.material[t].anisotropy=8}})
- scene.add(gear);batch();return buf.byteLength
+const _p=new THREE.Vector3()
+function swap(){   // runs before every draw. It does nothing unless a tractor crosses a limit
+ if(!gear)return
+ const k=renderer.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));cam.updateMatrixWorld()
+ for(const t of tractors()){
+  if(loose.has(t.name))continue
+  const s=k/_p.setFromMatrixPosition(t.matrixWorld).distanceTo(cam.position)
+  if(!far||LOD.force==='near'||!LOD.force&&s>LOD.near)nearSet.add(t.name);else if(LOD.force==='light'||s<LOD.far)nearSet.delete(t.name)
+ }
+ const key=[...nearSet].sort()+'|'+[...loose];if(key===shownAs)return
+ shownAs=key;const rest=tractors().map(t=>t.name).filter(n=>!nearSet.has(n)&&!loose.has(n))
+ for(const b of batches){
+  if(b.userData.light){pick(b,rest);continue}
+  if(!b.isInstancedMesh){pick(b,nearSet);continue}
+  b.count=0;for(const [o,id] of b.userData.list)if(nearSet.has(id))b.setMatrixAt(b.count++,o.matrixWorld)
+  b.visible=b.count>0;b.instanceMatrix.needsUpdate=true
+ }
+ $('s-near').textContent=nearSet.size+loose.size;$('s-light').textContent=rest.length;tally()   // shadows stay as they are: both versions cast the same shape
+}
+function tally(){
+ let n=0;ship?.traverse(o=>{if(o.isMesh)n+=o.geometry.index.count/3})
+ for(const b of batches)if(b.visible)n+=b.isInstancedMesh?b.geometry.index.count/3*b.count:b.geometry.drawRange.count/3
+ for(const t of tractors())if(t.visible)t.traverse(o=>{if(o.isMesh)n+=o.geometry.index.count/3})
+ $('s-tri').textContent=n.toLocaleString('en-US')
+}
+async function equip(url,lightUrl){
+ const read=async u=>{const b=await bytes(u),g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b,'');g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;for(const t of['map','normalMap','roughnessMap'])if(o.material[t])o.material[t].anisotropy=8}});return [g.scene,b.byteLength]}
+ const [[a,n],[b,m]]=await Promise.all([read(url),read(lightUrl)]);gear=a;far=b;scene.add(gear);batch();return n+m
 }
 async function bytes(url){
  if(self.FORD_GLB)return Uint8Array.from(atob(self.FORD_GLB[url]),c=>c.charCodeAt(0)).buffer
@@ -196,11 +258,11 @@ $('measure').onclick=async e=>{
  $('note').hidden=false;$('note').textContent=`${r.fps.toFixed(0)} fps on average. Slowest 1% of frames: ${r.slow.toFixed(0)} ms. ${renderer.domElement.width} × ${renderer.domElement.height} px, ${gpu}. The display refresh rate caps this figure.`
  b.disabled=false;b.textContent='Measure again'
 }
-self.ford={load,equip,release:id=>{loose.add(id);batch();return gear.getObjectByName(id)},park:()=>{loose.clear();batch()},pose,go,step,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
+self.ford={load,equip,LOD,swap,nearSet,release:id=>{loose.add(id);batch();return gear.getObjectByName(id)},park:()=>{loose.clear();batch()},pose,go,step,launch,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
 try{
- const n=await load('Ford-E01-web.glb')+await equip('Ford-Equipment-Q01-web.glb');draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
- let tri=0;ship.traverse(o=>{if(o.isMesh)tri+=o.geometry.index.count/3});for(const b of batches)tri+=b.geometry.index.count/3*(b.count??1);$('s-tri').textContent=tri.toLocaleString('en-US');$('s-draw').textContent=renderer.info.render.calls
- $('load').remove();$('stats').hidden=false;panel();if(!Object.keys(DOF).length)$('move').remove();ford.ready=true
+ const n=await load('Ford-E02-web.glb')+await equip('Ford-Equipment-Q01-web.glb','Ford-Equipment-Q01-light.glb');draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
+ tally()
+ $('load').remove();$('stats').hidden=false;panel();for(const b of document.querySelectorAll('[data-panel]'))if(!$('p-'+b.dataset.panel).querySelector('div'))b.remove();ford.ready=true
  let before;renderer.setAnimationLoop(t=>{const dt=Math.min(.1,(t-(before??t))/1000);before=t;if(busy||ford.stop)return;step(dt);ctl.update();if(dirty>0){dirty--;draw()}})
 }catch(e){$('loadtext').textContent='The model could not be loaded: '+e.message+'. Open this page through a web server, or use the standalone file.'}
 </script>

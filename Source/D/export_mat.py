@@ -51,8 +51,11 @@ for n in used:
  st,c,r,me,_=ML.M[n];pb=dict(baseColorFactor=[round(x,5) for x in c]+[1],roughnessFactor=r,metallicFactor=me);m=dict(name=n.replace(' ','_'),pbrMetallicRoughness=pb)
  if st:i=0 if st=='P' else 3;pb.update(baseColorFactor=[round(min(1,x/ML.MEAN),5) for x in c]+[1],roughnessFactor=round(min(1,r/ML.RMEAN),4),baseColorTexture=dict(index=TX.index(ML.WEAR[n][:-4]),texCoord=1) if n in ML.WEAR else dict(index=i),metallicRoughnessTexture=dict(index=i+2));m.update(normalTexture=dict(index=i+1),occlusionTexture=dict(index=i+2))
  D['materials'].append(m)
+RP={e['rig_id']:e for e in bpy.data.objects if e.name.startswith('RIG | ') and e.get('pivot')};NI={}
+def gl(v):return np.array([v[0],v[2],-v[1]],'f')
 for k in sorted({q[0] for q in G}):
  org=np.zeros(3,'f');pr=[];tn=0
+ if k in RP:org=gl(RP[k].matrix_world.translation)
  if k.startswith('Lift_'):x,y=LIFT[k];org=np.array([x,20,-y],'f')
  for n in used:
   g=G.get((k,n))
@@ -68,8 +71,13 @@ for k in sorted({q[0] for q in G}):
   if wr:at['TEXCOORD_1']=acc(u2)
   pr.append(dict(material=used.index(n),attributes=at,indices=acc(f.ravel().astype('H' if len(p)<65535 else 'I'),True)));tn+=len(f)
  nd=dict(name=k,mesh=len(D['meshes']))
- if org.any():nd['translation']=org.tolist()
- D['nodes'][0]['children'].append(len(D['nodes']));D['nodes'].append(nd);D['meshes'].append(dict(name=k,primitives=pr));stat[k]=[tn,len(pr)]
+ if k in RP:   # a clean pivot node above the mesh, because compression rewrites the transform of mesh nodes
+  pa=RP[k].parent;NI[k]=len(D['nodes'])+1;D['nodes'].append(dict(name=k+'_Mesh',mesh=len(D['meshes'])))
+  o0=gl(pa.matrix_world.translation) if pa else 0;nd=dict(name=k,translation=(org-o0).tolist(),children=[NI[k]-1]);(D['nodes'][NI[pa['rig_id']]] if pa else D['nodes'][0])['children'].append(NI[k])
+ else:
+  if org.any():nd['translation']=org.tolist()
+  D['nodes'][0]['children'].append(len(D['nodes']))
+ D['nodes'].append(nd);D['meshes'].append(dict(name=k,primitives=pr));stat[k]=[tn,len(pr)]
 mo=next((q for q in (H/'Motion.json',*(q/'Ford/Data/Motion.json' for q in H.parents)) if q.exists()),None)
 if mo and any(o.get('rig_id','').startswith('Lift_') for o in sc.objects):D['nodes'][0]['extras']=dict(motions=json.loads(mo.read_text())['motions'])   # the viewer reads the limits from the GLB
 D['buffers']=[dict(byteLength=len(B))];t=json.dumps(D,separators=(',',':')).encode();t+=b' '*(-len(t)%4)

@@ -12,6 +12,7 @@ def part(o,w):
  if o.get('rig_id'):return o['rig_id']
  c=col(o).name[:2];n=col(o).name
  if c=='51':return 'Hull'
+ if c=='53':return 'BlastDeflectors'
  if c in('49','50'):
   b=o.name
   if b.startswith('Deck edge'):

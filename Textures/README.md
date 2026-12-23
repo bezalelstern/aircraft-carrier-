@@ -12,7 +12,7 @@ Derived from Poly Haven scans [green_metal_rust](https://polyhaven.com/a/green_m
 
 ## Tow tractor
 
-`Tractor_BaseColor`, `Tractor_Normal` and `Tractor_ORM` (2048 px) belong to the web shape of the A/S32A-49 tractor. They are baked from the detailed model and use its own UV layout. Rebuild with `Source/D/bake_tractor.py`.
+`Tractor_BaseColor`, `Tractor_Normal` and `Tractor_ORM` (2048 px) belong to the web shape of the A/S32A-49 tractor. They are baked from the detailed model and use its own UV layout. Rebuild with `Source/D/bake_tractor.py`. `Tractor_Light_BaseColor` and `Tractor_Light_ORM` (512 px) belong to the light tractor for distant views. Rebuild them with `Source/D/light_tractor.py`.
 
 ## Wear maps
 
