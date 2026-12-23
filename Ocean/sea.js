@@ -5,6 +5,7 @@ import {assets} from './assets.js'
 import {offshore} from './offshore.js'
 import {breaking,accumulated} from "./breaking.js"
 import {optics} from './optics.js'
+import {shade} from './shade.js'
 import {height,swellGLSL} from "./swell.js"
 import {bubbles,foamGLSL} from "./foam.js"
 import {follow} from "./motion.js"
@@ -30,6 +31,7 @@ export function ocean(scene,ship,renderer,params){
  const uniforms={launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
  uniforms.froth={value:fft.tex}
+ Object.assign(uniforms,{castMap:{value:null},castMatrix:{value:new T.Matrix4()},castOn:{value:0}})
  const vertexShader=`
  uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
@@ -67,7 +69,7 @@ export function ocean(scene,ship,renderer,params){
  varying vec4 swellData;
  uniform float time,travel,knots;
  uniform float gpu;uniform sampler2D wave,detail,chop;
- ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
+ ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${shade}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=distort(p.xz,p.xz+vec2(travel,0.));
@@ -86,7 +88,9 @@ export function ocean(scene,ship,renderer,params){
   float closeDetail=1.-smoothstep(45.,275.,distanceEye);
   vec2 ripples=.29*oldDetail+.58*n1+.43*(n2*turn)+.28*n3;
   slope+=mix(oldDetail,ripples,newMaps.x*(.24+.76*closeDetail));
-  float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye);
+  // Fade far slopes only at a grazing view, where they alias. From above, keep them.
+  float steep=smoothstep(.16,.62,abs(cameraPosition.y-p.y)/distanceEye);
+  float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye)*(1.-.8*steep);
   slope=slope*(.87+.52*storm)*slopeFade+swellData.yz;
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
   vec2 secondary=mat2(.798,.603,-.603,.798)*q;
@@ -97,6 +101,7 @@ export function ocean(scene,ship,renderer,params){
   slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
+  float shadeHere=shipShade(p)*(1.-storm);
   ${optics}
   float gap=contactMode>.5?hullGap(p):sideGap(p.xz);
   if(gap < (contactMode>.5? -1.6 : -.65-4.*storm))discard;

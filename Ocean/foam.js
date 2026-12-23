@@ -51,7 +51,8 @@ export const foamGLSL=`
   cap*=1.-erosion*(.23+.38*(1.-smoothstep(.04,.38,threads)));
   float air=clamp(churn*(1.+.81*foamNoise+turbulent)+.32*cap,0.,.95);
   vec3 shallow=mix(vec3(.005,.126,.191),vec3(.092,.53,.57),clamp(air+.35*foamNoise,0.,1.));
+  shallow*=mix(vec3(1.),vec3(.50,.60,.70),shadeHere);
   col=mix(col,shallow,air);
   float light=clamp(.81+.17*grain+.18*foamNoise+.17*lace+.21*face.x+.18*face.z,.42,1.16);
-  col=mix(col,vec3(.80,.942,1.)*light,cap*.97);
+  col=mix(col,vec3(.80,.942,1.)*light*mix(vec3(1.),vec3(.44,.52,.62),shadeHere),cap*.97);
 `

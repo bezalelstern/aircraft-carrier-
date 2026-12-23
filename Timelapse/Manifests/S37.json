@@ -1,0 +1,13 @@
+{
+ "id": "S37",
+ "parent": "S36",
+ "track": "sea",
+ "summary": "Ship shadow on the water, waves from above",
+ "date": "2026-12-23T19:23:53.473600+00:00",
+ "source": "Snapshots/S37.html",
+ "sha256": "bcc9bc0153371bbf26bf832379d1881eaa4e4d5a385728c32fe3c26257605f4b",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S37Hero.jpg",
+ "frame_sha256": "225d41806b80d9df2f075b0b3691e9995cd2488aeee8ede86bba13dc3f628a20"
+}

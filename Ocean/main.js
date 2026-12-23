@@ -44,9 +44,15 @@ function frame(ms){
  c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
  const near=T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
- if(drawn)sun.shadow.matrix.multiplyMatrices(cast,turn.copy(ship.matrixWorld).invert())
+ if(drawn){
+  sun.shadow.matrix.multiplyMatrices(cast,turn.copy(ship.matrixWorld).invert())
+  sea.uniforms.castMatrix.value.copy(sun.shadow.matrix)
+ }
  renderer.render(scene,cam)
- if(!drawn&&ship.children.length){cast.multiplyMatrices(sun.shadow.matrix,ship.matrixWorld);drawn=true}
+ if(!drawn&&ship.children.length){
+  cast.multiplyMatrices(sun.shadow.matrix,ship.matrixWorld);drawn=true
+  sea.uniforms.castMap.value=sun.shadow.map.texture;sea.uniforms.castOn.value=1
+ }
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
