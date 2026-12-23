@@ -1,10 +1,10 @@
 # USS Gerald R. Ford · CVN-78
 
-[Open the D14 Blender model](Models/Ford-D14.blend) · [Web viewer](Web/Ford-D14-Viewer.html) · [Wear report](Docs/Ford-D14.md) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
+[Open the D18 Blender model](Models/Ford-D18.blend) · [Web viewer](Web/Ford-D18-Viewer.html) · [D15 to D18 report](Docs/Ford-D18.md) · [Wear report](Docs/Ford-D14.md) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
 
-![Photographs and model D14](Previews/D14/Ford-D14-Photo-Comparison.jpg)
+![Photographs, model D14 and model D18](Previews/D18/Ford-D18-Compare-Stern-Port.jpg)
 
-D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a GLB for Three.js. D10 to D13 add physically based materials based on Navy color standards and photo measurements. D14 adds wear mapped from March 2023 photographs. Download the web viewer and open it in a browser.
+D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28. D08 keeps the same shape and adds a GLB for Three.js. D10 to D13 add physically based materials based on Navy color standards and photo measurements. D14 adds wear mapped from March 2023 photographs. Download the web viewer and open it in a browser. D15 to D18 correct the island, bow, stern and deck-edge galleries after an independent photo review.
 
 ## Development workflow
 

@@ -10,6 +10,13 @@ LIFT={'Lift_StarboardAft':(104,-28.5),'Lift_StarboardForward':(179.7,-28.5),'Lif
 MAP={'01':'Hull','02':'Underwater','03':'FlightDeck','05':'Sponsons','06':'Transom','09':'DeckEdge','10':'FlightDeck','47':'FlightDeck','11':'Catapults','12':'BlastDeflectors','13':'ArrestingGear','42':'FlightDeck','15':'Walkways','16':'SafetyNets','17':'TieDowns','18':'DeckEdge','19':'DeckEdge','20':'DeckEdge','21':'DeckEdge','22':'DeckEdge','34':'BowAndSternFrames','41':'SternFittings','43':'SideOpenings','44':'BowFittings','46':'Mast','28':'Mast','31':'Mast','26':'Mast'}
 def part(o,w):
  c=col(o).name[:2];n=col(o).name
+ if c in('49','50'):
+  b=o.name
+  if b.startswith('Deck edge'):
+   q=(w.min(0)+w.max(0))/2;k=min(LIFT,key=lambda k:math.dist(LIFT[k],q[:2]));return k if ' lift ' in b else 'FlightDeck'
+  return 'Hull' if re.match(r'(Anchor|Hawse|Transom|Lift ledge|Gallery hull)',b) else 'StarboardQuarter' if 0 else 'Transom' if re.match(r'(Stern platform|Port quarter)',b) else 'DeckEdge' if b.startswith('Gallery') else 'Island'
+ e=re.match(r'(Net|Rakers|Rim) • (Starboard aft|Starboard forward|Port aft)$',o.name)
+ if e and sc['Pass']>'D14':return 'Lift_'+e[2].title().replace(' ','')   # nets ride with the platform
  if c in('04','14') or c in('17','47') and w[:,0].max()-w[:,0].min()<27:
   q=(w.min(0)+w.max(0))/2;k=min(LIFT,key=lambda k:math.dist(LIFT[k],q[:2]))
   if math.dist(LIFT[k],q[:2])<16:return k

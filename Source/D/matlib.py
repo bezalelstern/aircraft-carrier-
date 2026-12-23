@@ -21,11 +21,13 @@ M={
 'Boot-Top Black':('P',(.020,.020,.021),.55,0,'est, 27040 family'),
 'Bare Steel':('P',(.42,.41,.40),.5,1,'est, worn steel'),
 'Radome Gray':('P',(.335,.355,.365),.36,0,'photos 7694413 and 17: domes, radar faces and rafts, lighter than the island paint'),
+'Array Gray':('P',(.240,.266,.287),.42,0,'photo 7694413, radar panels about as light as the island paint and bluer'),
 'White Gear':('P',(.62,.63,.62),.4,0,'est, sheave covers, whips and signs'),
 'Buff Deck':('N',(.186,.163,.138),.88,0,'photo 7694418: port quarter deck, tone relative to the flight deck'),
 'Glass':(None,(.012,.018,.022),.06,0,'est, dark interior behind glass'),
-'Lamp Glass':(None,(.75,.78,.80),.12,0,'est'),
+'Lamp Glass':(None,(.20,.215,.225),.10,0,'photos 7694418 and 0: unlit lamps read mid gray, not white'),
 'Rubber':(None,(.018,.018,.018),.85,0,'est, fenders and nets'),
+'Bottle Blue':('P',(.022,.185,.275),.5,0,'photo 7694421, gas bottles in the gallery racks'),
 'Dark Interior':(None,(.014,.016,.018),.9,0,'est, recesses'),
 }
 L=lambda c:c[0]*.2126+c[1]*.7152+c[2]*.0722
@@ -47,7 +49,7 @@ def pick(c,n,z,col):
  if n.startswith('Deck paint | black'):return 'Dark Interior'
  if 'relief' in n and l>.5:return 'Marking White'
  if re.search(r'deck return|quarter gallery',low):return 'Buff Deck'
- if re.search(r'\bdome\b|radome|yard sphere|raft.*(shells|caps)|radar face',low) and l>.4 and not re.search('mount|bracket|ring|base|foot|platform|rail|neck|knee|pedestal|web|collar|sheave|seam',low):return 'Radome Gray'
+ if re.search(r'\bdome\b|radome|yard sphere|raft.*(shells|caps)',low) and l>.4 and not re.search('mount|bracket|ring|base|foot|platform|rail|neck|knee|pedestal|web|collar|sheave|seam',low):return 'Radome Gray'
  if re.search(r'canister|sensor|dome\b|sheave|radome',low) and l>.4 and not re.search('mount|bracket|ring|base|foot|platform|rail|neck|knee|pedestal|web|collar',low) or l>.7:return 'White Gear'
  if re.search(r'slot lip|shuttle|• ends|hinges|saddles',n):return 'Bare Steel'
  if c in('03','41') and 'round-down' in low or n.startswith('Deck • asymmetric') or n in('Starboard aft','Starboard forward','Port aft') or 'access lids' in n:return 'Non-Skid'
