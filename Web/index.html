@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CVN-78 web viewer</title>
-<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round D18 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round E01 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and lower and raise the three aircraft lifts, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -23,7 +23,7 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #load b{display:block;height:100%;width:0;background:var(--ink)}
 </style>
 <canvas id="c" aria-label="3D model of USS Gerald R. Ford. Drag to orbit, scroll or pinch to zoom."></canvas>
-<h1>USS Gerald R. Ford<small>CVN-78, model round D18</small></h1>
+<h1>USS Gerald R. Ford<small>CVN-78, model round E01</small></h1>
 <div id="load" role="status"><span id="loadtext">Loading model</span><i><b id="bar"></b></i></div>
 <style>
 #stats{position:fixed;right:20px;top:18px;width:236px;margin:0;padding:12px 14px;background:var(--panel);border-radius:4px;font-size:15px}
@@ -35,7 +35,16 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #ui button{flex:none}
 #wear{margin-left:auto}
 @media(max-width:640px){#stats{top:auto;bottom:76px;right:12px;left:12px;width:auto;padding:10px 12px}#stats dl{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}#ui{padding-inline:12px}h1{left:14px;top:14px}#wear{margin-left:0}}
+#rig{position:fixed;left:20px;top:108px;width:288px;margin:0;padding:12px 14px 14px;background:var(--panel);border-radius:4px}
+#rig h2{margin:0 0 8px;font-size:18px;line-height:1.2}
+#rig div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid #0d223022}
+#rig label{font-weight:600}
+#rig output{display:block;font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}
+#rig button{background:var(--mark);min-width:84px}
+#rig input{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--ink);cursor:pointer}
+@media(max-width:640px){#rig{left:12px;right:12px;top:auto;bottom:76px;width:auto;padding:8px 14px 4px}#rig h2,#rig input{display:none}#rig div{padding:5px 0}#rig div:nth-of-type(1){border:0}body:has(#rig:not([hidden])) #stats{display:none}}
 </style>
+<section id="rig" aria-label="Aircraft lifts" hidden><h2>Aircraft lifts</h2></section>
 <section id="stats" aria-label="Performance" hidden>
 <dl><dt>Download</dt><dd id="s-size"></dd><dt>Model load</dt><dd id="s-load"></dd><dt>Triangles</dt><dd id="s-tri"></dd><dt>Draw calls</dt><dd id="s-draw"></dd></dl>
 <button id="measure">Measure frame rate</button><p id="note" role="status" hidden></p>
@@ -68,8 +77,9 @@ scene.add(sun,sun.target)
 const sea=new THREE.Mesh(new THREE.CircleGeometry(4200,96).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:'#0d3345',roughness:.35}))
 sea.position.x=168;sea.receiveShadow=true;scene.add(sea)
 let dirty=2,ship,current='Hero',busy=false
+const liftView=({x,z})=>z>0?[x+32,50,84,x-2,14,27]:[x+34,48,-92,x+2,13,-27]
 function view(k){
- current=k;const [x,y,z,a,b,c]=VIEWS[k];ctl.target.set(a,b,c);cam.position.set(x,y,z)
+ current=k;const [x,y,z,a,b,c]=VIEWS[k]||liftView(DOF[k].rest);ctl.target.set(a,b,c);cam.position.set(x,y,z)
  if(cam.aspect<1.6)cam.position.sub(ctl.target).multiplyScalar(Math.min(1.6/cam.aspect,2.6)).add(ctl.target)
  ctl.update();dirty=2;for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===k)
 }
@@ -86,10 +96,33 @@ function draw(){
  const d=cam.position.distanceTo(ctl.target);cam.near=Math.max(.1,Math.min(d*.12,60));cam.updateProjectionMatrix();renderer.render(scene,cam)
 }
 ctl.addEventListener('change',()=>dirty=2);ctl.addEventListener('start',()=>{for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',false)})
-$('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button id="wear" aria-pressed="true">Wear</button><button id="under" aria-pressed="false">Below waterline</button>'
+$('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button id="move" aria-pressed="false">Move lifts</button><button id="wear" aria-pressed="true">Wear</button><button id="under" aria-pressed="false">Below waterline</button>'
 $('ui').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
- if(b.dataset.view)view(b.dataset.view);else if(b.id==='wear'){const on=b.getAttribute('aria-pressed')!=='true';setWear(on);b.setAttribute('aria-pressed',on)}else{sea.visible=!sea.visible;b.setAttribute('aria-pressed',!sea.visible);dirty=2}})
+ if(b.dataset.view)view(b.dataset.view);else if(b.id==='move'){const on=$('rig').hidden;$('rig').hidden=!on;b.setAttribute('aria-pressed',on);if(on)view(Object.keys(DOF)[0])}else if(b.id==='wear'){const on=b.getAttribute('aria-pressed')!=='true';setWear(on);b.setAttribute('aria-pressed',on)}else{sea.visible=!sea.visible;b.setAttribute('aria-pressed',!sea.visible);dirty=2}})
 addEventListener('resize',()=>{size();if(!busy)view(current)});size();view('Hero')
+// Moving parts. The GLB carries one row per degree of freedom: node, axis, limits, seconds. Value 0 is the pose in the file.
+const DOF={},still=matchMedia('(prefers-reduced-motion: reduce)')
+function rig(){
+ for(const m of ship.getObjectByName('CVN78_Ford')?.userData.motions||[]){const node=ship.getObjectByName(m.node);if(node)DOF[m.id]={...m,node,rest:node.position.clone(),turn:node.quaternion.clone(),dir:new THREE.Vector3(...m.axis),value:DOF[m.id]?.value||0}}
+ for(const id in DOF)pose(id,DOF[id].value)
+}
+function pose(id,v){
+ const d=DOF[id];d.value=v=Math.min(d.max,Math.max(d.min,v))
+ if(d.type==='slide')d.node.position.copy(d.rest).addScaledVector(d.dir,v);else d.node.quaternion.setFromAxisAngle(d.dir,v*Math.PI/180).premultiply(d.turn)
+ renderer.shadowMap.needsUpdate=true;dirty=2;d.show?.()
+}
+function go(id,to){const d=DOF[id],from=d.value;if(still.matches||from===to)return d.run=0,pose(id,to);d.run={from,to,t:0,sec:Math.max(.8,d.duration*Math.abs(to-from)/(d.max-d.min))};d.show?.()}
+function step(dt){for(const id in DOF){const r=DOF[id].run;if(!r)continue;r.t=Math.min(1,r.t+dt/r.sec);const e=r.t*r.t*(3-2*r.t),v=r.from+(r.to-r.from)*e;if(r.t===1)DOF[id].run=0;pose(id,v)}}
+function panel(){
+ for(const id in DOF){
+  const d=DOF[id],name=id.replace('lift_','').replace('_',' ').replace(/^./,c=>c.toUpperCase()),row=document.createElement('div')
+  row.innerHTML=`<label for="${id}">${name}<output for="${id}"></output></label><button></button><input id="${id}" type="range" min="${d.min}" max="${d.max}" step="any">`
+  const [out,btn,bar]=['output','button','input'].map(q=>row.querySelector(q)),face=()=>{if(current!==id)view(id)}
+  d.show=()=>{const down=d.run?d.run.to>d.run.from:d.value>d.max/2;bar.value=d.value;out.textContent=d.value<.005?'At flight deck':d.value>d.max-.005?'At hangar deck':d.value.toFixed(1)+' m below flight deck';btn.textContent=down?'Raise':'Lower';btn.setAttribute('aria-label',btn.textContent+' the '+name.toLowerCase()+' lift')}
+  btn.onclick=()=>{face();const down=d.run?d.run.to>d.run.from:d.value>d.max/2;go(id,down?d.min:d.max)}
+  bar.oninput=()=>{d.run=0;face();pose(id,+bar.value)};$('rig').append(row);d.show()
+ }
+}
 async function bytes(url){
  if(self.FORD_GLB)return Uint8Array.from(atob(self.FORD_GLB),c=>c.charCodeAt(0)).buffer
  const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status)
@@ -101,7 +134,7 @@ async function load(url){
  const buf=await bytes(url),g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf,'')
  if(ship)scene.remove(ship);ship=g.scene
  ship.traverse(o=>{if(o.isMesh){o.castShadow=!/^(TieDowns)$/.test(o.name);o.receiveShadow=true;for(const t of['map','normalMap','roughnessMap'])if(o.material[t])o.material[t].anisotropy=8}})
- scene.add(ship);renderer.shadowMap.needsUpdate=true;draw();renderer.getContext().finish();return buf.byteLength
+ scene.add(ship);rig();renderer.shadowMap.needsUpdate=true;draw();renderer.getContext().finish();return buf.byteLength
 }
 function measure(sec=6){
  return new Promise(done=>{busy=true;const off=cam.position.clone().sub(ctl.target),T=[];let a,last
@@ -117,12 +150,12 @@ $('measure').onclick=async e=>{
  $('note').hidden=false;$('note').textContent=`${r.fps.toFixed(0)} fps on average. Slowest 1% of frames: ${r.slow.toFixed(0)} ms. ${renderer.domElement.width} × ${renderer.domElement.height} px, ${gpu}. The display refresh rate caps this figure.`
  b.disabled=false;b.textContent='Measure again'
 }
-self.ford={load,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
+self.ford={load,pose,go,step,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
 try{
- const n=await load('Ford-D18-web.glb');$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
+ const n=await load('Ford-E01-web.glb');$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
  let tri=0;ship.traverse(o=>{if(o.isMesh)tri+=o.geometry.index.count/3});$('s-tri').textContent=tri.toLocaleString('en-US');$('s-draw').textContent=renderer.info.render.calls
- $('load').remove();$('stats').hidden=false;ford.ready=true
- renderer.setAnimationLoop(()=>{if(busy||ford.stop)return;ctl.update();if(dirty>0){dirty--;draw()}})
+ $('load').remove();$('stats').hidden=false;panel();if(!Object.keys(DOF).length)$('move').remove();ford.ready=true
+ let before;renderer.setAnimationLoop(t=>{const dt=Math.min(.1,(t-(before??t))/1000);before=t;if(busy||ford.stop)return;step(dt);ctl.update();if(dirty>0){dirty--;draw()}})
 }catch(e){$('loadtext').textContent='The model could not be loaded: '+e.message+'. Open this page through a web server, or use the standalone file.'}
 </script>
 </body></html>

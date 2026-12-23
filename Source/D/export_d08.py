@@ -9,7 +9,9 @@ dst=(HERE/('../Models/Ford-D08-%s.glb'%mode)).resolve()
 LIFT={'Lift_StarboardAft':(104,-28.5),'Lift_StarboardForward':(179.7,-28.5),'Lift_PortAft':(61,30.5)}
 MAP={'01':'Hull','02':'Underwater','03':'FlightDeck','05':'Sponsons','06':'Transom','09':'DeckEdge','10':'FlightDeck','47':'FlightDeck','11':'Catapults','12':'BlastDeflectors','13':'ArrestingGear','42':'FlightDeck','15':'Walkways','16':'SafetyNets','17':'TieDowns','18':'DeckEdge','19':'DeckEdge','20':'DeckEdge','21':'DeckEdge','22':'DeckEdge','34':'BowAndSternFrames','41':'SternFittings','43':'SideOpenings','44':'BowFittings','46':'Mast','28':'Mast','31':'Mast','26':'Mast'}
 def part(o,w):
+ if o.get('rig_id'):return o['rig_id']
  c=col(o).name[:2];n=col(o).name
+ if c=='51':return 'Hull'
  if c in('49','50'):
   b=o.name
   if b.startswith('Deck edge'):

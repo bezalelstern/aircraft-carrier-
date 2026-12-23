@@ -70,6 +70,8 @@ for k in sorted({q[0] for q in G}):
  nd=dict(name=k,mesh=len(D['meshes']))
  if org.any():nd['translation']=org.tolist()
  D['nodes'][0]['children'].append(len(D['nodes']));D['nodes'].append(nd);D['meshes'].append(dict(name=k,primitives=pr));stat[k]=[tn,len(pr)]
+mo=next((q for q in (H/'Motion.json',*(q/'Ford/Data/Motion.json' for q in H.parents)) if q.exists()),None)
+if mo and sc['Pass']>='E01':D['nodes'][0]['extras']=dict(motions=json.loads(mo.read_text())['motions'])   # the viewer reads the limits from the GLB
 D['buffers']=[dict(byteLength=len(B))];t=json.dumps(D,separators=(',',':')).encode();t+=b' '*(-len(t)%4)
 dst.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(t)+len(B))+struct.pack('<I4s',len(t),b'JSON')+t+struct.pack('<I4s',len(B),b'BIN\0')+B)
 print(rnd,mode,'tris',sum(v[0] for v in stat.values()),'draw calls',sum(v[1] for v in stat.values()),'materials',len(used),'MB',round(dst.stat().st_size/1e6,1));json.dump(stat,open('/tmp/exp_%s_%s.json'%(rnd,mode),'w'))

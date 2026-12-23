@@ -1,0 +1,14 @@
+{
+ "about": "Degrees of freedom of the CVN-78 model. Blender and Three.js read this file. Values start at 0, the position in the Blender file. Lengths in metres, angles in degrees, times in seconds.",
+ "axes": "glTF axes of the exported GLB: X forward, Y up, Z starboard",
+ "lifts": [
+  {"name": "starboard aft", "node": "Lift_StarboardAft", "centre": [104.0, -28.5]},
+  {"name": "starboard forward", "node": "Lift_StarboardForward", "centre": [179.7, -28.5]},
+  {"name": "port aft", "node": "Lift_PortAft", "centre": [61.0, 30.5]}
+ ],
+ "motions": [
+  {"id": "lift_starboard_aft", "node": "Lift_StarboardAft", "type": "slide", "axis": [0, -1, 0], "min": 0, "max": 10.52, "duration": 15, "easing": "smooth", "grade": "travel measured, time estimated"},
+  {"id": "lift_starboard_forward", "node": "Lift_StarboardForward", "type": "slide", "axis": [0, -1, 0], "min": 0, "max": 10.52, "duration": 15, "easing": "smooth", "grade": "travel measured, time estimated"},
+  {"id": "lift_port_aft", "node": "Lift_PortAft", "type": "slide", "axis": [0, -1, 0], "min": 0, "max": 10.52, "duration": 15, "easing": "smooth", "grade": "travel measured, time estimated"}
+ ]
+}
