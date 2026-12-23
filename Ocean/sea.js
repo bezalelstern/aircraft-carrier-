@@ -1,3 +1,4 @@
+import {Reflector} from "three/addons/objects/Reflector.js"
 import {details} from "./details.js"
 import {spectrum} from "./spectrum.js"
 import * as T from 'three'
@@ -11,15 +12,18 @@ export function ocean(scene){
  const fft=spectrum()
  const uniforms={detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const vertexShader=`
+ uniform mat4 textureMatrix; varying vec4 mirror;
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
   p.y+=texture2D(wave,(p.xz+vec2(travel,0.))/160.).r;
+  mirror=textureMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
+ uniform sampler2D tDiffuse; varying vec4 mirror;
  varying vec3 p;
  uniform float time,travel,knots;
  uniform sampler2D wave,detail;
@@ -35,12 +39,17 @@ export function ocean(scene){
   float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),4.5);
   vec3 sky=mix(vec3(.57,.78,.93),vec3(.074,.29,.62),smoothstep(.0,.8,R.y));
   col=mix(vec3(.001,.053,.119)+vec3(.0,.027,.04)*N.z,sky,f*.77);
+  vec2 uv=mirror.xy/mirror.w+N.xz*vec2(.044,.158);
+  vec3 reflected=texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
+  float edge=smoothstep(0.,.04,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+  col=mix(col,reflected*f*.86+vec3(.001,.026,.058)*(1.-f),edge*(1.-smoothstep(.40,.62,reflected.b)));
   float shine=max(dot(R,normalize(vec3(.7,.46,-.62))),0.);
   col+=vec3(1.,.89,.72)*(pow(shine,620.)*4.+pow(shine,42.)*.10);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`
- const sea=new T.Mesh(grid,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader}))
+ const sea=new Reflector(grid,{textureWidth:640,textureHeight:360,multisample:0,shader:{uniforms:{color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null}},vertexShader,fragmentShader}})
+ Object.assign(sea.material.uniforms,uniforms)
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
  scene.add(sea)
  let distance=0
