@@ -1,7 +1,8 @@
+// Copy the current ship and its deck equipment, then rebuild the waterline data.
+// Another round: node prepare.mjs ../Web/Ford-E02-web.glb ../Web/Ford-Equipment-Q02-web.glb
 import fs from 'node:fs'
-import {createHash} from 'node:crypto'
-const file=fs.readFileSync(process.argv[2]||'../Web/Ford-D08-web.glb')
-const oid=createHash('sha1').update('blob '+file.length+'\0').update(file).digest('hex')
-if(oid!=='755822c3065c2ca0032da5beda5d84c49999ba46')throw Error('Expected D08 web GLB')
-fs.writeFileSync('carrier.glb',file)
+const [ship='../Web/Ford-E01-web.glb',gear='../Web/Ford-Equipment-Q01-web.glb']=process.argv.slice(2)
+fs.copyFileSync(ship,'carrier.glb');fs.copyFileSync(gear,'equipment.glb')
+const round=/-([A-Z]\d\d)-/
+fs.writeFileSync('ship.json',JSON.stringify({ship:round.exec(ship)[1],equipment:round.exec(gear)[1]})+'\n')
 await import('./waterline.mjs')

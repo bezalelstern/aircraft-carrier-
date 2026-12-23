@@ -1,0 +1,13 @@
+{
+ "id": "S36",
+ "parent": "S35",
+ "track": "sea",
+ "summary": "Current ship E01 with materials and tractors",
+ "date": "2026-12-23T19:20:12.048392+00:00",
+ "source": "Snapshots/S36.html",
+ "sha256": "edef0c6507ae6561a99728e2cf2229cfa4998823c9d6f3c305e553f3da150449",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S36Hero.jpg",
+ "frame_sha256": "370ed705501ba990acd0d0bdd11fdd78236886c8b52ac8636e16fb70b530ba73"
+}

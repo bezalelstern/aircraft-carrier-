@@ -4,27 +4,31 @@ import {rain,lightning} from "./weather.js"
 import {spray} from "./spray.js"
 import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
-import {batch} from "./batch.js"
+import {carrier,DECK} from './carrier.js'
+import {daylight} from './daylight.js'
 import {cameras} from "./cameras.js"
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'meshoptimizer/decoder'
-import data from './carrier.glb'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.5,22000)
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search.includes("qa")})
 document.body.append(renderer.domElement)
+// Only the ship uses tone mapping. Sky, sea and spray write final colors.
+renderer.toneMapping=T.ACESFilmicToneMapping
+cam.layers.enable(DECK)
 const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 size()
 scene.background=new T.Color(0x9cc9eb)
 const sun=new T.DirectionalLight(0xfff4df,2.1)
 sun.position.set(195,228,75)
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
  Object.assign(sun.shadow.camera,{left:-128,right:128,bottom:-176,top:176,near:10,far:560});sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.normalBias=.095;sun.shadow.bias=-.00012
- sun.intensity=2.65
-const fill=new T.HemisphereLight(0xe5f3ff,0x728499,1.21)
-scene.add(sun,fill)
+scene.add(sun)
+const relight=daylight(scene,renderer)
+// The shadow map is drawn once. Its lookup follows the ship, so the shadows
+// stay in place on deck while the ship heaves, pitches and rolls.
+const cast=new T.Matrix4(),turn=new T.Matrix4()
+let drawn=false
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
@@ -40,7 +44,9 @@ function frame(ms){
  c.update();cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
  const near=T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
+ if(drawn)sun.shadow.matrix.multiplyMatrices(cast,turn.copy(ship.matrixWorld).invert())
  renderer.render(scene,cam)
+ if(!drawn&&ship.children.length){cast.multiplyMatrices(sun.shadow.matrix,ship.matrixWorld);drawn=true}
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
@@ -50,18 +56,20 @@ function update(t,dt){
  const flash=weather.light?lightning(t,storm):0
  drops(t,storm,speed);spritz(t,speed);air(t,storm,flash)
  sea.uniforms.flash.value=flash
- sun.intensity=2.65-1.97*storm+1.15*flash
- sun.color.setHex(0xfff4df).lerp(new T.Color(0xccdcff),storm)
- fill.intensity=1.21+.24*storm+.51*flash
+ relight(storm)
+ sun.intensity=3.3-2.9*storm+1.5*flash
+ scene.environmentIntensity=1.5+.15*storm+.6*flash
+ sun.color.setHex(0xfff4df).lerp(new T.Color(0xdfe8ee),storm)
  scene.fog.density=storm*.00090
  sea(t,paused?0:dt,speed,params.has("qa"),storm)}
 async function start(){
- const model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
- if(!model.getObjectByName("Hull")||!model.getObjectByName("FlightDeck"))throw Error("Missing D08 hull or deck")
+ const model=await carrier(renderer)
  model.position.x=-168
- const hull=batch(model);hull.castShadow=hull.receiveShadow=true;ship.add(hull)
+ ship.add(model)
+ renderer.shadowMap.needsUpdate=true
  view(params.get('view')||'Hero')
  document.querySelector('#load').remove()
+ if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
  if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,gpu:sea.gpu,...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)
 }

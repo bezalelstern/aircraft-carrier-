@@ -3,13 +3,24 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import fs from 'node:fs'
 const bytes=fs.readFileSync('carrier.glb')
-const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
+// Node has no image decoder. Drop materials and keep geometry only.
+function shapes(raw){
+ const n=raw.readUInt32LE(12),j=JSON.parse(raw.subarray(20,20+n))
+ for(const k of ['materials','textures','images','samplers'])delete j[k]
+ for(const k of ['extensionsUsed','extensionsRequired'])j[k]=j[k]?.filter(x=>x!=='EXT_texture_webp')
+ for(const m of j.meshes)for(const p of m.primitives)delete p.material
+ let head=Buffer.from(JSON.stringify(j));head=Buffer.concat([head,Buffer.alloc(-head.length&3,32)])
+ const out=Buffer.concat([raw.subarray(0,20),head,raw.subarray(20+n)])
+ out.writeUInt32LE(out.length,8);out.writeUInt32LE(head.length,12)
+ return out.buffer.slice(out.byteOffset,out.byteOffset+out.length)
+}
+const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(shapes(bytes),'')
+// A node with several materials loads as a group of meshes.
+const pieces=name=>{const all=[];scene.getObjectByName(name).traverse(o=>{if(o.isMesh)all.push(o)});return all}
 scene.position.x=-168
 scene.updateMatrixWorld(true)
-scene.traverse(o=>{if(o.isMesh){const box=new THREE.Box3().setFromObject(o,true);console.log(o.name,o.geometry.index.count/3,[...box.min,...box.max].map(x=>x.toFixed(2)).join(' '),Object.keys(o.geometry.attributes).join(','))}})
-const o=scene.getObjectByName('Hull')
-const hull=o.geometry.attributes.position,p=new THREE.Vector3(),stations=new Map()
-for(let i=0;i<hull.count;i++){
+const p=new THREE.Vector3(),stations=new Map()
+for(const o of pieces('Hull'))for(let i=0,hull=o.geometry.attributes.position;i<hull.count;i++){
  p.fromBufferAttribute(hull,i).applyMatrix4(o.matrixWorld)
  if(Math.abs(p.y)>.015)continue
  const x=+p.x.toFixed(3)
@@ -22,12 +33,12 @@ fs.writeFileSync('profile.json',JSON.stringify(profile)+'\n')
 // S32. Slice actual wetted meshes every half metre. Sample both sides of
 // each horizontal contour, retaining the widest absolute transverse extent.
 const sections=[]
-for(const name of ['Hull','Underwater']){
- const mesh=scene.getObjectByName(name),g=mesh.geometry
+for(const name of ['Hull','Underwater'])for(const mesh of pieces(name)){
+ const g=mesh.geometry
  const points=Array.from({length:g.attributes.position.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(g.attributes.position,i).applyMatrix4(mesh.matrixWorld))
  for(let h=name==='Hull'?1:-20;h<=(name==='Hull'?24:0);h++){
   const level=h===0?-.01:h*.5
-  const row=new Uint8Array(677)
+  const row=sections[h+20]||new Uint8Array(677)
   for(let i=0;i<g.index.count;i+=3){
    let ends=[]
    for(let k=0;k<3;k++){
