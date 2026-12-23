@@ -1,4 +1,4 @@
-# Ford D08 • Sea trials / S22
+# Ford D08 • Sea trials / S26
 
 ## Run
 
@@ -17,7 +17,7 @@ Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required b
 
 The D08 web export preserves the named parts and uses flat tie-downs. The ocean viewer combines those parts for rendering. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0. The preparation script expects the D08 web export and extracts its waterline profile.
 
-A 64 × 64 inverse FFT evolves a directional JONSWAP spectrum across a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. The waterline mask does not deform with roll. This is a visual approximation. PBR materials are future work.
+On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll use a damped fit to 48 water samples. The wake assumes straight travel and stores track energy for 1,024 metres. The waterline mask does not deform with roll. This is a visual approximation. PBR materials are future work.
 
 ## Validation
 
@@ -42,3 +42,17 @@ S21 opens in Storm. Choose Calm or Storm for a 1.4 second blend, drag Intensity 
 S17 adds nine travelling components to the short-wave FFT field. CPU and shader share the same phases. The long-wave field alone has a significant height estimate of 9.4 m at full intensity (four times the standard deviation of 100,000 samples at 0.15-second intervals). The estimate excludes FFT detail, the hull and the wake. S18 adds compression-driven whitecaps, run-up and spray. S19 layers overcast sky, haze and a steel-grey sea. S20 adds wind-driven rain and atmospheric lightning with synchronized light pulses. S21 joins those channels to a single weather control. Rain is a camera-space effect. Sky layers and breaking waves are visual approximations. This is not a fluid solver.
 
 The sea track keeps C08 for continuity with S16C. Later Blender models remain in the separate construction track. In QA mode, capture Hero at 4.24 seconds after warm-up at 4 and 4.12 seconds. S21 and S20 have similar Hero frames because the final controls are hidden in QA. Check ?qa&weather=calm as well. Run node weather.test.mjs and node wake.test.mjs for numerical checks.
+
+## S22–S26 • D08 sea track
+
+- S22 checks the Web export against the D08 Git object and derives 184 waterline stations after applying world transforms. The original 21 groups are still present in the GLB. The visible ship uses 463,178 triangles.
+- S23 runs two complex transforms in RG and BA on WebGL2 with EXT_color_buffer_float. There are 17 small fullscreen passes per time step including slope derivation. The CPU samples the 96 strongest modes of the longer band for heave, pitch and roll without a GPU readback. The long storm waves are shared with the CPU. Use ?quality=lite to force the original CPU FFT. Lite also runs automatically without float render targets.
+- S24 uses a curvature and elevation approximation for optical path length, spectral extinction, directional scatter and reflections. It simulates light through thin crests. It does not render submerged scenery.
+- S25 adds one persistent, two-channel foam pass around the vessel. Fresh foam and trapped air have different lifetimes. A jump backwards in time or a gap of 0.5 seconds resets this history. Lite keeps the procedural whitecaps and the independent straight-course wake memory.
+- S26 warps offshore coordinates, crossfades a rotated detail layer, filters gradients via mipmaps and narrows wave bandwidth at distance. The same horizon tint and flash direction drive the water and the sky. The shader buffers are periodic, so mathematical repetition is still possible.
+
+### Validation
+
+Run node weather.test.mjs and node wake.test.mjs. For a WebGL2 numerical test, bundle gpu-check.js using npx esbuild gpu-check.js --bundle --outfile=dist/check.js and load that script in a blank page. Inspect window.result. The test checks 12 heights against direct Fourier summation with a 1.5 mm tolerance. The measured maximum error on the software WebGL2 renderer was 0.199 mm at 4.24 s. This tests arithmetic, not agreement with real sea states.
+
+The environment commits have their own S IDs. Model history lives under Timelapse and D08 stays fixed for all five rounds. Save deterministic Hero frames with ?qa and shot('Hero', t) at 4, 4.12 and 4.24 seconds. Keep only the last frame. The render counters in shot() describe the scene and reflection only, excluding the preceding FFT and foam passes.

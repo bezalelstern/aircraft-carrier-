@@ -53,6 +53,10 @@ export function gpuSpectrum(renderer,n=128){
   const tex=new T.DataTexture(a,n,n,T.RGBAFormat,T.FloatType);tex.needsUpdate=true;return tex
  }
  const ping=[target(n),target(n)],maps=[target(n,T.LinearFilter),target(n,T.LinearFilter)]
+ for(const map of maps){
+  map.texture.generateMipmaps=true
+  map.texture.minFilter=T.LinearMipmapLinearFilter
+ }
  const u={source:{value:null},coeff:{value:texture(init.data)},omega:{value:texture(init.omega)},time:{value:0},span:{value:1},axis:{value:0},channel:{value:0}}
  const product=`vec4 cmul(vec4 a,vec4 b){return a.xxzz*b+a.yyww*b.yxwz*vec4(-1.,1.,-1.,1.);}`
  const evolve=makePass(`uniform sampler2D coeff,omega;uniform float time;

@@ -1,3 +1,4 @@
+import {offshore} from './offshore.js'
 import {bolt} from "./weather.js"
 import {clouds} from "./clouds.js"
 import * as T from 'three'
@@ -10,7 +11,7 @@ export function sky(scene){
   void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
   fragmentShader:`
   varying vec3 ray;uniform float time;uniform sampler2D cloud;
-  ${clouds}${bolt}
+  ${clouds}${bolt}${offshore}
   void main(){
    vec3 d=normalize(ray);
    float h=max(0.,d.y);
@@ -23,7 +24,8 @@ export function sky(scene){
    float amount=smoothstep(.56,.69,a)*smoothstep(.006,.075,h);
    col=mix(col,mix(vec3(.65,.74,.84),vec3(1.,.987,.95),smoothstep(.43,.68,shade)),amount);
    if(storm>0.)col=mix(col,overcast(d),storm);
-   col+=strike(d);
+   col=mix(horizonTint(storm),col,smoothstep(.0,.064,h));
+   col+=mix(horizonFlash(d,time,flash),strike(d),smoothstep(.0,.014,h));
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`
