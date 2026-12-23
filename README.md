@@ -1,12 +1,20 @@
 # USS Gerald R. Ford · CVN-78
 
-[Open the C08 Blender model](Models/Ford-C08.blend) · [C08 report](Docs/Ford-C08.md) · [Comparison gallery](Previews/C08) · [Original reference index](Ford/START.html)
+[Open the D07 Blender model](Models/Ford-D07.blend) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
 
-![Starboard comparison](Previews/C08/Ford-C08-Starboard.jpg)
+![Photo, C08 and D07](Previews/D07/CVN78_C08_vs_D07_comparison.jpg)
+
+D07 corrects the C08 model against U.S. Navy photographs. It scores 88 out of 100 on the project's photo match test. C08 scores 28.
+
+## Development workflow
+
+Each round ends with a full Blender snapshot registered in the shared timeline. Follow [Timelapse/README.md](Timelapse/README.md). A round is complete only when its manifest, frames and index are pushed with the model changes. New objects need a unique `tl_id`. [Source/D/tag_ids.py](Source/D/tag_ids.py) assigns them.
 
 The editable ship targets Three.js first, with Unreal Engine as a possible later target. Use Blender 4.3.2 in Solid mode with object colors. The model uses metres, +X forward, +Y port and waterline Z = 0. Geometry follows photographic estimates. No materials are assigned.
 
-## Restore the project and GLB files
+## Restore the C08 project and GLB files
+
+The earlier [C08 model](Models/Ford-C08.blend) and [C08 report](Docs/Ford-C08.md) are unchanged.
 
 From a full clone or an extracted GitHub source ZIP, run the following command with Python 3.12 or newer.
 
@@ -14,7 +22,7 @@ From a full clone or an extracted GitHub source ZIP, run the following command w
 python restore_c08.py
 ```
 
-The script checks the 27 parts under Parts/C08 and creates snapshot without overwriting an existing directory. Open snapshot/C08/Models/Ford-C08.glb for the latest static export. The GLB was reimported in Blender. Browser performance remains untested.
+The script checks the 27 parts under Parts/C08 and creates snapshot without overwriting an existing directory. Open snapshot/C08/Models/Ford-C08.glb for the C08 static export. The GLB was reimported in Blender. Browser performance remains untested.
 
 | Directory under snapshot | Contents |
 | --- | --- |

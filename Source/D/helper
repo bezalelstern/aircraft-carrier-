@@ -1,0 +1,29 @@
+def drop(o):bpy.data.objects.remove(o,do_unlink=True)
+def make(n,v,f,c='06'):
+ me=bpy.data.meshes.new(n)
+ center=Vector(np.mean(v,axis=0))
+ me.from_pydata([Vector(q)-center for q in v],[],f);me.update()
+ bm=bmesh.new();bm.from_mesh(me);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(me);bm.free()
+ o=bpy.data.objects.new(n,me);o.location=center
+ next(a for a in sc.collection.children if a.name.startswith(c)).objects.link(o)
+ return o
+def extr(n,p,a,b,axis=0,c='06'):
+ v=[]
+ for t in (a,b):
+  for u,w in p:
+   q=[u,w];q.insert(axis,t);v.append(q)
+ k=len(p);f=[list(range(k)),list(range(k,2*k))]+[[j,(j+1)%k,(j+1)%k+k,j+k] for j in range(k)]
+ return make(n,v,f,c)
+def B(n,p,d,c='06'):
+ return extr(n,[(p[0]+x*d[0]*.5,p[1]+y*d[1]*.5) for x,y in [(-1,-1),(1,-1),(1,1),(-1,1)]],p[2]-d[2]*.5,p[2]+d[2]*.5,2,c)
+def tube(n,a,b,r,c='06',k=8):
+ v=Vector(b)-Vector(a);q=v.to_track_quat('Z','Y')
+ vs=[Vector(pt)+q@Vector((r*math.cos(t*2*math.pi/k),r*math.sin(t*2*math.pi/k),0)) for pt in [a,b] for t in range(k)]
+ return make(n,vs,[list(range(k)),list(range(k,2*k))]+[[j,(j+1)%k,(j+1)%k+k,j+k] for j in range(k)],c)
+def rail(n,a,b,z,c='06',height=1.04):
+ x,y=a;u,v=b;N=math.ceil(math.hypot(u-x,v-y)/1.9)
+ for t in np.linspace(0,1,N+1):
+  B(n+' post',(x+(u-x)*t,y+(v-y)*t,z+height*.48),(.065,.065,height*1.04),c)
+ for h in [.45,.98]:tube(n+' chord',(x,y,z+h*height),(u,v,z+h*height),.038,c)
+def arc(y,z,r,a,b):
+ return [(y+r*math.cos(t),z+r*math.sin(t)) for t in np.linspace(a,b,8)]

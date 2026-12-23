@@ -1,0 +1,61 @@
+﻿Dimension,Photo (m or deg),Tolerance,C08,D05,D07,D07 within tolerance
+"Landing angle, deg",9.10,0.1,8.31,9.12,9.12,yes
+"Wire 1 at centreline, X",60.80,0.7,50.86,60.83,60.83,yes
+"Wire 2 at centreline, X",73.00,0.7,62.93,73.07,73.07,yes
+"Wire 3 at centreline, X",85.70,0.7,75.00,85.81,85.81,yes
+"Deflector 1 rotation, deg",0.00,2.5,4.55,0.00,0.00,yes
+"Deflector 2 rotation, deg",0.00,2.5,1.65,0.00,0.00,yes
+"Deflector 3 rotation, deg",0.00,2.5,4.95,0.00,0.00,yes
+"Deflector 4 rotation, deg",0.00,2.5,0.26,0.00,0.00,yes
+Deflector 1 centre,"203.50, -19.40",1.0,"205.55, -18.97","203.50, -19.40","203.50, -19.40",yes
+Deflector 2 centre,"203.40, 3.30",1.0,"204.90, 2.53","203.40, 3.30","203.40, 3.30",yes
+Deflector 3 centre,"111.70, 18.90",1.0,"114.10, 15.99","111.70, 18.90","111.70, 18.90",yes
+Deflector 4 centre,"93.30, 32.40",1.0,"95.44, 30.89","93.30, 32.40","93.30, 32.40",yes
+Catapult 1 after end,"226.90, -17.70",1.0,"229.30, -17.08","226.90, -17.70","226.90, -17.70",yes
+Catapult 2 after end,"225.80, 4.40",1.0,"227.40, 3.18","225.80, 4.40","225.80, 4.40",yes
+Catapult 3 after end,"131.80, 20.50",1.0,"132.00, 17.54","131.80, 20.50","131.80, 20.50",yes
+Catapult 4 after end,"113.50, 32.50",1.0,"114.50, 30.80","113.50, 32.50","113.50, 32.50",yes
+Catapult 1 length,106.80,0.5,103.73,106.55,106.55,yes
+Catapult 2 length,106.80,0.5,105.34,107.04,107.04,yes
+Catapult 3 length,106.80,0.5,105.84,106.92,106.92,yes
+Catapult 4 length,106.80,0.5,105.00,106.80,106.80,yes
+"Lift starboard aft, centre X",104.00,0.7,106.80,104.00,104.00,yes
+"Lift starboard forward, centre X",179.70,0.7,183.90,179.70,179.70,yes
+"Lift port aft, centre X",61.00,0.7,62.70,61.00,61.00,yes
+"Weapons elevator 1, X",125.30,0.7,127.30,125.30,125.30,yes
+"Weapons elevator 2, X",156.50,0.7,159.00,156.50,156.50,yes
+"Weapons elevator 3, X",198.00,0.7,200.30,198.00,198.00,yes
+Bow deck half width,12.80,0.4,12.05,12.80,12.80,yes
+Bow number centre Y,0.00,0.4,-0.81,-0.01,-0.01,yes
+Bow number after edge X,319.80,0.4,320.81,319.83,319.83,yes
+"Port CIWS, X",169.00,1.5,135.84,169.04,169.04,yes
+"Opening port aft, centre X",99.60,3,93.00,99.55,99.55,yes
+"Opening port large, centre X",178.00,3,169.00,178.05,178.05,yes
+"Opening port small, centre X",207.50,3,169.00,207.50,207.50,yes
+"Opening stbd upper, centre X",63.00,3,66.00,63.05,63.05,yes
+"Opening stbd aft, centre X",75.50,3,66.00,75.50,75.50,yes
+"Opening stbd boat bay 1, centre X",126.00,3,131.00,126.05,126.05,yes
+"Opening stbd boat bay 2, centre X",204.50,3,159.00,204.55,204.55,yes
+"Opening stbd working bay, centre X",217.10,3,159.00,217.10,217.10,yes
+Auxiliary tower dome,"56.40, -40.00, 27.90",1.5,"42.60, -33.60, 28.71","56.35, -40.00, 27.89","56.35, -40.00, 27.89",yes
+Round-down drop,1.35,0.4,0.00,1.35,1.35,yes
+Bulb width,4.90,0.4,8.17,4.97,4.97,yes
+Boot-top upper edge Z,2.30,0.3,missing,2.30,2.30,yes
+Anchor bolster X,322.00,1.5,missing,321.78,321.78,yes
+Edge mast X,242.50,2,missing,242.50,242.50,yes
+Whip aft X,78.10,1.5,missing,78.10,78.10,yes
+Whip forward X,123.40,1.5,missing,123.40,123.40,yes
+Island position,"76.00, -28.55",1.0,"77.20, -26.25","76.00, -28.55","76.00, -28.55",yes
+Truck top disc height,44.46,0.6,40.94,44.49,44.46,yes
+Upper yard height,35.87,0.4,32.36,35.86,35.80,yes
+Lower yard height,27.34,0.4,24.75,27.30,27.35,yes
+Upper yard stbd reach,-11.38,0.6,-8.94,-8.94,-11.38,yes
+Upper yard port reach,8.27,0.6,8.68,8.68,8.27,yes
+Lower yard stbd reach,-12.02,0.6,-10.31,-10.31,-12.02,yes
+Lower yard port reach,10.80,0.6,10.05,10.05,10.85,yes
+Lower forward array centre,"12.34, -0.05, 10.41",0.6,"11.19, -1.97, 9.52","12.44, 0.11, 10.59","12.44, 0.11, 10.59",yes
+Upper forward array centre,"9.86, -1.52, 19.92",0.6,"5.62, -1.61, 17.07","9.90, -1.51, 19.96","9.90, -1.51, 19.96",yes
+Lower port-aft array centre,"-6.80, 4.05, 13.08",0.6,"-6.78, 4.40, 9.52","-6.79, 4.41, 13.14","-6.79, 4.41, 13.14",yes
+Upper port-aft array centre,"-5.08, 2.40, 19.90",0.6,"-5.31, 2.19, 17.06","-5.09, 2.57, 19.95","-5.09, 2.57, 19.95",yes
+Lower radar face bottom height,7.67,0.4,6.86,7.65,7.65,yes
+Roof edge height,21.91,0.4,19.98,21.70,21.70,yes

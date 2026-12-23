@@ -1,0 +1,14 @@
+{
+  "input_objects": 5671,
+  "source_triangles": 1022550,
+  "duplicate_triangles_omitted": {
+    "06   Transom": 12,
+    "20   B04 | external equipment studies": 144
+  },
+  "removed_degenerate_triangles": 0,
+  "output_triangles": 1022394,
+  "primitives": 42,
+  "units": "m",
+  "size": 59721672,
+  "round_trip": "Blender glTF importer passed"
+}

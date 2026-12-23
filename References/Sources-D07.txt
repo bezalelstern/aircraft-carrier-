@@ -1,0 +1,27 @@
+CVN 78   /   Island reference photographs
+
+55   Port   |   Ruben Reed   |   U.S. Navy
+https://commons.wikimedia.org/wiki/File:CVN_78_alongside_CVN_75.jpg
+
+1   Starboard   |   Ridge Leoni   |   U.S. Navy
+https://commons.wikimedia.org/wiki/File:USS_Gerald_R._Ford_%28CVN-78%29_arrives_at_Naval_Station_Norfolk_on_14_April_2017_%28cropped%29.JPG
+
+38   Forward   |   Ridge Leoni   |   U.S. Navy
+https://commons.wikimedia.org/wiki/File:USS_Gerald_R._Ford_%28CVN-78%29_underway_on_8_April_2017.JPG
+
+18   Aft   |   Jackson Adkins   |   U.S. Navy
+https://www.dvidshub.net/image/7694418/transit
+
+10   Oblique   |   Jackson Adkins   |   U.S. Navy
+https://commons.wikimedia.org/wiki/File:USS_Gerald_R._Ford_%28CVN-78%29_underway_in_the_Atlantic_Ocean_on_9_October_2022_%28221009-N-TL968-1248%29.JPG
+
+0   Bow   |   Ridge Leoni   |   U.S. Navy
+https://commons.wikimedia.org/wiki/File:Bow_view_of_USS_Gerald_R._Ford_%28CVN-78%29_underway_on_8_April_2017.JPG
+
+332   Detail   |   Gitte Schirrmacher   |   U.S. Navy
+https://commons.wikimedia.org/wiki/File:CVN_78_at_Night_160811-N-GY005-005.jpg
+
+318   Assembly   |   Sabrina Fine   |   U.S. Navy
+https://commons.wikimedia.org/wiki/File:PCU_Gerald_R._Ford%27s_island_is_placed._%288426284129%29.jpg
+
+Numbers are project reference IDs. Ref 18 is the DVIDS photo. Ref 332 is the deck detail. Ref 318 shows the island during assembly. The appearance of U.S. Department of Defense visual information does not imply or constitute DoD endorsement.
