@@ -1,4 +1,4 @@
-# Flight Deck · I11
+# Flight Deck · I12
 
 ![An E-2D leaves catapult 2](../../Timelapse/Frames/I11.jpg)
 
@@ -27,7 +27,7 @@ All controls live in one panel: a side dock on wide screens, a bottom sheet on u
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
 | Scene | [People on deck](#people-on-deck): 60, 25 or none. Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
-Sound starts muted and requires a user gesture. Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
+Sound starts muted and requires a user gesture. What is heard, and what it is based on: [Deck sound](SOUND.md). Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
 
 ## E-2D and MH-60
 
@@ -76,6 +76,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | crew.js | The people on deck: places, tasks, launch script, stepping aside. The figures come from [Crew](../../Crew/README.md) |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
+| sound/ | The sounds of the deck itself: [Deck sound](SOUND.md) |
 
 For these controls the shared renderer gained small additions: `override` on the parked aircraft groups (hide or lower one), `release` and `restore` for single tractors, and `stand` to hold a camera aboard. The standalone ocean viewer behaves as before.
 

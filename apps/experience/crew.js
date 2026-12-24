@@ -490,6 +490,8 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       const p = find(id)
       return p && wanted ? { at: p.body.at.clone().setY(DECK), heading: p.body.heading, side } : null
     },
+    // For the sounds of people at work.
+    places: () => people.map((p) => p.body.at),
     // For the tests.
     state: () => ({
       side,

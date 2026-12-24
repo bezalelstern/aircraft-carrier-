@@ -156,7 +156,8 @@ registerExperience(async (api) => {
   // ------------------------------------------------------------ parked aircraft
   // The rigged jet stands in for one parked F/A-18F while it is under control.
   const manual = { spot: null, at: null, values: {}, target: {}, lights: false, groups: [1, 1, 1], indexer: null }
-  let cleared = new Set()
+  let cleared = new Set(),
+    shownJets = new Map()
   // Aircraft that were towed away from their spot: spot -> {x, z, heading in degrees}
   const moved = new Map()
   let parked = null // E-2D and MH-60 under control
@@ -175,6 +176,7 @@ registerExperience(async (api) => {
           dy: height(r.at.x, r.at.z),
           pose: map === jets ? moved.get(r.spot) : undefined,
         })
+    shownJets = jets
     fleet.override(jets)
     squad.override(wing)
     shadows.redraw()
@@ -1121,6 +1123,49 @@ registerExperience(async (api) => {
     })
   }
 
+  // Everything on deck that makes a sound by itself, once per frame.
+  const STANDBY = ['T1', 'T6'], // tractors that wait with a running engine during flight operations
+    lastTug = new Map(),
+    ear = { cam: V(), right: V(), ahead: V(), turn: new THREE.Quaternion() }
+  function hearDeck(dt, paused) {
+    if (!audio.on || !audio.world) return
+    model.updateWorldMatrix(true, false)
+    model.worldToLocal(ear.cam.copy(cam.position))
+    model.getWorldQuaternion(ear.turn).invert().multiply(cam.quaternion)
+    ear.right.set(1, 0, 0).applyQuaternion(ear.turn)
+    ear.ahead.set(0, 0, -1).applyQuaternion(ear.turn)
+    const s = story.on ? story.state() : null,
+      ops = getDeck() === 'flight',
+      pulling = s ? (['towed', 'pushed'].includes(s.state) ? 'T1' : null) : tow.load()?.tractor?.name,
+      driven = tractors.current()
+    audio.world.frame({
+      cam: ear.cam,
+      right: ear.right,
+      ahead: ear.ahead,
+      dt,
+      paused,
+      rate,
+      inside: !!flight.mode() && director.active === 'pilot',
+      over: audio.over(),
+      speed: +$('speed').value * 0.514,
+      storm: env().storm,
+      // The two aircraft that wait at catapult 2 with flashing lights have running engines.
+      jets: fleet
+        .rows()
+        .filter((r) => r.active && !shownJets.get(r.spot)?.hidden)
+        .map((r) => ({ id: r.spot, x: r.at.x, y: r.at.y, z: r.at.z, heading: r.heading * D })),
+      tractors: tractors.list.map((t) => {
+        const at = lastTug.get(t.id) || { x: t.x, z: t.z, v: 0 },
+          v = dt > 0 ? Math.min(12, Math.hypot(t.x - at.x, t.z - at.z) / dt) : at.v
+        lastTug.set(t.id, { x: t.x, z: t.z, v })
+        const works = t === driven || !!t.route || v > 0.02 || t.name === pulling
+        return { id: t.id, x: t.x, y: t.dy, z: t.z, v, on: works || (ops && STANDBY.includes(t.name)), pull: t.name === pulling }
+      }),
+      starting: s && s.engines > 0 && s.engines < 1 && s.state === 'starting' ? { x: s.at.x - 2, z: s.at.z + 6, spool: s.engines } : null,
+      people: people.places(),
+    })
+  }
+
   // ------------------------------------------------------------ deck panel
   const rows = {}
   const title = (s) => s.replace(/^./, (x) => x.toUpperCase())
@@ -1791,6 +1836,15 @@ registerExperience(async (api) => {
 
   if (location.search.includes('qa'))
     window.flightQA = {
+      audio,
+      // Put the camera at a place on the ship, looking at another.
+      stand(from, to) {
+        const [p, q] = [from, to].map((v) => model.localToWorld(V(...v)))
+        cam.position.copy(p)
+        c.target.copy(q)
+        cam.lookAt(q)
+        cam.updateMatrixWorld()
+      },
       start,
       choose,
       stop,
@@ -1814,6 +1868,7 @@ registerExperience(async (api) => {
         jet: jet.root.position.toArray(),
         slide: machinery.parts['shuttle_' + flight.catapult()].value,
         audio: audio.ctx?.state,
+        sound: audio.world?.state(),
         parts: Object.fromEntries(
           Object.values(machinery.parts).map((p) => [p.id, p.value]),
         ),
@@ -1896,6 +1951,7 @@ registerExperience(async (api) => {
         hearManual(quiet, s.v, s.engines > 0.05)
       }
     }
+    hearDeck(dt, paused || !!s.fault)
   }
   function tick(dt, paused, advanced = false) {
     if (story.on) return tellStory(dt, paused)
@@ -1974,6 +2030,7 @@ registerExperience(async (api) => {
       c.target.add(shift)
       cam.lookAt(c.target)
     }
+    hearDeck(dt, paused)
   }
 
   return {
