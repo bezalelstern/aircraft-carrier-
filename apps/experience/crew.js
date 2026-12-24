@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { assets } from '../../Ocean/assets.js'
 import { createCrew } from '../../Crew/Web/crew.js'
+import { planWalk } from '../../Crew/Web/gait.js'
 import { box, outline } from './obstacles.js'
 import { parseModel } from '../../Ocean/carrier.js'
 import body from '../../Crew/Web/Crew-C01-web.glb'
@@ -20,9 +21,8 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils,
   D = Math.PI / 180,
   DECK = 20.02,
   R = 0.45, // room that a person takes
-  JOG = info.clips.jog.speed,
   WALK = info.clips.walk.speed,
-  BLEND = 0.35 // seconds from one motion to the next
+  BLEND = (clip) => (CALM.includes(clip) ? 1 : 0.55) // seconds from one motion to the next
 const picture = async (src) => {
   const i = new Image()
   i.src = src
@@ -47,13 +47,13 @@ const AWAY = 8.8
 const LAUNCH = [
   // The yellow shirt: beckons the aircraft in, stops it, takes tension, steps clear.
   { id: 'director', jersey: 'yellow', label: '1', u: 17, v: 4.4, rest: 'arms', script: (s) => [
-    [-99, 'come', { loop: 1 }], [-0.45, 'stop', { loop: 1 }], [0.6, 'tension'], [5.4, 'jog', { to: [15.5, 9.6] }], [7.2, 'brace', { loop: 1 }], [s.t0 + 1.8, 'wait', { loop: 1 }] ] },
+    [-99, 'come', { loop: 1 }], [-0.45, 'stop', { loop: 1 }], [1, 'tension', { from: 0.75 }], [5.7, 'jog', { to: [15.5, 9.6] }], [8, 'brace', { loop: 1 }], [s.t0 + 1.8, 'wait', { loop: 1 }] ] },
   // Returns the salute, touches the deck and points down the track as the catapult fires.
   { id: 'officer', jersey: 'yellow', label: 'CATAPULT', u: 9.5, v: 10.4, face: 0, rest: 'wait', script: (s) => [
     [-99, 'wait', { loop: 1 }], [s.t0 - 3.35, 'launch'], [s.t0 + 4, 'wait', { loop: 1 }] ] },
   // Fits the holdback at the nose gear, then runs clear.
   { id: 'holdback', jersey: 'green', label: 'CATAPULT', u: 6.4, v: -4.9, rest: 'shift', script: (s) => [
-    [-99, 'shift', { loop: 1 }], [0, 'jog', { to: [6.1, -1.7] }], [1.15, 'kneel', { from: 0.9, rate: 1.55 }], [3.75, 'jog', { to: [10.5, -9.8] }], [6.9, 'brace', { loop: 1 }], [s.t0 + 2, 'wait2', { loop: 1 }] ] },
+    [-99, 'shift', { loop: 1 }], [0, 'jog', { to: [6.1, -1.7] }], [1.9, 'kneel', { from: 1.4, rate: 1.45 }], [3.9, 'jog', { to: [10.5, -9.8] }], [7.2, 'brace', { loop: 1 }], [s.t0 + 2, 'wait2', { loop: 1 }] ] },
   { id: 'checker port', jersey: 'white', label: 'SAFETY', u: -3.5, v: 9.4, rest: 'hips', script: (s) => [[-99, 'wait2', { loop: 1 }], [5.4, 'thumb'], [s.t0 + 0.6, 'wait2', { loop: 1 }]] },
   { id: 'checker starboard', jersey: 'white', label: 'SAFETY', u: -3, v: -9.4, rest: 'wait2', script: (s) => [[-99, 'wait', { loop: 1 }], [5.8, 'thumb'], [s.t0 + 0.4, 'wait', { loop: 1 }]] },
   { id: 'observer', jersey: 'white', label: 'SAFETY', u: 21, v: -9.8, rest: 'arms', script: (s) => crouch(s, 'arms', 5.6) },
@@ -281,78 +281,112 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
 
   // ---------------------------------------------------------------- motion
   const loopAt = (p, t) => t * p.body.pace + p.body.phase
-  // One motion at the script time s: its clip, clip time, place and direction.
-  function step(p, rows, i, s, clock, from) {
-    const [at, clip, o = {}] = rows[i],
-      k = s - at
-    if (o.to) {
-      const du = o.to[0] - from[0],
-        dv = o.to[1] - from[1],
-        d = Math.hypot(du, dv),
-        // They arrive when the next row begins, or run at their normal pace.
-        time = Math.min((rows[i + 1]?.[0] ?? Infinity) - at, d / JOG),
-        f = clamp(k / time, 0, 1)
-      return { clip: f < 1 ? clip : 'shift', time: f < 1 ? (f * d) / JOG : clock, at: [from[0] + du * f, from[1] + dv * f], going: f < 1 ? [du, dv] : null }
-    }
-    return { clip, time: o.loop ? loopAt(p, clock) : (o.from || 0) + Math.max(0, k) * (o.rate || 1), at: from }
-  }
-  function launchPose(p, s, clock, night) {
+  const clipTime = (p, row, k, clock) => (row[2]?.loop ? loopAt(p, clock) : (row[2]?.from || 0) + Math.max(0, k) * (row[2]?.rate || 1))
+  // The script of one person with every walk planned, from the place where they stand now.
+  function plot(p) {
     const c = flight.catapults[cat],
       r = p.role,
-      rows = r.script(flight.solve('launch').sum)
-    let i = 0,
-      from = [r.u, r.v]
-    while (i + 1 < rows.length && rows[i + 1][0] <= s) {
-      if (rows[i][2]?.to) from = rows[i][2].to
-      i++
+      sum = flight.solve('launch').sum,
+      key = `${cat} ${side} ${sum.t0} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`
+    if (p.plot?.key === key) return p.plot
+    const rows = r.script(sum).filter((x, i, a) => i === 0 || x[0] > a[i - 1][0]),
+      facing = (q) => (r.face === 0 ? faceTo({ x: 0, z: 0 }, dir(c, 0, -side)) : faceTo(q, place(c, 4.5, 0)))
+    let at = { x: p.x, z: p.z }
+    const list = rows.map((row, i) => {
+      const o = { from: { ...at, heading: facing(at) } }
+      if (!row[2]?.to) return o
+      at = place(c, row[2].to[0], row[2].to[1] * side)
+      const until = (rows[i + 1]?.[0] ?? row[0] + 9) - row[0],
+        walk = (hurry) => planWalk(crew.rig, {
+          from: o.from,
+          to: { ...at, heading: facing(at) },
+          gait: row[1],
+          hurry,
+          size: p.body,
+          before: { clip: rows[i - 1][1], time: clipTime(p, rows[i - 1], row[0] - rows[i - 1][0], 0) },
+          after: { clip: rows[i + 1][1], time: clipTime(p, rows[i + 1], 0, 0) },
+        })
+      o.plan = walk(1)
+      if (o.plan.T > until) o.plan = walk(Math.min(1.3, o.plan.T / until))
+      return o
+    })
+    return (p.plot = { key, rows, list })
+  }
+  const clear = (b) => {
+    b.clipB = b.over = b.steps = null
+    b.mix = b.overMix = 0
+  }
+  function launchPose(p, s, clock, night) {
+    const { rows, list } = plot(p),
+      b = p.body,
+      mirror = (clip) => (side < 0 && ['tension', 'launch'].includes(clip) ? clip + 'R' : night > 0.4 && info.clips[clip + 'W'] ? clip + 'W' : clip)
+    let i = 0
+    while (i + 1 < rows.length && rows[i + 1][0] <= s) i++
+    clear(b)
+    // A walk that takes longer than planned goes on into the next row.
+    const w = list[i].plan ? i : i && list[i - 1].plan && s - rows[i - 1][0] < list[i - 1].plan.T ? i - 1 : -1
+    if (w >= 0) {
+      list[w].plan.pose(b, s - rows[w][0], clipTime(p, rows[w - 1], s - rows[w - 1][0], clock), clipTime(p, rows[w + 1], s - rows[w + 1][0], clock))
+      b.clip = mirror(b.clip)
+      if (b.clipB) b.clipB = mirror(b.clipB)
+      return
     }
-    const now = step(p, rows, i, s, clock, from),
-      k = (s - rows[i][0]) / BLEND,
-      mirror = (clip) => ((side < 0 && ['tension', 'launch'].includes(clip)) ? clip + 'R' : night > 0.4 && info.clips[clip + 'W'] ? clip + 'W' : clip),
-      b = p.body
-    let old = null
-    if (i && k < 1) {
-      let before = [r.u, r.v]
-      for (let j = 0; j < i - 1; j++) if (rows[j][2]?.to) before = rows[j][2].to
-      old = step(p, rows, i - 1, s, clock, before)
-    }
-    const moved = Math.hypot(now.at[0] - r.u, now.at[1] - r.v) > 0.01 || Math.abs(r.v) < AWAY,
-      q = moved ? place(c, now.at[0], now.at[1] * side) : p
+    const q = list[i].from,
+      k = (s - rows[i][0]) / BLEND(rows[i][1])
     b.at.set(q.x, 0, q.z)
-    const facing = (x) => (x.going ? faceTo({ x: 0, z: 0 }, dir(c, x.going[0], x.going[1] * side)) : r.face === 0 ? faceTo({ x: 0, z: 0 }, dir(c, 0, -side)) : faceTo(q, place(c, 4.5, 0)))
-    const h = facing(now)
-    b.heading = old ? facing(old) + turn(h - facing(old)) * smoothstep(k, 0, 1) : h
-    if (old) {
-      b.clip = mirror(old.clip); b.time = old.time; b.clipB = mirror(now.clip); b.timeB = now.time; b.mix = smoothstep(k, 0, 1)
-    } else {
-      b.clip = mirror(now.clip); b.time = now.time; b.clipB = null; b.mix = 0
+    b.heading = q.heading
+    b.clip = mirror(rows[i][1])
+    b.time = clipTime(p, rows[i], s - rows[i][0], clock)
+    if (i && k < 1 && !list[i - 1].plan) {
+      b.clipB = b.clip
+      b.timeB = b.time
+      b.clip = mirror(rows[i - 1][1])
+      b.time = clipTime(p, rows[i - 1], s - rows[i - 1][0], clock)
+      b.mix = smoothstep(k, 0, 1)
     }
-    return now.clip
   }
   const dir = (c, u, v) => ({ x: Math.cos(c.a) * u - Math.sin(c.a) * v, z: -Math.sin(c.a) * u - Math.cos(c.a) * v })
+  // Standing people change their pose now and then.
+  function rest(p, clock) {
+    const b = p.body
+    clear(b)
+    b.at.set(p.x, 0, p.z)
+    b.heading = p.heading
+    b.clip = p.clip
+    b.time = loopAt(p, clock)
+    if (!CALM.includes(p.clip)) return
+    const long = 13 + 11 * chance(p.key + 'long'),
+      x = clock / long + chance(p.key + 'turn') * 40,
+      n = Math.floor(x),
+      pick = (i) => (i % 2 ? CALM[Math.floor(chance(p.key + 'rest' + (((i % 14) + 14) % 14)) * (CALM.length - 1))] : p.clip),
+      k = (x - n) * long / 1.3
+    b.clip = pick(n)
+    if (k < 1 && pick(n - 1) !== b.clip) {
+      b.clipB = b.clip
+      b.timeB = b.time
+      b.clip = pick(n - 1)
+      b.mix = smoothstep(k, 0, 1)
+    }
+  }
+  // To another place and back again, with a wait at both ends.
   function errand(p, clock) {
     const e = p.errand,
-      b = p.body,
-      go = e.d / (WALK * b.pace),
-      round = 2 * (go + e.wait),
+      b = p.body
+    if (!e.go) {
+      const stand = { clip: p.clip === 'kneel' ? 'shift' : p.clip, time: b.phase },
+        home = { x: p.x, z: p.z, heading: p.heading },
+        away = { x: p.x + Math.sin(e.a) * e.d, z: p.z + Math.cos(e.a) * e.d, heading: e.a + (chance(p.key + 'end') - 0.5) * 1.6 },
+        walk = (from, to) => planWalk(crew.rig, { from, to, size: b, before: stand, after: stand })
+      e.go = walk(home, away)
+      e.back = walk(away, home)
+    }
+    const { go, back, wait } = e,
+      round = go.T + back.T + 2 * wait,
       s = (((clock + e.phase) % round) + round) % round,
-      back = s >= round / 2,
-      k = back ? s - round / 2 : s, // waits first, then walks
-      f = clamp((k - e.wait) / go, 0, 1),
-      u = back ? 1 - f : f,
-      ahead = back ? e.a + Math.PI : e.a,
-      rest = back ? e.a : p.heading,
-      w = smoothstep(k, e.wait - 0.7, e.wait) * (1 - smoothstep(k, e.wait + go - 0.3, e.wait + go))
-    b.at.set(p.x + Math.sin(e.a) * e.d * u, 0, p.z + Math.cos(e.a) * e.d * u)
-    const came = back ? e.a : e.a + Math.PI
-    // Turn to the place on arrival, and to the way shortly before leaving.
-    b.heading = came + turn(rest - came) * smoothstep(k, 0, 0.9)
-    b.heading += turn(ahead - b.heading) * smoothstep(k, e.wait - 0.9, e.wait)
-    b.clip = p.clip === 'kneel' ? 'shift' : p.clip
-    b.time = loopAt(p, clock)
-    b.clipB = w > 0 ? 'walk' : null
-    b.timeB = Math.max(0, k - e.wait) * b.pace
-    b.mix = w
+      first = s < wait + go.T,
+      time = loopAt(p, clock)
+    clear(b)
+    ;(first ? go : back).pose(b, first ? s - wait : s - 2 * wait - go.T, time, time)
   }
 
   // Step aside for a tractor or a towed aircraft that comes close, and go back after.
@@ -383,25 +417,29 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
         gx -= h.s * w
         gz += h.c * w
       }
-    const dx = gx - o.x,
-      dz = gz - o.z,
-      d = Math.hypot(dx, dz),
-      m = Math.min(d, dt * 2.2)
-    if (d > 1e-4) {
-      o.x += (dx / d) * m
-      o.z += (dz / d) * m
+    // Speed up and slow down softly, no faster than a quick walk.
+    const w = 5,
+      step = Math.min(dt, 0.05)
+    for (let left = dt; left > 1e-6; left -= step) {
+      const h = Math.min(step, left)
+      for (const [k, to] of [['x', gx], ['z', gz]]) o['v' + k] = (o['v' + k] || 0) + h * (w * w * (to - o[k]) - 2 * w * (o['v' + k] || 0))
+      const v = Math.hypot(o.vx, o.vz),
+        f = v > 2.1 ? 2.1 / v : 1
+      o.x += (o.vx *= f) * h
+      o.z += (o.vz *= f) * h
     }
-    const want = d > 0.12 && dt ? 1 : 0
+    const v = dt ? Math.hypot(o.vx || 0, o.vz || 0) : 0,
+      want = dt ? smoothstep(v, 0.08, 0.7) : o.walk
     o.walk += clamp(want - o.walk, -dt * 4, dt * 4)
-    if (Math.abs(o.x) + Math.abs(o.z) < 1e-3 && o.walk < 0.01) return
+    if (Math.abs(o.x) + Math.abs(o.z) < 1e-3 && v < 1e-3 && o.walk < 0.01) return void (o.x = o.z = o.vx = o.vz = 0)
     b.at.x += o.x
     b.at.z += o.z
-    if (o.walk > 0.01) {
-      if (d > 0.12) o.way = Math.atan2(dx, dz)
-      b.clipB = 'walk'
-      b.timeB = (o.time = (o.time || 0) + dt * 1.4)
-      b.mix = o.walk
-      b.heading += turn((o.way ?? b.heading) - b.heading) * o.walk
+    if (o.walk > 0.01 && !b.steps) {
+      if (v > 0.2) o.way = o.walk < 0.1 ? Math.atan2(o.vx, o.vz) : (o.way ?? 0) + turn(Math.atan2(o.vx, o.vz) - (o.way ?? 0)) * Math.min(1, dt * 6)
+      b.over = 'walk'
+      b.overTime = o.time = (o.time || 0) + (dt * Math.max(0.5, v)) / WALK
+      b.overMix = o.walk
+      b.heading += turn((o.way ?? b.heading) - b.heading) * smoothstep(o.walk, 0, 1)
     }
   }
 
@@ -425,33 +463,25 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     for (const p of people) {
       const b = p.body
       b.wands = p.jersey === 'yellow' && night > 0.4
-      let clip
-      if (p.role && script != null) clip = launchPose(p, script, clock, night)
-      else if (p.errand) {
-        errand(p, clock)
-        clip = b.mix > 0.5 ? 'walk' : b.clip
-      } else {
-        clip = p.clip
-        b.at.set(p.x, 0, p.z)
-        b.heading = p.heading
-        b.clip = clip
-        b.clipB = null
-        b.mix = 0
-        b.time = loopAt(p, clock)
-      }
-      if (busy || p.push.walk > 0.01 || p.push.x || p.push.z) dodge(p, dt)
+      if (p.role && script != null) launchPose(p, script, clock, night)
+      else if (p.errand) errand(p, clock)
+      else rest(p, clock)
+      if (busy || p.push.walk > 0.01 || p.push.x || p.push.z || p.push.vx || p.push.vz) dodge(p, dt)
       // Heads: a glance around, or at the aircraft that everyone is waiting for.
+      // free: how much the motion leaves to the head. It follows the blend, so the head never jumps.
       const s = clock * 0.23 + b.phase,
-        calm = CALM.includes(clip) || clip === 'walk'
-      let yaw = calm ? Math.sin(s * 2.1) * Math.sin(s * 0.83 + 1) * 0.7 : 0,
-        pitch = calm ? Math.sin(s * 1.6) * 0.06 : 0
-      if (watch && (calm || clip === 'brace' || clip === 'thumb')) {
+        mixed = (f) => lerp(lerp(f(b.clip), f(b.clipB || b.clip), b.mix), b.over ? f(b.over) : 0, b.over ? b.overMix : 0),
+        calm = mixed((c) => (CALM.includes(c) || c === 'walk' ? 1 : c === 'jog' ? 0.25 : 0)),
+        free = mixed((c) => (CALM.includes(c) || ['walk', 'brace', 'thumb'].includes(c) ? 1 : c === 'jog' ? 0.5 : 0))
+      let yaw = calm * Math.sin(s * 2.1) * Math.sin(s * 0.83 + 1) * 0.7,
+        pitch = calm * Math.sin(s * 1.6) * 0.06
+      if (watch && free) {
         const dx = jetAt.x - b.at.x,
           dz = jetAt.z - b.at.z,
           far = Math.hypot(dx, dz),
           rel = turn(Math.atan2(dx, dz) - b.heading),
           // Most look, a few keep working. Nobody turns the head past the shoulder.
-          k = (1 - smoothstep(Math.abs(rel), 1.5, 2.1)) * (1 - smoothstep(far, 260, 420)) * (p.role || chance(p.key + 'look') < 0.72 ? 1 : 0)
+          k = (1 - smoothstep(Math.abs(rel), 1.5, 2.1)) * (1 - smoothstep(far, 260, 420)) * (p.role || chance(p.key + 'look') < 0.72 ? 1 : 0) * free
         yaw = lerp(yaw, clamp(rel, -1.15, 1.15), k)
         pitch = lerp(pitch, clamp(-Math.atan2(jetAt.y + 1.8 - DECK - 1.6, far), -0.5, 0.25), k)
       }
@@ -493,9 +523,19 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     // For the tests.
     state: () => ({
       side,
-      people: people.map((p) => ({ key: p.key, jersey: p.jersey, x: p.body.at.x, z: p.body.at.z, heading: p.body.heading, clip: p.body.mix > 0.5 ? p.body.clipB : p.body.clip, yaw: p.body.yaw, level: p.body.level, walks: !!p.errand })),
+      people: people.map((p) => ({ key: p.key, jersey: p.jersey, x: p.body.at.x, z: p.body.at.z, heading: p.body.heading, clip: p.body.overMix > 0.5 ? p.body.over : p.body.mix > 0.5 ? p.body.clipB : p.body.clip, yaw: p.body.yaw, level: p.body.level, walks: !!p.errand })),
       blocked: people.filter((p) => !p.role && !p.errand && blocked(p.x, p.z, R - 0.05)).map((p) => p.key),
       drawn: crew.levels.map((l) => l.count),
+      // Places of joints in ship coordinates, [person][joint] = [x, height above the deck, z]
+      joints: (names) =>
+        crew.people.map((b, n) => {
+          crew.rig.solve(n, b)
+          const w = Math.cos(b.heading), q = Math.sin(b.heading)
+          return names.map((k) => {
+            const h = crew.rig.joint(crew.rig.id[k]), x = h[0] * b.wide, z = h[2] * b.wide
+            return [b.at.x + w * x + q * z, h[1] * b.tall, b.at.z - q * x + w * z]
+          })
+        }),
     }),
   }
 }

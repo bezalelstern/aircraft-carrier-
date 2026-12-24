@@ -89,17 +89,17 @@ A launch has its own crew of 12 and starts 6.5 s earlier than before. The jet ro
 | --- | --- |
 | -6.5 | The aircraft director in yellow stands ahead of the jet and signals *come ahead* |
 | 0 | *Stop*. The holdback man goes in under the wing, kneels at the nose gear and leaves again |
-| 3.2 | *Tension*. The director passes the jet to the catapult officer, checkers crouch |
+| 3.3 | *Tension*. The director passes the jet to the catapult officer, checkers crouch |
 | 9.1 | The officer touches the deck and points down the track |
 | 9.5 | The catapult fires |
 
 Cameras: *Behind the yellow shirt*, *Yellow shirt* and *Launch officer*. The signals follow the wording of P-1211, listed in [Crew](../../Crew/README.md).
 
-Nobody stands on a lift, a deflector, the catapult in use, the landing area or the way of the deck story. During the stroke nobody of the crew is closer than 8.5 m to the track, the wing tip is at 6.8 m. People step aside for a tractor or a towed aircraft and go back afterwards.
+Nobody stands on a lift, a deflector, the catapult in use, the landing area or the way of the deck story. During the stroke nobody of the crew is closer than 8.5 m to the track, the wing tip is at 6.8 m. People step aside for a tractor or a towed aircraft and go back afterwards. Whoever walks sets one foot after the other: feet on the deck do not slide, and people turn in steps. Those who stand change their pose now and then.
 
 - Places, numbers of people and times of the launch crew are estimates, not from a deck plan
 - Launches from catapult 4 show 54 of 60 people, the others find no free place
-- There are no tractor drivers, no pilots and no landing officers' platform. People carry no tools, chocks or chains
+- There are no tractor drivers, no pilots and no landing officers' platform. People hold nothing in their hands except wands at night
 - Tractor collision checks ignore people, who step aside instead
 - People are left out of the mesh view, and cast flat shadows on the deck only
 - The page grew from about 29 to 42 MB. Checked in software WebGL only, not on a real graphics card or phone
@@ -123,6 +123,7 @@ Install Python Playwright and its Chromium browser. Set CHROMIUM to an executabl
 
 ```sh
 node --test tests/towing.test.mjs
+node --test tests/crew.test.mjs
 python3 tests/experience.py
 python3 tests/controls.py
 python3 tests/director.py

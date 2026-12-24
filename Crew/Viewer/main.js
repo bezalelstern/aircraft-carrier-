@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createCrew, JERSEY, LABELS } from '../Web/crew.js'
+import { planWalk } from '../Web/gait.js'
 import glb from '../Web/Crew-C01-web.glb'
 import motion from '../Web/Crew-Motion.bin'
 import info from '../Web/Crew-Motion.json'
@@ -55,19 +56,25 @@ function fill() {
     const a = i * 2.39996, d = count === 12 ? 1.0 + Math.sqrt(i) * 1.05 : 1.2 + Math.sqrt(i) * 1.9, p = crew.add({ x: Math.sin(a) * d, z: Math.cos(a) * d - (count === 12 ? .5 : 5), heading: Math.sin(i * 7.3) * 1.4, jersey: TEAM[i % 12], label: nth(BACK[TEAM[i % 12]], i / 12 | 0 || i), wands: wands && TEAM[i % 12] === 'yellow', seed: i })
     p.clip = lit(p.base = nth(PLAY[TEAM[i % 12]], (i / 12 | 0) + (i % 12 > 7 ? 1 : i % 12 === 2 ? 1 : 0))); p.time = p.phase; p.home = p.at.clone(); p.h0 = p.heading
   }
-  if (count === 1) crew.people[0].clip = lit(clip)
+  if (count === 1) { const p = crew.people[0]; if (clip === 'walk' || clip === 'jog') { p.base = 'walk'; p.clip = 'wait' } else p.clip = lit(clip) }
   const w = count === 1 ? 3 : count === 12 ? 8 : 22; Object.assign(light.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 1, far: 80 }); light.shadow.camera.updateProjectionMatrix()
 }
-function play(p, c) { if (p.clip === c && !p.clipB) return; if (p.clipB) { p.clip = p.clipB; p.time = p.timeB } p.clipB = c; p.timeB = 0; p.mix = 0; p.t = 0 }
+function play(p, c) { p.over = p.steps = null; if (p.clip === c && !p.clipB) return; if (p.clipB) { p.clip = p.clipB; p.time = p.timeB } p.clipB = c; p.timeB = 0; p.mix = 0; p.t = 0 }
 const e = new T.Vector3()
+// To and fro between two places: leave, walk, stop, turn. Everything follows from the time.
+function stroll(p) {
+  const d = count === 1 ? 3.6 : 3, a = count === 1 ? .35 : p.h0, home = p.home || p.at.clone(), size = { wide: p.wide, tall: p.tall, pace: p.pace }, stand = { clip: 'wait', time: 0 }
+  const A = { x: home.x - Math.sin(a) * d / 2, z: home.z - Math.cos(a) * d / 2, heading: a + .5 }, B = { x: home.x + Math.sin(a) * d / 2, z: home.z + Math.cos(a) * d / 2, heading: a + 2.3 }, go = gait => (from, to) => planWalk(crew.rig, { from, to, size, before: stand, after: stand, gait })
+  const plan = go(count === 1 ? clip : 'walk'); return { go: plan(A, B), back: plan(B, A), wait: 1.6 }
+}
 function step(dt) {
   time += dt
   for (const p of crew.people) {
-    const v = dt * p.pace; p.time += v
-    if (p.clipB) { p.timeB += v; p.t = Math.min(1, (p.t || 0) + dt / .4); p.mix = p.t * p.t * (3 - 2 * p.t); if (p.t >= 1) { p.clip = p.clipB; p.time = p.timeB; p.clipB = null; p.mix = 0 } }
-    if (p.base === 'walk') { const r = 1.6, w = info.clips.walk.speed * p.pace * p.tall / r, a = p.phase + time * w; p.at.set(p.home.x + r * Math.cos(a), 0, p.home.z + r * Math.sin(a)); p.heading = -a }
+    if (p.base === 'walk') { const o = (p.route ??= stroll(p)), all = o.go.T + o.back.T + 2 * o.wait, t = (time + p.phase) % all, first = t < o.wait + o.go.T; p.clipB = p.over = p.steps = null; (first ? o.go : o.back).pose(p, first ? t - o.wait : t - 2 * o.wait - o.go.T, time, time) }
+    const v = dt * p.pace; if (p.base !== 'walk') p.time += v
+    if (p.clipB && p.base !== 'walk') { p.timeB += v; p.t = Math.min(1, (p.t || 0) + dt / .7); p.mix = p.t * p.t * (3 - 2 * p.t); if (p.t >= 1) { p.clip = p.clipB; p.time = p.timeB; p.clipB = null; p.mix = 0 } }
     // Glance around, and at the camera now and then
-    const s = time * .23 + p.phase, busy = !['wait', 'wait2', 'shift', 'idle', 'arms', 'hips', 'talk', 'walk'].includes(p.clipB || p.clip), n = Math.sin(s * 2.1) * Math.sin(s * .83 + 1), k = T.MathUtils.smoothstep(Math.sin(s * 1.27 + 2), .1, .5)
+    const s = time * .23 + p.phase, busy = !['wait', 'wait2', 'shift', 'idle', 'arms', 'hips', 'talk'].includes(p.clipB || p.clip), n = Math.sin(s * 2.1) * Math.sin(s * .83 + 1), k = T.MathUtils.smoothstep(Math.sin(s * 1.27 + 2), .1, .5)
     e.copy(camera.position).sub(p.at); let yaw = Math.atan2(e.x, e.z) - p.heading; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); const see = Math.abs(yaw) < 1.5 ? k : 0
     const ty = busy ? 0 : T.MathUtils.lerp(n * .7, T.MathUtils.clamp(yaw, -1.1, 1.1), see), tp = busy ? 0 : T.MathUtils.lerp(Math.sin(s * 1.6) * .07, -Math.atan2(e.y - 1.62, Math.hypot(e.x, e.z)), see), f = 1 - Math.exp(-dt * 5)
     p.yaw += (ty - p.yaw) * f; p.pitch += (T.MathUtils.clamp(tp, -.4, .35) - p.pitch) * f
@@ -80,8 +87,8 @@ const pick = (box, b) => box.querySelectorAll('button').forEach(o => o.setAttrib
 for (const [k, n] of Object.entries(NAMES)) $('#motion').insertAdjacentHTML('beforeend', `<button data-v="${k}" aria-pressed="${k === clip}">${n}</button>`)
 for (const [k, c] of Object.entries(JERSEY)) if (k !== 'black') $('#jersey').insertAdjacentHTML('beforeend', `<button data-v="${k}" aria-label="${k}" title="${k}" aria-pressed="${k === jersey}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`)
 const on = (id, f) => $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { pick($(id), b); f(b.dataset.v) } })
-on('#motion', v => { clip = v; if (count === 1) play(crew.people[0], lit(v)); else crew.people.forEach(p => { p.base = v === 'walk' ? 'walk' : 0; play(p, lit(v)) }) })
-on('#jersey', v => { jersey = v; if (count === 1) { crew.people[0].wear(v); crew.people[0].kind[3] = LABELS.indexOf(BACK[v][0]) } })
+on('#motion', v => { const was = clip; clip = v; const away = ['walk', 'jog']; if (count === 1) { if (away.includes(v) || away.includes(was)) fill(); else play(crew.people[0], lit(v)) } else crew.people.forEach(p => { p.base = v === 'walk' || v === 'jog' ? 'walk' : 0; p.route = p.over = p.steps = null; if (p.base) { p.clipB = null; p.clip = 'wait' } else play(p, lit(v)) }) })
+on('#jersey', v => { jersey = v; if (count === 1) { crew.people[0].wear(v); crew.people[0].kind[3] = LABELS.indexOf(BACK[v][0]) + crew.people[0].kind[3] % 1 } })
 on('#light', v => { night = v === 'n'; wands = night; dusk(); fill() })
 on('#count', v => { count = +v; fill(); const d = { 1: [1.7, 1.5, 3.9], 12: [3, 2.4, 8.5], 60: [7, 4.5, 19] }[v]; camera.position.set(...d) })
 on('#detail', v => (detail = v === '' ? undefined : +v))

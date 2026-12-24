@@ -6,7 +6,7 @@ import sys, numpy as np
 from PIL import Image
 from scipy import ndimage
 D = sys.argv[1]; b = np.load(D + '/bake.npz'); n, ao, P, N, I = b['n'], b['ao'], b['pos'], b['nrm'], b['id']; S = I.shape[0]
-NAMES = ['face', 'jersey', 'trousers', 'vest', 'boots', 'sole', 'gloves', 'helmet', 'liner', 'cup', 'black', 'strap', 'lens']
+NAMES = ['face', 'jersey', 'trousers', 'vest', 'boots', 'sole', 'gloves', 'helmet', 'liner', 'cup', 'black', 'strap', 'lens', 'gaiter', 'radio', 'chain', 'canvas']
 part = lambda k: I == 1 + NAMES.index(k)
 x, y, z = P[..., 0], P[..., 1], P[..., 2]; ax = np.abs(x); nx, ny, nz = N[..., 0], N[..., 1], N[..., 2]
 ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
@@ -29,7 +29,7 @@ grime = ss(.50, .72, big * .6 + mid * .4)
 front, back = ss(.05, .35, -ny), ss(.05, .35, ny)
 fill(part('jersey'), .92, .92, 0); C[part('jersey')] *= (.90 + .16 * fine[part('jersey')])[:, None]
 cuff = part('jersey') & (ax > .44); C[cuff] *= .82
-m = part('vest'); fill(m, .80, .86, 1); C[m] *= (.80 + .34 * fine[m] - .10)[:, None]; C[m] *= (1 - .42 * grime[m] - .22 * ss(1.02, .93, z[m]))[:, None]
+m = part('vest'); fill(m, .80, .86, 1); C[m] *= (.80 + .34 * fine[m] - .10)[:, None]; smear = ss(.46, .66, noise(.07, 71)) * ss(.42, .62, noise(.018, 83)); C[m] *= (1 - .46 * grime[m] - .34 * smear[m] - .26 * ss(1.03, .93, z[m]))[:, None]
 m = part('liner'); fill(m, .62, .93, 1); C[m] *= (.85 + .25 * fine[m])[:, None]
 m = part('helmet'); fill(m, .93, .42, 2); C[m] *= (1 - .16 * grime[m] - .10 * (fine[m] > .72))[:, None]; R[m] += .25 * grime[m]
 m = part('trousers'); fill(m, (.030, .031, .034), .9); C[m] *= (.70 + .5 * fine[m] + .55 * grime[m])[:, None]
@@ -40,6 +40,13 @@ m = part('sole'); fill(m, .035, .95)
 m = part('gloves'); fill(m, (.40, .29, .185), .8); C[m] *= (.62 + .55 * mid[m] + .2 * fine[m] - .35 * grime[m])[:, None]
 palm = part('gloves') * ss(.5, .7, big); mix(palm * .35, (.10, .085, .07))
 m = part('cup'); fill(m, (.60, .51, .355), .5); C[m] *= (1 - .3 * grime[m])[:, None]
+m = part('gaiter'); fill(m, .030, .95); C[m] *= (.7 + .6 * fine[m])[:, None]
+fill(part('radio'), .020, .55); m = part('radio'); C[m] += (.05 * grime[m] * mid[m])[:, None]
+m = part('chain'); fill(m, (.36, .35, .32), .40); ao[m] = ao[m] * .55 + .45; C[m] *= (.62 + .45 * mid[m] - .25 * grime[m])[:, None]; R[m] += .3 * grime[m]
+m = part('canvas'); fill(m, (.105, .092, .058), .92); C[m] *= (.7 + .5 * fine[m] - .3 * grime[m])[:, None]
+# Laces: crossing cords over the tongue of the boot
+b = part('boots') * (ny < -.15); u_, w_ = np.abs(ax - .193), (z - .055) / .021; k = np.minimum(np.abs((w_ + u_ / .021 * .5) % 1 - .5), np.abs((w_ - u_ / .021 * .5) % 1 - .5)); lace = b * ss(.024, .021, u_) * ss(.052, .056, z) * ss(.20, .195, z)
+C *= (1 - .55 * lace * ss(.02, .30, k))[..., None]; mix(lace * ss(.17, .11, k), (.044, .041, .037), .9); mix(b * ss(.0045, .003, np.hypot(np.abs(u_ - .0235), ((w_ * 2) % 1 - .5) * .0105)) * ss(.052, .056, z), (.10, .09, .07), .4)
 fill(part('black'), .022, .62); fill(part('strap'), .035, .85); fill(part('lens'), (.010, .011, .014), .07)
 # Skin: the tint channel carries the tone, details stay as shading
 m = part('face'); fill(m, 1., .52, 3); blotch = .93 + .12 * mid[m] + .03 * fine[m]; C[m] = np.stack([blotch, blotch * .985, blotch * .97], -1)
@@ -63,7 +70,7 @@ mix(h * ss(3, 4, th) * ss(30, 29, th) * ss(1.643, 1.645, z) * ss(1.684, 1.682, z
 tb = np.abs(np.abs(th) - 180); tape = np.maximum(tape, h * ss(26, 25, tb) * ss(1.640, 1.642, z) * ss(1.686, 1.684, z))
 for a in (-78, -44, 44, 78, 118, -118):
     d = np.hypot((th - a) * .0019, z - 1.652); rv = h * ss(.0046, .0038, d); mix(rv, (.20, .11, .06), .4); C *= (1 - .5 * h * np.exp(-((d - .0052) / .0008) ** 2))[..., None]
-worn = .80 + .16 * mid - .28 * grime; mix(tape, .0, .42); C += (tape * worn)[..., None] * np.float32([.80, .81, .80]); K = tape
+worn = .74 + .18 * mid - .34 * grime; mix(tape, .0, .42); C += (tape * worn)[..., None] * np.float32([.80, .81, .80]); K = tape
 
 def bleed(a, m, px=12):                                       # carry the edge outwards so that small sizes show no seams
     i = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True); return a[tuple(i)]
@@ -76,4 +83,4 @@ Image.fromarray(u8(n)).save(D + '/Normal.webp', quality=90, method=6)
 half(Image.fromarray(u8(np.stack([shade, R, K], -1)))).save(D + '/Surface.webp', quality=86, method=6)
 t = u8(T)                                                      # alpha would be premultiplied by browsers, so skin goes last as its own rule
 rgb = t[..., :3].copy(); rgb[t[..., 3] > 127] = (255, 255, 255)
-half(Image.fromarray(rgb)).save(D + '/Tint.webp', quality=92, method=6)
+Image.fromarray(rgb).save(D + '/Tint.webp', quality=92, method=6)

@@ -46,8 +46,8 @@ pin(tr, np.maximum(ss(.97, 1.0, z), ss(.185, .16, z))); drape(tr, skin, .10, 45,
 # Jersey: long sleeves and a turtleneck. The part under the coat is dropped later.
 j = cut(tights, c[:, 2] > .9, 'Jersey'); z = coords(j)[:, 2]
 hand = weight(j, ['hand_l', 'hand_r']); arm = weight(j, ['upperarm_l', 'lowerarm_l', 'upperarm_r', 'lowerarm_r', 'hand_l', 'hand_r'])
-smooth(j, .5, 3); offset(j, .005 + .011 * arm); subdivide(j, 2)
+smooth(j, .5, 3); offset(j, .005 + .005 * arm); subdivide(j, 2)
 x = np.abs(coords(j)); z = x[:, 2]; put(j, coords(j) + rng.normal(0, .0007, (len(z), 3)))
-pin(j, np.maximum.reduce([ss(.452, .462, x[:, 0]), ss(1.45, 1.47, z) * (x[:, 0] < .12), ss(.99, .96, z) * (x[:, 0] < .2)])); drape(j, skin, .09, 40, .2)
+pin(j, np.maximum.reduce([ss(.452, .462, x[:, 0]), ss(1.45, 1.47, z) * (x[:, 0] < .12), ss(.99, .96, z) * (x[:, 0] < .2)])); drape(j, skin, .065, 40, .2)
 
 bpy.ops.wm.save_as_mainfile(filepath=sys.argv[2])
