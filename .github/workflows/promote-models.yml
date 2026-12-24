@@ -1,0 +1,98 @@
+name: Promote new models
+# A new model export is built into the integrated viewer and tested. If it
+# passes, a pull request moves config/versions.json to it. A person merges.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, integration/flight-deck-i01]
+    paths:
+      - 'Web/Ford-*-web.glb'
+      - 'Aircraft/F18F/Web/**'
+      - 'Aircraft/AirWing/Web/**'
+      - 'tools/promote.mjs'
+      - '.github/workflows/promote-models.yml'
+permissions:
+  contents: read
+concurrency:
+  group: promote-models-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      changed: ${{ steps.promote.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/promote.test.mjs
+      - id: promote
+        run: node tools/promote.mjs
+      - run: npm ci --prefix Ocean
+      - run: node Ocean/experience.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python3 tests/experience.py
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+      - run: python3 tests/controls.py
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flight-deck
+          path: |
+            Ocean/dist/Ford-Experience.html
+            Ocean/dist/*.jpg
+          if-no-files-found: ignore
+
+  pull-request:
+    needs: test
+    if: needs.test.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: promote
+        run: node tools/promote.mjs
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.promote.outputs.name }}
+          SUMMARY: ${{ steps.promote.outputs.summary }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          branch="auto/models-$NAME-${GITHUB_REF_NAME//\//-}"
+          if ! git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            git switch -c "$branch"
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Promote models: $SUMMARY" config/versions.json
+            git push origin "$branch"
+          fi
+          # A closed pull request means the version was rejected. Do not reopen it.
+          if [ -z "$(gh pr list --head "$branch" --state all --json number --jq '.[0].number')" ]; then
+            cat > body.md <<BODY
+          $SUMMARY
+
+          The integrated viewer built and both tests passed: [run, built page and screenshots]($RUN_URL).
+
+          Check before merging:
+          - [ ] Look at the screenshots, and try the page
+          - [ ] Rig bindings and animation ownership
+          - [ ] Aircraft placement and clearance, if the ship or aircraft changed
+          - [ ] Record the Timelapse integration checkpoint
+          BODY
+            gh pr create --base "$GITHUB_REF_NAME" --head "$branch" \
+              --title "Promote models: $SUMMARY" --body-file body.md
+          fi

@@ -67,3 +67,11 @@ The smoke test samples both sequences in software WebGL, checks the audio contex
 ## Credits
 
 Non-commercial use only. The [airframe license](../../Aircraft/F18F/LICENSE.md) and [additional aircraft credits](../../Aircraft/AirWing/LICENSE.md) apply. See also [ocean assets](../../Ocean/LICENSES.txt) and [sound documentation](../../Simulation/Docs/Sound.md).
+
+## New model versions
+
+`node tools/promote.mjs` moves `config/versions.json` to the newest complete model exports (`--check` only reports). It never moves back.
+
+The `Promote new models` workflow runs it when a model export reaches `main` or `integration/flight-deck-i01` together with this workflow. It builds the viewer, runs both tests and opens a pull request. Nothing is merged automatically. It needs the repository setting *Actions > General > Allow GitHub Actions to create and approve pull requests*.
+
+A new moving part still needs its own code and controls. The tests expect the current deck layouts and lift travel, so a model that changes them fails until the tests are reviewed.
