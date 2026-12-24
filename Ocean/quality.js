@@ -49,8 +49,9 @@ export function quality({params,store,apply,info}){
   // Call after the models have loaded.
   begin(){for(const k of ['models','scene'])if(state[k]!=='medium')apply(k,state[k],false)},
   // The line under the buttons, about twice a second and only while it is open.
+  // Test mode draws at time 0 and gets it every frame.
   tick(ms){
-   if(el('quality-rows').hidden||ms-since<500)return
+   if(el('quality-rows').hidden||ms&&ms-since<500)return
    since=ms
    const {fps,triangles}=info(),slow=fps&&fps<24&&(state.models!=='light'||state.scene!=='light')
    el('quality-info').textContent=(fps?Math.round(fps)+' frames a second · ':'')+(triangles/1e6).toFixed(1)+' M triangles'+(slow?' · try Light':'')
