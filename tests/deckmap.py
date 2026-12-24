@@ -48,6 +48,11 @@ with sync_playwright() as play:
         page.set_viewport_size(size)
         page.goto((root / 'Ocean/dist/Ford-Deck-Map.html').as_uri() + '?qa')
         page.wait_for_function('!!window.mapQA')
+        # The event of eight aircraft comes first, with something at work in it.
+        page.evaluate('mapQA.go(mapQA.bar(150))')
+        assert '4 in the air' in page.inner_text('#why'), page.inner_text('#why')
+        page.select_option('#program', 'story')
+        page.wait_for_function("window.mapQA.program === 'story'")
         assert page.evaluate('mapQA.fault') == '' and page.evaluate('mapQA.log.length') == len(log)
         assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
         page.evaluate('mapQA.go(35)')

@@ -21,7 +21,8 @@ let frames = [],
   playing = false,
   view = null, // {x, z, scale}: the ship point in the middle, pixels a metre
   rows = [],
-  eight = true
+  eight = true,
+  fault = ''
 const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -271,7 +272,7 @@ function ready() {
   $('total').textContent = eight ? 'T' + stamp(event.end) : time(end)
   redraw()
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) toggle(true)
-  if (location.search.includes('qa')) window.mapQA = { frames, log, event, seconds: end, go: (s) => ((t = s), toggle(false), paint()), bar }
+  if (location.search.includes('qa')) window.mapQA = { program: $('program').value, fault, frames, log, event, seconds: end, go: (s) => ((t = s), toggle(false), paint()), bar }
 }
 function choose() {
   eight = $('program').value === 'eight'
@@ -315,6 +316,7 @@ function story() {
     end = value.seconds
     const took = (performance.now() - began) / 1000
     $('took').textContent = value.fault ? 'Stopped: ' + value.fault : `${time(end)} min of deck work computed in ${took.toFixed(1)} s`
+    fault = value.fault
     if (!frames.length) return
     log = [[0, 'parked'], ...log].slice(0, -1)
     const name = Object.fromEntries(frames.map((f) => [f.state, f.text]))
