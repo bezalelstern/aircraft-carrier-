@@ -14,7 +14,7 @@ The page opens with [eight aircraft](DECK-CYCLE.md): launch, recovery and respot
 npm ci --prefix Ocean
 node tools/deck-page.mjs            # Ocean/dist/Ford-Deck-Map.html, one offline page
 node --test tests/deck.test.mjs     # rounds, faults and refusals, a few seconds
-node tools/deck-cycle.mjs           # plan the eight aircraft again, about a minute
+node tools/deck-cycle.mjs           # plan the eight aircraft again, about 12 seconds
 node --test tests/cycle.test.mjs    # contact, times and rules of that plan
 python3 tests/deckmap.py            # map against the built viewer
 ```

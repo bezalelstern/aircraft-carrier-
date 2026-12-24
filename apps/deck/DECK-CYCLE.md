@@ -29,7 +29,7 @@ The exact times are in `Cycle.json`, and beside the map.
 
 ## How it is planned
 
-`cycle.js` plans one movement after the other. Each finds a way around everything that stands there, then waits until nothing that moves comes near it. `node tools/deck-cycle.mjs` takes about a minute and writes `Cycle.json`. Run it again after a new `Map.json`.
+`cycle.js` plans one movement after the other. Each finds a way around everything that stands there, then waits until nothing that moves comes near it. `node tools/deck-cycle.mjs` takes about 12 seconds and writes `Cycle.json`. Run it again after a new `Map.json`.
 
 `tests/cycle.test.mjs` does not trust the planner. It reads the table every half second and checks contact with aircraft, tractors, island and raised deflectors, wheels on deck, the times above, a clear deck before every landing, and that all end where they began.
 

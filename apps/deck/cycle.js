@@ -4,7 +4,8 @@
 // Numbers only. tools/deck-cycle.mjs writes the result to Cycle.json, the map plays it.
 // Where the times come from: DECK-CYCLE.md.
 import { createPlans, sample, pulled } from '../experience/flightplan.js'
-import { plan, pace, read, candidates, trace } from '../experience/path.js'
+import { pace, read, trace } from '../experience/path.js'
+import { plan, candidates } from './turns.js'
 import { haul, LENGTH } from '../experience/haul.js'
 import { outline, box, overlap, TUG } from '../experience/shapes.js'
 import { createDeck } from './host.js'
@@ -126,9 +127,18 @@ export function planCycle(map, { log = () => {} } = {}) {
     return v
   }
   for (const n of [1, 2, 3, 4]) actors.push({ id: 'deflector ' + n, boxes: (t) => (deflector(n, t) > 0.04 ? [map.fixed.deflectors[n - 1]] : []), end: () => -Infinity })
-  const reach = (b) => Math.hypot(b.a, b.b),
-    near = (p, q) => Math.hypot(p.x - q.x, p.z - q.z) < reach(p) + reach(q),
-    meet = (P, Q) => P.some((p) => Q.some((q) => near(p, q) && overlap(p, q)))
+  // Far apart? Most pairs are, so this comes first and costs almost nothing.
+  const reach = (b) => (b.r ??= Math.sqrt(b.a * b.a + b.b * b.b)),
+    meet = (P, Q) => {
+      for (const p of P)
+        for (const q of Q) {
+          const dx = p.x - q.x,
+            dz = p.z - q.z,
+            far = reach(p) + reach(q)
+          if (dx * dx + dz * dz < far * far && overlap(p, q)) return true
+        }
+      return false
+    }
 
   // Neighbours of the parked layout stand so close that the usual outlines touch. Near
   // their spots the finer ones decide.

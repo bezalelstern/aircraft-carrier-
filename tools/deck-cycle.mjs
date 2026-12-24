@@ -1,4 +1,4 @@
-// Plan the event of eight aircraft and write apps/deck/Cycle.json. About a minute.
+// Plan the event of eight aircraft and write apps/deck/Cycle.json. About 12 seconds.
 //   node tools/deck-cycle.mjs [--check]
 import fs from 'node:fs'
 import { deck } from './deck-bundle.mjs'
