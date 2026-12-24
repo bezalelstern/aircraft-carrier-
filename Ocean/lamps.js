@@ -5,12 +5,14 @@ import patches from './lamps.json' with {type:'json'}
 // draw calls for the whole deck: lit lenses and their glare. k in lamps.json is
 // the strength of each light. Only the two wing tip lights have the full value.
 const COLOR={form:[.30,1,.50],red:[1,.035,.02],green:[.03,1,.36],white:[1,.93,.80]}
-const KIND={position:0,formation:1,strobe:2}
+const KIND={position:0,formation:1,strobe:2,beacon:3}
 const common=`
  attribute vec3 tint;attribute vec3 mode;uniform vec3 level;uniform float time;
  // Three flashes, then a pause of 2.44 s.
  float flash(float t){float a=mod(t,3.14),s=0.;for(int i=0;i<3;i++){float d=a-.32*float(i);if(d>=0.&&d<.16)s+=exp(-d/.030)*min(1.,d/.004+.25);}return s;}
- float power(){return mode.x<.5?level.x:mode.x<1.5?level.y:level.z*mode.z*flash(time+mode.y);}`
+ // Beacon: one flash in 1.2 s, for the E-2D and MH-60.
+ float beacon(float t){float a=mod(t,1.2);return exp(-a/.055)*min(1.,a/.006+.25);}
+ float power(){return mode.x<.5?level.x:mode.x<1.5?level.y:level.z*mode.z*(mode.x<2.5?flash(time+mode.y):beacon(time+mode.y));}`
 export function lamps(){
  const uniforms={level:{value:new T.Vector3()},time:{value:0},px:{value:800},storm:{value:0}}
  const lens=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,
@@ -47,7 +49,8 @@ export function lamps(){
   const L={position:[],tint:[],mode:[]},G={position:[],tint:[],mode:[],facing:[],size:[]},index=[]
   list.forEach((jet,j)=>{
    const turn=new T.Matrix3().setFromMatrix4(jet.matrix),phase=(j*.83)%3.14
-   for(const l of patches[jet.spread?'spread':'folded']){
+   // Other types bring their own lamps.
+   for(const l of jet.patches||patches[jet.spread?'spread':'folded']){
     const n=v(l.n).applyMatrix3(turn),a=v(l.a).applyMatrix3(turn),p=v(l.p).applyMatrix4(jet.matrix)
     const b=new T.Vector3().crossVectors(n,a).normalize().multiplyScalar(l.w)
     const tint=COLOR[l.color].map(x=>x*(l.k??1)),mode=[KIND[l.group],phase,jet.active?1:0],at=L.position.length/3
@@ -55,10 +58,10 @@ export function lamps(){
      L.position.push(...p.clone().addScaledVector(n,.025).addScaledVector(a,s).addScaledVector(b,t).toArray());L.tint.push(...tint);L.mode.push(...mode)
     }
     index.push(at,at+1,at+2,at,at+2,at+3)
-    const parts=l.group==='formation'?3:1,gain=l.group==='formation'?.10:l.group==='strobe'?5:1.5
+    const parts=l.group==='formation'?3:1,gain=l.group==='formation'?.10:KIND[l.group]>1?5:1.5
     for(let i=0;i<parts;i++){
      G.position.push(...p.clone().addScaledVector(n,.05).addScaledVector(a,parts>1?i-1:0).multiplyScalar(1).toArray())
-     G.tint.push(...tint.map(x=>x*gain));G.mode.push(...mode);G.facing.push(...n.toArray());G.size.push({position:.62,formation:.24,strobe:1.7}[l.group])
+     G.tint.push(...tint.map(x=>x*gain));G.mode.push(...mode);G.facing.push(...n.toArray());G.size.push({position:.62,formation:.24,strobe:1.7,beacon:1.5}[l.group])
     }
    }
   })

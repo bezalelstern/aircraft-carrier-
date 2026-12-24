@@ -16,11 +16,11 @@ const families = {
     (id) => `F18F-${id}-web.glb`,
     (id) => `F18F-${id}-Layout-web.glb`,
   ],
-  // The second file is the E-2D with moving wings, without its own textures.
+  // Then the rigged E-2D and MH-60, without their own textures.
   airwing: [
     'Aircraft/AirWing/Web',
     (id) => `AirWing-${id}-web.glb`,
-    (id) => `E2D-${id}-Geometry-web.glb`,
+    ...['E2D', 'MH60R', 'MH60S'].map((type) => (id) => `${type}-${id}-Geometry-web.glb`),
   ],
 }
 

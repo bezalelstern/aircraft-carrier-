@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild all W02 models. usage: build.sh WORK_DIR
+# Rebuild all W02 and W03 models. usage: build.sh WORK_DIR
 # The unchanged E-2D download is not in the repository, so the E-2D starts from Models/E2D.blend of round W01 (made by build_e2d.py).
 # Needs PYTHON with bpy 4.3, numpy<2, scipy, opencv, shapely and Pillow, a C compiler, and Node with @gltf-transform and meshoptimizer.
 set -e; H=$(cd "$(dirname "$0")" && pwd); P=${PYTHON:-python3}; mkdir -p "$1"; W=$(realpath "$1")
@@ -15,3 +15,13 @@ node "$H/pack.mjs" "$W/AirWing.glb" "$W/AirWing-W02-web.glb"
 node "$H/pack.mjs" "$W/E2D.glb" "$W/E2D-W02-web.glb" rig
 "$P" "$H/export_e2d.py" "$W/E2D-W02.blend" "$W/E2D-geometry.glb" "$W/E2D-geometry.json" geometry
 node "$H/pack.mjs" "$W/E2D-geometry.glb" "$W/E2D-W02-Geometry-web.glb" rig
+# Round W03: everything that moves, and the lights.
+"$P" "$H/rig_e2d.py" "$W/E2D-W02.blend" "$W/E2D-W03.blend"
+for k in R S; do "$P" "$H/rig_h60.py" $k "$W" "$W/MH60$k-W03.blend"; done
+for t in E2D MH60R MH60S; do
+ "$P" "$H/export_rig.py" "$W/$t-W03.blend" $t "$W/$t-W03.glb" "$W/$t-W03-rig.json"
+ node "$H/pack.mjs" "$W/$t-W03.glb" "$W/$t-W03-Geometry-web.glb" rig
+done
+# The parked models did not change.
+cp "$W/AirWing-W02-web.glb" "$W/AirWing-W03-web.glb"
+"$P" "$H/lamps_air.py" "$H/../Web" W03

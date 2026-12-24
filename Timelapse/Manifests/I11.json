@@ -1,0 +1,24 @@
+{
+  "id": "I11",
+  "parent": "I10",
+  "track": "integration",
+  "date": "2026-12-24T11:29:14.749139+00:00",
+  "summary": "Rigged E-2D and MH-60 with exterior lights, turning propellers and rotors, a catapult launch of the E-2D and a vertical take-off of both MH-60, and all of it by hand on deck",
+  "camera": "Fly-by",
+  "source": "Snapshots/I11.html",
+  "image": "Frames/I11.jpg",
+  "frame_sha256": "97543d51d751345802c7114d78a6bb6407ba89aaf9c221f465fee4865a6c60db",
+  "experience": "I11",
+  "ship": "F02",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W03",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 46370599,
+  "sha256": "cf091008e6759a2e66eaa89387a8e2f0de8566e188df4aedc73aacfaee5a6afd"
+}

@@ -19,8 +19,12 @@ const { outputFiles } = await build({
     'active-jet': path.resolve(
       '../Aircraft/F18F/Web/F18F-' + v.aircraft + '-web.glb',
     ),
-    'moving-hawkeye': path.resolve(
-      '../Aircraft/AirWing/Web/E2D-' + v.airwing + '-Geometry-web.glb',
+    // The E-2D and MH-60 with everything that moves, and their pose tables
+    ...Object.fromEntries(
+      Object.entries({ hawkeye: 'E2D', mh60r: 'MH60R', mh60s: 'MH60S' }).flatMap(([k, n]) => [
+        ['moving-' + k, path.resolve(`../Aircraft/AirWing/Web/${n}-${v.airwing}-Geometry-web.glb`)],
+        ['rig-' + k, path.resolve(`../Aircraft/AirWing/Web/${n}-${v.airwing}-rig.json`)],
+      ]),
     ),
   },
   loader: {

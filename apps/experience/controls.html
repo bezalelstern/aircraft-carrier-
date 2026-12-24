@@ -65,6 +65,8 @@ nav{display:none}
 #ops #now{color:#91e6db;letter-spacing:.06em}
 #ops #story{width:100%;margin-top:5px}
 #ops #story[aria-pressed=true]{background:#ffce95;color:#281b10}
+#ops #plane button{padding-inline:3px;white-space:nowrap}
+#ops #others .card .row+.row>button{flex:1}
 #ops #storyPanel{margin-top:6px}
 #ops #rates{margin-top:6px}
 #storySteps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0;padding:0;list-style:none}
@@ -93,6 +95,7 @@ nav{display:none}
 <div id="tabs" role="tablist"></div>
 <div id="panels">
 <section data-tab="Flight">
+ <div class="row" id="plane" role="group" aria-label="Aircraft that flies"></div>
  <div class="row"><button id="explore" aria-pressed="true">Explore</button><button id="launch">Launch</button><button id="landing">Landing</button></div>
  <button id="story" class="go" aria-pressed="false">Play the deck story</button>
  <div id="storyPanel" class="card" hidden><ol id="storySteps"></ol><p id="storyNote" role="status"></p></div>
@@ -127,7 +130,7 @@ nav{display:none}
   <div class="row" id="jetGroups"></div>
   <div class="row"><select id="jetIndexer" aria-label="Approach light"><option value="">Approach light off</option><option value="slow">Approach light: slow</option><option value="onspeed">Approach light: on speed</option><option value="fast">Approach light: fast</option></select></div>
  </div>
- <h2>Hawkeyes and Seahawks</h2><div id="others"></div>
+ <h2>E-2D and MH-60 on deck</h2><div id="others"></div>
  <p id="otherNote" role="status"></p>
 </section>
 <section data-tab="Deck">

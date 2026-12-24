@@ -3,6 +3,7 @@ import touch from './touch.wav'
 import cable from './cable.wav'
 // Sound starts after a tap. The flight sequences and the manual engine share it.
 import { jetSound, wake } from '../../Aircraft/F18F/Viewer/sound.js'
+import { rotorSound } from './rotorsound.js'
 import { deckSound } from '../../Simulation/Web/deck.js'
 import idle from '../../Aircraft/F18F/Viewer/sound/idle.mp3'
 import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
@@ -20,6 +21,7 @@ export function createAudio(button) {
     loud?.gain.setTargetAtTime(v, audio.ctx.currentTime, 0.03)
   }
   audio.reset = () => {
+    audio.rotor?.hush()
     for (const src of playing) src.stop()
     playing = []
     restart = true
@@ -75,6 +77,7 @@ export function createAudio(button) {
       audio.engine,
       true,
     )
+    audio.rotor = rotorSound(c, audio.engine.bus, audio.engine.noise)
     clips = await Promise.all(
       [approach, touch, cable].map((bytes) =>
         c.decodeAudioData(bytes.buffer.slice(0)),
