@@ -1,3 +1,4 @@
+import { wheelContact } from './contact.js'
 // The two flight sequences: catapult launch from any of the four catapults and an
 // arrested landing. Simulation/Web/sim.js computes both from the chosen weight,
 // wind and touchdown point.
@@ -116,6 +117,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     effects.add(s)
     puffs.push(s)
   }
+  const contact = wheelContact(model,jet,effects,supported,puffT)
   effects.visible = false
   effects.traverse((o) => o.layers.set(deckLayer))
 
@@ -213,6 +215,8 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
       wing_fold: val('fold'),
       roll_m,
     })
+    const free = airborne(t,S)
+    contact.update(TRACK[mode].a, val('mc'), val('nc'),free)
     jet.engines(val('ab'), val('thr'), t)
     jet.petals(val('ab') > 0.01 ? 1 : 1 - 2 * val('thr'))
     updateWires(L ? null : S)
@@ -233,7 +237,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
         p.material.opacity = 0.42 * (1 - k / 1.3)
       }
     })
-    worldBlend(model, root, airborne(t, S))
+    worldBlend(model, root, free)
     if (L) {
       machinery.set('deflector_' + cat, 50 * val('jbd'))
       machinery.set('shuttle_' + cat, val('shut'))
@@ -391,6 +395,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
   const ended = () => t >= duration
   return {
     settings,
+    contact,
     catapults,
     solve,
     start,

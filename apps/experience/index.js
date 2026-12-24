@@ -1242,6 +1242,7 @@ registerExperience(async (api) => {
         quality,
         nodes: jet.count,
         jet: jet.root.position.toArray(),
+        contact: flight.contact.wheels.map(w=>[w.loaded,w.gap,w.mesh.visible]),
         slide: machinery.parts['shuttle_' + flight.catapult()].value,
         audio: audio.ctx?.state,
         parts: Object.fromEntries(

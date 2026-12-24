@@ -1,0 +1,42 @@
+"""Measure loaded tire clearance on the actual rig, including missed catches."""
+from pathlib import Path
+import os
+from playwright.sync_api import sync_playwright
+dist = Path(__file__).resolve().parents[1] / 'Ocean/dist'
+with sync_playwright() as play:
+    browser = play.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+        args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
+    page = browser.new_page(viewport={'width':640,'height':360})
+    page.set_default_timeout(200000)
+    errors = []
+    page.on('pageerror',lambda e: errors.append(str(e)[:250]))
+    page.on('console',lambda e: errors.append(e.text[:250]) if e.type=='error' else None)
+    page.goto((dist/'Ford-Experience.html').as_uri()+'?qa&weather=storm')
+    page.wait_for_function('!!window.flightQA')
+    summary = page.evaluate("""() => {
+      const qa=flightQA, cases=[]
+      for (const aim of [null,-12,0,10,22]){
+        qa.start(aim===null?'launch':'landing')
+        if (aim!==null) {
+          let o=document.querySelector('[aria-label=Touchdown]')
+          o.value=aim;o.oninput();o.onchange()
+        }
+        let worst=0,time=0,samples=0,missing=0
+        for (let i=600; i<=1140; i++) {
+          qa.seek(i/60)
+          const a=qa.state()
+          for (const [loaded,gap,shadow] of a.contact) if(loaded){
+            samples++
+            if(!shadow)missing++
+            if(Math.abs(gap)>worst) {worst=Math.abs(gap);time=i/60}
+          }
+        }
+        cases.push({aim,worst,time,samples,missing})
+      }
+      return cases
+    }""")
+    print(summary,flush=True)
+    assert not errors,errors
+    for case in summary:
+        assert case['samples'] > 0 and not case['missing'] and case['worst'] < .01,case
+    browser.close()

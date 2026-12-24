@@ -1,0 +1,24 @@
+{
+  "id": "I08",
+  "parent": "I07",
+  "track": "integration",
+  "date": "2026-12-24T02:28:18.576462+00:00",
+  "summary": "Align loaded wheels and contact shadows",
+  "camera": "Landing gear",
+  "source": "Snapshots/I08.html",
+  "image": "Frames/I08.jpg",
+  "frame_sha256": "680ffa95bbf9c0c493eca2d46532bac8b59bcf0d50127f97e89b2e0ad355e44e",
+  "experience": "I08",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 31314104,
+  "sha256": "c0bc543a2f5ab85cc12a5a5fff95dafe98fa868a4ab82f04ff0a1bda6023560a"
+}
