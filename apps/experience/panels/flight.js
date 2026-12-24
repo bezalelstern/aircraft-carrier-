@@ -5,7 +5,7 @@ import { $, mark, make, button, slider, percent } from './ui.js'
 export function flightPanel(app) {
   const {
     c, cameraView, shadows, getDeck, play, audio, flight, layout, moved, overrides, obstructions,
-    padClear, same, director, chase, choose, scrub,
+    padClear, stripClear, same, director, chase, choose, scrub,
   } = app
 
   const setup = {
@@ -49,19 +49,27 @@ export function flightPanel(app) {
       ],
       ['rough', 'Gusts, swell', 0, 1, 0.05, (v) => (v ? percent(v) : 'Calm')],
     ],
+    touch: [
+      ['mass', 'Landing weight', 7000, 10000, 100, (v) => (v / 1000).toFixed(1) + ' t'],
+      ['wind', 'Wind on deck', 0, 35, 1, (v) => v + ' kn'],
+      ['rough', 'Gusts', 0, 1, 0.05, (v) => (v ? percent(v) : 'Calm')],
+    ],
   }
+  setup.trap = [['mass', 'Landing weight', 18500, 22000, 100, setup.landing[0][5]], ...setup.landing.slice(1)]
   let shown = 'launch'
   // The modes that use a catapult.
   const CATS = ['launch', 'hawk']
   // Which aircraft the launch button starts.
   const FLEET = { F18F: 'F/A-18F', E2D: 'E-2D', MH60R: 'MH-60R', MH60S: 'MH-60S' }
   let pick = 'F18F'
-  const takeoff = () => ({ F18F: 'launch', E2D: 'hawk' })[pick] || 'helo'
+  const takeoff = () => ({ F18F: 'launch', E2D: 'hawk' })[pick] || 'helo',
+    landing = () => ({ F18F: 'landing', E2D: 'trap' })[pick] || 'touch'
+  const LAND = ['landing', 'trap', 'touch']
   const pickButtons = Object.entries(FLEET).map(([type, name]) =>
     button(name, () => {
       const flying = flight.mode()
       choosePlane(type)
-      if (flying) start(takeoff())
+      if (flying) start(LAND.includes(flying) ? landing() : takeoff())
     }),
   )
   $('plane').append(...pickButtons)
@@ -70,8 +78,6 @@ export function flightPanel(app) {
     mark(pickButtons, pickButtons[Object.keys(FLEET).indexOf(type)])
     if (type.startsWith('MH60')) flight.settings.helo.type = type
     $('launch').textContent = type.startsWith('MH60') ? 'Take off' : 'Launch'
-    $('landing').disabled = type !== 'F18F'
-    $('landing').title = type === 'F18F' ? '' : 'Only the F/A-18F lands so far'
     conditions(takeoff())
   }
   function conditions(key) {
@@ -79,7 +85,7 @@ export function flightPanel(app) {
     const box = $('conditions')
     box.textContent = ''
     $('condTitle').textContent =
-      { launch: 'Launch', hawk: 'Launch', helo: 'Take-off', landing: 'Landing' }[key] + ' conditions'
+      { launch: 'Launch', hawk: 'Launch', helo: 'Take-off' }[key] || 'Landing' + ' conditions'
     $('launchSetup').hidden = !CATS.includes(key)
     for (const [name, label, min, max, step, format] of setup[key]) {
       slider(
@@ -121,9 +127,13 @@ export function flightPanel(app) {
     return value
   })
   function summary() {
-    const s = flight.solve(flight.mode()).sum
+    const s = flight.solve(flight.mode()).sum,
+      pass = flight.settings[flight.mode()].pass,
+      plane = flight.guest() ? 'E-2D' : 'jet'
     if (flight.mode() === 'helo')
       return `Vertical take-off at ${(s.mass / 1000).toFixed(1)} t. Unfolding and rotor start are shown faster than in service.`
+    if (flight.mode() === 'touch')
+      return `Approach at 80 kn along the port side, hover over the spot, touchdown at ${(s.mass / 1000).toFixed(1)} t. Stopping the rotor and folding are shown faster than in service.`
     if (flight.mode() === 'hawk')
       return `Catapult ${flight.catapult()}: ${(s.endAir / 0.514444).toFixed(0)} kn airspeed needed at the end, ${s.peak.toFixed(1)} g peak, settles ${Math.max(0, -s.minZ).toFixed(1)} m below deck level off the edge.`
     if (flight.mode() === 'launch')
@@ -135,11 +145,11 @@ export function flightPanel(app) {
         lineup: 'too far off center',
         signal: 'your signal',
       }[s.why]
-      return `Pass ${flight.settings.landing.pass}: waved off, ${why}. Full power, the jet goes around.`
+      return `Pass ${pass}: waved off, ${why}. Full power, the ${plane} goes around.`
     }
     if (s.bolter)
-      return `Bolter: the hook passes all three wires and the jet goes around. Touch down earlier to trap.`
-    return `Pass ${flight.settings.landing.pass}: catches wire ${s.wire + 1}. The arresting gear is tuned to stop it in ${s.stopRun.toFixed(0)} m, ${s.peak.toFixed(1)} g peak.`
+      return `Bolter: the hook passes all three wires and the ${plane} goes around. Touch down earlier to trap.`
+    return `Pass ${pass}: catches wire ${s.wire + 1}. The arresting gear is tuned to stop it in ${s.stopRun.toFixed(0)} m, ${s.peak.toFixed(1)} g peak.`
   }
   function paintFlight() {
     const t = flight.time(),
@@ -208,10 +218,11 @@ export function flightPanel(app) {
     if (key === 'launch') app.cleared = obstructions(flight.settings.catapult)
     // The wings of the E-2D reach 12.3 m to each side.
     if (key === 'hawk') app.cleared = obstructions(flight.settings.catapult, 16.5)
-    if (key === 'helo') app.cleared = padClear(flight.settings.helo.type)
+    if (key === 'trap') app.cleared = stripClear(13.5)
+    if (key === 'helo' || key === 'touch') app.cleared = padClear(flight.settings.helo.type)
     const count = app.cleared.size
-    if (key === 'hawk') for (const s of same('E2D')) app.cleared.add(s)
-    if (key === 'helo') for (const s of same(flight.settings.helo.type)) app.cleared.add(s)
+    if (key === 'hawk' || key === 'trap') for (const s of same('E2D')) app.cleared.add(s)
+    if (key === 'helo' || key === 'touch') for (const s of same(flight.settings.helo.type)) app.cleared.add(s)
     overrides()
     $('catNote').hidden = !CATS.includes(key) || !count
     $('catNote').textContent =
@@ -222,12 +233,13 @@ export function flightPanel(app) {
     app.pending = true
     flight.aid.hand(false)
     flight.start(key, again)
-    $('lso').hidden = key !== 'landing'
+    $('lso').hidden = !flight.trapping()
     app.paintAll()
     conditions(key)
-    choose(app.view === 'orbit' || (app.view === 'prop' && !flight.guest()) ? 'director' : app.view)
-    mark(modeButtons(), $(key === 'landing' ? key : 'launch'))
+    choose(app.view === 'orbit' || (app.view === 'prop' && !flight.guest()) || (app.view === 'hook' && flight.vertical()) ? 'director' : app.view)
+    mark(modeButtons(), $(LAND.includes(key) ? 'landing' : 'launch'))
     $('framing').querySelector('[value=prop]').hidden = !flight.guest()
+    $('framing').querySelector('[value=hook]').hidden = flight.vertical()
     $('seek').min = flight.begin()
     $('seek').max = flight.duration()
     $('ops').querySelector('footer').hidden = false
@@ -247,14 +259,14 @@ export function flightPanel(app) {
     shadows.redraw()
   }
   $('launch').onclick = () => start(takeoff())
-  $('landing').onclick = () => start('landing')
+  $('landing').onclick = () => start(landing())
   for (const key of ['orbit', 'side', 'follow'])
     $(key).onclick = () => choose(key)
   $('explore').onclick = stop
   $('again').onclick = () => start(flight.mode(), true)
   $('nextPass').onclick = () => {
-    flight.settings.landing.pass++
-    start('landing')
+    flight.settings[flight.mode()].pass++
+    start(flight.mode())
   }
   // The same pass, flown differently from this moment on.
   $('waveOff').onclick = () => {

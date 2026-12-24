@@ -10,7 +10,7 @@
     },
     {
       "id": "I12",
-      "parent": "I14",
+      "parent": "I16",
       "branch": "feature/deck-sound",
       "title": "Living deck and launch sound",
       "date": "2026-12-24"
@@ -34,6 +34,13 @@
       "parent": "I13",
       "branch": "feature/masts-panel",
       "title": "Radars, antennas and searchlight in the panel",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "I16",
+      "parent": "I14",
+      "branch": "feature/air-wing-landing",
+      "title": "Landings of the E-2D and MH-60",
       "date": "2026-12-24"
     }
   ]

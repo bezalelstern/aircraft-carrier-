@@ -51,10 +51,13 @@ export function airwingPanel(app) {
     handle(r, (x) => void (x.open = true))
     lookOther(r)
   }
+  const HELO = [['stabilator', 'Tailplane', 0, 1]]
   const SURFACES = [
     ['flaps', 'Flaps', 0, 1],
     ['roll', 'Ailerons', -1, 1],
     ['rudder', 'Rudders', -1, 1],
+    ['pitch', 'Elevators', -1, 1],
+    ['hook', 'Tail hook', 0, 1],
     ['launch_bar', 'Launch bar', 0, 1],
     ['gear', 'Gear retract', 0, 1],
   ]
@@ -97,14 +100,13 @@ export function airwingPanel(app) {
           toggle(isHelo(r) ? 'Landing light' : 'Taxi light', h.taxi, () => handle(r, (o) => void (o.taxi = !o.taxi))),
         ),
       )
-      if (!isHelo(r))
-        for (const [name, label, min, max] of SURFACES)
-          slider(
-            box,
-            label,
-            { min, max, step: 0.01, value: h.target[name] || 0, format: min < 0 ? (v) => (v > 0 ? '+' : '') + v.toFixed(2) : percent },
-            (v) => (h.target[name] = v),
-          )
+      for (const [name, label, min, max] of isHelo(r) ? HELO : SURFACES)
+        slider(
+          box,
+          label,
+          { min, max, step: 0.01, value: h.target[name] || 0, format: min < 0 ? (v) => (v > 0 ? '+' : '') + v.toFixed(2) : percent },
+          (v) => (h.target[name] = v),
+        )
       return box
     }
     $('others').replaceChildren(...squad.rows().map(card))

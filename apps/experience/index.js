@@ -199,6 +199,15 @@ registerExperience(async (api) => {
       if (o.spot && o.boxes.some((x) => way.some((y) => overlap(x, y)))) found.add(o.spot)
     return found
   }
+  // Parked aircraft that reach into the way of wide wings along the landing line.
+  function stripClear(half) {
+    const { p, a } = flight.recovery,
+      way = box(p.x, p.z, a, -70, 135, half),
+      found = new Set()
+    for (const o of links.obstacles.around({ part: 'high' }))
+      if (o.spot && o.boxes.some((x) => overlap(x, way))) found.add(o.spot)
+    return found
+  }
   const same = (type) => squad.rows().filter((r) => r.type === type && r.number === NUMBER[type]).map((r) => r.spot)
 
   // ------------------------------------------------------------ camera
@@ -233,7 +242,7 @@ registerExperience(async (api) => {
   Object.assign(app, {
     model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
     machinery, flight, layout, lifts, height, links, manual, moved, overrides, obstructions,
-    padClear, same, last, focus, follow, api,
+    padClear, stripClear, same, last, focus, follow, api,
   })
   viewPanel(app)
   flightPanel(app)

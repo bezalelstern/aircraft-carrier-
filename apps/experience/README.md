@@ -1,8 +1,8 @@
-# Flight Deck · I14
+# Flight Deck · I16
 
-![The navigation radars on the mast](../../Timelapse/Frames/I14.jpg)
+![An E-2D is stopped by wire 2](../../Timelapse/Frames/I16.jpg)
 
-One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W03 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W04 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
 [Open improvements and verification steps](I03-Follow-up.md)
 
@@ -21,8 +21,8 @@ All controls live in one panel: a side dock on wide screens, a bottom sheet on u
 
 | Tab | Controls |
 | --- | --- |
-| Flight | [Play the deck story](DECK-STORY.md): one aircraft is towed, launched, flies a circuit, lands and parks, in a loop. Choose the aircraft: F/A-18F, E-2D, MH-60R or MH-60S. Launch from catapult 1 to 4 with gross weight and wind over the deck. An MH-60 takes off vertically. Arrested landing of the F/A-18F with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the jet around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 4×, Director, 26 manual camera choices, airspeed, height, g and pitch |
-| Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner, exterior lights by circuit, taxi light and approach light, with four presets. Every E-2D and MH-60 folds and spreads, starts its engines and has exterior and landing lights. The E-2D also has flaps, ailerons, rudders, launch bar and gear |
+| Flight | [Play the deck story](DECK-STORY.md): one aircraft is towed, launched, flies a circuit, lands and parks, in a loop. Choose the aircraft: F/A-18F, E-2D, MH-60R or MH-60S. Launch from catapult 1 to 4 with gross weight and wind over the deck. An MH-60 takes off and lands vertically. Arrested landing of the F/A-18F or the E-2D with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the aircraft around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 4×, Director, 27 manual camera choices, airspeed, height, g and pitch |
+| Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner, exterior lights by circuit, taxi light and approach light, with four presets. Every E-2D and MH-60 folds and spreads, starts its engines and has exterior and landing lights. The E-2D also has flaps, ailerons, rudders, elevators, tail hook, launch bar and gear, the MH-60 its tailplane |
 | Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade, the three arresting wires and the red wave-off lights by hand |
 | Masts | Both navigation radars turn, the two tall antennas fold outward, and the searchlight turns. It gives no light yet |
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
@@ -34,10 +34,13 @@ Sound starts muted and requires a user gesture. Pause stops playback. Performanc
 
 - **E-2D launch:** from any catapult, with the launch crew of the F/A-18F. At 23.5 t it leaves with 135 kn airspeed and a peak of 1.8 g, and settles 0.3 m below deck level before it climbs. The gear folds from 2.2 s after the edge, the flaps from 13 s. The blast deflector stays down.
 - **MH-60 take-off:** from the two spots of the overhead photograph. It unfolds, turns up its rotor, hovers at 4.8 m, slides over the port edge and climbs away. Unfolding and rotor start are much shorter than in service.
+- **E-2D landing:** the [recovery model](../../Landing/Docs/Mechanics.md) of the F/A-18F with the numbers of the E-2D: pilot in gusts, landing officer, hook, wire, bolter and wave-off. At 20 t the approach is flown at 104 kn, and the wire stops it in 100 m with about 1.1 g. Published approach speeds of the E-2C are 103 and 115 kn. Then the hook goes up and the wings fold. The propellers keep turning.
+- **MH-60 landing:** at 80 kn from astern along the port side, slower beside the spot, over the deck edge, hover at 4.2 m, touchdown at about 0.6 m/s. Then the rotor stops and folds, much faster than in service. Gusts move the hover. An MH-60 lands on the spot it takes off from.
+- **Antennas:** the two tall antennas on the port edge lie folded outward while an MH-60 flies, and go back to where they were.
 - **Turning blades** are drawn as the share of time that a blade covers each point, taken from the outline and paint of the real blades. Slow motion brings single blades back. The main rotor is drawn stronger than a camera would see it.
 - **On deck:** a rotor turns only when it is spread, and folds only when it stands. Without room between parked aircraft, the aircraft moves to the landing area.
 - **Sound** of propellers and rotors is computed. It has been measured for level only, not compared with recordings.
-- **Estimates:** thrust at low speed, drag, flap setting, hover path and pilot inputs. `takeoff.js` marks them. Neither type lands yet, and they have no part in the deck story.
+- **Estimates:** thrust at low speed, drag, flap setting, hover path and pilot inputs. `takeoff.js` and `touchdown.js` mark them. The nose strut of the E-2D and the struts of the MH-60 do not move. The two types have no part in the deck story, and nobody guides the MH-60.
 
 ## Ship motion and wheels
 
@@ -45,7 +48,7 @@ The ship also surges, sways and turns a little. Wheels stand on the deck to the 
 
 ## Camera and replay
 
-Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 26 manual views, including Free orbit. The active shot appears above the menu.
+Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 27 manual views, including Free orbit. The active shot appears above the menu.
 
 - **Director** follows event times from the flight solver. **Cut A** switches to a second edit. Portrait layouts use closer longitudinal framing at key points. The bolter and wave-off sequences follow the departing jet.
 - **Cockpit** supports pointer drag to look around and double-click to center. The instrument panels are part of the model. The view has no live avionics.
@@ -71,6 +74,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | burner.js | Afterburner of the F/A-18F light viewer (`plume.js`, unchanged) in this scene: ray-marched jet, hot engine parts, light on the deck, heat shimmer |
 | jet.js | The rigged F/A-18F: pose tables, engines, lights |
 | takeoff.js | Launch of the E-2D and take-off of the MH-60, solved step by step |
+| touchdown.js | Arrested landing of the E-2D, with the numbers for Landing/Web/recovery.js, and landing of the MH-60 |
 | airwing.js | The rigged E-2D and MH-60: poses, turning blades, lights |
 | parked.js | The same aircraft under control on deck |
 | rotorsound.js | Computed sound of propellers and rotors |
@@ -79,7 +83,6 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | tow.js | Tow bar and the towed aircraft |
 | story.js, rules.js | The deck story: coordinator, states and safety rules |
 | path.js, haul.js, circuit.js | Planned paths on deck, tractor and bar along them, flight between launch and approach |
-| hawkeye.js | E-2D with working wings, from the pose table of the air wing |
 | crew.js | The people on deck: places, tasks, launch script, stepping aside. The figures come from [Crew](../../Crew/README.md) |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
@@ -148,7 +151,7 @@ Both are also in the standalone sea viewer. They have only been checked in softw
 
 The crew test checks the number of people and free places in three deck layouts, all four launch scripts, the distance to the wing during the stroke, rewinding, a round of the deck story without contact, and stepping aside for a tractor.
 
-The air wing test launches the E-2D from all four catapults, takes off with both MH-60 and works every control on deck.
+The air wing test launches the E-2D from all four catapults, lands it with a wire, a bolter and a wave-off, takes off and lands with both MH-60 and works every control on deck.
 
 The director test checks both edits, all camera selections, frame stepping, slow playback, view recall, a PNG export and rewind on each of the three wires and a bolter.
 

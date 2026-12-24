@@ -152,7 +152,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     }
     if (story) solid.push(...story)
     // Nobody stands under the rotor of an MH-60 that starts, nor on its way out.
-    if (flight.mode() === 'helo') {
+    if (flight.mode() === 'helo' || flight.mode() === 'touch') {
       const { p, a } = flight.pad()
       solid.push(box(p.x, p.z, a, -15, 11, 11.5), box(p.x - Math.sin(a) * 14, p.z - Math.cos(a) * 14, a, -14, 60, 9.5))
     }
@@ -414,7 +414,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
   function update({ clock, dt, script, watch, plans, night, storm }) {
     group.visible = wanted > 0
     if (!wanted) return
-    const mark = [wanted, cat, deck(), !!plans, flight.mode() === 'helo' && flight.settings.helo.type, links.obstacles.parked().map((r) => (r.spot === links.tow?.load()?.spot ? r.spot : `${r.spot}${r.x.toFixed(1)},${r.z.toFixed(1)},${r.dy.toFixed(0)}`)).join()].join('|')
+    const mark = [wanted, cat, deck(), !!plans, (flight.mode() === 'helo' || flight.mode() === 'touch') && flight.settings.helo.type, links.obstacles.parked().map((r) => (r.spot === links.tow?.load()?.spot ? r.spot : `${r.spot}${r.x.toFixed(1)},${r.z.toFixed(1)},${r.dy.toFixed(0)}`)).join()].join('|')
     if (dirty || mark !== signature) {
       dirty = false
       signature = mark
