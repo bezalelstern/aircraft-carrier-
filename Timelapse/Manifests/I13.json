@@ -1,0 +1,24 @@
+{
+  "id": "I13",
+  "parent": "I11",
+  "track": "integration",
+  "date": "2026-12-24T14:06:54.050807+00:00",
+  "summary": "Wheel contact, wet spray and ship sway",
+  "camera": "Landing gear",
+  "source": "Snapshots/I13.html",
+  "image": "Frames/I13.jpg",
+  "frame_sha256": "3c6d3396bd8e5e11add1b7046fc21580ca58ecb6dc10dd8f8847edba487193f0",
+  "experience": "I13",
+  "ship": "F02",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W03",
+  "layout": "D21",
+  "seaBaseline": "S49",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 46384725,
+  "sha256": "da0d68b24c181d605f9e36b37947cff3dd12deda1274e3d45a220071cbe02868"
+}

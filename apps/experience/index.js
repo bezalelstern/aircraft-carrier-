@@ -88,6 +88,7 @@ registerExperience(async (api) => {
     jet,
     machinery,
     audio,
+    env,
     supported: onDeck,
   })
 
@@ -316,6 +317,7 @@ registerExperience(async (api) => {
       jet.root.position.set(at.x, 20.02, at.z)
       jet.root.rotation.set(0, at.heading, tilt)
       jet.pose(v)
+      flight.contact.update(at.heading, v.main_compress, v.nose_compress, 0)
       const engine = { ab: v.ab, throttle: v.throttle * engines }
       jet.engines([engine, engine], app.clock, flameNight())
       jet.root.updateWorldMatrix(true, true)

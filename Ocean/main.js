@@ -146,7 +146,7 @@ async function start(){
   time:()=>t,
   fleet,squad,stand,lights:lit,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,glow:glowing,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,glow:glowing,pixels:innerHeight*sharp.ratio})})
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}

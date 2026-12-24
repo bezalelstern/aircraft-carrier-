@@ -120,6 +120,7 @@ export function storyPanel(app) {
     moved.clear()
     app.cleared = new Set()
     jet.root.visible = false
+    flight.contact.hide()
     layout(app.original)
     overrides()
   }

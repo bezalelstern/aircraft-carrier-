@@ -1,6 +1,6 @@
-# Flight Deck · I11
+# Flight Deck · I13
 
-![An E-2D leaves catapult 2](../../Timelapse/Frames/I11.jpg)
+![Wheel spray on the wet deck](../../Timelapse/Frames/I13.jpg)
 
 One offline Three.js application shares the S49 ocean, ship F02, Q01 equipment, W03 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
@@ -38,6 +38,10 @@ Sound starts muted and requires a user gesture. Pause stops playback. Performanc
 - **Sound** of propellers and rotors is computed. It has been measured for level only, not compared with recordings.
 - **Estimates:** thrust at low speed, drag, flap setting, hover path and pilot inputs. `takeoff.js` marks them. Neither type lands yet, and they have no part in the deck story.
 
+## Ship motion and wheels
+
+The ship also surges, sways and turns a little. Wheels stand on the deck to the millimetre, throw up spray when it is wet and leave rubber marks at touchdown: see [Motion](MOTION.md).
+
 ## Camera and replay
 
 Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 26 manual views, including Free orbit. The active shot appears above the menu.
@@ -58,6 +62,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | index.js | Puts the parts together, and one step of the scene |
 | panels/ | One file per part of the panel: view (camera, photo), flight, story, jet, airwing (parked E-2D and MH-60), deck (lifts, catapults, wires), crew, tow (tractors), dock (tabs), qa (test hooks) and ui (small helpers). They share one `app` object: `app.name` is a value that changes, or a function of a panel that starts later |
 | camera.js | Camera transforms, cockpit look and event-based cuts |
+| contact.js, runway.js | Wheels on the deck, spray, rubber marks |
 | lens.js | Optional screen effects after rendering |
 | ../../Landing/Web/wire.js | E04 flexible wire renderer shared with the landing viewer |
 | flight.js | Launch and landing playback and sound events. The launch comes from Simulation/Web/sim.js, the landing from Landing/Web/recovery.js |

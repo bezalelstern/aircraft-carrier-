@@ -6,7 +6,7 @@ const D = Math.PI / 180
 
 export function qaPanel(app) {
   const {
-    model, cam, squad, jet, audio, machinery, flight, manual, director, choose, playStory, stop,
+    model, cam, env, squad, jet, audio, machinery, flight, manual, director, choose, playStory, stop,
     start, seek, tractors, tow, story, people, crowd, tugPoint, job,
   } = app
 
@@ -33,6 +33,9 @@ export function qaPanel(app) {
         quality: app.quality,
         nodes: jet.count,
         jet: jet.root.position.toArray(),
+        wet: env().wet,
+        spray: flight.spraying(),
+        contact: flight.contact.wheels.map((w) => [w.loaded, w.gap, w.mesh.visible]),
         slide: machinery.parts['shuttle_' + flight.catapult()].value,
         audio: audio.ctx?.state,
         parts: Object.fromEntries(
