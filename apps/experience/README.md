@@ -17,7 +17,7 @@ node Ocean/experience.mjs
 
 Open Ocean/dist/Ford-Experience.html in a WebGL 2 browser. The bundle includes textures, models and audio. Ocean/dist/experience.json lists the versions, size and SHA-256 digest. The standalone ocean viewer still uses node build.mjs inside Ocean after preparation.
 
-The rail on the right has one button for each subject and opens a drawer with its controls. Press the button again, or **Close**, to see the whole picture. While something flies, a player at the bottom holds time, speed and cameras. On an upright phone the rail is a bar at the bottom, and the drawer and the player take turns. H hides everything. The rail also shows the frames drawn in the last half second. Press the number for the quality settings.
+The rail on the right has one button for each subject and opens a drawer with its controls. Press the button again, or **Close**, to see the whole picture. While something flies, a player at the bottom holds time, speed and cameras. On an upright phone the rail is a bar at the bottom, and the drawer and the player take turns. H hides everything. The rail also shows the frames a second, measured every half second. Press the number for the quality settings.
 
 | Tab | Controls |
 | --- | --- |
