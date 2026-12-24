@@ -42,6 +42,9 @@ export function createWorld(ctx, out, bank) {
   const strike = G(0)
   hits.connect(strike).connect(limit)
   space.connect(back).connect(strike)
+  // What a pilot feels through the seat goes past the limiter, which would flatten it.
+  const seat = G(0)
+  seat.connect(out)
   const voices = []
   function voice(layers, { send = 0, reach = 10, fall = 0.8, through = false } = {}) {
     const inlet = G(1),
@@ -106,15 +109,30 @@ export function createWorld(ctx, out, bank) {
       s.start(start + delay)
     }
   }
+  // Felt through the airframe: no distance, no direction, no echo.
+  function feel(parts, loud, at) {
+    const g = G(loud)
+    g.connect(seat)
+    for (const [name, gain, rate = 1, delay = 0] of parts) {
+      const s = ctx.createBufferSource(),
+        k = G(gain)
+      s.buffer = bank[name]
+      s.playbackRate.value = rate
+      s.connect(k).connect(g)
+      s.start(at + delay)
+    }
+  }
   return {
     ctx,
     voice,
     hit,
+    feel,
     space,
     // master 0..1, over: how much louder things cover the rest, inside: heard in a cockpit
     mix(master, over, inside, at, cut) {
       to(level.gain, BED * master * (inside ? 0.5 : 1), at, 0.08)
       to(strike.gain, master * (inside ? 0.45 : 1), at, 0.05)
+      to(seat.gain, master, at, 0.05)
       to(duck.gain, 1 - 0.8 * clamp(over, 0, 1), at, over > (this.over || 0) ? 0.07 : 0.7)
       to(wall.frequency, inside ? 520 : 19000, at, cut ? 0.01 : 0.12)
       this.over = over

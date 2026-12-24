@@ -23,6 +23,12 @@ def level(x, a=0, b=None):
     return 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
 
 
+def low(x, top=120):
+    f = np.fft.rfft(x)
+    f[int(top * len(x) / R):] = 0
+    return np.fft.irfft(f, len(x))
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.getenv('CHROMIUM'),
         args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-dev-shm-usage'])
@@ -79,10 +85,22 @@ with sync_playwright() as p:
     assert level(x, fired + 1, fired + 3) > level(x, 4, 8) + 10
     # The blow follows the end of the stroke by the way of the sound, 343 m/s.
     end = log[np.argmax(log[:, 2] >= log[:, 2].max() - 0.05), 0]
-    env = np.array([abs(np.diff(x[i:i + 441, 0], 2)).max() for i in range(int(end * R), int((end + 0.7) * R), 441)])
+    # It is a dull blow, so it is looked for below 120 Hz. It must be over soon: a long
+    # rumble here was turned down by ear.
+    deep = low(x[:, 0])
+    env = np.array([level(deep, i, i + 0.04) for i in np.arange(end, end + 0.7, 0.01)])
     hit = end + env.argmax() * 0.01
-    print('shuttle at rest', round(end, 2), 'blow heard', round(hit, 2))
+    print('shuttle at rest', round(end, 2), 'blow heard', round(hit, 2), 'above', round(env.max() - level(deep, end - 0.4, end - 0.05), 1))
     assert 0 <= hit - end < 0.45
+    assert level(x, hit + 0.45, hit + 0.8) < level(x, hit, hit + 0.1) - 2
+
+    # In the cockpit both ends of the stroke are felt over the engines.
+    x, s = render(20, deck('flight') + "flightQA.start('launch');flightQA.choose('pilot');")
+    for name, at in dict(pull=fired, release=end).items():
+        deep = low(x[:, 0])
+        up = max(level(deep, i, i + 0.1) for i in np.arange(at - 0.15, at + 0.2, 0.02)) - level(deep, at - 0.6, at - 0.2)
+        print('cockpit', name, 'above', round(up, 1))
+        assert up > 6, name
 
     # The landing is heard, and pause is silent.
     x, _ = render(6, "flightQA.start('landing');flightQA.choose('deck');flightQA.seek(11);")

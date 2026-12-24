@@ -120,7 +120,8 @@ export function createAudio(button) {
       },
       // The computed hit stays as the attack, recorded steel gives the weight.
       hit(name, where, gain = 1, at = c.currentTime, rate = 1) {
-        deck.hit(name, where, world.impact(name, places[where], gain, at, rate) ? gain * 0.5 : gain, at, rate)
+        const rest = world.impact(name, places[where], gain, at, rate, jet.duck)
+        if (rest) deck.hit(name, where, gain * rest, at, rate)
       },
     }
     const rotor = rotorSound(c, jet.bus, jet.noise)

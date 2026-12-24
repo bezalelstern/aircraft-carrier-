@@ -123,6 +123,54 @@ export function createBank(ctx, rec) {
     }
     B.blow = put(ctx, x, 0.12)
   }
+  // One computed hit, peak 1. shape(t, i) with t in seconds.
+  const make = (sec, shape) => {
+    const n = Math.round(R * sec),
+      x = new Float32Array(n)
+    let top = 0
+    for (let i = 0; i < n; i++) top = Math.max(top, Math.abs((x[i] = shape(i / R) * Math.min(1, (n - i) / (R * 0.05)))))
+    const b = ctx.createBuffer(1, n, R),
+      o = b.getChannelData(0)
+    for (let i = 0; i < n; i++) o[i] = x[i] / top
+    return b
+  }
+  const dull = (hertz, seed) => {
+      const r = chance(seed),
+        k = 1 - Math.exp((-2 * Math.PI * hertz) / R)
+      let a = 0,
+        b = 0
+      return () => {
+        a += k * (r() * 2 - 1 - a)
+        b += k * (a - b)
+        return b * Math.sqrt(R / hertz) * 0.6
+      }
+    },
+    fall = (from, to, time) => {
+      let p = 0
+      return (t) => Math.sin((p += (2 * Math.PI * (to + (from - to) * Math.exp(-t / time))) / R))
+    }
+  // The shuttle comes to rest under the deck: heavy, short, no ringing steel.
+  {
+    const low = fall(96, 39, 0.035),
+      body = dull(210, 82)
+    B.stop = make(0.7, (t) => Math.min(1, t / 0.004) * (low(t) * Math.exp(-t / 0.12) + 1.1 * body() * Math.exp(-t / 0.055)))
+  }
+  // The motor that brakes it: a growl that falls with the speed.
+  {
+    const a = fall(430, 46, 0.13),
+      b = fall(862, 91, 0.13),
+      n = dull(500, 83)
+    B.growl = make(0.75, (t) => Math.min(1, t / 0.012) * Math.exp(-t / 0.2) * (Math.tanh(2 * a(t)) * 0.6 + 0.3 * b(t) + 0.5 * n()))
+  }
+  // Felt through the seat: a push with overtones that small speakers can play, and the
+  // cockpit that rattles after it.
+  {
+    const low = fall(104, 47, 0.05),
+      mid = fall(212, 96, 0.05),
+      thud = dull(260, 84),
+      loose = dull(900, 85)
+    B.push = make(1.1, (t) => Math.tanh(1.9 * Math.min(1, t / 0.003) * (low(t) * Math.exp(-t / 0.26) + 0.6 * mid(t) * Math.exp(-t / 0.17) + 1.2 * thud() * Math.exp(-t / 0.05))) + 0.3 * loose() * Math.exp(-t / 0.22) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 23 * t)))
+  }
   // Open space: single returns from steel walls, then a thin tail from the sea.
   const N = Math.round(R * 2.4),
     ir = ctx.createBuffer(2, N, R)

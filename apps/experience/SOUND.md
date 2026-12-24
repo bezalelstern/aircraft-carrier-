@@ -2,7 +2,9 @@
 
 Round I12, 24 December 2026. Before it, the deck was silent unless a jet flew, because all sound ran through the engine volume. Now the deck has its own mixer. Any number of things on it can make a sound, each with a place.
 
-**Status:** steps 0 to 2 of the plan: base, living deck, launch. The balance was set by measurement and waits for approval by ear.
+**Status:** steps 0 to 2 of the plan: base, living deck, launch. Bezalel listened on 24 December 2026. Approved: catapult 2, bow, island, deck edge, tractor, engine start. Sent back: the hit at the end of the catapult (he did not like it, on deck and in the director's cut) and the blow in the cockpit (too weak). Both are changed and wait for his ear.
+
+The first version of that hit was recorded steel at half speed over a deep blow with a long echo. It stayed at its peak for more than a second. Now it is over after about 0.3 s. In the cockpit the two pushes stand 8 to 12 dB above the engines, before it was 1 and 5 dB.
 
 ## What is heard
 
@@ -17,7 +19,9 @@ Round I12, 24 December 2026. Before it, the deck was silent unless a jet flew, b
 | Start unit beside an aircraft that starts its engines | Computed gas turbine | Engine speed in the deck story | The tractors carry MSU-200 type start units. Tone is an estimate |
 | Chains, tools, a hatch | Recorded metal hits | People within 70 m, when no jet covers them | Estimate |
 | Launch: shuttle in its slot | Computed | Shuttle speed | The Navy names the noise of the shuttle as what remains without steam |
-| Launch: deflector, launch bar, holdback, stop of the shuttle | The computed attack of before, with recorded steel and a deep blow | Event times of the flight model | Same |
+| Launch: deflector, launch bar, holdback | The computed attack of before, with recorded steel and a deep blow | Event times of the flight model | Same |
+| Launch: stop of the shuttle | Computed: a short dull blow and the falling growl of the motor | Same | The motor itself brakes the shuttle on this ship. There is no water brake to crash into. The tone is an estimate |
+| Launch in the cockpit: pull and release | Computed push in the back with a rattle. The engines drop for a tenth of a second, and it goes past the limiter | Same | Estimate, made stronger at Bezalel's request |
 | Echo from the island and the sea | Computed | Every hit and the flying jet | Estimate |
 
 The Ford has electromagnetic catapults, so there is no steam in any sound.

@@ -204,8 +204,16 @@ export function createDeck(ctx, out, recordings) {
     clank: { parts: [['pipe', 0.75, 0.62], ['clang', 0.5, 0.72, 0.012], ['blow', 0.9, 1.05]], loud: 0.9, send: 0.55 },
     latch: { parts: [['clang', 0.55, 1.75], ['pipe', 0.3, 1.5, 0.045]], loud: 0.7, send: 0.3 },
     thump: { parts: [['blow', 1.1, 1.2], ['pipe', 0.35, 0.5]], loud: 0.8, send: 0.4 },
-    // The shuttle is stopped within a few metres: the whole deck answers.
-    brake: { parts: [['blow', 2.1, 0.8], ['plate', 1.0, 0.55, 0.008], ['pipe', 0.9, 0.42, 0.02], ['blow', 0.9, 1.25, 0.085], ['clang', 0.35, 0.5, 0.09]], loud: 1.15, send: 0.8 },
+    // The motor of the catapult brakes the shuttle. No water brake, so no crash of steel.
+    brake: { parts: [['stop', 1, 1], ['growl', 0.35, 1]], loud: 1, send: 0.25, alone: true },
+  }
+  // In the cockpit the same moments are a push in the back, and the jet gives way to it.
+  // duck: what is left of the engines for a moment.
+  const FELT = {
+    // The holdback lets go and the catapult pulls.
+    thump: { parts: [['push', 1, 1]], loud: 1.7, duck: 0.4 },
+    // The catapult lets go. The nose leg springs out after it.
+    brake: { parts: [['push', 1, 0.86], ['push', 0.45, 1.35, 0.13]], loud: 1.1, duck: 0.4 },
   }
   return {
     bank,
@@ -216,12 +224,21 @@ export function createDeck(ctx, out, recordings) {
       launchSpeed = speed
       launchSpot = w && { ...w, muffle: 1, cut: false }
     },
-    impact(name, w, gain, at, rate) {
+    // Returns how much of the older computed hit is still wanted.
+    impact(name, w, gain, at, rate, duck) {
+      const f = now?.inside && FELT[name]
+      if (f && gain > 0.3) {
+        world.feel(f.parts, f.loud * Math.min(1, gain) ** 0.5, at)
+        duck?.(at, f.duck, 0.12)
+        return 0
+      }
       const q = RECIPE[name]
-      if (!q || !w) return false
+      if (!q || !w) return 1
       world.hit(q.parts.map(([b, g, k, d]) => [b, g, k * rate, d]), { ...w, muffle: now?.inside ? 0.05 : 1 }, q.loud * gain ** 0.7, at, { send: q.send })
-      return true
+      return q.alone ? 0 : 0.5
     },
+    recipe: RECIPE,
+    felt: FELT,
     state: () => ({
       sounding,
       // How loud each voice wants to be here, for tuning and tests.
