@@ -1,0 +1,24 @@
+{
+  "id": "I03",
+  "parent": "I02",
+  "track": "integration",
+  "date": "2026-12-24T01:58:18.932482+00:00",
+  "summary": "Moonlit night with flight deck lamps, and a mesh view of the model triangles",
+  "camera": "Follow",
+  "source": "Snapshots/I03.html",
+  "image": "Frames/I03.jpg",
+  "frame_sha256": "d1e1bbdd9ffe5dec63ed1bf02f0097a767535f465dd5fe1945cd455282939616",
+  "experience": "I03",
+  "ship": "E02",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 28460198,
+  "sha256": "d02e6aa9b4c7bbbb2d6e260231aca7aacaa3d79fccd3d679aa8fb0d4a87f4fa3"
+}

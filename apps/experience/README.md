@@ -60,6 +60,13 @@ Install Python Playwright and its Chromium browser. Set CHROMIUM to an executabl
 python3 tests/experience.py
 ```
 
+The Scene tab also has:
+
+- **Night**: a moonlit sky with stars, a dark sea, flight-deck edge and landing-area lamps and lit island windows. The lamp positions are a visual layout, not the ship's real lighting plan.
+- **Mesh** and **See-through**: draw only the triangle edges of the models, with hidden lines removed or shown. These are the triangles of the web exports, not the Blender quads. Sea, sky, particles and lamps are hidden.
+
+Both are also in the standalone sea viewer. They have only been checked in software WebGL, not on a real GPU or phone.
+
 `tests/controls.py` exercises every control group on a desktop, an upright phone and a landscape phone viewport and saves screenshots to Ocean/dist.
 
 The smoke test samples both sequences in software WebGL, checks the audio context, rig, moving shuttle, replay and deck counts, and captures a phone-sized viewport. This does not establish performance on an actual phone. Capture a new integration checkpoint following Timelapse/README.md after a visual change.

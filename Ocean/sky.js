@@ -42,6 +42,18 @@ export function sky(scene){
     col=mix(col,col*vec3(1.,.72,.46),glow*exp(-a*6.));
     col+=glow*(glare+vec3(3.,2.39,1.44)*disc);
    }
+   if(night>0.){
+    vec3 late=mix(nightHorizon(storm),mix(vec3(.0016,.0035,.0110),vec3(.006,.008,.013),storm),smoothstep(0.,.42,h));
+    vec3 cell=floor(d*380.);
+    float r=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
+    float star=step(.9955,r)*(.2+.8*fract(r*91.7))*(1.-smoothstep(.2,.5,length(fract(d*380.)-.5)))*smoothstep(.02,.14,h);
+    float m=length(d-solar);
+    vec3 moon=vec3(.82,.86,.93)*(1.-smoothstep(.0086,.0104,m))+vec3(.10,.15,.27)*(.35*exp(-m*14.)+.55*exp(-m*80.));
+    late+=(vec3(star)+moon)*(1.-smoothstep(.08,.8,storm));
+    // Break up banding in the dark gradient.
+    late+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.0012;
+    col=mix(col,late,night);
+   }
    col+=mix(horizonFlash(d,time,flash),strike(d),smoothstep(.0,.014,h));
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>

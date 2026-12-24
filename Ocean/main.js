@@ -10,6 +10,8 @@ import {wing} from './wing.js'
 import {daylight} from './daylight.js'
 import {sunclock} from './sunclock.js'
 import {suncast} from './suncast.js'
+import {nightLights} from './nightlights.js'
+import {meshView} from './meshview.js'
 import {wetness} from './wet.js'
 import {sharpness} from './sharpness.js'
 import {cameras} from "./cameras.js"
@@ -29,20 +31,35 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.095
 scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
+const mesh=meshView(renderer,scene)
+let lit=()=>{}
 let soak=()=>{},fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
 let storm={calm:0,storm:1}[params.get('weather')]??breeze
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches,late=params.get('time')!=='day'
-const clock=sunclock(+late,still)
+const first={day:0,night:2}[params.get('time')]??1
+const clock=sunclock(first,still)
 function lighting(value,snap=false){
  clock.set(value,snap)
- for(const id of ['day','sunset'])document.getElementById(id).setAttribute('aria-pressed',value===Number(id==='sunset'))
+ ;['day','sunset','night'].forEach((id,i)=>document.getElementById(id).setAttribute('aria-pressed',value===i))
 }
-lighting(+late,true)
+lighting(first,true)
 document.getElementById('day').onclick=()=>lighting(0)
 document.getElementById('sunset').onclick=()=>lighting(1)
+document.getElementById('night').onclick=()=>lighting(2)
+// Mesh view. The shadow map is not drawn while it is on, so draw it again after.
+function look(on,through=mesh.through){
+ if(mesh.on&&!on)shadows?.redraw()
+ mesh.on=on;mesh.through=through
+ document.getElementById('solid').setAttribute('aria-pressed',!on)
+ document.getElementById('mesh').setAttribute('aria-pressed',on)
+ document.getElementById('through').setAttribute('aria-pressed',on&&through)
+}
+document.getElementById('solid').onclick=()=>look(false)
+document.getElementById('mesh').onclick=()=>look(true)
+document.getElementById('through').onclick=()=>look(true,!(mesh.on&&mesh.through))
 // Aircraft lights come on by themselves in the evening and in bad weather.
 let beacons='auto',glowing=late?1:0
 let t=0,last=0,paused=params.has('qa'),speed=22
@@ -60,32 +77,39 @@ function frame(ms){
  const near=flight?.tracking()?0.18:T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  fleet?.update(cam,innerHeight*sharp.ratio);squad?.update(cam,innerHeight*sharp.ratio)
- shadows?.before(clock.direction)
- renderer.render(scene,cam)
- shadows?.after()
+ if(mesh.on)mesh.render(cam)
+ else{
+  shadows?.before(clock.direction)
+  renderer.render(scene,cam)
+  shadows?.after()
+ }
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
 let shadows,extension,flight
 export function registerExperience(factory){extension=factory}
 const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matches)
-const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0xdfe8ee),haze=new T.Color(0x85959f),mist=new T.Color(0xb37d73),murk=new T.Color(0x806d80)
+const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0xdfe8ee),haze=new T.Color(0x85959f),mist=new T.Color(0xb37d73),murk=new T.Color(0x806d80),moonlight=new T.Color(0x9db7ee),dark=new T.Color().setRGB(.010,.019,.038)
 function update(t,dt,elapsed){
  storm=weather.advance(dt)
- const d=clock.advance(elapsed),veil=T.MathUtils.smoothstep(storm,.08,.96)
- assets.dusk.value=d;assets.solar.value.copy(clock.direction)
+ const hour=clock.advance(elapsed),d=Math.min(1,hour),n=Math.max(0,hour-1),veil=T.MathUtils.smoothstep(storm,.08,.96)
+ assets.dusk.value=d;assets.night.value=n;assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
  drops(t,storm,speed);spritz(t,speed,sharp.ratio);air(t,storm,flash)
  sea.uniforms.flash.value=flash
- relight(storm,d);soak(storm,paused?0:dt,params.has('qa'))
+ relight(storm,d,n);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(3.3-2.9*storm,4.9*(1-veil)+.45*veil,d)+1.5*flash
  scene.environmentIntensity=T.MathUtils.lerp(1.5+.15*storm,1.95-.2*veil,d)+.35*flash
- sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(storm,veil,d))
+ sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(storm,veil,d)).lerp(moonlight,n)
+ sun.intensity=T.MathUtils.lerp(sun.intensity,.75-.55*veil+1.5*flash,n)
+ scene.environmentIntensity=T.MathUtils.lerp(scene.environmentIntensity,2.2+.35*flash,n)
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
- scene.fog.density=storm*.00090+d*(1-storm)*.00037
+ scene.fog.color.lerp(dark,n)
+ scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
  const want=beacons==='auto'?Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)):+beacons
  glowing=params.has('qa')?want:glowing+(want-glowing)*(1-Math.exp(-elapsed/.5))
  fleet?.lights.update(glowing,Math.max(d,.75*storm),t,innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm)
+ lit(n,innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm)
  sea(t,paused?0:dt,speed,params.has("qa"),storm)}
 let arrange
 async function start(){
@@ -106,16 +130,17 @@ async function start(){
  shadows=suncast(renderer,sun,ship,sea.uniforms,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
  arrange(deck)
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
+ lit=nightLights(model)
  if(extension)flight=await extension({model,cam,c,move,arrange,view,shadows,deck:()=>deck,
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   fleet,squad,stand,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:clock.value,storm,glow:glowing,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),storm,glow:glowing,pixels:innerHeight*sharp.ratio})})
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
  if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
- if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
+ if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)
 }
 ready.then(start).catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
@@ -126,7 +151,7 @@ function compare(stage){
  sea.uniforms.contactMode.value=Number(stage>31)
  for(const key of ['old','maps','new'])$('#'+key).setAttribute('aria-pressed',key===(stage===26?'old':stage===31?'maps':'new'))
 }
-$('#home').onclick=()=>{flight?.stop();lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
+$('#home').onclick=()=>{flight?.stop();look(false);lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
 $('#more').onclick=()=>{const open=$('#extras').hidden;$('#extras').hidden=!open;$('#more').setAttribute('aria-expanded',open);$('#more').textContent=open?'Less −':'More +'}
 $('#beacons').onclick=()=>{beacons=glowing>.5?0:1;$('#beacons').setAttribute('aria-pressed',!!beacons);$('#beacons').textContent='Jet lights '+(beacons?'on':'off')}
 $('#old').onclick=()=>compare(26)

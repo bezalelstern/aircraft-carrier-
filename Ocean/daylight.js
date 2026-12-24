@@ -24,11 +24,14 @@ export function daylight(scene,renderer){
     water=mix(water,vec3(.050,.047,.066),dusk*(1.-.6*storm));
    }
    vec3 near=mix(water,sky*.64,exp(d.y*3.6));
-   gl_FragColor=vec4(mix(near,sky,smoothstep(-.015,.02,d.y)),1.);
+   vec3 full=mix(near,sky,smoothstep(-.015,.02,d.y));
+   // Moonlit sky light, strong enough to read the shapes of the ship.
+   full=mix(full,mix(vec3(.010,.015,.026),vec3(.040,.060,.110),smoothstep(-.1,.5,d.y)),night);
+   gl_FragColor=vec4(full,1.);
   }`})))
  const filter=new T.PMREMGenerator(renderer)
  let made=null
- const last=[-1,-1]
+ const last=[-1,-1,-1]
  return (...now)=>{
   // The filter runs again only after a visible change of weather or light.
   if(!now.some((k,i)=>Math.abs(k-last[i])>=.04||k!==last[i]&&(k===0||k===1)))return
