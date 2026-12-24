@@ -1,0 +1,32 @@
+CIWS_Bow: base allows -25 to 85. Train steps free 31 of 31, level at 22, blocked []
+   free elevation: -150:-5..85 -140:-5..85 -130:-5..85 -120:-5..85 -110:25..85 -100:25..85 -90:30..85 -80:30..85 -70:30..80 -60:30..75 -50:30..85 -40:25..85 -30:25..85 60:-25..60 70:-25..55 80:-25..50
+   touches: Bow gallery | rails (19), Bow gallery | sides (14), Bow gallery | floors (14), Bow gallery | slopes (5)
+CIWS_Port: base allows -25 to 85. Train steps free 31 of 31, level at 31, blocked []
+   free elevation: -110:-5..85 -100:-5..85 -90:-5..85 -80:-5..85 -70:-5..85 -60:-5..85 -50:-5..85 -40:-15..85 80:-20..85 90:-10..85 100:-5..85 110:-5..85 120:-5..85 130:-5..85 140:-5..85 150:-5..85
+   touches: Port gun tub | cheeks (16), Port gun tub | rims (14), Port gun tub | ribs (4)
+CIWS_Stern: base allows -25 to 85. Train steps free 31 of 31, level at 27, blocked []
+   free elevation: -150:40..85 -140:40..85 -130:20..85 -120:15..85 -110:-5..85 -100:-5..85 -90:-5..85 -80:-5..85 -70:-5..85 -60:-5..85 -50:-15..85 20:-25..45 30:-25..40 40:-25..40 50:-20..50 60:-10..6
+   touches: Stern gun tub | cheeks (18), Stern gun tub | rims (15), Shoulder jamb (7), Stern gun tub | ribs (5), Transom • facade (3)
+ESSM_Aft: base allows -5 to 35. Train steps free 37 of 37, level at 37, blocked []
+   free elevation: 
+   touches: 
+ESSM_Bow: base allows -5 to 35. Train steps free 37 of 37, level at 37, blocked []
+   free elevation: 
+   touches: 
+Gun_Port: base allows -20 to 55. Train steps free 35 of 35, level at 32, blocked []
+   free elevation: -170:35..55 -160:20..55 -120:-10..55 -110:-15..55 -100:-15..55 -90:-15..55 -80:-15..55 -70:-15..55 -60:-15..55 -50:-10..55 -40:-10..55 -30:-15..55 -20:-15..55 -10:-15..55 20:-15..55
+   touches: Outer rim chord.003 (9), Stern • short return • light.001 (8), Port quarter | side.001 (3), Stern • short return • light (2), Quarter • deck return.001 (1)
+Gun_Starboard: base allows -20 to 55. Train steps free 35 of 35, level at 28, blocked []
+   free elevation: -170:-15..55 -160:-10..55 -130:15..55 -120:40..55 -110:40..55 -100:40..55 -90:40..55 -80:40..55 -70:35..55 -50:-10..55 -40:-15..55 -30:-15..55 -20:-15..55 -10:-15..55 0:-15..55 10:-
+   touches: Stern • short return • light.002 (9), Starboard quarter | side (7), STB • Outer rim chord.001 (7), Stern • short return • light.003 (6), STB • Quarter • deck return (6), Ster
+RAM_Aft: base allows -25 to 80. Train steps free 37 of 37, level at 37, blocked []
+   free elevation: 
+   touches: 
+RAM_Bow: base allows -25 to 80. Train steps free 37 of 37, level at 37, blocked []
+   free elevation: 
+   touches: 
+Whip_Aft touches {}
+Whip_Forward touches {}
+Searchlight touches {'Upper aft | searchlight foot': (-160, 160)}
+Radar_Port touches {'Yard | radar gearbox.001': (0, 360)}
+Radar_Starboard touches {'Yard | radar gearbox': (0, 360)}

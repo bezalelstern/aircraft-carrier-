@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CVN-78 web viewer</title>
-<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round F01 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and lower and raise the three aircraft lifts, raise the blast deflectors, fire the four catapults, pull the three arresting wires, raise the barricade, move the ball of the landing aid, look at nine tow tractors on the flight deck, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round F02 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and lower and raise the three aircraft lifts, raise the blast deflectors, fire the four catapults, pull the three arresting wires, raise the barricade, move the ball of the landing aid, turn and raise nine weapon mounts or let them track a target, turn the radars, look at nine tow tractors on the flight deck, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -23,7 +23,7 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #load b{display:block;height:100%;width:0;background:var(--ink)}
 </style>
 <canvas id="c" aria-label="3D model of USS Gerald R. Ford. Drag to orbit, scroll or pinch to zoom."></canvas>
-<h1>USS Gerald R. Ford<small>CVN-78, model round F01</small></h1>
+<h1>USS Gerald R. Ford<small>CVN-78, model round F02</small></h1>
 <div id="load" role="status"><span id="loadtext">Loading model</span><i><b id="bar"></b></i></div>
 <style>
 #stats{position:fixed;right:20px;top:18px;width:236px;margin:0;padding:12px 14px;background:var(--panel);border-radius:4px;font-size:15px}
@@ -41,15 +41,17 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 .rig label{font-weight:600}
 .rig output{display:block;font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}
 .rig button{background:var(--mark);min-width:84px}
+#p-weapons{max-height:calc(100vh - 196px);overflow-y:auto}#p-weapons div.wide{display:block}#p-weapons p{display:flex;gap:6px;margin:0 0 8px}#p-weapons .wide p:last-child{margin:4px 0 0}#p-weapons .wide button{flex:1;min-width:0;padding-inline:8px}#p-weapons .wide button[aria-pressed=true]{background:var(--ink)}#p-weapons label{display:flex;justify-content:space-between;gap:8px}#p-weapons .wide output{text-align:right}#p-weapons select{width:100%;min-height:44px;margin:2px 0 8px;padding:4px 10px 0;font:inherit;border:1.5px solid #0d223055;border-radius:4px;background:#fff;color:var(--ink)}
 #p-launch{width:372px}#p-launch div{grid-template-columns:minmax(0,1fr) auto auto;gap:2px 6px}
 .rig button.sub{background:#fff;box-shadow:inset 0 0 0 1.5px #0d223055}
 .rig button:disabled{opacity:.45;cursor:default}
 .rig input{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--ink);cursor:pointer}
-@media(max-width:640px){.rig{left:12px;right:12px;top:auto;bottom:76px;width:auto;padding:8px 14px 4px}.rig h2,.rig input{display:none}.rig div{padding:5px 0}.rig div:nth-of-type(1){border:0}#p-launch{width:auto}.rig button{min-width:74px;padding-inline:10px}body:has(.rig:not([hidden])) #stats{display:none}}
+@media(max-width:640px){.rig{left:12px;right:12px;top:auto;bottom:76px;width:auto;padding:8px 14px 4px}.rig h2,.rig input{display:none}.rig div{padding:5px 0}.rig div:nth-of-type(1){border:0}#p-launch{width:auto}.rig button{min-width:74px;padding-inline:10px}#p-weapons .wide input{display:block}#p-weapons div:not(.wide){display:none}#p-weapons{padding-bottom:10px;max-height:56vh}body:has(.rig:not([hidden])) #stats{display:none}}
 </style>
 <section class="rig" id="p-lifts" aria-label="Aircraft lifts" hidden><h2>Aircraft lifts</h2></section>
 <section class="rig" id="p-launch" aria-label="Catapults" hidden><h2>Catapults and blast deflectors</h2></section>
 <section class="rig" id="p-recover" aria-label="Recovery gear" hidden><h2>Recovery gear</h2></section>
+<section class="rig" id="p-weapons" aria-label="Weapons and sensors" hidden><h2>Weapons and sensors</h2></section>
 <section id="stats" aria-label="Performance" hidden>
 <dl><dt>Download</dt><dd id="s-size"></dd><dt>Model load</dt><dd id="s-load"></dd><dt>Triangles</dt><dd id="s-tri"></dd><dt>Draw calls</dt><dd id="s-draw"></dd><dt>Tractors near / light</dt><dd><span id="s-near"></span> / <span id="s-light"></span></dd></dl>
 <button id="measure">Measure frame rate</button><p id="note" role="status" hidden></p>
@@ -83,10 +85,11 @@ const sea=new THREE.Mesh(new THREE.CircleGeometry(4200,96).rotateX(-Math.PI/2),n
 sea.position.x=168;sea.receiveShadow=true;scene.add(sea)
 let dirty=2,ship,gear,current='Hero',busy=false
 const liftView=({x,z})=>z>0?[x+32,50,84,x-2,14,27]:[x+34,48,-92,x+2,13,-27]
+const gunView=d=>{const {x,y,z}=d.node.o.getWorldPosition(new THREE.Vector3()),s=Math.sign(z);return d.id.startsWith('whip')?[x-28,y+16,z+s*34,x,y+4,z]:/^(radar|search)/.test(d.id)?[x+16,y+7,z+s*20,x,y,z]:x<4?[x-15,y+5,z+7,x,y+1.6,z]:[x+(x<100?-11:12),y+5.5,z+s*15,x,y+1.6,z]}
 const recView=d=>d.type==='wire'?[132,38,-46,98,16,-5]:d.id==='barricade'?[50,33,-44,88,20,-5]:[142,25.5,-33.5,158.6,19.2,-41.8]
 const catView=({x,z})=>[x-60,35,z-17,x-4,18.5,z-4]   // from behind the deflector, looking up the track
 function view(k){
- current=k;const [x,y,z,a,b,c]=VIEWS[k]||(DOF[k].group==='recovery'?recView(DOF[k]):(DOF[k].group==='launch'?catView:liftView)(DOF[k].rest));ctl.target.set(a,b,c);cam.position.set(x,y,z)
+ current=k;const [x,y,z,a,b,c]=VIEWS[k]||(DOF[k].group==='defense'?gunView(DOF[k]):DOF[k].group==='recovery'?recView(DOF[k]):(DOF[k].group==='launch'?catView:liftView)(DOF[k].rest));ctl.target.set(a,b,c);cam.position.set(x,y,z)
  if(cam.aspect<1.6)cam.position.sub(ctl.target).multiplyScalar(Math.min(1.6/cam.aspect,2.6)).add(ctl.target)
  ctl.update();dirty=2;for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===k)
 }
@@ -103,17 +106,47 @@ function draw(){
  const d=cam.position.distanceTo(ctl.target);cam.near=Math.max(.1,Math.min(d*.12,60));cam.updateProjectionMatrix();swap();renderer.render(scene,cam);$('s-draw').textContent=renderer.info.render.calls
 }
 ctl.addEventListener('change',()=>dirty=2);ctl.addEventListener('start',()=>{for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',false)})
-$('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button data-panel="lifts" aria-pressed="false">Move lifts</button><button data-panel="launch" aria-pressed="false">Launch</button><button data-panel="recover" aria-pressed="false">Recovery</button><button id="wear" aria-pressed="true">Wear</button><button id="under" aria-pressed="false">Below waterline</button>'
+$('ui').innerHTML=Object.keys(VIEWS).map(k=>`<button data-view="${k}" aria-pressed="false">${k}</button>`).join('')+'<button data-panel="lifts" aria-pressed="false">Move lifts</button><button data-panel="launch" aria-pressed="false">Launch</button><button data-panel="recover" aria-pressed="false">Recovery</button><button data-panel="weapons" aria-pressed="false">Weapons</button><button id="wear" aria-pressed="true">Wear</button><button id="under" aria-pressed="false">Below waterline</button>'
 $('ui').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
- if(b.dataset.view)view(b.dataset.view);else if(b.dataset.panel){const on=$('p-'+b.dataset.panel).hidden;for(const q of document.querySelectorAll('[data-panel]')){const y=on&&q===b;q.setAttribute('aria-pressed',y);$('p-'+q.dataset.panel).hidden=!y}if(on)view({lifts:'lift_starboard_aft',launch:'shuttle_1',recover:'wire_2'}[b.dataset.panel])}else if(b.id==='wear'){const on=b.getAttribute('aria-pressed')!=='true';setWear(on);b.setAttribute('aria-pressed',on)}else{sea.visible=!sea.visible;b.setAttribute('aria-pressed',!sea.visible);dirty=2}})
+ if(b.dataset.view)view(b.dataset.view);else if(b.dataset.panel){const on=$('p-'+b.dataset.panel).hidden;for(const q of document.querySelectorAll('[data-panel]')){const y=on&&q===b;q.setAttribute('aria-pressed',y);$('p-'+q.dataset.panel).hidden=!y}if(on)view({lifts:'lift_starboard_aft',launch:'shuttle_1',recover:'wire_2',weapons:'ciws_port_train'}[b.dataset.panel])}else if(b.id==='wear'){const on=b.getAttribute('aria-pressed')!=='true';setWear(on);b.setAttribute('aria-pressed',on)}else{sea.visible=!sea.visible;b.setAttribute('aria-pressed',!sea.visible);dirty=2}})
 addEventListener('resize',()=>{size();if(!busy)view(current)});size();view('Hero')
 // Moving parts. The GLB carries one row per degree of freedom: node, axis, limits, seconds. Value 0 is the pose in the file.
 const DOF={},still=matchMedia('(prefers-reduced-motion: reduce)')
 function rig(){
  const at=n=>{const o=ship.getObjectByName(n);return o&&{o,p:o.position.clone(),q:o.quaternion.clone()}}
  for(const m of ship.getObjectByName('CVN78_Ford')?.userData.motions||[]){const n=at(m.node);if(n)DOF[m.id]={...m,node:n,rest:n.p,dir:new THREE.Vector3(...m.axis),value:DOF[m.id]?.value||0,links:(m.links||[]).map(l=>({...at(l.node),dir:new THREE.Vector3(...l.axis),angles:l.angles})),wire:m.type==='wire'&&wire(m),net:m.reveal&&ship.getObjectByName(m.reveal)}}
+ mounts()
  for(const id in DOF)pose(id,DOF[id].value)
 }
+// Weapons. The train row carries a table [train angle, lowest, highest elevation] from the clearance sweep. The elevation follows it, so that nothing hits the ship.
+const MOUNTS={}
+function mounts(){
+ for(const id in DOF)if(id.endsWith('_train')){const k=id.slice(0,-6),t=DOF[id],e=DOF[k+'_elev'],[s,,c]=e.axis;t.key=e.key=k;e.want=e.value;MOUNTS[k]={k,t,e,name:t.mount,yaw:Math.atan2(s,c)/Math.PI*180,barrels:ship.getObjectByName(t.node.o.name.replace('_Train','_Barrels')),fwd:new THREE.Vector3(c,0,-s),spin:0}}
+}
+function limits(t,a){
+ let i=t.free.findIndex(f=>f[0]>=a-1e-6);if(i<0)i=t.free.length-1
+ const q=t.free[i],p=t.free[Math.max(0,i-(q[0]-a>1e-6?1:0))],lo=Math.max(p[1],q[1]),hi=Math.min(p[2],q[2]);return lo<=hi?[lo,hi]:[Math.min(p[2],q[2]),Math.min(p[2],q[2])]
+}
+function level(t){const e=DOF[t.key+'_elev'],[lo,hi]=limits(t,t.value),v=Math.min(hi,Math.max(lo,e.want??0));if(e.value!==v)pose(e.id,v)}
+function aim(k,train,elev){const m=MOUNTS[k];if(elev!=null)m.e.want=elev;if(train!=null)pose(m.t.id,train);else level(m.t)}
+// A target on a level circle around the ship. Every mount follows it with its own speed and stops at its own limits.
+let target=0,ball
+function follow(dt){
+ for(const id in DOF)if(DOF[id].loop&&DOF[id].on)pose(id,(DOF[id].value+dt*360/DOF[id].duration)%360)
+ for(const k in MOUNTS){const m=MOUNTS[k];if(m.spin){m.barrels.quaternion.premultiply(Q.setFromAxisAngle(m.fwd,dt*50));dirty=2}}
+ if(!target)return
+ target.a+=dt*.11;const T=target.p.set(150+Math.cos(target.a)*520,110+60*Math.sin(target.a*2.3),Math.sin(target.a)*430);ball.position.copy(T)
+ for(const k in MOUNTS){
+  const m=MOUNTS[k],d=m.e.node.o.getWorldPosition(new THREE.Vector3()).sub(T).negate(),rate=m=>(m.max-m.min)/m.duration*dt
+  let a=Math.atan2(-d.z,d.x)/Math.PI*180-m.yaw;a=((a+540)%360)-180;a=Math.min(m.t.max,Math.max(m.t.min,a));const e=Math.atan2(d.y,Math.hypot(d.x,d.z))/Math.PI*180,c=(v,to,r)=>v+Math.min(r,Math.max(-r,to-v))
+  aim(k,c(m.t.value,a,rate(m.t)),c(m.e.want,e,rate(m.e)))
+ }
+}
+function track(on){
+ if(on&&!ball){ball=new THREE.Mesh(new THREE.SphereGeometry(5,20,12),new THREE.MeshBasicMaterial({color:'#ff6a1f',fog:false}));scene.add(ball)}
+ target=on?{a:-1.1,p:new THREE.Vector3()}:0;if(ball)ball.visible=on;if(!on)for(const k in MOUNTS)stow(k);dirty=2
+}
+async function stow(k){const m=MOUNTS[k];m.e.want=0;await go(m.t.id,0)}
 // An arresting wire: two rope halves turn and stretch between the deck housings and the hook. The couplings keep their distance to the hook. Drawn 1.5 times too thick, so that the wire stays visible.
 const AX=new THREE.Vector3(1,0,0)
 function wire(m){
@@ -129,7 +162,7 @@ function pose(id,v){
  // Linked parts, such as the folding arms of a deflector, follow a table with equal steps over the range.
  for(const l of d.links){const f=(v-d.min)/(d.max-d.min)*(l.angles.length-1),i=Math.min(l.angles.length-2,Math.floor(f));turn(l,l.dir,l.angles[i]+(l.angles[i+1]-l.angles[i])*(f-i))}
  d.net?.scale.setScalar(v>=d.reveal_from?1:.001)
- renderer.shadowMap.needsUpdate=true;dirty=2;d.show?.()
+ if(!d.loop)renderer.shadowMap.needsUpdate=true;dirty=2;d.show?.();if(d.free)level(d)
 }
 // Launch: constant acceleration over the powered stroke, then constant braking to the end stop.
 const EASE={smooth:t=>t*t*(3-2*t),arrest:t=>t*(2-t),launch:(t,d)=>{const b=d.max-d.power,k=2*b/d.power,a=1/(1+k);if(t<=a)return d.power*(t/a)**2/d.max;const u=(t-a)/(1-a);return(d.power+b*u*(2-u))/d.max}}
@@ -139,7 +172,7 @@ function go(id,to,force){
  const span=Math.abs(to-from)/(d.max-d.min),fire=d.easing==='launch'&&from===d.min&&to===d.max,sec=Math.max(.6,(to<from&&d.back||d.duration)*span)
  return new Promise(done=>{d.run={from,to,t:0,sec,done,ease:fire?t=>EASE.launch(t,d):d.easing==='arrest'&&to>from?EASE.arrest:EASE.smooth};d.show?.()})
 }
-function step(dt){for(const id in DOF){const d=DOF[id],r=d.run;if(!r)continue;r.t=Math.min(1,r.t+dt/r.sec);const v=r.t===1?r.to:r.from+(r.to-r.from)*r.ease(r.t);if(r.t===1)d.run=0;pose(id,v);if(r.t===1)r.done(true)}for(const w of [...waits])if((w.t-=dt)<=0){waits.delete(w);w.done()}}
+function step(dt){follow(dt);for(const id in DOF){const d=DOF[id],r=d.run;if(!r)continue;r.t=Math.min(1,r.t+dt/r.sec);const v=r.t===1?r.to:r.from+(r.to-r.from)*r.ease(r.t);if(r.t===1)d.run=0;pose(id,v);if(r.t===1)r.done(true)}for(const w of [...waits])if((w.t-=dt)<=0){waits.delete(w);w.done()}}
 const waits=new Set(),wait=t=>new Promise(done=>waits.add({t,done}))
 // The shuttle fires only when its deflector is fully up.
 async function launch(n){
@@ -148,7 +181,24 @@ async function launch(n){
 }
 const goingUp=d=>d.run?d.run.to>d.run.from:d.value>d.max/2
 function row(panel,id,html){const e=document.createElement('div');e.innerHTML=html+`<input id="${id}" type="range" min="${DOF[id].min}" max="${DOF[id].max}" step="any">`;$(panel).append(e);return q=>e.querySelector(q)}
+function weapons(){
+ const K=Object.keys(MOUNTS);if(!K.length)return
+ const e=document.createElement('div');e.className='wide';e.innerHTML=`<p><button id="w-track" aria-pressed="false">Track a target</button><button id="w-radar" aria-pressed="false">Radars</button></p>
+<label for="w-pick">Mount</label><select id="w-pick">${K.map(k=>`<option value="${k}">${MOUNTS[k].name}</option>`).join('')}</select>
+<label for="w-train">Train<output id="o-train"></output></label><input id="w-train" type="range" step="any"><label for="w-elev">Elevation<output id="o-elev"></output></label><input id="w-elev" type="range" step="any">
+<p><button id="w-stow">Return to rest</button><button id="w-spin" aria-pressed="false">Spin barrels</button></p>`
+ $('p-weapons').append(e);let k='ciws_port';const T=$('w-train'),E=$('w-elev')
+ const show=()=>{const m=MOUNTS[k],[lo,hi]=limits(m.t,m.t.value);T.min=m.t.min;T.max=m.t.max;E.min=m.e.min;E.max=m.e.max;T.value=m.t.value;E.value=m.e.value;$('o-train').textContent=m.t.value.toFixed(0)+'°';$('o-elev').textContent=m.e.value.toFixed(0)+'°'+(m.e.want<lo-.5||m.e.want>hi+.5?', limited by the ship':'');$('w-spin').hidden=!m.barrels;$('w-spin').setAttribute('aria-pressed',!!m.spin);T.disabled=E.disabled=$('w-stow').disabled=!!target}
+ for(const q of K){const s=()=>q===k&&show();MOUNTS[q].t.show=MOUNTS[q].e.show=s}
+ const face=()=>{if(current!==k+'_train')view(k+'_train')}
+ $('w-pick').value=k;$('w-pick').onchange=q=>{k=q.target.value;face();show()}
+ T.oninput=()=>{stopRun(MOUNTS[k].t);face();aim(k,+T.value)};E.oninput=()=>{face();aim(k,null,+E.value);show()}
+ $('w-stow').onclick=()=>{face();stow(k)};$('w-spin').onclick=()=>{MOUNTS[k].spin=!MOUNTS[k].spin;show()}
+ $('w-track').onclick=()=>{const on=!target;track(on);$('w-track').setAttribute('aria-pressed',on);$('w-track').textContent=on?'Stop tracking':'Track a target';if(on)face();show()}
+ $('w-radar').onclick=()=>{const L=Object.values(DOF).filter(d=>d.loop),on=!L[0].on;for(const d of L)d.on=on;$('w-radar').setAttribute('aria-pressed',on);if(on)view(L[0].id)};show()
+}
 function panel(){
+ weapons()
  for(const id in DOF){
   const d=DOF[id],face=k=>{if(current!==k)view(k)}
   if(d.group==='lifts'){
@@ -159,7 +209,11 @@ function panel(){
    const n=id.slice(-1),s=DOF['shuttle_'+n],q=row('p-launch',id,`<label for="${id}">Catapult ${n}<output for="${id}"></output></label><button class="sub"></button><button class="fire">Launch</button>`),btn=q('.sub'),fire=q('.fire'),bar=q('input')
    s.show=d.show=()=>{const up=goingUp(d);bar.value=d.value;bar.disabled=btn.disabled=fire.disabled=!!s.seq;q('output').textContent=s.run?(s.run.to?'Launching':'Shuttle returning'):d.value<.05?'Deflector down':`Deflector at ${d.value.toFixed(0)}°`;btn.textContent=up?'Lower':'Raise';btn.setAttribute('aria-label',btn.textContent+' blast deflector '+n);fire.setAttribute('aria-label','Launch from catapult '+n)}
    btn.onclick=()=>{face(s.id);go(id,goingUp(d)?0:d.max)};fire.onclick=()=>{face(s.id);launch(n)};bar.oninput=()=>{stopRun(d);face(s.id);pose(id,+bar.value)};d.show()
-  }else if(d.group==='recovery'){
+  }else if(d.group==='defense'){if(/^(whip|searchlight)/.test(id)){
+   const w=id.startsWith('whip'),name=w?'Antenna '+(id.endsWith('aft')?'aft':'forward'):'Searchlight',q=row('p-weapons',id,`<label for="${id}">${name}<output for="${id}"></output></label><button></button>`),btn=q('button'),bar=q('input')
+   d.show=()=>{const a=goingUp(d);bar.value=d.value;q('output').textContent=w?(d.value<.5?'Upright':d.value.toFixed(0)+'° folded out'):d.value.toFixed(0)+'°';btn.textContent=w?(a?'Raise':'Fold'):'Center';btn.setAttribute('aria-label',btn.textContent+' '+name.toLowerCase())}
+   btn.onclick=()=>{face(id);go(id,w&&!goingUp(d)?d.max:0)};bar.oninput=()=>{stopRun(d);face(id);pose(id,+bar.value)};d.show()
+  }}else if(d.group==='recovery'){
    const kind=d.wire?'wire':id,name={wire:'Wire '+id.slice(-1),barricade:'Barricade',landing_ball:'Landing aid ball'}[kind],[up,down]={wire:['Pull out','Retract'],barricade:['Raise','Lower'],landing_ball:['High','Low']}[kind]
    const q=row('p-recover',id,`<label for="${id}">${name}<output for="${id}"></output></label><button></button>`),btn=q('button'),bar=q('input')
    d.show=()=>{const a=goingUp(d);bar.value=d.value;q('output').textContent=kind==='wire'?(d.value<.05?'Ready across the deck':d.value.toFixed(0)+' m pulled out'):kind==='barricade'?(d.value<.05?'Stowed in the deck':`Stanchions at ${d.value.toFixed(0)}°`):Math.abs(d.value)<.02?'On the glideslope':(d.value>0?'High ':'Low ')+Math.abs(d.value/(d.max-d.min)*d.degrees).toFixed(2)+'°'
@@ -275,9 +329,9 @@ $('measure').onclick=async e=>{
  $('note').hidden=false;$('note').textContent=`${r.fps.toFixed(0)} fps on average. Slowest 1% of frames: ${r.slow.toFixed(0)} ms. ${renderer.domElement.width} × ${renderer.domElement.height} px, ${gpu}. The display refresh rate caps this figure.`
  b.disabled=false;b.textContent='Measure again'
 }
-self.ford={load,equip,LOD,swap,nearSet,release:id=>{loose.add(id);batch();return gear.getObjectByName(id)},park:()=>{loose.clear();batch()},pose,go,step,launch,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
+self.ford={load,equip,LOD,swap,nearSet,release:id=>{loose.add(id);batch();return gear.getObjectByName(id)},park:()=>{loose.clear();batch()},MOUNTS,aim,track,stow,limits,pose,go,step,launch,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
 try{
- const n=await load('Ford-F01-web.glb')+await equip('Ford-Equipment-Q01-web.glb','Ford-Equipment-Q01-light.glb');draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
+ const n=await load('Ford-F02-web.glb')+await equip('Ford-Equipment-Q01-web.glb','Ford-Equipment-Q01-light.glb');draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
  tally()
  $('load').remove();$('stats').hidden=false;panel();for(const b of document.querySelectorAll('[data-panel]'))if(!$('p-'+b.dataset.panel).querySelector('div'))b.remove();ford.ready=true
  let before;renderer.setAnimationLoop(t=>{const dt=Math.min(.1,(t-(before??t))/1000);before=t;if(busy||ford.stop)return;step(dt);ctl.update();if(dirty>0){dirty--;draw()}})
