@@ -91,9 +91,7 @@ export function createStory(host) {
       landing = flight.solve('landing'),
       launch = flight.solve('launch'),
       end = landing.sum.stop + CUT,
-      rolled = landing.x[Math.round(end * 60)],
-      T = flight.recovery,
-      stopped = { x: T.p.x + Math.cos(T.a) * rolled, z: T.p.z - Math.sin(T.a) * rolled, heading: T.a }
+      stopped = flight.spot('landing', end)
     const need = (value, what) => {
       if (!value) throw Error(`No way for ${what}${blocked ? ': ' + blocked : ''}`)
       return value
@@ -465,7 +463,7 @@ export function createStory(host) {
     const v = flight.value
     Object.assign(s.v, { throttle: v('thr'), ab: v('ab'), wing_fold: v('fold'), launch_bar: v('bar'), hook: v('hook'), gear: v('gear') })
     const p = jet.root.position
-    if (s.kind === 'clip' || s.state === 'landing') Object.assign(s.at, { x: p.x, z: p.z, heading: flight.heading() })
+    if (s.kind === 'clip' || s.state === 'landing') Object.assign(s.at, { x: p.x, z: p.z, heading: flight.heading() + v('yaw') })
   }
   // Two rectangles sets in contact?
   const touching = (a, b) => a.some((p) => b.some((q) => host.overlap(p, q)))

@@ -2,6 +2,7 @@
 // serves both the flight sequences and the manual controls.
 import * as THREE from 'three'
 import { parseModel, DECK } from '../../Ocean/carrier.js'
+import { createBurner } from './burner.js'
 import { lamps } from '../../Ocean/lamps.js'
 import active from 'active-jet'
 import rig from '../../Aircraft/F18F/Web/F18F-rig.json'
@@ -30,12 +31,11 @@ function halo() {
   return new THREE.CanvasTexture(c)
 }
 
-export async function createJet(model, badge) {
+// blockers: ship parts that can stand in the jet blast.
+export async function createJet(model, badge, blockers) {
   const jet = await parseModel(active),
     root = new THREE.Group(),
-    node = {},
-    flames = [],
-    glow = []
+    node = {}
   let nozzle, paint
   root.add(jet)
   model.add(root)
@@ -57,70 +57,42 @@ export async function createJet(model, badge) {
     }
   })
 
-  // Afterburner: nested additive cones with standing shock diamonds
-  const flameM = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    uniforms: { time: { value: 0 }, p: { value: 0 } },
-    vertexShader:
-      'varying vec2 u;varying vec3 n,e;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-m.xyz);gl_Position=projectionMatrix*m;}',
-    fragmentShader:
-      'varying vec2 u;varying vec3 n,e;uniform float time,p;void main(){float x=1.-u.y;float f=pow(abs(dot(n,e)),2.2);float d=pow(.5+.5*cos(x*30.+.6),3.);float fl=.9+.1*sin(time*70.+x*20.);vec3 c=mix(vec3(1.,.62,.28),vec3(.45,.42,1.),smoothstep(0.,.55,x));c=mix(c,vec3(1.,.8,.55),d*.6*(1.-x));gl_FragColor=vec4(c*1.25+d*.5,clamp(f*fl*p*pow(1.-x,1.4)*(.10+d*.55),0.,.8));}',
-  })
-  for (const z of [0.445, -0.445]) {
-    const g = new THREE.Group()
-    for (const [r, l] of [
-      [0.36, 4.6],
-      [0.2, 3.2],
-    ]) {
-      const c = new THREE.CylinderGeometry(r, r * 0.25, l, 28, 24, true)
-      c.rotateZ(-Math.PI / 2)
-      c.translate(-l / 2, 0, 0)
-      g.add(new THREE.Mesh(c, flameM))
-    }
-    const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.33, 28).rotateY(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({
-        color: '#ffb066',
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    )
-    disc.position.x = 0.75
-    g.add(disc)
-    glow.push(disc)
-    g.position.set(-5.95, 2.12, z)
-    jet.add(g)
-    flames.push(g)
-  }
-
   // The number of the aircraft that this model stands in for.
   const number = badge(paint)
 
-  // Taxi light: the lens of the model on the nose gear strut. Its glare and beam
-  // follow the strut. The beam is always in the scene, at zero when off, so that
-  // switching it does not rebuild every material.
-  const lamp = rig.lamps.find((l) => l.group === 'taxi'),
-    lens = node[lamp.node],
-    lit = new THREE.MeshBasicMaterial({ color: '#fff3dc', toneMapped: false }),
-    unlit = lens.material,
-    beam = new THREE.SpotLight('#fff0d6', 0, 75, 17 * (Math.PI / 180), 0.75, 1.7),
-    glare = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: halo(),
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
-    )
+  // Lamps on the nose gear strut, from the lenses of the model: the taxi light and the
+  // approach light, which shows the landing officer green, amber or red for a slow,
+  // correct or fast approach. A lens and its glare follow the strut.
+  const strut = (group, color, size) => {
+    const row = rig.lamps.find((l) => l.group === group),
+      lens = node[row.node],
+      lit = new THREE.MeshBasicMaterial({ color, toneMapped: false }),
+      unlit = lens.material,
+      glare = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: halo(),
+          color,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          toneMapped: false,
+        }),
+      )
+    glare.visible = false
+    root.add(glare)
+    return { row, lens, lit, unlit, glare, color, size, burning: 0 }
+  }
+  const taxiLamp = strut('taxi', '#fff3dc', 1),
+    approach = {
+      slow: strut('slow', '#2cff5a', 0.8),
+      onspeed: strut('onspeed', '#ffab30', 0.8),
+      fast: strut('fast', '#ff3020', 0.8),
+    }
+  // The beam is always in the scene, at zero when off, so that switching it does not
+  // rebuild every material.
+  const beam = new THREE.SpotLight('#fff0d6', 0, 75, 17 * (Math.PI / 180), 0.75, 1.7)
   beam.layers.enable(DECK)
   model.add(beam, beam.target)
-  glare.visible = false
-  root.add(glare)
-  let burning = 0
 
   // Exterior lights, shared with the parked aircraft
   const lights = lamps()
@@ -179,29 +151,28 @@ export async function createJet(model, badge) {
         )
   }
 
-  // ab: afterburner 0..1. throttle: idle 0 to military power 1.
-  function engines(ab, throttle, time) {
-    flameM.uniforms.p.value = ab
-    flameM.uniforms.time.value = time
-    for (const f of flames)
-      f.children.forEach((c, i) => {
-        c.visible = i < 2 ? ab > 0.01 : true
-        if (i < 2) c.scale.x = 0.55 + 0.45 * ab + 0.03 * Math.sin(time * 61 + i)
-      })
-    for (const d of glow)
-      d.material.opacity = 0.05 + 0.25 * throttle + 0.7 * ab
-  }
-  // Nozzle petals: -1 closed (military power), 0 rest, 1 open (idle and burner).
-  function petals(v) {
+  const burner = createBurner({ model, root, body: jet, nozzle: rig.nozzle, blockers })
+  // Port and starboard engine: ab 0..1, throttle idle 0 to military power 1, kick is
+  // the flash of the light-off. Nozzle: closed at military power, open otherwise.
+  function engines(list, time, night) {
+    const open = (e) =>
+        e.ab > 0.004 ? mix(-0.25, 1, Math.sqrt(e.ab)) : 1 - 2 * e.throttle,
+      v = (open(list[0]) + open(list[1])) / 2
     for (const o of nozzle || []) {
       o.morphTargetInfluences[o.morphTargetDictionary[rig.nozzle.open]] =
         Math.max(0, v)
       o.morphTargetInfluences[o.morphTargetDictionary[rig.nozzle.close]] =
         Math.max(0, -v)
     }
+    burner.set(
+      list.map((e) => ({ ab: e.ab, dry: e.throttle, kick: e.kick || 0 })),
+      v,
+      time,
+      night,
+    )
   }
   // on: 0..1. env comes from the renderer: dusk, storm and drawn pixel height.
-  function light(on, spread, env, fov, time, active = true) {
+  function light(on, spread, env, fov, time, active = true, groups) {
     if (lightPose !== spread + '/' + active) {
       lightPose = spread + '/' + active
       lights.show([{ matrix: new THREE.Matrix4(), spread, active }])
@@ -213,44 +184,65 @@ export async function createJet(model, badge) {
       time,
       env.pixels / (2 * Math.tan((fov * Math.PI) / 360)),
       env.storm,
+      groups,
     )
   }
 
-  // on: is the lamp switched on? Call it after pose() with the model in place.
+  // Call these after pose(), with the model in place.
   const source = V(),
     ahead = V(),
     eye = V(),
-    local = new THREE.Matrix4(),
-    back = new THREE.Matrix4(),
-    p0 = V(...lamp.p),
-    n0 = V(...lamp.n)
+    local = new THREE.Matrix4()
   pose({})
   root.updateWorldMatrix(true, true)
-  back.copy(lens.matrixWorld).invert().multiply(root.matrixWorld)
-  function taxi(on, dt, env, cam) {
-    burning = clamp(burning + (on ? dt / 0.12 : -dt / 0.35), 0, 1)
-    lens.material = burning > 0.02 ? lit : unlit
-    lit.color.set('#fff3dc').multiplyScalar(burning)
-    const dark = Math.max(env.dusk, 0.75 * env.storm)
-    beam.intensity = burning * (70 + 190 * dark)
-    glare.visible = burning > 0.02
-    if (!glare.visible) return
+  for (const l of [taxiLamp, ...Object.values(approach)]) {
+    l.back = l.lens.matrixWorld.clone().invert().multiply(root.matrixWorld)
+    l.p0 = V(...l.row.p)
+    l.n0 = V(...l.row.n)
+  }
+  // Leaves the place and direction of the lamp in source and ahead.
+  function burn(l, on, dt, dark, cam) {
+    l.burning = clamp(l.burning + (on ? dt / 0.12 : -dt / 0.35), 0, 1)
+    l.lens.material = l.burning > 0.02 ? l.lit : l.unlit
+    l.lit.color.set(l.color).multiplyScalar(l.burning)
+    l.glare.visible = l.burning > 0.02
+    if (!l.glare.visible) return
     // From the aircraft's frame at rest to the strut where it is now.
     root.updateWorldMatrix(true, true)
-    local.copy(root.matrixWorld).invert().multiply(lens.matrixWorld).multiply(back)
-    source.copy(p0).applyMatrix4(local)
-    ahead.copy(n0).transformDirection(local)
-    glare.position.copy(source).addScaledVector(ahead, 0.06)
+    local.copy(root.matrixWorld).invert().multiply(l.lens.matrixWorld).multiply(l.back)
+    source.copy(l.p0).applyMatrix4(local)
+    ahead.copy(l.n0).transformDirection(local)
+    l.glare.position.copy(source).addScaledVector(ahead, 0.06)
     eye.copy(cam.position)
-    root.worldToLocal(eye).sub(source).normalize()
+    root.worldToLocal(eye).sub(source)
+    // From far away a lamp is a point of constant size, not a shrinking patch.
+    const far = eye.length()
+    eye.normalize()
     const facing = Math.max(0, eye.dot(ahead))
-    glare.scale.setScalar(0.35 + 1.5 * facing ** 6 * (0.55 + 0.45 * dark))
-    glare.material.opacity = burning * (0.12 + 0.88 * facing ** 3) * (0.5 + 0.5 * dark)
+    l.glare.scale.setScalar(
+      l.size * (0.35 + 1.5 * facing ** 6 * (0.55 + 0.45 * dark)) * Math.max(1, far / 90),
+    )
+    l.glare.material.opacity =
+      l.burning * (0.12 + 0.88 * facing ** 3) * (0.5 + 0.5 * dark)
+  }
+  function taxi(on, dt, env, cam) {
+    const dark = Math.max(env.dusk, 0.75 * env.storm)
+    burn(taxiLamp, on, dt, dark, cam)
+    beam.intensity = taxiLamp.burning * (70 + 190 * dark)
+    if (!taxiLamp.glare.visible) return
     root.updateMatrix()
     beam.position.copy(source).applyMatrix4(root.matrix)
     // The lamp points a little down, so that it lights the deck.
     ahead.y -= 0.085
-    beam.target.position.copy(source).addScaledVector(ahead, 20).applyMatrix4(root.matrix)
+    beam.target.position
+      .copy(source)
+      .addScaledVector(ahead, 20)
+      .applyMatrix4(root.matrix)
+  }
+  // which: 'slow', 'onspeed', 'fast' or nothing
+  function indexer(which, dt, env, cam) {
+    const dark = Math.max(env.dusk, 0.75 * env.storm)
+    for (const k in approach) burn(approach[k], k === which, dt, dark, cam)
   }
   // The nose axle in the aircraft's frame, in the parked pose.
   pose(PARKED)
@@ -259,5 +251,5 @@ export async function createJet(model, badge) {
   for (const n of ['F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'])
     axle.add(root.worldToLocal(node[n].getWorldPosition(V())).multiplyScalar(0.5))
 
-  return { root, pose, engines, petals, light, taxi, lit: () => burning, number, axle, count: Object.keys(node).length }
+  return { root, pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

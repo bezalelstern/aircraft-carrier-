@@ -182,7 +182,8 @@ export function circuit(from, to, { wind, mass = 19500, again = false }) {
   blend('th', from.th, to.th)
   blend('al', from.al, to.al)
   const near = (h, r) => h + 2 * Math.PI * Math.round((r - h) / (2 * Math.PI))
-  blend('heading', near(from.heading, rows.heading[0]), near(to.heading, rows.heading[n - 1]))
+  blend('heading', near(from.heading + (from.yaw || 0), rows.heading[0]), near(to.heading + (to.yaw || 0), rows.heading[n - 1]))
+  blend('bank', from.bank || 0, to.bank || 0)
   blend('thr', from.thr, to.thr)
   blend('ab', from.ab, to.ab, 3.5)
   for (const key of ['gear', 'flaps', 'hook', 'pitch', 'roll', 'rudder']) if (from[key] != null) blend(key, from[key], to[key], key === 'gear' ? 3.5 : 4)
@@ -190,6 +191,7 @@ export function circuit(from, to, { wind, mass = 19500, again = false }) {
   return {
     ...rows,
     fps: 1 / dt,
+    again,
     seconds,
     length: L,
     marks: { turned: when(rows.s, turned, dt), base: when(rows.s, base, dt), final: when(rows.s, final, dt), abeam: when(rows.s, (turned + base) / 2, dt) },

@@ -1,0 +1,24 @@
+{
+  "id": "I08",
+  "parent": "I07",
+  "track": "integration",
+  "date": "2026-12-24T08:49:31.250342+00:00",
+  "summary": "Detailed afterburner, pilot in gusts, wave-off and landing aid",
+  "camera": "Follow",
+  "source": "Snapshots/I08.html",
+  "image": "Frames/I08.jpg",
+  "frame_sha256": "c8d00b57370a0203a3eb1a4f919d0f439a8fd5f1e43e25974450c9574c221ba0",
+  "experience": "I08",
+  "ship": "F01",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 34095420,
+  "sha256": "979d9e4660ae99b42a9949a17048e9babf8b59e966223680bb11adb585fd93c1"
+}

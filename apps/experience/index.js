@@ -62,10 +62,20 @@ registerExperience(async (api) => {
     play,
     fleet,
     squad,
+    lights,
     gear,
     env,
   } = api
-  const jet = await createJet(model, fleet.badge),
+  const jet = await createJet(
+      model,
+      fleet.badge,
+      [1, 2, 3, 4].map((n) => model.getObjectByName('JBD_' + n)),
+    ),
+    // How dark it is for a flame: some at sunset, all at night.
+    flameNight = () => {
+      const e = env()
+      return Math.min(1, 0.5 * Math.max(e.dusk, 0.6 * e.storm) + 0.5 * e.night)
+    },
     audio = createAudio($('audio'))
   const onDeck = createGround(model)
   let dirtyRiders = true,
@@ -76,7 +86,10 @@ registerExperience(async (api) => {
     shadows.redraw()
     paintDeck(id)
   })
-  flight = createFlight({ model, jet, machinery, audio, supported: onDeck })
+  flight = createFlight({
+    night: flameNight,
+    lights,
+    model, jet, machinery, audio, supported: onDeck })
 
   // arrange() raises deflector 2 for flight operations; keep the panel in step.
   function layout(name, flying) {
@@ -129,7 +142,7 @@ registerExperience(async (api) => {
 
   // ------------------------------------------------------------ parked aircraft
   // The rigged jet stands in for one parked F/A-18F while it is under control.
-  const manual = { spot: null, at: null, values: {}, target: {}, lights: false }
+  const manual = { spot: null, at: null, values: {}, target: {}, lights: false, groups: [1, 1, 1], indexer: null }
   let cleared = new Set()
   // Aircraft that were towed away from their spot: spot -> {x, z, heading in degrees}
   const moved = new Map()
@@ -241,6 +254,15 @@ registerExperience(async (api) => {
       ],
       ['wind', 'Wind on deck', 0, 35, 1, (v) => v + ' kn'],
       ['aim', 'Touchdown', -15, 25, 1, (v) => (v > 0 ? '+' : '') + v + ' m'],
+      [
+        'off',
+        'Off center',
+        -5,
+        5,
+        0.5,
+        (v) => (v ? Math.abs(v) + ' m ' + (v > 0 ? 'L' : 'R') : 'Centered'),
+      ],
+      ['rough', 'Gusts, swell', 0, 1, 0.05, (v) => (v ? percent(v) : 'Calm')],
     ],
   }
   let shown = 'launch'
@@ -293,9 +315,18 @@ registerExperience(async (api) => {
     const s = flight.solve(flight.mode()).sum
     if (flight.mode() === 'launch')
       return `Catapult ${flight.catapult()}: ${(s.endAir / 0.514444).toFixed(0)} kn airspeed needed at the end, ${s.peak.toFixed(1)} g peak, settles ${Math.max(0, -s.minZ).toFixed(1)} m below deck level off the edge.`
+    if (s.wave != null) {
+      const why = {
+        low: 'too low',
+        high: 'too high',
+        lineup: 'too far off center',
+        signal: 'your signal',
+      }[s.why]
+      return `Pass ${flight.settings.landing.pass}: waved off, ${why}. Full power, the jet goes around.`
+    }
     if (s.bolter)
       return `Bolter: the hook passes all three wires and the jet goes around. Touch down earlier to trap.`
-    return `Catches wire ${s.wire + 1}. The arresting gear is tuned to stop it in ${s.stopRun.toFixed(0)} m, ${s.peak.toFixed(1)} g peak.`
+    return `Pass ${flight.settings.landing.pass}: catches wire ${s.wire + 1}. The arresting gear is tuned to stop it in ${s.stopRun.toFixed(0)} m, ${s.peak.toFixed(1)} g peak.`
   }
   // What the seconds of a part of the story mean to the viewer.
   const STEPS = [
@@ -351,6 +382,13 @@ registerExperience(async (api) => {
     gauges[1].textContent = tenth(r.height)
     gauges[2].textContent = tenth(r.g)
     gauges[3].textContent = tenth(r.pitch)
+    const deg = flight.ball(),
+      { wave, red } = flight.aid.state(),
+      box = $('meatball')
+    $('waveOff').disabled = !flight.canWave()
+    box.className =
+      (deg == null ? 'gone ' : deg < -0.56 ? 'low ' : '') + (wave ? 'off ' + (red ? 'red' : '') : '')
+    box.lastElementChild.style.transform = `translateY(${-THREE.MathUtils.clamp(deg ?? 0, -0.85, 0.85) * 16}px)`
   }
   function chase() {
     if (story?.on) {
@@ -465,6 +503,7 @@ registerExperience(async (api) => {
     for (const s of $('panels').querySelectorAll('[data-tab]'))
       if (['Jet', 'Deck', 'Tractors'].includes(s.dataset.tab)) s.inert = on
     $('storyPanel').hidden = !on
+    $('lso').hidden = true
     $('story').textContent = on ? 'Stop the deck story' : 'Play the deck story'
     // An upright phone needs its height for the picture.
     if (on && cam.aspect < 0.8) fold(true)
@@ -498,7 +537,7 @@ registerExperience(async (api) => {
     audio.reset()
     ended = false
     settings = structuredClone(flight.settings)
-    Object.assign(flight.settings, { catapult: 2, launch: { mass: 26000, wind: 25 }, landing: { mass: 19500, wind: 25, aim: 0 } })
+    Object.assign(flight.settings, { catapult: 2, launch: { mass: 26000, wind: 25 }, landing: { mass: 19500, wind: 25, aim: 0, off: 0, rough: 0.3, pass: 1, waveAt: null } })
     overrides()
     const why = story.start()
     sea = api.time()
@@ -564,7 +603,7 @@ registerExperience(async (api) => {
     cameraView($('camera').value)
     paintAll()
   }
-  function start(key) {
+  function start(key, again) {
     if (story.on) stop()
     dropTow()
     if (hawkeyes.clear()) listOthers()
@@ -586,7 +625,9 @@ registerExperience(async (api) => {
     play()
     audio.reset()
     pending = true
-    flight.start(key)
+    flight.aid.hand(false)
+    flight.start(key, again)
+    $('lso').hidden = key !== 'landing'
     paintAll()
     conditions(key)
     choose(view === 'orbit' ? 'director' : view)
@@ -612,7 +653,20 @@ registerExperience(async (api) => {
   for (const key of ['orbit', 'side', 'follow'])
     $(key).onclick = () => choose(key)
   $('explore').onclick = stop
-  $('again').onclick = () => start(flight.mode())
+  $('again').onclick = () => start(flight.mode(), true)
+  $('nextPass').onclick = () => {
+    flight.settings.landing.pass++
+    start('landing')
+  }
+  // The same pass, flown differently from this moment on.
+  $('waveOff').onclick = () => {
+    if (!flight.canWave()) return
+    flight.waveOff()
+    $('seek').max = flight.duration()
+    $('result').textContent = summary()
+    chase()
+    paintFlight()
+  }
   $('seek').oninput = (e) => scrub(+e.target.value)
 
   // ------------------------------------------------------------ jet panel
@@ -752,6 +806,8 @@ registerExperience(async (api) => {
   function release() {
     manual.open = false
     manual.lights = manual.taxi = false
+    manual.indexer = null
+    $('jetIndexer').value = ''
     $('jetLights').setAttribute('aria-pressed', false)
     $('jetTaxi').setAttribute('aria-pressed', false)
     $('jetControls').hidden = $('jetNote').hidden = true
@@ -773,6 +829,17 @@ registerExperience(async (api) => {
     const s = chosen()
     focus(deckPoint(s.x, s.z), s.heading, 27)
   }
+  // The three light circuits, used while the exterior lights are on.
+  const groupButtons = ['Position', 'Formation', 'Strobe'].map((name, i) => {
+    const b = button(name, () => {
+      manual.groups[i] = 1 - manual.groups[i]
+      b.setAttribute('aria-pressed', !!manual.groups[i])
+    })
+    b.setAttribute('aria-pressed', true)
+    return b
+  })
+  $('jetGroups').append(...groupButtons)
+  $('jetIndexer').onchange = (e) => (manual.indexer = e.target.value || null)
   $('jetLights').onclick = () => {
     manual.lights = !manual.lights
     $('jetLights').setAttribute('aria-pressed', manual.lights)
@@ -803,8 +870,10 @@ registerExperience(async (api) => {
     jet.root.position.set(s.x, 20.02 + height(s.x, s.z), s.z)
     jet.root.rotation.set(0, s.heading, 0)
     jet.pose(load ? { ...v, roll_m: load.roll, roll_nose: load.nose } : v)
-    jet.engines(v.ab, v.throttle, clock)
-    jet.petals(v.ab > 0.01 ? 1 : 1 - 2 * v.throttle)
+    // The light-off flash: strong at first, gone after half a second.
+    manual.kick = v.ab > 0.004 ? (manual.kick ?? 1) * Math.exp(-dt / 0.2) : undefined
+    const engine = { ab: v.ab, throttle: v.throttle, kick: manual.kick || 0 }
+    jet.engines([engine, engine], clock, flameNight())
     // A towed aircraft keeps the lights that it had while parked.
     const sky = env()
     jet.light(
@@ -814,6 +883,7 @@ registerExperience(async (api) => {
       cam.fov,
       clock,
       manual.lights,
+      manual.lights ? manual.groups : undefined,
     )
     jet.root.updateWorldMatrix(true, true)
     if (moving) shadows.redraw()
@@ -1081,8 +1151,33 @@ registerExperience(async (api) => {
             : `${part.value.toFixed(0)} m pulled out`
     }
   }
+  // The landing aid with its red lights flashing, without an aircraft.
+  const aidLook = () => {
+      const p = machinery.parts.landing_ball.rest
+      focus(() => V(p.x, p.y, p.z), flight.recovery.a + Math.PI, 13, 0.5)
+    },
+    aidNote = make('small'),
+    aidButton = button('Wave off', () => {
+      flight.aid.hand(!flight.aid.byHand())
+      if (flight.aid.byHand()) aidLook()
+      rows.landing_ball()
+    })
+  aidButton.className = 'go'
+  $('recovery').append(
+    make(
+      'div',
+      { className: 'card' },
+      make('div', { className: 'row' }, make('span', {}, 'Landing aid', aidNote), button('Look', aidLook), aidButton),
+    ),
+  )
+  rows.landing_ball = () => {
+    const on = flight?.aid.byHand(),
+      flying = !!flight?.mode()
+    aidButton.disabled = flying
+    aidButton.textContent = on ? 'Clear' : 'Wave off'
+    aidNote.textContent = flying ? 'In use by the flight' : on ? 'Red lights flashing' : 'Green and amber lights'
+  }
   function paintDeck(id) {
-
     rows[id]?.()
   }
   const paintAll = () => Object.values(rows).forEach((f) => f())
@@ -1163,8 +1258,8 @@ registerExperience(async (api) => {
       jet.root.position.set(at.x, 20.02, at.z)
       jet.root.rotation.set(0, at.heading, tilt)
       jet.pose(v)
-      jet.engines(v.ab, v.throttle, clock)
-      jet.petals(engines * (v.ab > 0.01 ? 1 : 1 - 2 * v.throttle))
+      const engine = { ab: v.ab, throttle: v.throttle * engines }
+      jet.engines([engine, engine], clock, flameNight())
       jet.root.updateWorldMatrix(true, true)
     },
   })
@@ -1447,6 +1542,12 @@ registerExperience(async (api) => {
   speed.className = 'slide'
   speed.prepend('Ship speed')
   $('speedSlot').append(speed)
+  slider(
+    $('speedSlot'),
+    'Sound volume',
+    { min: 0, max: 1, step: 0.05, value: 1, format: percent },
+    (v) => audio.volume(v),
+  )
   $('weatherSlot').append($('weather'))
   const sections = [...$('panels').querySelectorAll('[data-tab]')]
   const tabs = sections.map((s) =>
@@ -1554,6 +1655,10 @@ registerExperience(async (api) => {
           note: job.note,
         },
         taxi: jet.lit(),
+        burner: jet.burner.state(),
+        signal: jet.signal(),
+        aid: flight.aid.state(),
+        ball: flight.ball(),
         hawkeyes: squad
           .rows()
           .map((r) => hawkeyes.get(r.spot))
@@ -1593,6 +1698,9 @@ registerExperience(async (api) => {
       flying = flight.mode()
     jet.light(sky.glow, s.v.wing_fold < 0.5, sky, cam.fov, clock, s.engines > 0)
     jet.taxi(story.rolling(), dt, sky, cam)
+    const slow = flying === 'circuit' && s.v.gear < 0.01 && (flight.shown().vair > 72 ? 'fast' : 'onspeed')
+    jet.indexer(slow || (flying ? flight.indexer() : null), dt, sky, cam)
+    flight.aid.update()
     paintStory()
     chase()
     if (audio.on && audio.engine) {
@@ -1648,7 +1756,14 @@ registerExperience(async (api) => {
     const rolls = flight.mode()
       ? flight.rolling()
       : !!manual.spot && (manual.taxi || (job.state === 'hooked' && job.still < 1.5))
-    jet.taxi(jet.root.visible && rolls, paused && !dt ? 0 : dt, env(), cam)
+    const sky = env(),
+      real = paused && !dt ? 0 : dt
+    if (flight.mode())
+      // In flight the lights follow the evening, as on the parked aircraft.
+      jet.light(sky.glow, flight.spread(), sky, cam.fov, flight.time())
+    jet.taxi(jet.root.visible && rolls, real, sky, cam)
+    jet.indexer(jet.root.visible && (flight.mode() ? flight.indexer() : manual.indexer), real, sky, cam)
+    flight.aid.update()
     if (watch && !flight.mode()) {
       // Keep the chosen orbit while the subject moves, in ship coordinates.
       const now = watch(),
@@ -1673,9 +1788,16 @@ registerExperience(async (api) => {
       watch = null
       choose('orbit')
     },
+    // The camera is final now, and the picture not drawn yet.
+    before: (scene) => jet.burner.before(api.renderer, scene, cam),
     finish(time, storm) {
       // Drops on the lens start with the rain, not with the gentle swell.
-      grade(quality, time, THREE.MathUtils.smoothstep(storm, 0.28, 1))
+      grade(
+        quality,
+        time,
+        THREE.MathUtils.smoothstep(storm, 0.28, 1),
+        jet.burner.haze(cam),
+      )
       if (capture) {
         capture = false
         api.renderer.domElement.toBlob((blob) => {

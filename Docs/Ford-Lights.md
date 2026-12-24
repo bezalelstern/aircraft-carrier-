@@ -67,7 +67,7 @@ Floodlights light the ship, parked aircraft, tractors and the aircraft you contr
 
 - Lamps are brighter than real ones, so that they can be seen on a phone.
 - Shadows are drawn again when the deck changes. A moving aircraft has none from the floodlights.
-- The wave-off lights are ready in the code (`state.waveoff`) but nothing switches them on yet.
+- The landing aid lamps are drawn larger than the other lamps, so that they can be read from the cockpit. They follow the ball, turn red for a low approach and flash red in a wave-off (I08). During a landing they are lit by day too. The flash rate is an estimate.
 - The long-range line-up light, the homing beacon, anchor lights, lift lights and the lens arrays on the aft roof are not lit. No source showed them on CVN-78.
 - One photo [3] shows a cyan light set flush in the deck near the landing area. Its purpose is not known, so it is left out.
 - Not tested on a real phone or graphics card. In software rendering the frame time changed by -5% to +28% in four measurements, which is within the noise of that test.

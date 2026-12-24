@@ -80,6 +80,7 @@ function frame(ms){
  fleet?.update(cam,innerHeight*sharp.ratio);squad?.update(cam,innerHeight*sharp.ratio)
  if(mesh.on)mesh.render(cam)
  else{
+  flight?.before(scene)
   shadows?.before(clock.direction)
   renderer.render(scene,cam)
   shadows?.after()
@@ -143,9 +144,9 @@ async function start(){
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,
-  fleet,squad,stand,cameraTaken:()=>flight?.free(),
+  fleet,squad,stand,lights:lit,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:Math.min(1,clock.value),storm,glow:glowing,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,glow:glowing,pixels:innerHeight*sharp.ratio})})
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}

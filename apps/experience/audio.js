@@ -9,9 +9,16 @@ import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
 
 export function createAudio(button) {
   const audio = { ctx: null, engine: null, deck: null, on: false }
-  let clips = [],
+  let loud = null,
+    level = 1,
+    clips = [],
     playing = [],
     restart = true
+  // 0..1, after the limiter
+  audio.volume = (v) => {
+    level = v
+    loud?.gain.setTargetAtTime(v, audio.ctx.currentTime, 0.03)
+  }
   audio.reset = () => {
     for (const src of playing) src.stop()
     playing = []
@@ -57,7 +64,9 @@ export function createAudio(button) {
     }
     pre.gain.value = 0.4
     end.curve = k
-    pre.connect(end).connect(c.destination)
+    loud = c.createGain()
+    loud.gain.value = level
+    pre.connect(end).connect(loud).connect(c.destination)
     audio.engine = jetSound(c, pre, { idle: i, turbine: j })
     audio.deck = deckSound(
       c,

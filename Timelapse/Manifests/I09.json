@@ -1,0 +1,24 @@
+{
+  "id": "I09",
+  "parent": "I08",
+  "track": "integration",
+  "date": "2026-12-24T09:25:12.466126+00:00",
+  "summary": "Deck story: tow, launch, circuit, landing and parking",
+  "camera": "Tractor",
+  "source": "Snapshots/I09.html",
+  "image": "Frames/I09.jpg",
+  "frame_sha256": "5c920725318375cc55f71e5292337cd06f134023a1e80fd5edd807c8a1fe82af",
+  "experience": "I09",
+  "ship": "F01",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 34128643,
+  "sha256": "a50939fd01822ff36e750e2b1dac6393db79619a8a8c46b35d35eaf0723a2fd4"
+}
