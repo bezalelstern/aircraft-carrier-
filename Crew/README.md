@@ -1,8 +1,8 @@
-# Deck crew, round C01
+# Deck crew, round C02
 
 ![Team of 12 in the viewer](Preview.jpg)
 
-One sailor in flight deck clothing, with six motions, seven jersey colours and three detail levels. The crew is not on the ship yet. Plan: `claude/deck-crew-plan.md` in the claude.ai project.
+One sailor in flight deck clothing, with 18 motions, seven jersey colours and three detail levels. The crew is not on the ship yet. Plan: `claude/deck-crew-plan.md` in the claude.ai project.
 
 Build the viewer with `node Crew/build.mjs` (after `npm ci` in `Ocean`). It writes `Crew/dist/Deck-Crew.html`, one offline file.
 
@@ -11,9 +11,9 @@ Build the viewer with `node Crew/build.mjs` (after `npm ci` in `Ocean`). It writ
 | Path | Contents |
 | --- | --- |
 | `Web/crew.js` | Draws any number of people, one draw call per detail level. Poses are read on the graphics card from a texture |
-| `Web/Crew-C01-web.glb` | Three detail levels: 7,727, 2,100 and 420 triangles. 53 bones |
+| `Web/Crew-C01-web.glb` | Three detail levels: 9,495, 2,100 and 420 triangles. 53 bones |
 | `Web/Crew-C01-*.webp` | Colour, relief, surface and tint maps |
-| `Web/Crew-Motion.bin`, `.json` | Bone matrices of all motions at 30 frames per second, 1.1 MB |
+| `Web/Crew-Motion.bin`, `.json` | Bone matrices of all motions at 30 frames per second, 3.9 MB |
 | `Viewer/` | The test page |
 | `Source/` | The whole build, in the order below |
 
@@ -28,15 +28,22 @@ crew.update(time, camera, drawnHeight)                  // once per frame
 
 `clipB`, `timeB` and `mix` blend into a second motion. The caller sets the clip times, so rewinding or stepping shows the same picture. Walking pace is `info.clips.walk.speed` times the time rate and the size of the person. People face +Z and stand on y 0.
 
+## Differences between people
+
+`crew.add` takes every difference from the seed: height, width, shoulders, waist, skin tone, pace, dirt in the folds, neck gaiter, black or tan gloves, black or navy trousers. `label` puts lettering on the back of the coat, from `LABELS`. `wands: true` gives two wands, one extra draw call for everybody. `crew.glow.value` lights them.
+
 ## Motions
 
 | Clip | Source |
 | --- | --- |
-| `idle`, `walk`, `kneel`, `brace` | Universal Animation Library by Quaternius, free edition, CC0. The gaze of `idle` and `walk` is raised |
-| `direct` | Carnegie Mellon capture 14_25, "direct traffic", from 13.4 s |
-| `come` | Arms written for this project, over the idle clip. Meant as the "come ahead" signal |
+| `idle`, `talk`, `kneel`, `brace` | Universal Animation Library by Quaternius, free edition, CC0. The gaze is raised |
+| `wait`, `wait2`, `shift` | Carnegie Mellon captures 111_28, 113_21 and 40_10. The feet are held still and the legs follow |
+| `walk`, `jog` | Captures 07_01 and 16_35, one stride pair in place. `speed` is the measured pace: 1.45 and 2.84 m/s |
+| `come`, `turnL`, `turnR`, `stop`, `tension`, `launch` | Key poses in `Source/signals.py`, from the wording of Navy training text P-1211 |
+| `comeW`, `turnLW`, `turnRW` | The same with closed hands, for wands |
+| `thumb`, `salute`, `arms`, `hips` | Key poses, by eye |
 
-`direct` is civilian traffic direction, not a Navy signal. `come` follows a general description and has not been compared with reference video.
+The arm positions follow the text of P-1211 ([director signals](https://navyflightmanuals.tpub.com/P-1211/Deck-Personnel-Signals-To-Pilot-51.htm), [catapult procedures](https://navyflightmanuals.tpub.com/P-1211/Catapult-Procedures-55.htm)). Speed and body movement are judged by eye. None was compared with video. `turnL` means the pilot turns left. In `launch` the bow is on the person's left, and the hand touches the deck about 3 s into the clip.
 
 ## Rebuild
 
@@ -56,14 +63,16 @@ python3 motion.py OUT AnimationLibrary_Godot_Standard.gltf CMU_DIR
 
 - Body, skeleton and skin weights: MakeHuman and MPFB assets, CC0
 - Motions: Quaternius, CC0
-- Capture: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217, BVH conversion by Bruce Hahne
+- Captures: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217, BVH conversion by Bruce Hahne
 - Clothing and helmet shapes were modeled for this project after DVIDS photos 8710278, 9455136 and 8710280. No photo is used as a texture
 
 ## Limits
 
-- One body and one face. People differ in height, width, skin tone, pace and colour
-- No wands, tools, radios or lettering yet
-- Trousers are blue. Sizes of patches and pockets are judged by eye
-- The hands of `direct` keep the wrist of the idle clip, because the capture has no usable wrists
+- One body and one face, partly hidden by the gaiter
+- No radios, tools, chains or chocks yet
+- The coat lettering is plausible, not copied from a photo. Sizes of patches and pockets are judged by eye
+- Trousers are black on most photos of the Ford used here, navy blue on some
+- Night light in the viewer is only for judging the wands. It is not the lighting of the ship
 - Checked in software WebGL on a desktop and a phone-sized window. **Not tested** on a real graphics card or phone
+- The motion texture is 3,053 rows high. Graphics cards with a limit of 2,048 cannot show it
 - No Timelapse checkpoint: parts built alone are recorded when they join the ship

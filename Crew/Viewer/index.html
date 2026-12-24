@@ -9,6 +9,7 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:#8fa3b0;color:var(--ink);font:15px/1.4 system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#motion{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
 #p{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(400px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;backdrop-filter:blur(10px)}
 .r{margin-top:10px}.r:first-child{margin-top:0}
 .r>span{display:block;font-size:12px;color:var(--dim);margin-bottom:5px}
@@ -32,6 +33,7 @@ input{width:100%;accent-color:var(--on);height:28px;display:block}
 <div class="r"><span>Motion</span><div class="b" id="motion"></div></div>
 <div class="r"><span>Jersey</span><div class="b c" id="jersey"></div></div>
 <div class="r"><span>People</span><div class="b" id="count"><button data-v="1" aria-pressed="true">One</button><button data-v="12">Team of 12</button><button data-v="60">60</button></div></div>
+<div class="r"><span>Light</span><div class="b" id="light"><button data-v="d" aria-pressed="true">Day</button><button data-v="n">Night, lit wands</button></div></div>
 <div class="r"><span>Detail</span><div class="b" id="detail"><button data-v="" aria-pressed="true">Auto</button><button data-v="0">Near</button><button data-v="1">Middle</button><button data-v="2">Far</button></div></div>
 <div class="r"><span id="wl">Wind over the deck</span><input id="wind" type="range" min="0" max="1.6" step=".05" value=".6" aria-labelledby="wl"></div>
 <div id="s"></div>

@@ -32,8 +32,8 @@ cuff = part('jersey') & (ax > .44); C[cuff] *= .82
 m = part('vest'); fill(m, .80, .86, 1); C[m] *= (.80 + .34 * fine[m] - .10)[:, None]; C[m] *= (1 - .42 * grime[m] - .22 * ss(1.02, .93, z[m]))[:, None]
 m = part('liner'); fill(m, .62, .93, 1); C[m] *= (.85 + .25 * fine[m])[:, None]
 m = part('helmet'); fill(m, .93, .42, 2); C[m] *= (1 - .16 * grime[m] - .10 * (fine[m] > .72))[:, None]; R[m] += .25 * grime[m]
-m = part('trousers'); fill(m, (.040, .050, .085), .9); C[m] *= (.72 + .5 * fine[m] + .35 * grime[m])[:, None]
-knee = part('trousers') * np.exp(-((z - .50) / .07) ** 2) * front; mix(knee * .35 * mid, (.13, .125, .12))
+m = part('trousers'); fill(m, (.030, .031, .034), .9); C[m] *= (.70 + .5 * fine[m] + .55 * grime[m])[:, None]
+knee = part('trousers') * np.exp(-((z - .50) / .07) ** 2) * front; mix(knee * .45 * mid, (.12, .115, .105)); seat = part('trousers') * ss(.35, .75, noise(.022, 33)); mix(seat * .16, (.13, .13, .13))
 seam = part('trousers') * np.exp(-((y + .012) / .0018) ** 2) * (np.abs(nx) > .6); C *= (1 - .45 * seam)[..., None]
 m = part('boots'); fill(m, .030, .48); C[m] += (.05 * grime[m] * mid[m])[:, None]; R[m] += .3 * grime[m]
 m = part('sole'); fill(m, .035, .95)

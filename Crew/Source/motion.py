@@ -86,70 +86,85 @@ def capture(take, start, secs, blend=15):
     bpy.ops.import_anim.bvh(filepath=f'{CMU}/{take}.bvh', global_scale=.056444, rotate_mode='NATIVE'); src = bpy.context.object
     n = int(secs * FPS) + blend; fr = retarget(src, M, [1 + (start + i / FPS) * 120 for i in range(n)]); bpy.data.objects.remove(src); return loop(face_front(fr), blend)
 
-def frame3(d, n): d = d.normalized(); n = (n - d * n.dot(d)).normalized(); return Matrix((d, n, d.cross(n))).transposed().to_quaternion()
-def arm(q, s, up, fore, roll=0., wrist=0.):
-    """Aim one arm. up and fore are directions for the left side, mirrored for the right."""
-    sg = 1 if s == 'l' else -1; up, fore = Vector((up[0] * sg, *up[1:])), Vector((fore[0] * sg, *fore[1:]))
-    a, b, h = f'upperarm_{s}', f'lowerarm_{s}', f'hand_{s}'; n0 = tdir(a).cross(tdir(b)); n1 = up.normalized().cross(fore.normalized())
-    q[a] = frame3(up, n1) @ frame3(tdir(a), n0).inverted() @ RQ[a]; tw = Quaternion(fore.normalized(), roll * sg)
-    q[b] = Quaternion(fore.normalized(), roll * sg * .5) @ frame3(fore, n1) @ frame3(tdir(b), n0).inverted() @ RQ[b]
-    q[h] = Quaternion(n1.normalized(), wrist) @ tw @ frame3(fore, n1) @ frame3(tdir(b), n0).inverted() @ RQ[h]
-def fingers(q, bend):
-    for s in 'lr':
-        H = q[f'hand_{s}'] if f'hand_{s}' in q else None
-        if H is None: continue
-        for f in ('index', 'middle', 'ring', 'pinky', 'thumb'):
-            ax = (HEAD[f'pinky_01_{s}'] - HEAD[f'index_01_{s}']).normalized() * (1 if s == 'l' else -1)
-            for i in (1, 2, 3): b = f'{f}_0{i}_{s}'; k = bend * i * (.35 if f == 'thumb' else 1); q[b] = H @ RQ[f'hand_{s}'].inverted() @ Quaternion(ax, k) @ RQ[b]
+def cycle(take, start=.2, blend=4):
+    """One stride pair of a captured walk or run, in place. Returns the frames and the speed over the deck."""
+    bpy.ops.import_anim.bvh(filepath=f'{CMU}/{take}.bvh', global_scale=.056444, rotate_mode='NATIVE'); src = bpy.context.object; total = src.animation_data.action.frame_range[1] / 120
+    fr = retarget(src, M, [1 + (start + i / FPS) * 120 for i in range(int((total - start - .1) * FPS))]); bpy.data.objects.remove(src)
+    P = np.array([p[:] for _, p in fr]); go = P[-1] - P[0]; a = math.atan2(go[0], -go[1]); r = Quaternion((0, 0, 1), -a); fr = [({k: r @ v for k, v in q.items()}, r @ p) for q, p in fr]
+    leg = np.array([[*(q[b] @ RQ[b].inverted() @ Vector((0, 0, -1)))] for q, _ in fr for b in ('thigh_l', 'thigh_r', 'calf_l', 'calf_r')]).reshape(len(fr), -1)
+    best = None
+    for n in range(14, 42):
+        for i in range(blend, len(fr) - n):
+            e = np.abs(leg[i] - leg[i + n]).sum() + np.abs(leg[i - 1] - leg[i + n - 1]).sum() + .4 * abs(i - (len(fr) - n) / 2) / len(fr)
+            if best is None or e < best[0]: best = (e, i, n)
+    e, i, n = best; p0, p1 = fr[i][1], fr[i + n][1]; d = (p1 - p0) / n; out = [(q, p - d * k - Vector((p0.x, p0.y, 0)) + Vector((HEAD['pelvis'].x, HEAD['pelvis'].y, 0))) for k, (q, p) in enumerate(fr[i - blend:i + n], -blend)]
+    print(take, 'cycle', round(e, 2), n, 'speed', round(-d.y * FPS, 2)); return loop(out, blend), round(-d.y * FPS, 3)
 
-clips = {}
-clips['idle'] = library('Idle_Loop'); clips['walk'] = library('Walk_Loop'); clips['kneel'] = library('Fixing_Kneeling'); clips['brace'] = library('Crouch_Idle_Loop')
-clips['direct'] = capture(*json.loads(os.environ.get('DIRECT', '["14_25", 13.4, 9.4]')))
-idle = clips['idle']
+from signals import Author
+clips, extra = {}, {}
+clips['idle'] = library('Idle_Loop')
 def gaze(fr, deg):                                          # the library looks at the floor, people on deck look ahead
     for q, p in fr:
         side = (q['pelvis'] @ RQ['pelvis'].inverted() @ Vector((1, 0, 0))); side.z = 0
         for b, k in (('neck_01', .4), ('head', 1)): q[b] = Quaternion(side.normalized(), math.radians(-deg * k)) @ q[b]
-gaze(idle, 14); gaze(clips['walk'], 10)
-for q, p in clips['direct']:
-    for b in BONES:                                          # hands rest as in the idle clip
-        if b not in q and b.startswith(('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')):
-            s = b[-1]; e = f'lowerarm_{s}'; q[b] = q[e] @ idle[0][0][e].inverted() @ idle[0][0][b]
-# Come ahead: upper arms at shoulder height, forearms beckon towards the head
-base = idle * 3; come = []; N = len(base); beats = 7
-for i, (q, p) in enumerate(base):
-    q = dict(q); t = i / N * beats * 2 * math.pi; a = .5 - .5 * math.cos(t + .35 * math.sin(t)); lag = .5 - .5 * math.cos(t - .55)
+gaze(clips['idle'], 14); idle = clips['idle']
+def hands(fr):                                               # the captures have no wrists or fingers: take relaxed ones
+    for q, p in fr:
+        for b in BONES:
+            if b not in q and b.startswith(('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')): e = f'lowerarm_{b[-1]}'; q[b] = q[e] @ idle[0][0][e].inverted() @ idle[0][0][b]
+    return fr
+def planted(fr):
+    """Standing takes: hold each foot still while it carries weight, and let the leg follow."""
+    W = [solve(q, p) for q, p in fr]
     for s in 'lr':
-        e = .03 * math.sin(i / N * 2 * math.pi * (2 if s == 'l' else 3)); arm(q, s, (.90, -.36, .02 + .09 * a + e), (.22 - .10 * a, -.72 + .92 * a, .62 + .42 * a), 2.7, .10 - .34 * lag)
-    fingers(q, .10 + .16 * lag); come.append((q, p))
-clips['come'] = come
+        A = np.array([w['foot_' + s].translation[:] for w in W]); v = np.r_[0, np.linalg.norm(np.diff(A[:, :2], axis=0), axis=1)] * FPS; still = v < .16; T = A.copy(); i = 0
+        while i < len(A):
+            if not still[i]: i += 1; continue
+            j = i
+            while j < len(A) and still[j]: j += 1
+            T[i:j, :2] = A[i:j, :2].mean(0); i = j
+        k = np.hanning(9); k /= k.sum(); pad = np.r_[T[-4:], T, T[:4]]; T = np.stack([np.convolve(pad[:, c], k, 'valid') for c in range(3)], 1)
+        for f, (q, p) in enumerate(fr): author.leg(q, p, s, Vector((*T[f, :2], A[f, 2])), None)
+    return fr
+author = Author(BONES, REST, PARENT, tdir, idle, FPS)
+clips['wait'] = planted(hands(capture(*json.loads(os.environ.get('WAIT', '["111_28", 6.6, 7.6]')), 20)))
+clips['wait2'] = planted(hands(capture(*json.loads(os.environ.get('WAIT2', '["113_21", 0.7, 8.2]')), 20)))
+clips['shift'] = planted(hands(capture('40_10', .2, 4.6, 24)))
+clips['talk'] = library('Idle_Talking_Loop'); gaze(clips['talk'], 6)
+clips['walk'], extra['walk'] = cycle(os.environ.get('WALK', '07_01')); hands(clips['walk'])
+clips['jog'], extra['jog'] = cycle(os.environ.get('JOG', '16_35')); hands(clips['jog'])
+clips['kneel'] = library('Fixing_Kneeling'); clips['brace'] = library('Crouch_Idle_Loop')
+clips |= author.signals()
 
-order = ['idle', 'walk', 'come', 'direct', 'kneel', 'brace']; g = open(D + '/Crew-C01-web.glb', 'rb').read(); n = struct.unpack('<I', g[12:16])[0]; J = json.loads(g[20:20 + n]); joints = [J['nodes'][i]['name'] for i in J['skins'][0]['joints']]
+order = list(clips); g = open(D + '/Crew-C01-web.glb', 'rb').read(); n = struct.unpack('<I', g[12:16])[0]; J = json.loads(g[20:20 + n]); joints = [J['nodes'][i]['name'] for i in J['skins'][0]['joints']]
 Y = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); inv = {b: REST[b].inverted() for b in BONES}
 rows, meta, at = [], {}, 0
+def slide(P):                                               # worst sideways speed of the foot that stands, metres per second
+    out = []
+    for i in range(len(P) - 1):
+        z = {s: min((P[i][b] @ inv[b] @ v).z for b, v in SOLES if b[-1] == s) for s in 'lr'}; s = min(z, key=z.get); b = 'foot_' + s
+        out.append((P[i + 1][b].translation - P[i][b].translation).xy.length * FPS)
+    return round(float(np.percentile(out, 95)), 3)
 for k in order:
     P = ground([solve(q, p) for q, p in clips[k]], k == 'kneel'); info = {'start': at, 'frames': len(P)}; at += len(P)
-    if k == 'walk':                                          # deck speed: how fast the planted foot moves back
-        v = [];
-        for i in range(len(P)):
-            a, b = P[i], P[(i + 1) % len(P)]; s = min('lr', key=lambda s: (a['foot_' + s] @ inv['foot_' + s] @ SOLES['lr'.index(s)][1]).z + (a['ball_' + s] @ inv['ball_' + s] @ SOLES[2 + 'lr'.index(s)][1]).z); v.append((b['foot_' + s].translation.y - a['foot_' + s].translation.y) * FPS)
-        info['speed'] = round(float(np.median(v)), 3)
+    if k in extra: info['speed'] = extra[k]
+    info['slide'] = slide(P) if k not in extra else 0
+    if k in author.once: info['once'] = True
     for w in P: rows.append([[x for r in (Y @ w[b] @ inv[b] @ Y.inverted())[:3] for x in r] for b in joints])
     meta[k] = info; clips[k] = P
 np.asarray(rows, np.float16).tofile(D + '/Crew-Motion.bin')
 # Hand positions, for things people hold
-json.dump({'fps': FPS, 'bones': joints, 'neck': [round(v, 4) for v in (Y @ (HEAD['head'] + Vector((0, 0, -.02))))], 'frames': at, 'clips': meta}, open(D + '/Crew-Motion.json', 'w'), separators=(',', ':')); print(at, meta, os.path.getsize(D + '/Crew-Motion.bin'))
+json.dump({'fps': FPS, 'bones': joints, 'neck': [round(v, 4) for v in (Y @ (HEAD['head'] + Vector((0, 0, -.02))))], 'grip': {s: [[round(v, 4) for v in Y @ x] for x in ((HEAD[f'hand_{s}'] * .42 + HEAD[f'middle_01_{s}'] * .58) + author.palm[s] * .032, (HEAD[f'index_01_{s}'] - HEAD[f'pinky_01_{s}']).normalized())] for s in 'lr'}, 'frames': at, 'clips': meta}, open(D + '/Crew-Motion.json', 'w'), separators=(',', ':')); print(at, meta, os.path.getsize(D + '/Crew-Motion.bin'))
 if len(sys.argv) > 4:                                        # contact sheet of poses
     for o in list(bpy.data.objects):
         if o.type == 'MESH' and o.name != 'Crew_Near' and o.name != 'LookX': o.hide_render = True
     me = bpy.data.objects['Crew_Near']; me.hide_render = False; pb = rig.pose.bones
     m = bpy.data.materials.new('x'); m.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.5, .4, .2, 1); me.data.materials.clear(); me.data.materials.append(m)
-    im = []
-    for k in order:
-        for t in (0, .22, .45, .7):
-            w = clips[k][int(t * len(clips[k]))]
+    only_ = os.environ.get('SHOW'); show = only_.split(',') if only_ else order; from PIL import Image, ImageDraw; S = Image.new('RGB', (6 * 230, len(show) * 290)); dr = ImageDraw.Draw(S)
+    for j, k in enumerate(show):
+        for i in range(6):
+            w = clips[k][int((i + .5) / 6 * len(clips[k]))]
             for b in BONES: pb[b].matrix = w[b]; bpy.context.view_layer.update() if b in PARENT.values() else None
-            bpy.context.view_layer.update(); f = f'/tmp/w/pose{len(im)}.jpg'; look(f, size=(300, 380), frm=(1.6, -3.4, 1.5), target=(0, 0, .95), lens=52, samples=6); im.append(f)
-    from PIL import Image; S = Image.new('RGB', (2400, 1140))
-    for i, f in enumerate(im): S.paste(Image.open(f), (i % 8 * 300, i // 8 * 380))
+            bpy.context.view_layer.update(); look('/tmp/pose.jpg', size=(230, 290), frm=(1.7, -3.9, 1.6), target=(0, -.1, 1.0), lens=50, samples=5); S.paste(Image.open('/tmp/pose.jpg'), (i * 230, j * 290))
+        dr.text((6, j * 290 + 4), k, fill=(0, 0, 0))
     S.save(sys.argv[4], quality=88)

@@ -55,7 +55,7 @@ for side in (1, -1):
 
 # --- Gloves -----------------------------------------------------------------
 c = coords(skin); hands = ['hand_', 'index_01_', 'index_02_', 'index_03_', 'middle_01_', 'middle_02_', 'middle_03_', 'pinky_01_', 'pinky_02_', 'pinky_03_', 'ring_01_', 'ring_02_', 'ring_03_', 'thumb_01_', 'thumb_02_', 'thumb_03_']
-w = weight(skin, [h + s for h in hands for s in 'lr']); g = cut(skin, (np.abs(c[:, 0]) > .438) & (w > .02), 'P_Gloves'); smooth(g, .5, 2)
+w = weight(skin, [h + s for h in hands for s in 'lr']); tips = weight(skin, [h + s for h in hands[1:] for s in 'lr']); g = cut(skin, ((np.abs(c[:, 0]) > .438) & (w > .02)) | (tips > .3), 'P_Gloves'); smooth(g, .5, 2)
 x = np.abs(coords(g)[:, 0]); offset(g, .0035 + .013 * ss(.485, .455, x)); subdivide(g, 1); add(g, 'gloves')
 
 # --- Face and neck, the rest of the head is under the helmet ------------------

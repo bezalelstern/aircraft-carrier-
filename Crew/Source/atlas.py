@@ -10,7 +10,7 @@ high = [o for o in bpy.data.objects if o.get('part')]
 for o in list(bpy.data.objects):
     if o.type == 'MESH' and not o.get('part'): bpy.data.objects.remove(o)
 # Triangles per object and texture scale, near level
-BUDGET = dict(face=(700, 1.9), jersey=(1000, 1), trousers=(1050, .8), vest=(1250, 1.25), boots=(420, .8), sole=(90, .45), gloves=(820, 1), helmet=(210, 1.35), liner=(260, .8), cup=(300, 1.1), black=(140, .8), strap=(90, .8), lens=(90, .8))
+BUDGET = dict(face=(700, 1.9), jersey=(1500, 1), trousers=(1250, .8), vest=(1900, 1.3), boots=(420, .8), sole=(90, .45), gloves=(1000, 1), helmet=(330, 1.4), liner=(260, .8), cup=(300, 1.1), black=(140, .8), strap=(90, .8), lens=(90, .8))
 NAMES = list(BUDGET)
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
 low = []
