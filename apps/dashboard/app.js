@@ -534,16 +534,19 @@ function undo(d, m) {
 }
 
 // ---------------------------------------------------------------- screens and data
+const SCREENS = ['main', 'map', 'review', 'models', 'merges']
 function route() {
   const k = location.hash.slice(1)
-  screen = ['main', 'review', 'models', 'merges'].includes(k) ? k : 'main'
-  for (const s of ['main', 'review', 'models', 'merges']) $('screen-' + s).hidden = s !== screen
+  screen = SCREENS.includes(k) ? k : 'main'
+  for (const s of SCREENS) $('screen-' + s).hidden = s !== screen
   for (const a of document.querySelectorAll('#bar nav a')) a.hash === '#' + screen ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   if (stage) stage.run(screen === 'models' || screen === 'review')
   // The stage is one element. Coming back to a screen draws its model again.
   if (screen === 'review') { if (stageAt !== $('review-body').lastChild) $('review-body').dataset.stamp = ''; drawReview() }
   if (screen === 'models') drawModels()
   if (screen === 'merges') drawMerges()
+  // The deck map is a page of its own in map/. It starts when it is opened for the first time.
+  if (screen === 'map' && !$('screen-map').firstElementChild) $('screen-map').append(h('iframe', { src: 'map/index.html', title: 'Deck map' }))
   if (screen === 'main') { drawEnvironment(); drawTasks() }
   drawSince()
 }

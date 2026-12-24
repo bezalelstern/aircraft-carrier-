@@ -33,6 +33,10 @@ A task belongs to the agent in its field `agent`, otherwise to the agent that li
 
 Some views, such as the page installed as an app, do not run one artifact inside another. The page then shows its own copy of the flight deck from `deck/`. After every update of the flight deck page, publish the same files under `deck/` in this artifact (`publish_files`, mode `patch`) and set `system/environment.deck` to the commit. Until then the page says that its copy is behind. Reviews show a button that opens the version in its own window.
 
+## The Map screen
+
+`map/index.html` in this artifact is the deck map of `apps/deck`. After a change there, run `node tools/deck-page.mjs` and publish `Ocean/dist/Ford-Deck-Map.html` as `map/index.html` (`publish_files`, mode `patch`).
+
 ## A review
 
 `reviews/<short id>`:

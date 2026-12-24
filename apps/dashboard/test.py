@@ -99,6 +99,15 @@ with sync_playwright() as p:
     pg.click('#lists .task:visible >> nth=0'); pg.wait_for_selector('dialog[open]'); shot('task'); pg.keyboard.press('Escape')
     pg.select_option('#by', 'topics')
 
+    # The deck map is a page of its own. It loads once and stays where it was.
+    if (site / 'map/index.html').is_file():
+        assert not js("!!document.querySelector('#screen-map iframe')")
+        pg.click('nav a[href="#map"]'); pg.wait_for_selector('#screen-map iframe')
+        chart = next(f for f in (pg.wait_for_timeout(1500), pg.frames)[1] if f.url.endswith('map/index.html'))
+        chart.wait_for_function("document.querySelectorAll('#log li').length===16"); shot('map')
+        pg.click('nav a[href="#main"]'); pg.click('nav a[href="#map"]')
+        assert js("document.querySelectorAll('#screen-map iframe').length") == 1
+
     pg.goto('http://page.test/index.html?qa#models')
     ready()
     for card in range(js("document.querySelectorAll('#shelf .card').length")):

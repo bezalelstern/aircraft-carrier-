@@ -27,6 +27,7 @@ button.link{background:none;border:0;padding:0 2px;min-height:28px;text-decorati
 #env{flex:1;min-height:0;display:grid;place-items:center}#env>*{max-width:100%}#env iframe{display:block;width:100%;height:100%;border:0}.wait{color:var(--dim);height:100%;display:grid;place-items:center}
 a.open{display:inline-block;background:var(--ink);color:var(--on);border-radius:6px;padding:9px 16px;margin-top:12px;font-weight:600;text-decoration:none}
 #env-note{padding:7px 14px;background:var(--plate);color:var(--dim);font-size:14px}
+#screen-map iframe{display:block;width:100%;height:100%;border:0}
 #board{display:flex;flex-direction:column;overflow:hidden}
 .tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}.tools input{flex:1 1 100%}.tools select{flex:1}
 #since{padding:10px 16px;background:var(--raise);font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
@@ -96,5 +97,5 @@ dialog h2{font-size:24px;margin-bottom:8px}dialog p,dialog label{margin-top:10px
 dialog code{overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--on);padding:10px 16px;border-radius:6px;max-width:90vw;z-index:9}
 @media(max-width:900px){body{overflow:auto}html,body{height:auto;min-height:100%}#bar{height:auto;flex-wrap:wrap;gap:6px 16px;padding:8px 14px}#bar nav{height:44px;overflow-x:auto}#bar nav a{padding:0 9px}#state{margin:0;text-align:left}
-.screen,#screen-main,#screen-review,#screen-models{display:block}#deck{height:62vh}#board,#lists,#topics{overflow:visible}.agent-set{grid-template-columns:1fr 1fr}#stage{display:block;height:auto}#view{height:56vh}#review-body,#models-body{display:block}.verdict{grid-template-columns:minmax(0,1fr);max-height:none}.verdict .act{width:auto}.scene{height:70vh}.tools{flex-wrap:wrap}}
+.screen,#screen-main,#screen-review,#screen-models{display:block}#deck{height:62vh}#board,#lists,#topics{overflow:visible}.agent-set{grid-template-columns:1fr 1fr}#stage{display:block;height:auto}#view{height:56vh}#review-body,#models-body{display:block}.verdict{grid-template-columns:minmax(0,1fr);max-height:none}.verdict .act{width:auto}.scene{height:70vh}#screen-map{height:calc(100vh - 110px)}.tools{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
