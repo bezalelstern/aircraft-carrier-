@@ -75,7 +75,7 @@ jobs:
             *) tests= ;;
           esac
           # A small artifact marks content that passed, so main does not repeat its pull request.
-          content=$(git ls-tree HEAD apps Ocean Crew Landing Simulation Aircraft Ford Web config tests tools | sha256sum | cut -c1-20)
+          content=$(git ls-tree -r HEAD apps Ocean Crew Landing Simulation Aircraft Ford Web config tests tools | grep -vE '\.md$|config/rounds\.json$' | sha256sum | cut -c1-20)
           key="passed-$content-$(echo "$tests" | sha256sum | cut -c1-8)"
           seen=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$key" --jq '[.artifacts[] | select(.expired | not)] | length')
           echo "Browser tests: ${tests:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
