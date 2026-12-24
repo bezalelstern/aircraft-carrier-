@@ -4,6 +4,8 @@
 
 One offline Three.js application shares the S46 ocean, ship E04, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
+[Open improvements and verification steps](I03-Follow-up.md)
+
 ## Build and run
 
 From the repository root, with Node 22 or later and npm installed, run
