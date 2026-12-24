@@ -10,6 +10,7 @@ import {shade} from './shade.js'
 import {height,swellGLSL} from "./swell.js"
 import {bubbles,foamGLSL} from "./foam.js"
 import {follow} from "./motion.js"
+import {kelvin,kelvinGLSL} from './kelvin.js'
 import {wake,history,sternGLSL} from "./wake.glsl.js"
 import {widths,hullGLSL,bowGLSL} from "./contact.js"
 import {Reflector} from "three/addons/objects/Reflector.js"
@@ -29,7 +30,7 @@ export function ocean(scene,ship,renderer,params){
  const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
  const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
  const impacts=loads(),past=launchHistory()
- const uniforms={launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const uniforms={kelvinMap:{value:kelvin()},launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},beam:{value:widths()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
  uniforms.froth={value:fft.tex}
  Object.assign(uniforms,{castMap:{value:null},castMatrix:{value:new T.Matrix4()},castOn:{value:0},castSpread:{value:new T.Vector2(.0052,.0038)},castBias:{value:.0008}})
@@ -39,7 +40,7 @@ export function ocean(scene,ship,renderer,params){
  varying vec4 swellData;
  uniform float time,travel,knots;
  uniform float gpu;uniform sampler2D wave,detail,chop;
- ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}
+ ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${kelvinGLSL}
  void main(){
   p=(modelMatrix*vec4(position,1.)).xyz;
   if(contactMode>.5 && p.x>68. && p.x<218.){
@@ -55,7 +56,7 @@ export function ocean(scene,ship,renderer,params){
   vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
   float runup=exp(-abs(contactMode>.5?hullGap(p):sideGap(p.xz))*.19)*storm;
   float slam=smoothstep(-1.,4.8,swellData.x+2.6*swellData.w);
-  p.y+=hullWave(p.xz)+crest.x+sternHeight(p.xz)+(1.-contactMode)*runup*slam*(2.6+crest.x*.95);
+  p.y+=hullWave(p.xz)+kelvinAt(p.xz).x*(1.-smoothFar)+crest.x+sternHeight(p.xz)+(1.-contactMode)*runup*slam*(2.6+crest.x*.95);
   p.xz+=swellData.yz*1.43*(1.-runup);
   float curl=contactMode>.5?.38*min(1.6,crest.z)*smoothstep(0.,2.5,abs(p.z)):crest.z*.51;
   p.z+=sign(p.z)*curl;
@@ -70,7 +71,7 @@ export function ocean(scene,ship,renderer,params){
  varying vec4 swellData;
  uniform float time,travel,knots;
  uniform float gpu;uniform sampler2D wave,detail,chop;
- ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${shade}${glitterGLSL}
+ ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${kelvinGLSL}${shade}${glitterGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=distort(p.xz,p.xz+vec2(travel,0.));
@@ -105,10 +106,12 @@ export function ocean(scene,ship,renderer,params){
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
   vec2 secondary=mat2(.798,.603,-.603,.798)*q;
   slope+=texture2D(wave,secondary/129.+.0019*time).bg*.46*slopeFade*offshoreWeight;
+  slope*=1.-.42*slick(p.xz)*steep;
+  slope+=kelvinAt(p.xz).yz;
   float power=smoothstep(0.,28.,knots);
   vec3 breaking=breaker(p.xz,power);
   vec3 face=normalize(cross(dFdx(p),dFdy(p)));
-  slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.));
+  slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.)*exp(-max(0.,-p.x-160.)/70.));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
   float shadeRaw=shipShade(p);

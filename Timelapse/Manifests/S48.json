@@ -1,0 +1,13 @@
+{
+ "id": "S48",
+ "parent": "S47",
+ "track": "sea",
+ "summary": "New stern wake: foam heaps up behind the transom, a beam-wide turquoise trail runs far aft, and the Kelvin wave pattern spreads behind the ship",
+ "date": "2026-12-24T11:01:10.256486+00:00",
+ "source": "Snapshots/S48.html",
+ "sha256": "918814930a3713dd32c72e1eb1eb640517847245cd31ce4f6f0e3c43ae826f48",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S48Hero.jpg",
+ "frame_sha256": "ab803e877c731223800f19fec4ccc32f1ac9546356b3a2e4c8deecdd5b30d0b7"
+}
