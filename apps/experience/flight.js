@@ -5,7 +5,6 @@ import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { createAid } from './aid.js'
-import { halo } from './jet.js'
 import { launch } from '../../Simulation/Web/sim.js'
 import { recover } from '../../Landing/Web/recovery.js'
 import placement from '../../Aircraft/Layout/Placement.json'
@@ -16,7 +15,7 @@ const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
   KT = 0.514444,
   DECK = 20.02
 
-export function createFlight({ model, jet, machinery, audio, supported, night }) {
+export function createFlight({ model, jet, machinery, audio, supported, night, lights }) {
   const L1 = placement.active_in_B.L1,
     shuttle2 = machinery.parts.shuttle_2
   // Distance from the aircraft origin to the shuttle at rest, as parked on catapult 2.
@@ -107,13 +106,13 @@ export function createFlight({ model, jet, machinery, audio, supported, night })
     machinery.parts[w.m.id].pull = (run) => w.set({ run, up: 0.13 })
   // The ball of the landing aid shows how far the jet is off its glide path.
   const ball = machinery.parts.landing_ball
-  const aid = createAid({ model, ball, astern: first.U.clone().negate(), map: halo() })
+  const aid = createAid({ lights, ball })
   function updateBall(S) {
     const deg = S ? onBall() : null,
       v = deg == null ? 0 : clamp(deg / (ball.degrees / 2), -1, 1)
     if (Math.abs(ball.value - v * ball.max) > 1e-4) machinery.set('landing_ball', v * ball.max)
     const on = !!S && S.wave != null && t > S.wave && t < S.wave + 5
-    aid.signal(on, on && Math.floor((t - S.wave) * 3.4) % 2 === 0)
+    aid.signal(!!S, on, on && Math.floor((t - S.wave) * 3.4) % 2 === 0)
   }
   // Where the lens stands: metres forward along the landing line and to port of it.
   const LENS = (() => {

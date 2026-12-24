@@ -80,8 +80,10 @@ with sync_playwright() as p:
     click('#waveOff')
     assert max(abs(a - b) for a, b in zip(state()['jet'], before['jet'])) < 1e-6, 'the jet jumps'
     js('flightQA.seek(10.62)')
-    s = state()
+    draw()
+    s, lamps = state(), js('lampQA.levels()')
     assert s['aid']['wave'] and s['aid']['red'], s['aid']
+    assert lamps['lens_waveoff'] > 0 and lamps['lens_datum'] == 0 and lamps['lens_ball'] > 0, lamps
     assert 'waved off' in js("document.querySelector('#result').textContent")
     shot('ui-waveoff')
     js('flightQA.seek(20)')

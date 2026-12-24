@@ -17,7 +17,7 @@ export const PARKED = {
   nose_compress: 0.8,
 }
 
-export function halo() {
+function halo() {
   const c = document.createElement('canvas')
   c.width = c.height = 128
   const x = c.getContext('2d'),

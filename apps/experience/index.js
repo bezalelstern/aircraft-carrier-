@@ -61,6 +61,7 @@ registerExperience(async (api) => {
     play,
     fleet,
     squad,
+    lights,
     gear,
     env,
   } = api
@@ -86,6 +87,7 @@ registerExperience(async (api) => {
   })
   flight = createFlight({
     night: flameNight,
+    lights,
     model, jet, machinery, audio, supported: onDeck })
 
   // arrange() raises deflector 2 for flight operations; keep the panel in step.
@@ -1539,7 +1541,7 @@ registerExperience(async (api) => {
       jet.light(sky.glow, flight.spread(), sky, cam.fov, flight.time())
     jet.taxi(jet.root.visible && rolls, real, sky, cam)
     jet.indexer(jet.root.visible && (flight.mode() ? flight.indexer() : manual.indexer), real, sky, cam)
-    flight.aid.update(sky, cam, performance.now() / 1000)
+    flight.aid.update()
     if (watch && !flight.mode()) {
       // Keep the chosen orbit while the subject moves, in ship coordinates.
       const now = watch(),

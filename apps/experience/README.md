@@ -2,7 +2,7 @@
 
 ![Launch at dusk with both afterburners lit](../../Timelapse/Frames/I08.jpg)
 
-One offline Three.js application shares the S46 ocean, ship E04, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S46 ocean, ship F01, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
 [Open improvements and verification steps](I03-Follow-up.md)
 
@@ -51,7 +51,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | lens.js | Optional screen effects after rendering |
 | ../../Landing/Web/wire.js | E04 flexible wire renderer shared with the landing viewer |
 | flight.js | Launch and landing playback and sound events. The launch comes from Simulation/Web/sim.js, the landing from Landing/Web/recovery.js |
-| aid.js | Lights of the landing aid: green datum lights, amber ball, red wave-off lights |
+| aid.js | Drives the landing aid lamps of the ship lights: moving ball, red for a low approach, red wave-off flash |
 | burner.js | Afterburner of the F/A-18F light viewer (`plume.js`, unchanged) in this scene: ray-marched jet, hot engine parts, light on the deck, heat shimmer |
 | jet.js | The rigged F/A-18F: pose tables, engines, lights |
 | machinery.js | Lifts, deflectors and shuttles from the motion rows in the ship file |
@@ -85,11 +85,13 @@ node --test tests/towing.test.mjs
 python3 tests/experience.py
 python3 tests/controls.py
 python3 tests/director.py
+python3 tests/lights.py
+node --test tests/lights.test.mjs
 ```
 
 The Scene tab also has:
 
-- **Night**: a moonlit sky with stars, a dark sea, flight-deck edge and landing-area lamps and lit island windows. The lamp positions are a visual layout, not the ship's real lighting plan.
+- **Night**: a moonlit sky with stars and a dark sea. The ship lights follow photos, a video and the navigation rules for CVN-78: see [Ship lights](../../Docs/Ford-Lights.md). **More** has buttons for ship lights, floodlights and landing lights.
 - **Mesh** and **See-through**: draw only the triangle edges of the models, with hidden lines removed or shown. These are the triangles of the web exports, not the Blender quads. Sea, sky, particles and lamps are hidden.
 
 Both are also in the standalone sea viewer. They have only been checked in software WebGL, not on a real GPU or phone.
