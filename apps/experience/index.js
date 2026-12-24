@@ -21,6 +21,7 @@ import { jetPanel } from './panels/jet.js'
 import { airwingPanel } from './panels/airwing.js'
 import { deckPanel } from './panels/deck.js'
 import { crewPanel } from './panels/crew.js'
+import { mastsPanel } from './panels/masts.js'
 import { towPanel } from './panels/tow.js'
 import { dockPanel } from './panels/dock.js'
 import { qaPanel } from './panels/qa.js'
@@ -70,6 +71,7 @@ registerExperience(async (api) => {
     if (id.startsWith('lift_')) app.dirtyRiders = true
     shadows.redraw()
     app.paintDeck(id)
+    app.paintMasts?.(id)
   })
   // The E-2D and MH-60 that fly. Each type is made once and hidden between flights.
   const NUMBER = { E2D: '600', MH60R: '701', MH60S: '613' },
@@ -239,6 +241,7 @@ registerExperience(async (api) => {
   jetPanel(app)
   airwingPanel(app)
   deckPanel(app)
+  mastsPanel(app)
 
   const { paintAll } = app
 
@@ -337,7 +340,7 @@ registerExperience(async (api) => {
 
   const {
     director, grade, choosePlane, paintStory, paintFlight, chase, choose, stop, release, poseManual,
-    hearManual, listOthers, hearParked, crowd, job, listTow, dropTow, work, paintTug,
+    hearManual, listOthers, hearParked, stepMasts, crowd, job, listTow, dropTow, work, paintTug,
   } = app
 
   machinery.set('deflector_2', getDeck() === 'flight' ? 50 : 0)
@@ -351,6 +354,7 @@ registerExperience(async (api) => {
   // dt is already scaled by the replay speed here, as the sea is.
   function tellStory(dt, paused) {
     app.clock += dt
+    stepMasts(dt)
     story.step(dt)
     if (!dt) {
       // Follow the ship, which may still settle in the waves.
@@ -388,6 +392,7 @@ registerExperience(async (api) => {
   function tick(dt, paused, advanced = false) {
     if (story.on) return tellStory(dt, paused)
     machinery.step(dt)
+    stepMasts(dt)
     if (tractors.step(dt)) shadows.redraw()
     if (work(dt)) shadows.redraw()
     const flap = dt ? app.parked.step(dt, height) : ''

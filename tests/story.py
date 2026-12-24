@@ -40,7 +40,7 @@ with sync_playwright() as play:
       const $ = id => document.getElementById(id), before = flightQA.state().parts
       $('story').click()
       check(flightQA.tell.on, $('storyNote').textContent)
-      check([...document.querySelectorAll('[data-tab]')].filter(s => s.inert).length === 3, 'deck controls stay open')
+      check([...document.querySelectorAll('[data-tab]')].filter(s => s.inert).length === 4, 'deck controls stay open')
       const round = ['parked', 'hooking', 'towed', 'unhooking', 'starting', 'taxi_out', 'spreading', 'launching', 'circuit', 'landing', 'taxi_in', 'stopping', 'waiting', 'hooking', 'pushed', 'unhooking', 'parked']
       const first = play(s => s.cycle === 2)
       check(JSON.stringify(first.seen) === JSON.stringify(round), 'order: ' + first.seen)

@@ -1,17 +1,17 @@
 # Mechanics, motions and sounds
 
-24 December 2026, integrated viewer I13, ship F02, F/A-18F G07, air wing W03, tractors Q01, crew C02. "In the viewer" means that it moves or is heard in [apps/experience](../apps/experience/README.md). One row counts each independent moving part of a type. The three MH-60 variants and all copies of an aircraft count once.
+24 December 2026, integrated viewer I14, ship F02, F/A-18F G07, air wing W03, tractors Q01, crew C02. "In the viewer" means that it moves or is heard in [apps/experience](../apps/experience/README.md). One row counts each independent moving part of a type. The three MH-60 variants and all copies of an aircraft count once.
 
 | Group | Exists | In the viewer | Missing there |
 | --- | ---: | ---: | --- |
-| Ship machinery | 42 | 16 | 9 weapon mounts, 3 barrel sets, 2 radars, 2 antennas, searchlight |
+| Ship machinery | 42 | 21 | 9 weapon mounts, 3 barrel sets |
 | F/A-18F | 15 | 15 | |
 | E-2D | 10 | 10 | |
 | MH-60R and MH-60S | 5 | 5 | |
 | Tractor and tow bar | 5 | 5 | |
 | Deck crew clips | 24 | 18 | `idle`, `salute`, turn left and right (2 hands, 2 wands) |
 | Ship in the sea | 6 | 6 | |
-| **Total** | **107** | **75** | **32** |
+| **Total** | **107** | **80** | **27** |
 | Sounds on `main` | 24 | 22 | Computed landing blow and wire ping. Mixed clips replace them |
 | Sounds in I12, waiting for approval by ear | 13 | 0 | All 13 |
 
@@ -27,11 +27,11 @@
 | Ball of the landing aid | 1 | Yes |
 | Weapon mounts, train and elevation: Phalanx 3, RAM 2, ESSM 2, Mk 38 2 | 18 | No |
 | Phalanx barrels | 3 | No |
-| Navigation radars | 2 | No |
-| Folding antennas | 2 | No |
-| Searchlight | 1 | No |
+| Navigation radars | 2 | Yes |
+| Folding antennas | 2 | Yes |
+| Searchlight | 1 | Yes |
 
-The last five run in the ship viewer `Web/Ford-F02-Viewer.html`. The parts are already in the ship file that the integrated viewer loads. Only controls are missing.
+The weapon mounts stay at rest in the integrated viewer. They move in the ship viewer `Web/Ford-F02-Viewer.html`.
 
 ## Aircraft
 
