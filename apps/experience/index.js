@@ -74,7 +74,7 @@ registerExperience(async (api) => {
     shadows.redraw()
     paintDeck(id)
   })
-  flight = createFlight({ model, jet, machinery, audio, supported: onDeck })
+  flight = createFlight({ model, jet, machinery, audio, env, supported: onDeck })
 
   // arrange() raises deflector 2 for flight operations; keep the panel in step.
   function layout(name, flying) {
@@ -1242,6 +1242,7 @@ registerExperience(async (api) => {
         quality,
         nodes: jet.count,
         jet: jet.root.position.toArray(),
+        wet: env().wet, spray: flight.spraying(),
         contact: flight.contact.wheels.map(w=>[w.loaded,w.gap,w.mesh.visible]),
         slide: machinery.parts['shuttle_' + flight.catapult()].value,
         audio: audio.ctx?.state,

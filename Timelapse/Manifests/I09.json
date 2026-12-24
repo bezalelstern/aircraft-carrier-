@@ -1,0 +1,24 @@
+{
+  "id": "I09",
+  "parent": "I08",
+  "track": "integration",
+  "date": "2026-12-24T02:28:18.718859+00:00",
+  "summary": "Wheel spray follows the wet deck and wind",
+  "camera": "Close chase",
+  "source": "Snapshots/I09.html",
+  "image": "Frames/I09.jpg",
+  "frame_sha256": "92fa20b988ca70a086d92731a48a84c2198775c12cc2d403779f22d9177cfe97",
+  "experience": "I09",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 31315920,
+  "sha256": "55587441ca7cab473cbfa1515383aaba3234dfbea9e516b6905bf80f988f5e41"
+}

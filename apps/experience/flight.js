@@ -1,3 +1,4 @@
+import { runwaySpray } from './runway.js'
 import { wheelContact } from './contact.js'
 // The two flight sequences: catapult launch from any of the four catapults and an
 // arrested landing. Simulation/Web/sim.js computes both from the chosen weight,
@@ -15,7 +16,7 @@ const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
   KT = 0.514444,
   DECK = 20.02
 
-export function createFlight({ model, jet, machinery, audio, supported }) {
+export function createFlight({ model, jet, machinery, audio, env, supported }) {
   const L1 = placement.active_in_B.L1,
     shuttle2 = machinery.parts.shuttle_2
   // Distance from the aircraft origin to the shuttle at rest, as parked on catapult 2.
@@ -118,6 +119,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     puffs.push(s)
   }
   const contact = wheelContact(model,jet,effects,supported,puffT)
+  const spray = runwaySpray(effects,contact.wheels,puffT)
   effects.visible = false
   effects.traverse((o) => o.layers.set(deckLayer))
 
@@ -217,6 +219,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     })
     const free = airborne(t,S)
     contact.update(TRACK[mode].a, val('mc'), val('nc'),free)
+    spray(t, TRACK[mode].a, val('vdeck'), env(), S.wind, L ? t-S.t0 : t-S.td)
     jet.engines(val('ab'), val('thr'), t)
     jet.petals(val('ab') > 0.01 ? 1 : 1 - 2 * val('thr'))
     updateWires(L ? null : S)
@@ -396,6 +399,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
   return {
     settings,
     contact,
+    spraying: () => effects.visible && spray.visible,
     catapults,
     solve,
     start,

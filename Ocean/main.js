@@ -139,7 +139,7 @@ async function start(){
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   fleet,squad,stand,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:Math.min(1,clock.value),storm,glow:glowing,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),storm,wet:soak.level(),night:Math.max(0,clock.value-1),flash:sea.uniforms.flash.value,glow:glowing,pixels:innerHeight*sharp.ratio})})
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
