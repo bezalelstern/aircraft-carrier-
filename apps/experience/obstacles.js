@@ -155,7 +155,7 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
   // part: 'low' for a tractor, 'high' for an aircraft. dy: height above the deck.
   function around({ part, dy = 0, spot, tractor }) {
     const list = []
-    const add = (label, boxes) => list.push({ label, boxes })
+    const add = (label, boxes, spot) => list.push({ label, boxes, spot })
     if (!dy) {
       add('the island', [island])
       for (const d of deflectors)
@@ -164,7 +164,7 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
     if (!dy && wall && net.value > 2) add('the raised barricade', [wall])
     for (const r of rows())
       if (r.spot !== spot && Math.abs(r.dy - dy) < 1)
-        add(r.label, outline(r.kind, part, r.x, r.z, r.heading))
+        add(r.label, outline(r.kind, part, r.x, r.z, r.heading), r.spot)
     for (const t of tractors())
       if (t !== tractor && Math.abs(t.dy - dy) < 1)
         add('tractor ' + t.name, [box(t.x, t.z, t.heading, t.back, 1.85, 0.95)])

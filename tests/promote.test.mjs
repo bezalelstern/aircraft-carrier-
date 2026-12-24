@@ -56,6 +56,8 @@ test('needs both aircraft files and skips a broken export', () => {
 test('--check does not write', () => {
   const r = repo({ 'Aircraft/AirWing/Web/AirWing-W02-web.glb': glb(),
     'Aircraft/AirWing/Web/E2D-W02-Geometry-web.glb': glb(),
+    'Aircraft/AirWing/Web/MH60R-W02-Geometry-web.glb': glb(),
+    'Aircraft/AirWing/Web/MH60S-W02-Geometry-web.glb': glb(),
   })
   assert.match(r.run('--check'), /airwing W01 -> W02/)
   assert.equal(r.config(), start)

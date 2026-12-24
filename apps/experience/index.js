@@ -12,7 +12,8 @@ import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
 import { box, createObstacles, overlap } from './obstacles.js'
 import { createTow } from './tow.js'
-import { createHawkeyes } from './hawkeye.js'
+import { createAirwing } from './airwing.js'
+import { createParked } from './parked.js'
 import { createStory, SPOT, TRACTOR_ID } from './story.js'
 import { createDeckCrew } from './crew.js'
 
@@ -77,7 +78,8 @@ registerExperience(async (api) => {
       const e = env()
       return Math.min(1, 0.5 * Math.max(e.dusk, 0.6 * e.storm) + 0.5 * e.night)
     },
-    audio = createAudio($('audio'))
+    audio = createAudio($('audio')),
+    airwing = await createAirwing({ model, squad, glow: jet.glow, beam: jet.beam })
   const onDeck = createGround(model)
   let dirtyRiders = true,
     machinery,
@@ -87,7 +89,17 @@ registerExperience(async (api) => {
     shadows.redraw()
     paintDeck(id)
   })
+  // The E-2D and MH-60 that fly. Each type is made once and hidden between flights.
+  const NUMBER = { E2D: '600', MH60R: '701', MH60S: '613' },
+    flyers = {}
+  const crafts = (type) => {
+    const f = (flyers[type] ??= airwing.craft(type, NUMBER[type]))
+    f.here = () => (f.root.visible = true)
+    f.away = () => (f.root.visible = false)
+    return f
+  }
   flight = createFlight({
+    crafts,
     night: flameNight,
     lights,
     model, jet, machinery, audio, supported: onDeck })
@@ -147,7 +159,7 @@ registerExperience(async (api) => {
   let cleared = new Set()
   // Aircraft that were towed away from their spot: spot -> {x, z, heading in degrees}
   const moved = new Map()
-  let hawkeyes = null
+  let parked = null // E-2D and MH-60 under control
   function overrides() {
     const jets = new Map(),
       wing = new Map()
@@ -159,7 +171,7 @@ registerExperience(async (api) => {
         map.set(r.spot, {
           hidden:
             cleared.has(r.spot) ||
-            (map === jets ? r.spot === manual.spot : !!hawkeyes?.get(r.spot)),
+            (map === jets ? r.spot === manual.spot : !!parked?.get(r.spot)),
           dy: height(r.at.x, r.at.z),
           pose: map === jets ? moved.get(r.spot) : undefined,
         })
@@ -168,7 +180,7 @@ registerExperience(async (api) => {
     shadows.redraw()
   }
   // Parked aircraft that stand in the way of a launch from catapult n.
-  function obstructions(n) {
+  function obstructions(n, half = 12) {
     const track = flight.catapults[n],
       end = track.end + 8,
       c0 = Math.cos(track.a),
@@ -179,10 +191,25 @@ registerExperience(async (api) => {
         dz = r.at.z - track.p.z,
         along = dx * c0 - dz * s0,
         across = dx * s0 + dz * c0
-      if (along > -12 && along < end && Math.abs(across) < 12) found.add(r.spot)
+      if (along > -12 && along < end && Math.abs(across) < half) found.add(r.spot)
     }
     return found
   }
+
+  // What stands where an MH-60 starts and leaves the deck, and the parked aircraft with
+  // the number of the one that flies.
+  function padClear(type) {
+    const { p, a } = flight.pad(type),
+      way = [box(p.x, p.z, a, -14, 11, 10.5), box(p.x, p.z, a, -14, 60, 9.5)],
+      found = new Set()
+    // It slides to port before it goes, so the second rectangle starts beside the spot.
+    way[1].x -= Math.sin(a) * 14
+    way[1].z -= Math.cos(a) * 14
+    for (const o of links.obstacles.around({ part: 'high' }))
+      if (o.spot && o.boxes.some((x) => way.some((y) => overlap(x, y)))) found.add(o.spot)
+    return found
+  }
+  const same = (type) => squad.rows().filter((r) => r.type === type && r.number === NUMBER[type]).map((r) => r.spot)
 
   // ------------------------------------------------------------ camera
   let watch = null // () => ship position that the free camera keeps in view
@@ -218,7 +245,8 @@ registerExperience(async (api) => {
     cam,
     c,
     model,
-    jetRoot: jet.root,
+    subject: () => flight.subject(),
+    pad: () => flight.pad(),
     canvas: api.renderer.domElement,
     tug: () => tractors.list.find((t) => t.id === TRACTOR_ID),
     person: (id) => links.people?.spot(id),
@@ -245,6 +273,14 @@ registerExperience(async (api) => {
       ],
       ['wind', 'Wind on deck', 0, 35, 1, (v) => v + ' kn'],
     ],
+    hawk: [
+      ['mass', 'Gross weight', 19000, 26000, 100, (v) => (v / 1000).toFixed(1) + ' t'],
+      ['wind', 'Wind on deck', 0, 35, 1, (v) => v + ' kn'],
+    ],
+    helo: [
+      ['mass', 'Gross weight', 7500, 10600, 100, (v) => (v / 1000).toFixed(1) + ' t'],
+      ['wind', 'Wind on deck', 0, 35, 1, (v) => v + ' kn'],
+    ],
     landing: [
       [
         'mass',
@@ -268,13 +304,36 @@ registerExperience(async (api) => {
     ],
   }
   let shown = 'launch'
+  // The modes that use a catapult.
+  const CATS = ['launch', 'hawk']
+  // Which aircraft the launch button starts.
+  const FLEET = { F18F: 'F/A-18F', E2D: 'E-2D', MH60R: 'MH-60R', MH60S: 'MH-60S' }
+  let pick = 'F18F'
+  const takeoff = () => ({ F18F: 'launch', E2D: 'hawk' })[pick] || 'helo'
+  const pickButtons = Object.entries(FLEET).map(([type, name]) =>
+    button(name, () => {
+      const flying = flight.mode()
+      choosePlane(type)
+      if (flying) start(takeoff())
+    }),
+  )
+  $('plane').append(...pickButtons)
+  function choosePlane(type) {
+    pick = type
+    mark(pickButtons, pickButtons[Object.keys(FLEET).indexOf(type)])
+    if (type.startsWith('MH60')) flight.settings.helo.type = type
+    $('launch').textContent = type.startsWith('MH60') ? 'Take off' : 'Launch'
+    $('landing').disabled = type !== 'F18F'
+    $('landing').title = type === 'F18F' ? '' : 'Only the F/A-18F lands so far'
+    conditions(takeoff())
+  }
   function conditions(key) {
     shown = key
     const box = $('conditions')
     box.textContent = ''
     $('condTitle').textContent =
-      key === 'launch' ? 'Launch conditions' : 'Landing conditions'
-    $('launchSetup').hidden = key !== 'launch'
+      { launch: 'Launch', hawk: 'Launch', helo: 'Take-off', landing: 'Landing' }[key] + ' conditions'
+    $('launchSetup').hidden = !CATS.includes(key)
     for (const [name, label, min, max, step, format] of setup[key]) {
       slider(
         box,
@@ -291,7 +350,7 @@ registerExperience(async (api) => {
     button(String(n), () => {
       flight.settings.catapult = n
       mark(catButtons, catButtons[n - 1])
-      if (flight.mode() === 'launch') start('launch')
+      if (CATS.includes(flight.mode())) start(flight.mode())
     }),
   )
   $('catPick').append(...catButtons)
@@ -301,6 +360,7 @@ registerExperience(async (api) => {
     button(r + '×', () => {
       audio.reset()
       rate = r
+      flight.speed(r)
       mark(rateButtons, rateButtons[RATES.indexOf(r)])
     }),
   )
@@ -315,6 +375,10 @@ registerExperience(async (api) => {
   })
   function summary() {
     const s = flight.solve(flight.mode()).sum
+    if (flight.mode() === 'helo')
+      return `Vertical take-off at ${(s.mass / 1000).toFixed(1)} t. Unfolding and rotor start are shown faster than in service.`
+    if (flight.mode() === 'hawk')
+      return `Catapult ${flight.catapult()}: ${(s.endAir / 0.514444).toFixed(0)} kn airspeed needed at the end, ${s.peak.toFixed(1)} g peak, settles ${Math.max(0, -s.minZ).toFixed(1)} m below deck level off the edge.`
     if (flight.mode() === 'launch')
       return `Catapult ${flight.catapult()}: ${(s.endAir / 0.514444).toFixed(0)} kn airspeed needed at the end, ${s.peak.toFixed(1)} g peak, settles ${Math.max(0, -s.minZ).toFixed(1)} m below deck level off the edge.`
     if (s.wave != null) {
@@ -415,6 +479,7 @@ registerExperience(async (api) => {
       flight.solve(flight.mode()).sum,
       quality,
     )
+    flight.guest()?.seated(director.active === 'pilot')
     $('now').textContent = lenses[director.active] || 'Free orbit'
   }
   function choose(key) {
@@ -425,6 +490,7 @@ registerExperience(async (api) => {
     mark(['follow', 'pilot', 'side', 'orbit', 'director'].map($), $(key))
     chase()
   }
+  // Slow motion shows single blades.
   for (const [key, label] of Object.entries({
     director: 'Auto edit',
     ...lenses,
@@ -514,7 +580,7 @@ registerExperience(async (api) => {
   function playStory() {
     stop()
     dropTow()
-    if (hawkeyes.clear()) listOthers()
+    if (parked.clear()) listOthers()
     release()
     moved.clear()
     watch = null
@@ -608,7 +674,7 @@ registerExperience(async (api) => {
   function start(key, again) {
     if (story.on) stop()
     dropTow()
-    if (hawkeyes.clear()) listOthers()
+    if (parked.clear()) listOthers()
     $('otherNote').textContent = ''
     release()
     moved.clear()
@@ -616,11 +682,16 @@ registerExperience(async (api) => {
     if (!flight.mode()) original = getDeck()
     tractors.reset(true)
     layout('flight', true)
-    cleared =
-      key === 'launch' ? obstructions(flight.settings.catapult) : new Set()
-    overrides()
+    cleared = new Set()
+    if (key === 'launch') cleared = obstructions(flight.settings.catapult)
+    // The wings of the E-2D reach 12.3 m to each side.
+    if (key === 'hawk') cleared = obstructions(flight.settings.catapult, 16.5)
+    if (key === 'helo') cleared = padClear(flight.settings.helo.type)
     const count = cleared.size
-    $('catNote').hidden = key !== 'launch' || !count
+    if (key === 'hawk') for (const s of same('E2D')) cleared.add(s)
+    if (key === 'helo') for (const s of same(flight.settings.helo.type)) cleared.add(s)
+    overrides()
+    $('catNote').hidden = !CATS.includes(key) || !count
     $('catNote').textContent =
       `${count} parked aircraft removed to clear this catapult.`
     ended = false
@@ -633,7 +704,8 @@ registerExperience(async (api) => {
     paintAll()
     conditions(key)
     choose(view === 'orbit' ? 'director' : view)
-    mark(modeButtons(), $(key))
+    mark(modeButtons(), $(key === 'landing' ? key : 'launch'))
+    $('framing').querySelector('[value=prop]').hidden = !flight.guest()
     $('seek').min = flight.begin()
     $('seek').max = flight.duration()
     $('ops').querySelector('footer').hidden = false
@@ -652,7 +724,8 @@ registerExperience(async (api) => {
     paintFlight()
     shadows.redraw()
   }
-  for (const key of ['launch', 'landing']) $(key).onclick = () => start(key)
+  $('launch').onclick = () => start(takeoff())
+  $('landing').onclick = () => start('landing')
   for (const key of ['orbit', 'side', 'follow'])
     $(key).onclick = () => choose(key)
   $('explore').onclick = stop
@@ -929,60 +1002,123 @@ registerExperience(async (api) => {
       return { x: p.x, z: p.z, heading: t.a }
     })
   }
-  function wings(r) {
+  const isHelo = (r) => r.type !== 'E2D'
+  const lookOther = (r) => {
+    const h = parked.get(r.spot),
+      at = h?.at || { x: r.at.x, z: r.at.z, heading: r.heading * D }
+    focus(deckPoint(at.x, at.z), at.heading, h && !isHelo(r) ? 40 : r.type === 'E2D' ? 34 : 25)
+  }
+  // Do something with a parked E-2D or MH-60. act returns false when there is no room.
+  function handle(r, act) {
     stop()
-    const h = hawkeyes.toggle(r, openDeck())
-    if (!h) {
-      $('otherNote').textContent =
-        'No open deck for wings 24.6 m wide. Lower the barricade, or clear the landing area.'
-      return
-    }
-    $('otherNote').textContent =
-      h.moved && !h.target
-        ? 'There is no room for the wings between the parked aircraft, so it stands in the landing area. It goes back when the wings are folded.'
+    const h = parked.take(r),
+      done = act(h) !== false,
+      span = isHelo(r) ? 'a rotor 16.4 m wide' : 'wings 24.6 m wide'
+    $('otherNote').textContent = !done
+      ? `No open deck for ${span}. Lower the barricade, or clear the landing area.`
+      : h.moved && !h.wanted
+        ? 'There is no room between the parked aircraft, so it stands in the landing area. It goes back when it is folded and released.'
         : ''
     overrides()
     listOthers()
-    focus(deckPoint(h.at.x, h.at.z), h.at.heading, 40)
+    return h
   }
-  // Only the E-2D has moving parts. The Seahawks are parked models.
+  function openOther(r) {
+    const h = parked.get(r.spot)
+    if (h?.open) {
+      // Closing puts it back as it was parked.
+      parked.release(r.spot)
+      $('otherNote').textContent = ''
+      overrides()
+      return listOthers()
+    }
+    release()
+    for (const o of parked.list()) o.open = o.taxi = false
+    handle(r, (x) => void (x.open = true))
+    lookOther(r)
+  }
+  const SURFACES = [
+    ['flaps', 'Flaps', 0, 1],
+    ['roll', 'Ailerons', -1, 1],
+    ['rudder', 'Rudders', -1, 1],
+    ['launch_bar', 'Launch bar', 0, 1],
+    ['gear', 'Gear retract', 0, 1],
+  ]
   function listOthers() {
-    $('others').replaceChildren(
-      ...squad.rows().map((r) =>
-        make(
+    const card = (r) => {
+      const h = parked.get(r.spot),
+        what = isHelo(r) ? 'rotor' : 'wings',
+        spread = h ? !h.wanted : r.kind.endsWith('_spread'),
+        toggle = (name, on, run) => {
+          const b = button(name, run)
+          b.setAttribute('aria-pressed', !!on)
+          return b
+        },
+        box = make(
           'div',
           { className: 'card' },
           make(
             'div',
             { className: 'row' },
-            make('span', {
-              textContent: `${r.type === 'E2D' ? 'E-2D Hawkeye' : 'MH-60' + r.type.at(-1) + ' Seahawk'} ${r.number}`,
-            }),
-            button('Look', () => {
-              const at = hawkeyes.get(r.spot)?.at
-              focus(
-                deckPoint(at?.x ?? r.at.x, at?.z ?? r.at.z),
-                at?.heading ?? r.heading * D,
-                at ? 40 : r.type === 'E2D' ? 34 : 25,
-              )
-            }),
-            ...(r.type === 'E2D'
-              ? [
-                  button(
-                    hawkeyes.get(r.spot)?.target === 0 ? 'Fold wings' : 'Spread wings',
-                    () => wings(r),
-                    { className: 'go' },
-                  ),
-                ]
-              : []),
+            make('span', { textContent: `${r.type === 'E2D' ? 'E-2D' : 'MH-60' + r.type.at(-1)} ${r.number}` }),
+            button('Look', () => lookOther(r)),
+            button(h?.open ? 'Release' : 'Control', () => openOther(r)),
           ),
+          make(
+            'div',
+            { className: 'row' },
+            button((spread ? 'Fold ' : 'Spread ') + what, () => {
+              const x = handle(r, (o) => parked.fold(o, spread ? 1 : 0, openDeck()))
+              if (!x.wanted) lookOther(r)
+            }, { className: 'go' }),
+            button(h?.engines ? 'Stop engines' : 'Start engines', () => handle(r, (o) => parked.engines(o, !o.engines, openDeck()))),
+          ),
+        )
+      if (!h?.open) return box
+      box.append(
+        make(
+          'div',
+          { className: 'row' },
+          toggle('Exterior lights', h.lights, () => handle(r, (o) => void (o.lights = !o.lights))),
+          toggle(isHelo(r) ? 'Landing light' : 'Taxi light', h.taxi, () => handle(r, (o) => void (o.taxi = !o.taxi))),
         ),
-      ),
-    )
+      )
+      if (!isHelo(r))
+        for (const [name, label, min, max] of SURFACES)
+          slider(
+            box,
+            label,
+            { min, max, step: 0.01, value: h.target[name] || 0, format: min < 0 ? (v) => (v > 0 ? '+' : '') + v.toFixed(2) : percent },
+            (v) => (h.target[name] = v),
+          )
+      return box
+    }
+    $('others').replaceChildren(...squad.rows().map(card))
     if (!$('others').children.length)
       $('others').append(
         make('small', { textContent: 'None on deck in this layout.' }),
       )
+  }
+  // Propellers and rotors that turn on deck. The nearest one is heard.
+  function hearParked(paused) {
+    if (!audio.on || !audio.engine) return
+    const running = parked.list().filter((h) => h.spool > 0.01)
+    if (!running.length || paused) return audio.rotor.hush()
+    const p = V(),
+      dist = (h) => h.craft.root.getWorldPosition(p).distanceTo(cam.position),
+      h = running.sort((a, b) => dist(a) - dist(b))[0],
+      d = dist(h)
+    p.sub(cam.position)
+    audio.engine.setVolume(0.52)
+    if (!manual.spot || manual.values.throttle < 0.01) audio.engine.update({ engines: [{ dry: 0, ab: 0 }, { dry: 0, ab: 0 }], dist: 1e7, angle: 90, pan: 0, air: false, front: 0.42 }, audio.ctx.currentTime)
+    audio.rotor.update({
+      kind: isHelo(h) ? 'rotor' : 'propeller',
+      spool: h.spool,
+      load: 0.12,
+      dist: d,
+      pan: p.dot(V(1, 0, 0).applyQuaternion(cam.quaternion)) / Math.max(d, 4),
+      inside: false,
+    })
   }
 
   // ------------------------------------------------------------ deck panel
@@ -1084,7 +1220,7 @@ registerExperience(async (api) => {
       ),
     )
     rows[deflector.id] = rows[shuttle.id] = () => {
-      const flying = flight?.mode() === 'launch' && flight.catapult() === n,
+      const flying = CATS.includes(flight?.mode()) && flight.catapult() === n,
         busy = machinery.shooting(n)
       raise.disabled = fire.disabled = flying || busy
       raise.textContent = deflector.value > 25 ? 'Lower JBD' : 'Raise JBD'
@@ -1214,11 +1350,11 @@ registerExperience(async (api) => {
           kind: r.spread ? 'F18F_spread' : 'F18F_folded',
           label: 'aircraft ' + r.modex,
         })),
-        ...squad.rows().map((r) => ({ r, kind: r.kind, label: r.type + ' ' + r.number, h: hawkeyes?.get(r.spot) })),
+        ...squad.rows().map((r) => ({ r, kind: r.kind, label: r.type + ' ' + r.number, h: parked?.get(r.spot) })),
       ]
         .filter(({ r }) => !cleared.has(r.spot))
         .map(({ r, kind, label, h }) => ({
-          kind: h ? 'E2D_spread' : kind,
+          kind: h ? h.type + (h.wanted && h.fold > 0.98 ? '_folded' : '_spread') : kind,
           label,
           spot: r.spot,
           x: h ? h.at.x : r.at.x,
@@ -1228,9 +1364,8 @@ registerExperience(async (api) => {
         }))
     },
   })
-  hawkeyes = await createHawkeyes({
-    model,
-    squad,
+  parked = createParked({
+    airwing,
     free: (spot) => links.obstacles.around({ part: 'high', spot }),
   })
   const story = createStory({
@@ -1274,7 +1409,7 @@ registerExperience(async (api) => {
   links.people = people
   // Where the launch crew is in its script: seconds of the launch, or null when it waits.
   function script() {
-    if (!story.on) return flight.mode() === 'launch' ? flight.time() : null
+    if (!story.on) return CATS.includes(flight.mode()) ? flight.time() : null
     const s = story.state(),
       p = story.plans()
     if (s.state === 'taxi_out') return Math.min(-0.5, s.t - p.pace.taxiOut.seconds)
@@ -1291,7 +1426,7 @@ registerExperience(async (api) => {
       clock: on && !story.on ? api.time() : story.on ? sea : clock,
       dt,
       script: time,
-      watch: on && (flight.mode() || story.rolling()) ? jet.root : null,
+      watch: on && (flight.mode() || story.rolling()) ? flight.subject().root : null,
       plans: story.on ? story.plans() : null,
       ...env(),
     })
@@ -1628,7 +1763,7 @@ registerExperience(async (api) => {
       stop()
       dropTow()
       release()
-      hawkeyes.clear()
+      parked.clear()
       $('otherNote').textContent = ''
       moved.clear()
       original()
@@ -1649,7 +1784,7 @@ registerExperience(async (api) => {
   })
   $('ops').hidden = nav.hidden
   machinery.set('deflector_2', getDeck() === 'flight' ? 50 : 0)
-  conditions('launch')
+  choosePlane('F18F')
   paintAll()
   listTow()
   paintTug()
@@ -1705,9 +1840,11 @@ registerExperience(async (api) => {
         ball: flight.ball(),
         hawkeyes: squad
           .rows()
-          .map((r) => hawkeyes.get(r.spot))
+          .map((r) => parked.get(r.spot))
           .filter(Boolean)
-          .map((h) => ({ fold: h.value, ...h.at })),
+          .map((h) => ({ type: h.type, fold: h.fold, spool: h.spool, lights: h.lights, blurred: h.craft.blurred(), ...h.at })),
+        guest: flight.guest() && { type: flight.guest().type, number: flight.guest().number, blurred: flight.guest().blurred(), taxi: flight.guest().lit(), at: flight.guest().root.getWorldPosition(V()).toArray() },
+        cleared: [...cleared],
       }),
       // Where the controlled subject is drawn, -1..1 on both axes.
       screen: () => {
@@ -1765,7 +1902,7 @@ registerExperience(async (api) => {
     machinery.step(dt)
     if (tractors.step(dt)) shadows.redraw()
     if (work(dt)) shadows.redraw()
-    const flap = dt ? hawkeyes.step(dt) : ''
+    const flap = dt ? parked.step(dt, height) : ''
     if (flap === 'home') {
       $('otherNote').textContent = ''
       overrides()
@@ -1794,9 +1931,12 @@ registerExperience(async (api) => {
         audio.engine.setVolume(paused || ended ? 0 : 0.52)
         if (!paused && !ended) flight.hear(cam, director.active, rate)
       }
-    } else if (manual.spot) {
-      poseManual(dt)
-      hearManual(paused)
+    } else {
+      if (manual.spot) {
+        poseManual(dt)
+        hearManual(paused)
+      }
+      hearParked(paused)
     }
     // The taxi light is on while the wheels roll on deck, and a moment longer.
     const rolls = flight.mode()
@@ -1806,8 +1946,16 @@ registerExperience(async (api) => {
       real = paused && !dt ? 0 : dt
     if (flight.mode())
       // In flight the lights follow the evening, as on the parked aircraft.
-      jet.light(sky.glow, flight.spread(), sky, cam.fov, flight.time())
+      flight.guest()
+        ? flight.guest().light(sky.glow, sky, cam.fov, flight.time(), flight.running())
+        : jet.light(sky.glow, flight.spread(), sky, cam.fov, flight.time())
     jet.taxi(jet.root.visible && rolls, real, sky, cam)
+    // One beam serves all: the aircraft that flies, or the one whose panel is open.
+    flight.guest()?.taxi(rolls || flight.landingLight(), real, sky, cam)
+    for (const h of parked.list()) {
+      h.craft.light(h.lights ? 1 : sky.glow, sky, cam.fov, clock, h.lights || h.spool > 0.05)
+      if (h.open) h.craft.taxi(h.taxi, real, sky, cam)
+    }
     jet.indexer(jet.root.visible && (flight.mode() ? flight.indexer() : manual.indexer), real, sky, cam)
     flight.aid.update()
     if (!flight.mode()) {

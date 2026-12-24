@@ -251,5 +251,5 @@ export async function createJet(model, badge, blockers) {
   for (const n of ['F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'])
     axle.add(root.worldToLocal(node[n].getWorldPosition(V())).multiplyScalar(0.5))
 
-  return { root, pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  return { root, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

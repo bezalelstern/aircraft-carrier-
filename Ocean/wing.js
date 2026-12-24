@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {parseModel,DECK} from './carrier.js'
 import file from './airwing.glb'
+import {lamps} from './lamps.js'
+import patches from '../Aircraft/AirWing/Web/AirWing-Lamps.json' with {type:'json'}
 import placement from './placement.json' with {type:'json'}
 // Parked E-2D, MH-60R and MH-60S. Every type has a detailed and a light mesh
 // with one origin. The choice follows pixels per metre, like the F/A-18F.
@@ -8,6 +10,7 @@ const NEAR=32,FAR=27,D=Math.PI/180,sets={none:{},parked:placement.air_wing.A,fli
 export async function wing(anisotropy){
  const scene=await parseModel(file);scene.updateMatrixWorld(true)
  const group=new T.Group(),kinds={},numbers={};group.name='AirWing'
+ const lights=lamps();lights.group.traverse(o=>o.layers.set(DECK));group.add(lights.group)
  const shade=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),done=new Set()
  scene.traverse(o=>{
   if(!o.isMesh)return
@@ -45,7 +48,8 @@ export async function wing(anisotropy){
    r.plate.matrix.multiplyMatrices(r.matrix,r.plate.userData.base);r.plate.visible=true
   }
   for(const kind in kinds)fill(kinds[kind].shadow,list.filter(r=>r.kind===kind))
-  stale=true
+  // Position and formation lights. The beacons only flash on running aircraft.
+  lights.show(list.map(r=>({matrix:r.matrix,patches:patches[r.kind],active:false})));stale=true
  }
  // Called once per frame, before rendering. pixels is the drawn height.
  function update(cam,pixels){
@@ -57,5 +61,5 @@ export async function wing(anisotropy){
   stale=false
   for(const kind in kinds){const all=list.filter(r=>r.kind===kind);fill(kinds[kind].near,all.filter(r=>r.near));fill(kinds[kind].light,all.filter(r=>!r.near))}
  }
- return {group,show,update,shadow,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,update,shadow,lights,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

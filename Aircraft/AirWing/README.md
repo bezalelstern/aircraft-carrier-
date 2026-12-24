@@ -1,6 +1,6 @@
 # E-2D Hawkeye and MH-60 Seahawk
 
-Three types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-60S** of HSC-9. Current round: **W02**, at sea since film round S46. The ship film round D21 still shows W01. The E-2D has a working wing fold. Nothing else moves.
+Three types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-60S** of HSC-9. Current round: **W03**. The parked models are those of W02, at sea since film round S46. W03 adds a full rig for all three types, their exterior lights, and take-offs in the [integrated viewer](../../apps/experience/README.md#e-2d-and-mh-60).
 
 ![Wing fold in four steps](Previews/E-2D-Wing-Fold.jpg)
 
@@ -14,6 +14,10 @@ Three types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-
 | `Web/AirWing-W02-web.glb` | The same for Three.js, 4.0 MB, needs the meshopt decoder |
 | `Web/E2D-W02-web.glb`, `Web/E2D-rig.json` | E-2D with moving wings and its pose table. 96,426 triangles, 24 draw calls |
 | `Web/E2D-W02-Geometry-web.glb` | The same E-2D without images, with all three numbers. The integrated viewer uses it with the textures of the parked models |
+| `Models/E2D-W03.blend`, `MH60R-W03.blend`, `MH60S-W03.blend` | Rigged, with one property on the root empty for every movement |
+| `Web/*-W03-Geometry-web.glb`, `Web/*-W03-rig.json` | The same for the integrated viewer: geometry without images, and pose tables with spin axes, blade discs and lamps. 97,318, 65,607 and 62,231 triangles |
+| `Web/AirWing-W03-web.glb` | Copy of W02 |
+| `Web/AirWing-Lamps.json` | Lamps for both parked poses of each type |
 | `Source/build.sh` | Rebuilds everything from the source files |
 | `Models/E2D.blend`, `MH60R.blend`, `MH60S.blend`, `AirWing-W01.blend` | Round W01. `E2D.blend` is also the source of W02, because the original download is not stored here |
 
@@ -40,6 +44,17 @@ Property `wing_fold` on the empty `E2D`: 0 is spread and locked, 1 is folded. Th
 - **Clearance:** the panel touches the root door early in the travel, and a corner of about 5 cm between 0.425 and 0.475. The hinge, cylinder and strut fittings were left out of this test.
 - **Estimates:** the root door, the shapes of ribs, cylinder and strut, and the timing of the steps.
 
+## Rig, round W03
+
+| Type | Properties | Turning parts |
+| --- | --- | --- |
+| E-2D | `wing_fold`, `gear`, `launch_bar`, `flaps` (take-off is 0.66), `roll`, `rudder` | Two 8-blade propellers at 1,106 rpm, radome at 5.5 rpm |
+| MH-60R, MH-60S | `rotor_fold` moves the four blades and the tail, `cone` bends the blades up or down by 5° | Main rotor at 258 rpm, tail rotor at 1,190 rpm |
+
+- **Gear of the E-2D:** the nose leg swings aft, the main legs swing forward and turn the wheel flat. The doors open first. Direction and timing are estimates.
+- **Lights:** red and green at the wing tips or fuselage sides, white at the tail, green formation strips, red beacons and one landing light. Their places are measured on the model where it has a lens. The rest are estimates.
+- **Not moving:** elevators and tail hook of the E-2D, struts, and the stabilator of the MH-60. Narrow gaps remain around the closed aft main gear doors and the nose door.
+
 ## Colors
 
 W02 adds color and wear in the style of the F/A-18F: navy and gold on the E-2D dome, fins and propeller hubs, red propeller tips, walkways, soot behind the exhausts, stains and panel lines. The MH-60R has a charcoal and red tail, the MH-60S navy and gold, both with yellow blade tips. **The scheme is invented.** It does not copy a real squadron.
@@ -55,6 +70,7 @@ W02 adds color and wear in the style of the F/A-18F: navy and gold on the E-2D d
 - [E-2D against photo 7694418, round W01](Previews/E-2D-Photo-Comparison.jpg): the points used to solve the position agree within 1.5 pixels, and the outline of the folded wings matches.
 - [All positions against the overhead photo 7694421](Previews/Overhead-Photo-Comparison.jpg).
 - [Clearance test](../../Checks/S46/aircraft-clearance.txt): no contact with the ship, the tractors or other aircraft in both layouts. Wheels stand within 6 cm of the deck.
+- `python3 tests/airwing.py`: both take-offs from every catapult and deck spot, lights, and every control on deck.
 - Moving parts in the web file keep their hinge positions: `pack.mjs` needs the word `rig` for models that move, otherwise compression shifts the pivots.
 - The GLB passes the Khronos validator without errors. The meshopt extension itself is outside its scope.
 

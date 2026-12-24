@@ -13,6 +13,7 @@ export const lenses = {
   nose: 'Nose',
   gear: 'Landing gear',
   belly: 'Underside',
+  prop: 'Propeller or rotor',
   pass: 'Fly-by',
   orbit: 'Free orbit',
   deck: 'Deck observer',
@@ -38,14 +39,16 @@ export const shots = {
   tug: 'Tractor',
   ship: 'Ship behind',
 }
-export function cameras({ cam, c, model, jetRoot, canvas, tug, person }) {
+export function cameras({ cam, c, model, subject, pad, canvas, tug, person }) {
   const up = V(0, 1, 0),
     look = { yaw: 0, pitch: 0 },
     pan = { x: 0, y: 0 }
   let active = '',
     pointer = null,
     variant = 0
-  const J = (...xyz) => jetRoot.localToWorld(V(...xyz)),
+  // subject() is the aircraft that flies. Other types than the F/A-18F bring their own
+  // places for the cameras on board and a factor for the distance.
+  const J = (...xyz) => subject().root.localToWorld(V(...xyz)),
     M = (...xyz) => model.localToWorld(V(...xyz))
   function reset() {
     look.yaw = look.pitch = 0
@@ -73,13 +76,15 @@ export function cameras({ cam, c, model, jetRoot, canvas, tug, person }) {
       active = key
       return
     }
-    const L = mode === 'launch',
-      focus = J(0, 1.9, 0),
+    const L = mode === 'launch' || mode === 'hawk',
+      own = subject().spec?.sight,
+      helo = mode === 'helo',
+      focus = J(0, own?.look ?? 1.9, 0),
       portrait = clamp((1.3 - cam.aspect) / 0.85, 0, 1)
-    const selected = key === 'director' ? edit(t, L, S, variant, portrait) : key
+    const selected = key === 'director' ? (helo ? editHelo : mode === 'hawk' ? editHawk : edit)(t, L, S, variant, portrait) : key
     if (active !== selected) reset()
     active = selected
-    const back = 1 + 0.48 * portrait
+    const back = (1 + 0.48 * portrait) * (own?.chase ?? 1)
     let eye,
       target = focus,
       fov = 39,
@@ -94,6 +99,11 @@ export function cameras({ cam, c, model, jetRoot, canvas, tug, person }) {
       eye = M(...xyz)
       fov = clamp(1450 / eye.distanceTo(focus), min, max)
     }
+    // A place beside the deck spot of the MH-60: metres ahead, to port, and height.
+    const spot = (u, v, h) => {
+      const { p, a } = pad()
+      return [p.x + Math.cos(a) * u - Math.sin(a) * v, h, p.z - Math.sin(a) * u - Math.cos(a) * v]
+    }
     switch (selected) {
       case 'pilot': {
         const reduced =
@@ -102,15 +112,12 @@ export function cameras({ cam, c, model, jetRoot, canvas, tug, person }) {
         const tremor = reduced
           ? 0
           : 0.003 * Math.sin(37 * t) +
-            0.025 * Math.exp(-Math.abs(t - (L ? S.t0 : S.td)) * 6)
+            0.025 * Math.exp(-Math.abs(t - (L ? S.t0 : S.td ?? -99)) * 6)
         const a = look.yaw,
-          b = look.pitch - 0.063 + tremor
-        eye = J(6.42, 3.05, 0)
-        target = J(
-          6.42 + Math.cos(a) * Math.cos(b),
-          3.05 + Math.sin(b),
-          Math.sin(a) * Math.cos(b),
-        )
+          b = look.pitch - 0.063 + tremor,
+          [px, py, pz] = own?.pilot || [6.42, 3.05, 0]
+        eye = J(px, py, pz)
+        target = J(px + Math.cos(a) * Math.cos(b), py + Math.sin(b), pz + Math.sin(a) * Math.cos(b))
         attached = true
         fov = 68
         break
@@ -118,20 +125,23 @@ export function cameras({ cam, c, model, jetRoot, canvas, tug, person }) {
       case 'left':
       case 'right': {
         const s = selected === 'left' ? -1 : 1
-        rig([-2.7, 3.1, s * 7.3], [1.7, 1.8, 0], 68)
+        own ? rig([own.wing[0], own.wing[1], s * own.wing[2]], [2.5, own.look, 0], 68) : rig([-2.7, 3.1, s * 7.3], [1.7, 1.8, 0], 68)
         break
       }
       case 'nose':
-        rig([8.9, 1.95, 0], [38, 0.3, 0], 67)
+        rig(own?.nose || [8.9, 1.95, 0], [38, 0.3, 0], 67)
         break
       case 'gear':
-        rig([3.5, 0.83, 0.85], [6.9, 0.32, -0.24], 68)
+        own ? rig(own.gear, own.gearAt, 68) : rig([3.5, 0.83, 0.85], [6.9, 0.32, -0.24], 68)
         break
       case 'tail':
-        rig([-7.8, 5.7, 1.15], [5, 1.8, 0], 63)
+        rig(own?.tail || [-7.8, 5.7, 1.15], [5, 1.8, 0], 63)
         break
       case 'belly':
-        rig([-3, 0.72, 1.12], [7, 0.4, -0.25], 65)
+        rig(own?.belly || [-3, 0.72, 1.12], [7, 0.4, -0.25], 65)
+        break
+      case 'prop':
+        own ? rig(own.prop, own.propAt, 58) : rig([-2.7, 3.1, -7.3], [1.7, 1.8, 0], 68)
         break
       case 'tight':
         eye = J(-17 * back, 5, -7 * back)
@@ -141,10 +151,12 @@ export function cameras({ cam, c, model, jetRoot, canvas, tug, person }) {
         eye = J(7 * back, 10, -32 * back)
         break
       case 'pass':
-        fixed(L ? [316, 29, -26] : [37, 29, 22], 4, 50)
+        if (helo) fixed(spot(74, 46, 24), 4, 50)
+        else fixed(L ? [316, 29, -26] : [37, 29, 22], 4, 50)
         break
       case 'deck':
-        fixed(L ? [269, 21.9, -20] : [102, 21.9, 12])
+        if (helo) fixed(spot(21, -15, 21.9))
+        else fixed(L ? [269, 21.9, -20] : [102, 21.9, 12])
         break
       case 'tower':
         fixed([85, 44, 14], 3, 42)
@@ -246,7 +258,7 @@ export function cameras({ cam, c, model, jetRoot, canvas, tug, person }) {
         fixed([398, 49, 121], 2, 14)
         break
       default:
-        eye = J(-30 * back, 8, L ? 11 : 4)
+        eye = J(-30 * back, 8, L ? 11 : helo ? 9 : 4)
         target = J(2, 3.1, 0)
     }
     if (selected === 'water') eye.y = Math.max(eye.y, 8)
@@ -336,4 +348,38 @@ function edit(t, launch, s, take, portrait) {
         [halt + 9, 'water'],
       ]
   return shots.findLast(([start]) => t >= start)?.[1] || 'follow'
+}
+// The E-2D: propellers before the shot, the gear folding after it.
+function editHawk(t, launch, s, take, portrait) {
+  return [
+    [-99, take ? 'marshal' : 'signal'],
+    [-2.6, take ? 'signal' : 'marshal'],
+    [s.t0 * 0.42, take ? 'quarter' : 'prop'],
+    [s.t0 * 0.58, 'pilot'],
+    [s.t0 * 0.72, 'officer'],
+    [s.t0 - 0.12, portrait > 0.5 ? 'follow' : 'side'],
+    [s.rel - 0.14, 'pass'],
+    [s.off + 1.6, 'tight'],
+    [s.off + 4.4, 'gear'],
+    [s.off + 7.6, take ? 'tail' : 'prop'],
+    [s.off + 11, 'follow'],
+    [s.off + 16, 'quarter'],
+    [s.off + 21, 'side'],
+  ].findLast(([start]) => t >= start)[1]
+}
+function editHelo(t, launch, s, take, portrait) {
+  return [
+    [-99, 'deck'],
+    [s.unfold + 6, take ? 'tail' : 'quarter'],
+    [s.start - 0.8, 'prop'],
+    [s.start + 6, take ? 'pilot' : 'deck'],
+    [s.full - 1.5, 'pilot'],
+    [-1.2, 'deck'],
+    [s.hover - 0.5, portrait > 0.5 ? 'follow' : 'side'],
+    [s.slide + 1.4, 'pass'],
+    [s.go + 3, 'tight'],
+    [s.go + 9, take ? 'left' : 'right'],
+    [s.go + 15, 'follow'],
+    [s.go + 22, 'side'],
+  ].findLast(([start]) => t >= start)[1]
 }

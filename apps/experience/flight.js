@@ -8,6 +8,7 @@ import { createAid } from './aid.js'
 import { launch } from '../../Simulation/Web/sim.js'
 import { recover } from '../../Landing/Web/recovery.js'
 import { circuit } from './circuit.js'
+import { E2D, MH60, hawkeye, seahawk } from './takeoff.js'
 import placement from '../../Aircraft/Layout/Placement.json'
 
 const V = (...args) => new THREE.Vector3(...args)
@@ -16,7 +17,7 @@ const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
   KT = 0.514444,
   DECK = 20.02
 
-export function createFlight({ model, jet, machinery, audio, supported, night, lights }) {
+export function createFlight({ model, jet, machinery, audio, supported, night, lights, crafts }) {
   const L1 = placement.active_in_B.L1,
     shuttle2 = machinery.parts.shuttle_2
   // Distance from the aircraft origin to the shuttle at rest, as parked on catapult 2.
@@ -60,6 +61,9 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     launch: catapults[2],
     landing: { p: center, a: Math.atan2(-first.U.z, first.U.x) },
   }
+  // Deck spots of the spread MH-60 in the overhead photograph of March 2023.
+  const PADS = { MH60R: placement.air_wing.A.W5, MH60S: placement.air_wing.A.W6 }
+  const pad = (type = settings.helo.type) => ({ p: V(PADS[type].x, 20, -PADS[type].y), a: PADS[type].heading * D })
   const at = (m, s, off, h) =>
     V(s, h + DECK, -off)
       .applyAxisAngle(V(0, 1, 0), TRACK[m].a)
@@ -159,9 +163,14 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     catapult: 2,
     launch: { mass: 26000, wind: 25 },
     // rough: gusts and swell, 0..1. pass: another number is another set of gusts.
+    hawk: { mass: 23500, wind: 25 },
+    helo: { mass: 9500, wind: 25, type: 'MH60R' },
     landing: { mass: 19500, wind: 25, aim: 0, off: 0, rough: 0.3, pass: 1, waveAt: null },
   }
   const cache = new Map()
+  // The launch bar of the E-2D reaches this much farther ahead of its origin than the
+  // one of the F/A-18F, so it stands that much farther back on the same shuttle.
+  const REACH = E2D.bar - 6.62
   function solve(mode, s = settings[mode]) {
     const key = [mode, settings.catapult, ...Object.values(s)].join()
     if (cache.size > 40) cache.clear()
@@ -174,7 +183,11 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
               wind: s.wind * KT,
               deckEnd: catapults[settings.catapult].end,
             })
-          : pass(s),
+          : mode === 'hawk'
+            ? hawkeye({ mass: s.mass, wind: s.wind * KT, deckEnd: catapults[settings.catapult].end + REACH })
+            : mode === 'helo'
+              ? seahawk({ mass: s.mass, wind: s.wind * KT })
+              : pass(s),
       )
     return cache.get(key)
   }
@@ -229,7 +242,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   const val = (k, s = t) => {
     const a = run[k]
     if (!a) return 0 // the landing has no gear or launch bar travel
-    const x = clamp(s * 60, 0, a.length - 1.001),
+    const x = clamp((s - (run.sum.begin || 0)) * 60, 0, a.length - 1.001),
       i = Math.floor(x)
     return mix(a[i], a[i + 1], x - i)
   }
@@ -300,15 +313,24 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   }
 
   function start(key, again) {
-    if (mode === 'launch') release()
+    if (cats()) release()
+    guest?.away()
+    guest = null
     mode = key
     if (!again) settings.landing.waveAt = null
     TRACK.launch = catapults[(cat = settings.catapult)]
+    TRACK.hawk = { a: TRACK.launch.a, p: at('launch', -REACH, 0, -DECK) }
     run = solve(key)
-    t = begin = key === 'launch' ? -TAXI.seconds : 0
+    if (key === 'hawk') guest = crafts('E2D')
+    if (key === 'helo') {
+      guest = crafts(settings.helo.type)
+      const { p, a } = pad()
+      TRACK.helo = { p: p.setY(0), a }
+    }
+    t = begin = key === 'launch' || key === 'hawk' ? -TAXI.seconds : run.sum.begin || 0
     prevRun = null
-    duration = run.x.length / 60
-    if (mode === 'launch') machinery.halt(cat)
+    duration = run.x.length / 60 + (run.sum.begin || 0)
+    if (cats()) machinery.halt(cat)
     // The deck is made ready: wires in place, barricade down.
     for (const id of ['wire_1', 'wire_2', 'wire_3', 'barricade'])
       if (machinery.parts[id]) {
@@ -316,9 +338,14 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
         machinery.set(id, 0)
       }
     jet.number(L1.modex)
-    effects.visible = jet.root.visible = true
+    effects.visible = true
+    jet.root.visible = !guest
+    guest?.here()
     apply()
   }
+  // Aircraft of the air wing that fly instead of the F/A-18F: the E-2D and the MH-60.
+  let guest = null
+  const cats = () => mode === 'launch' || mode === 'hawk'
   // Return the catapult to rest.
   function release() {
     machinery.set('shuttle_' + cat, 0)
@@ -326,7 +353,9 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   }
   function stop() {
     if (!mode) return
-    if (mode === 'launch') release()
+    if (cats()) release()
+    guest?.away()
+    guest = null
     updateWires(null)
     updateBall(null)
     mode = null
@@ -366,8 +395,51 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   }
   let shown = null
 
+  // Away from the ship an aircraft no longer follows her motion. free: 0 aboard, 1 clear.
+  function loosen(root, free) {
+    if (free <= 0) return
+    const world = root.position.clone().add(model.position)
+    root.position.lerp(model.worldToLocal(world), free)
+    const inv = model.getWorldQuaternion(new THREE.Quaternion()).invert()
+    root.quaternion.premultiply(new THREE.Quaternion().slerp(inv, free))
+  }
+  // How far a shaft turns while one picture is taken, in revolutions. Slow motion takes
+  // shorter pictures, so single blades come out again.
+  let rate = 1
+  const exposure = (rpm) => ((rpm / 60) * Math.min(1, rate)) / 60
+  function flyGuest() {
+    const S = run.sum,
+      root = guest.root,
+      hawk = mode === 'hawk',
+      x = val('x') - (hawk ? short(t) : 0)
+    root.position.copy(at(mode, x, val('y'), val('z')))
+    root.rotation.set(val('roll') * (hawk ? 0 : 1), TRACK[mode].a + val('yaw'), val('th'))
+    if (hawk) {
+      const clock = t + 40
+      guest.pose(
+        { wing_fold: 0, gear: val('gear'), launch_bar: val('bar'), flaps: val('flaps'), roll: val('roll'), rudder: val('rudder'), roll_m: Math.min(x, S.offX ?? x) },
+        { turns: (clock * E2D.rpm) / 60, dome: (clock * 5.5) / 60, sweep: exposure(E2D.rpm) },
+      )
+      machinery.set('deflector_' + cat, 0)
+      machinery.set('shuttle_' + cat, val('shut'))
+      loosen(root, smoothstep(t, S.off, S.off + 3))
+    } else {
+      const lean = clamp(-val('th') * 0.10, -0.03, 0.03) * val('spool')
+      guest.pose(
+        { rotor_fold: val('fold'), cone: val('cone') },
+        { turns: val('turns'), tail: val('tail'), sweep: 1.5 * exposure(MH60.rpm) * val('spool'), lean: [lean, clamp(val('roll') * 0.12, -0.03, 0.03) * val('spool')] },
+      )
+      loosen(root, smoothstep(t, S.lift + 1, S.lift + 6))
+    }
+    updateWires(null)
+    updateBall(null)
+    for (const p of puffs) p.visible = false
+    root.updateWorldMatrix(true, true)
+  }
+
   function apply() {
     if (mode === 'circuit') return fly()
+    if (guest) return flyGuest()
     const S = run.sum,
       L = mode === 'launch',
       x = val('x') - (L ? short(t) : 0)
@@ -430,12 +502,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
           S.off ? smoothstep(t, S.off, S.off + 3) : 0,
           S.wave != null ? smoothstep(t, S.wave + 0.5, S.wave + 5) : 0,
         )
-    if (free > 0) {
-      const world = root.position.clone().add(model.position)
-      root.position.lerp(model.worldToLocal(world), free)
-      const inv = model.getWorldQuaternion(new THREE.Quaternion()).invert()
-      root.quaternion.premultiply(new THREE.Quaternion().slerp(inv, free))
-    }
+    loosen(root, free)
     if (L) {
       machinery.set('deflector_' + cat, 50 * val('jbd'))
       machinery.set('shuttle_' + cat, val('shut'))
@@ -454,6 +521,16 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     // [time, sound, place, level, pitch]
     const S = run.sum,
       g = (a, ...b) => (a == null ? [] : [[a, ...b]])
+    if (mode === 'helo') return [[S.unfold, 'latch', 'jet', 0.3, 1.1], [S.unfold + 13, 'clank', 'jet', 0.35, 1.2]]
+    if (mode === 'hawk')
+      return [
+        [3.0, 'latch', 'jet', 0.35, 1],
+        [S.t0, 'clank', 'jet', 0.65, 1.1],
+        [S.t0 + 0.01, 'thump', 'cat', 0.7, 1.2],
+        [S.rel, 'brake', 'cat', 1.5, 1],
+        [S.off + 2.2, 'latch', 'jet', 0.3, 0.9],
+        [S.off + 10.2, 'thump', 'jet', 0.35, 1.5],
+      ]
     if (mode === 'launch')
       return [
         [2.78, 'clank', 'jbd', 0.35, 0.8],
@@ -483,7 +560,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     const slow = rate < 1
     const { engine, deck, ctx } = audio,
       when = ctx.currentTime,
-      root = jet.root
+      root = guest?.root || jet.root
     const spot = (p) => {
       off_.copy(p).sub(cam.position)
       const dist = off_.length()
@@ -495,7 +572,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       }
     }
     const S = run.sum,
-      L = mode === 'launch',
+      L = cats(),
       j = nz.set(-6, 2.1, 0).applyMatrix4(root.matrixWorld),
       e = spot(j)
     off_.multiplyScalar(-1)
@@ -511,7 +588,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     const gap = t - prevT,
       jump = prevRun !== run || gap < -0.001 || gap > 0.4,
       cut = jump || cam.position.distanceTo(camOld) - j.distanceTo(jetOld) > 5
-    if (!L) audio.sync(S, t, prevT, jump, rate)
+    if (!L && !guest) audio.sync(S, t, prevT, jump, rate)
     camOld.copy(cam.position)
     jetOld.copy(j)
     const inside = view === 'pilot',
@@ -524,8 +601,9 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     }
     engine.update(
       {
-        engines: [E, E],
-        dist: e.dist,
+        // The turbofans are silent while another type flies.
+        engines: guest ? [{ dry: 0, ab: 0 }, { dry: 0, ab: 0 }] : [E, E],
+        dist: guest ? 1e7 : e.dist,
         angle,
         pan: e.pan,
         air: false,
@@ -537,13 +615,28 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       },
       when,
     )
+    guest
+      ? audio.rotor.update(
+          {
+            kind: mode === 'helo' ? 'rotor' : 'propeller',
+            spool: val('spool'),
+            load: mode === 'helo' ? clamp(val('lift'), 0, 1.2) : 0.15 + 0.85 * val('thr'),
+            dist: e.dist,
+            pan: e.pan,
+            inside,
+            rate: Math.min(1, rate),
+            cut,
+          },
+          when,
+        )
+      : audio.rotor.hush(when)
     const w = S.wire >= 0 ? WIRE[S.wire] : 0,
       on = t >= S.hit && !(t >= S.stop),
       deckRoll = L
         ? S.off && t > S.off
           ? 0
           : val('vdeck')
-        : t > S.td && !(S.off && t > S.off)
+        : !guest && t > S.td && !(S.off && t > S.off)
           ? val('vdeck')
           : 0
     deck.update(
@@ -562,12 +655,13 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
           gear: dv('gear'),
           flaps: dv('flaps'),
           fold: dv('fold'),
-          hook: L || t < S.stop ? 0 : dv('hook'),
-          pay: !L && on ? val('vdeck') : 0,
+          hook: L || guest || t < S.stop ? 0 : dv('hook'),
+          pay: !L && !guest && on ? val('vdeck') : 0,
         },
         roll: deckRoll,
         scrape:
           !L &&
+          !guest &&
           t > S.td &&
           val('hook') > 0.3 &&
           (S.hit == null || t < S.hit + 0.05)
@@ -608,6 +702,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     )
   }
 
+  // The aircraft that the cameras follow.
+  const subject = () => guest || jet
   const ended = () => t >= duration
   return {
     settings,
@@ -644,11 +740,22 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     rolling() {
       if (mode === 'circuit') return false
       const S = run.sum,
-        aboard = mode === 'launch' ? !(t >= S.off) : t >= S.td && !(S.off && t >= S.off)
-      return aboard && !ended() && (Math.abs(val('vdeck')) > 0.3 || (mode === 'launch' && rolls(t) > 0.1))
+        aboard = cats() ? !(t >= S.off) : t >= S.td && !(S.off && t >= S.off)
+      if (mode === 'helo') return false
+      return aboard && !ended() && (Math.abs(val('vdeck')) > 0.3 || (cats() && rolls(t) > 0.1))
     },
     spread: () => val('fold') < 0.5,
     aid,
+    subject,
+    pad,
+    // Beacons flash while the propellers or the rotor turn.
+    running: () => mode !== 'helo' || t > run.sum.start,
+    // The E-2D has it on until its gear is up, the MH-60 from the rotor start on.
+    landingLight: () => !ended() && (mode === 'helo' ? t > run.sum.full && t < run.sum.go + 14 : mode === 'hawk' && t > run.sum.t0 - 3 && val('gear') < 0.3),
+    guest: () => guest,
+    speed(r) {
+      rate = r
+    },
     ball: () => (mode === 'landing' ? onBall() : null),
     // The landing officer can send the jet around until it is over the stern.
     canWave: () =>
@@ -676,7 +783,9 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       const S = run.sum
       if (mode === 'circuit') return 'Landing pattern'
       if (ended()) return 'Complete'
-      if (mode === 'launch')
+      if (mode === 'helo')
+        return t < S.start ? 'Unfolding' : t < S.full ? 'Rotor start' : t < 0 ? 'Ready' : t < S.go ? 'Hover' : 'Climb'
+      if (cats())
         return t < 0 ? 'Taxi to the catapult' : t < S.t0 ? 'On deck' : t < S.off ? 'Launching' : 'Climb'
       if (S.wave != null && t >= S.wave) return t < S.wave + 6 ? 'Wave-off' : 'Climb'
       if (S.bolter && t > S.td) return 'Bolter'

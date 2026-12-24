@@ -112,7 +112,7 @@ function update(t,dt,elapsed,jump=false){
  scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
  const want=beacons==='auto'?Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)):+beacons
  glowing=params.has('qa')?want:glowing+(want-glowing)*(1-Math.exp(-elapsed/.5))
- fleet?.lights.update(glowing,Math.max(d,.75*storm),t,innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm)
+ for(const f of [fleet,squad])f?.lights.update(glowing,Math.max(d,.75*storm),t,innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm)
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
  // Navigation rules ask for lights from sunset to sunrise and in poor visibility.
  const need=lamps==='auto'?Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)):+lamps
