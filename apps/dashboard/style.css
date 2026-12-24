@@ -60,6 +60,7 @@ summary i{font:500 15px Barlow,system-ui,sans-serif;color:var(--dim)}
 .verdict h2{font-size:26px}.verdict ul{margin:6px 0 0;padding-left:18px;max-width:85ch}.verdict li{margin:2px 0}
 .verdict .meta{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
 .verdict .act{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:190px}
+.verdict .stop{color:var(--yellow)}.verdict .meta .link{color:var(--ink);text-align:left}
 .checks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:14px}.checks span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c,var(--dim));margin-right:6px}
 .empty{padding:40px 24px;max-width:60ch;color:var(--dim)}.empty h2{color:var(--ink);font-size:26px;margin-bottom:8px}
 .scene{display:flex;flex-direction:column;overflow:hidden;background:#132330}.scene .seg{padding:8px 14px;background:var(--plate)}.scene .hold{flex:1;min-height:0;display:grid;place-items:center}

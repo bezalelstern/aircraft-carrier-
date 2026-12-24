@@ -1,6 +1,7 @@
 // Which browser tests does a change need?
 //   node tools/affected.mjs origin/main     from the common commit with that branch
 //   node tools/affected.mjs --all           every test
+//   node tools/affected.mjs --lanes a b c   the tests shared between up to four machines, as JSON
 // Prints one line of test names. A file that is not known here asks for every test.
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -15,7 +16,7 @@ export const all = fs
 // What the viewer is built from. Nothing else can change it.
 const viewer =
   /^(apps\/experience\/|Ocean\/|Crew\/Web\/|Landing\/Web\/|Simulation\/Web\/|Ford\/Data\/|Web\/[^/]*-(web|light)\.glb$|Aircraft\/(F18F|AirWing)\/(Web|Viewer)\/|Aircraft\/Layout\/Placement|config\/versions\.json$)/
-const aside = /(\.md|\.test\.mjs|\.py|\.html)$|\/LICENSE|\/Source\/|^config\/rounds\.json$/
+const aside = /(\.md|\.test\.mjs|\.py|\.html)$|\/LICENSE|\/Source\/|^config\/rounds\//
 
 // Parts that only a few tests touch. The first match counts.
 const parts = [
@@ -45,8 +46,26 @@ export function affected(files) {
   return all.filter((t) => need.has(t))
 }
 
+// Seconds that each test took on GitHub, to share the tests between machines that work at
+// the same time. The longest one decides how long a check takes.
+const SECONDS = { lights: 841, controls: 615, quality: 379, airwing: 300, experience: 187, masts: 143, story: 136, sound: 120, contact: 66, director: 58, layout: 52, crew: 39 }
+export function lanes(tests, most = 4) {
+  const cost = (t) => SECONDS[t] ?? 200,
+    out = Array.from({ length: Math.min(most, tests.length) }, () => ({ time: 0, tests: [] }))
+  for (const t of [...tests].sort((a, b) => cost(b) - cost(a))) {
+    const lane = out.reduce((a, b) => (b.time < a.time ? b : a))
+    lane.tests.push(t)
+    lane.time += cost(t)
+  }
+  return out.map((l) => l.tests.join(' '))
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const base = process.argv[2]
+  if (base === '--lanes') {
+    console.log(JSON.stringify(lanes(process.argv.slice(3).join(' ').split(' ').filter(Boolean))))
+    process.exit()
+  }
   if (!base) throw Error('Name a branch to compare with, or --all')
   const files =
     base === '--all'
