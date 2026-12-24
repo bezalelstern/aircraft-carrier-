@@ -35,7 +35,7 @@ A two-seat Super Hornet for the flight deck of CVN-78, with working landing gear
 | 5. Full, medium and light versions, placement on deck, Timelapse round | Medium and light are on deck. Full has 101 draw calls against a target of 80. [Plan](Docs/Versions.md) |
 | 6. Catapult launch and arrested landing | First version done: [Simulation](../../Simulation/README.md) |
 
-G08 is in the integrated viewer since round I17. G07 is at sea since film round S46. The ship film round D21 still shows G06, and the next ship round picks up G07: see [Layout](../Layout/README.md).
+G08 is in the integrated viewer since round I18. G07 is at sea since film round S46. The ship film round D21 still shows G06, and the next ship round picks up G07: see [Layout](../Layout/README.md).
 
 ## Open and move it
 

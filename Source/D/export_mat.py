@@ -46,7 +46,7 @@ if webp:D['extensionsUsed']=D['extensionsRequired']=['EXT_texture_webp']
 def pic(t):
  d=(ML.TEX/(t+'.jpg')).read_bytes()
  if webp:
-  b=io.BytesIO();q=PI.open(io.BytesIO(d));q=q.resize((4096,q.height),PI.LANCZOS) if q.width>4096 else q;q.save(b,'WEBP',quality=88 if 'Normal' in t else 84,method=6);d=b.getvalue()
+  b=io.BytesIO();q=PI.open(io.BytesIO(d));q=q.resize((4096,q.height),PI.LANCZOS) if q.width>4096 else q.resize((3072,3072),PI.LANCZOS) if t=='Wear_Island' and q.width==4096 else q;q.save(b,'WEBP',quality=88 if 'Normal' in t else 84,method=6);d=b.getvalue()
  return d
 for t in TX:
  d=pic(t);D['images'].append(dict(name=t,mimeType='image/webp' if webp else 'image/jpeg',bufferView=len(D['bufferViews'])));D['textures'].append(dict(sampler=0,name=t,**(dict(extensions=dict(EXT_texture_webp=dict(source=len(D['images'])-1))) if webp else dict(source=len(D['images'])-1))));D['bufferViews'].append(dict(buffer=0,byteOffset=len(B),byteLength=len(d)));B.extend(d);B.extend(b'\0'*(-len(B)%4))

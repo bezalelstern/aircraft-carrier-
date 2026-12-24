@@ -1,4 +1,4 @@
-# Deck crew, round C02
+# Deck crew, round C03
 
 ![Team of 12 in the viewer](Preview.jpg)
 
@@ -10,10 +10,12 @@ Build the viewer with `node Crew/build.mjs` (after `npm ci` in `Ocean`). It writ
 
 | Path | Contents |
 | --- | --- |
-| `Web/crew.js` | Draws any number of people, one draw call per detail level. Poses are read on the graphics card from a texture |
-| `Web/Crew-C01-web.glb` | Three detail levels: 9,495, 2,100 and 420 triangles. 53 bones |
+| `Web/crew.js` | Draws any number of people, one draw call per detail level |
+| `Web/rig.js` | The skeleton. Blends motions joint by joint on the processor, keeps feet in place and turns the head. 60 people take about 0.8 ms on the build machine |
+| `Web/gait.js` | Plans a walk or run from one place to another, footprint by footprint, with start, turns and stop |
+| `Web/Crew-C01-web.glb` | Three detail levels: 18,694, 4,599 and 640 triangles. 53 bones. The second texture channel numbers the equipment |
 | `Web/Crew-C01-*.webp` | Colour, relief, surface and tint maps |
-| `Web/Crew-Motion.bin`, `.json` | Bone matrices of all motions at 30 frames per second, 4.4 MB |
+| `Web/Crew-Motion.bin`, `.json` | Turn of every bone against its parent at 30 frames per second, 1.5 MB |
 | `Viewer/` | The test page |
 | `Source/` | The whole build, in the order below |
 
@@ -28,11 +30,18 @@ crew.update(time, camera, drawnHeight)                  // once per frame
 
 `crew.cast(renderer, camera, sun, opacity)` draws flat shadows on y 0 with one more draw call. Call it after `update`.
 
-`clipB`, `timeB` and `mix` blend into a second motion. The caller sets the clip times, so rewinding or stepping shows the same picture. Walking pace is `info.clips.walk.speed` times the time rate and the size of the person. People face +Z and stand on y 0.
+`clipB`, `timeB` and `mix` blend into a second motion, `over`, `overTime` and `overMix` lay a walk on top.
+
+```js
+const plan = planWalk(crew.rig, { from, to, gait: 'walk', size: p, before: { clip: 'wait', time: 0 }, after: { clip: 'arms', time: 0 } })
+plan.pose(p, seconds, clipTimeBefore, clipTimeAfter)    // place, direction, motion and both feet
+```
+
+ The caller sets the clip times, so rewinding or stepping shows the same picture. Walking pace is `info.clips.walk.speed` times the time rate and the size of the person. People face +Z and stand on y 0.
 
 ## Differences between people
 
-`crew.add` takes every difference from the seed: height, width, shoulders, waist, skin tone, pace, dirt in the folds, neck gaiter, black or tan gloves, black or navy trousers. `label` puts lettering on the back of the coat, from `LABELS`. `wands: true` gives two wands, one extra draw call for everybody. `crew.glow.value` lights them.
+`crew.add` takes every difference from the seed: height, width, shoulders, waist, skin tone, pace, dirt in the folds, neck gaiter, black or tan gloves, black or navy trousers, dark jacket under the coat, and clear, amber or dark goggles. Behind clear goggles the eyes are painted, not modeled. Equipment follows the job: radio and microphone for yellow shirts, tie-down chain for blue and brown, tool pouch, torch. `gear` sets it by hand, with the bits in `GEAR`. `label` puts lettering on the back of the coat, from `LABELS`. `wands: true` gives two wands, one extra draw call for everybody. `crew.glow.value` lights them.
 
 ## Motions
 
@@ -41,7 +50,7 @@ crew.update(time, camera, drawnHeight)                  // once per frame
 | `idle`, `talk`, `kneel`, `brace` | Universal Animation Library by Quaternius, free edition, CC0. The gaze is raised |
 | `wait`, `wait2`, `shift` | Carnegie Mellon captures 111_28, 113_21 and 40_10. The feet are held still and the legs follow |
 | `walk`, `jog` | Captures 07_01 and 16_35, one stride pair in place. `speed` is the measured pace: 1.45 and 2.84 m/s |
-| `come`, `turnL`, `turnR`, `stop`, `tension`, `launch` | Key poses in `Source/signals.py`, from the wording of Navy training text P-1211 |
+| `come`, `turnL`, `turnR`, `stop`, `tension`, `launch` | Key poses in `Source/signals.py`, with arcs, follow-through and the weight shifts of a captured person, from the wording of Navy training text P-1211 |
 | `comeW`, `turnLW`, `turnRW` | The same with closed hands, for wands |
 | `tensionR`, `launchR` | Mirrored, for a crew on the other side of the catapult |
 | `thumb`, `salute`, `arms`, `hips` | Key poses, by eye |
@@ -72,10 +81,9 @@ python3 motion.py OUT AnimationLibrary_Godot_Standard.gltf CMU_DIR
 ## Limits
 
 - One body and one face, partly hidden by the gaiter
-- No radios, tools, chains or chocks yet
+- No chocks or loose tools in the hands. Which job carries which equipment is an estimate
 - The coat lettering is plausible, not copied from a photo. Sizes of patches and pockets are judged by eye
 - Trousers are black on most photos of the Ford used here, navy blue on some
 - Night light in the viewer is only for judging the wands. It is not the lighting of the ship
 - Checked in software WebGL on a desktop and a phone-sized window. **Not tested** on a real graphics card or phone
-- The motion texture is 3,461 rows high. Graphics cards with a limit of 2,048 cannot show it
 - No Timelapse checkpoint: parts built alone are recorded when they join the ship

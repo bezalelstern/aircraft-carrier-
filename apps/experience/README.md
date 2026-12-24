@@ -1,8 +1,8 @@
-# Flight Deck · I17
+# Flight Deck · I18
 
-![Tire smoke of an E-2D at touchdown](../../Timelapse/Frames/I17.jpg)
+![Tire smoke of an E-2D at touchdown](../../Timelapse/Frames/I18.jpg)
 
-One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W05 air wing with rigged E-2D and MH-60, and a rigged G08 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S51 ocean, ship F03, Q01 equipment, W05 air wing with rigged E-2D and MH-60, and a rigged G08 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
 [Open improvements and verification steps](I03-Follow-up.md)
 
@@ -99,20 +99,20 @@ A launch has its own crew of 12 and starts 6.5 s earlier than before. The jet ro
 | --- | --- |
 | -6.5 | The aircraft director in yellow stands ahead of the jet and signals *come ahead* |
 | 0 | *Stop*. The holdback man goes in under the wing, kneels at the nose gear and leaves again |
-| 3.2 | *Tension*. The director passes the jet to the catapult officer, checkers crouch |
+| 3.3 | *Tension*. The director passes the jet to the catapult officer, checkers crouch |
 | 9.1 | The officer touches the deck and points down the track |
 | 9.5 | The catapult fires |
 
 Cameras: *Behind the yellow shirt*, *Yellow shirt* and *Launch officer*. The signals follow the wording of P-1211, listed in [Crew](../../Crew/README.md).
 
-Nobody stands on a lift, a deflector, the catapult in use, the landing area or the way of the deck story. During the stroke nobody of the crew is closer than 8.5 m to the track, the wing tip is at 6.8 m. People step aside for a tractor or a towed aircraft and go back afterwards.
+Nobody stands on a lift, a deflector, the catapult in use, the landing area or the way of the deck story. During the stroke nobody of the crew is closer than 8.5 m to the track, the wing tip is at 6.8 m. People step aside for a tractor or a towed aircraft and go back afterwards. Whoever walks sets one foot after the other: feet on the deck do not slide, and people turn in steps. Those who stand change their pose now and then.
 
 - Places, numbers of people and times of the launch crew are estimates, not from a deck plan
 - Launches from catapult 4 show 54 of 60 people, the others find no free place
-- There are no tractor drivers, no pilots and no landing officers' platform. People carry no tools, chocks or chains
+- There are no tractor drivers, no pilots and no landing officers' platform. People hold nothing in their hands except wands at night
 - Tractor collision checks ignore people, who step aside instead
 - People are left out of the mesh view, and cast flat shadows on the deck only
-- The page grew from about 29 to 42 MB. Checked in software WebGL only, not on a real graphics card or phone
+- The page is about 44 MB. Checked in software WebGL only, not on a real graphics card or phone
 
 Limits:
 
@@ -125,7 +125,7 @@ Limits:
 - Replay tracks the flight, wires, cameras and ocean clock. Weather, light, independently driven tractors and manual deck actions have no recorded event history. Foam can differ after seeking.
 - A Hawkeye that has no room for its wings stands in the landing area until they are folded. It jumps there, nobody tows it.
 - The afterburner jet fades out at the raised blast deflector. It does not spread along it. Heat shimmer needs High or Cinema quality.
-- The weapon mounts of ship F02 stay at rest in this viewer. What moves and sounds where: [Mechanics and sounds](../../Docs/Mechanics-and-Sounds.md).
+- The weapon mounts of ship F03 stay at rest in this viewer. What moves and sounds where: [Mechanics and sounds](../../Docs/Mechanics-and-Sounds.md).
 
 ## Checks
 

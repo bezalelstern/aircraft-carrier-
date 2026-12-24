@@ -2,23 +2,23 @@
   "id": "I17",
   "parent": "I16",
   "track": "integration",
-  "date": "2026-12-24T18:22:17.111072+00:00",
-  "summary": "New tires on the F/A-18F, E-2D and MH-60, pressed flat on the deck. Tire smoke, rubber marks and spray for the E-2D landing",
-  "camera": "Free camera",
+  "date": "2026-12-24T17:47:24.879151+00:00",
+  "summary": "People on deck, second pass: planned footsteps without sliding, joints that blend smoothly, signals with natural arcs, and new clothing, goggles and equipment by job",
+  "camera": "Behind the yellow shirt",
   "source": "Snapshots/I17.html",
   "image": "Frames/I17.jpg",
-  "frame_sha256": "e09c25b489ecb31f1207e210ca273ef98391b45b34bb76b834a32c35dcaa20e3",
+  "frame_sha256": "75d51edeced12c132af4af28526037a3da636cb76c2a78bf5fd3dbde6a3a4754",
   "experience": "I17",
   "ship": "F02",
   "equipment": "Q01",
-  "aircraft": "G08",
-  "airwing": "W05",
+  "aircraft": "G07",
+  "airwing": "W04",
   "layout": "D21",
   "seaBaseline": "S51",
   "standaloneSimulation": {
     "ship": "D18",
     "aircraft": "G05"
   },
-  "bytes": 47816670,
-  "sha256": "58defa0229b0d36cb799b287ddbdd008340e9626a2ae90237e598ae44b29070f"
+  "bytes": 44023027,
+  "sha256": "2b6f3d5765a27346e3c87334a8c717f5d6a1a1b3a1fd6f8bdf4a107afc597e4a"
 }

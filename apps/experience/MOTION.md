@@ -1,6 +1,6 @@
 # Ship motion, wheels and wet deck
 
-Rounds I13 and I17. The work comes from the branch `integration/i02-motion-contact`, rounds I06 to I10 there. It was moved by hand to the current viewer, because both had changed the same files. That branch is not needed any more.
+Rounds I13 and I18. The work comes from the branch `integration/i02-motion-contact`, rounds I06 to I10 there. It was moved by hand to the current viewer, because both had changed the same files. That branch is not needed any more.
 
 | Part | What it does | File |
 | --- | --- | --- |

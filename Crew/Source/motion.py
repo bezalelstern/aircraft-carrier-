@@ -1,6 +1,7 @@
 """Stage 7: put the motions on the 53-bone skeleton and store them as bone matrices for the graphics card.
 Run: python3 motion.py OUT_DIR ANIMATION_LIBRARY.gltf CMU_DIR
-Writes Crew-Motion.bin (half floats: frame, bone, 3x4 matrix) and Crew-Motion.json. Bones follow the order of the glTF skin."""
+Writes Crew-Motion.bin and Crew-Motion.json. Bones follow the order of the glTF skin.
+Each frame is 16-bit: for every bone the turn against its parent since the rest pose (x, y, z, w times 32767), then the pelvis (x, y, z times 8192, 0)."""
 import sys, os, json, struct, math, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from mathutils import Matrix, Quaternion
@@ -134,10 +135,18 @@ clips['talk'] = library('Idle_Talking_Loop'); gaze(clips['talk'], 6)
 clips['walk'], extra['walk'] = cycle(os.environ.get('WALK', '07_01')); hands(clips['walk'])
 clips['jog'], extra['jog'] = cycle(os.environ.get('JOG', '16_35')); hands(clips['jog'])
 clips['kneel'] = library('Fixing_Kneeling'); clips['brace'] = library('Crouch_Idle_Loop')
-clips |= author.signals()
+author.waiting = clips['wait']; clips |= author.signals()
 
 order = list(clips); g = open(D + '/Crew-C01-web.glb', 'rb').read(); n = struct.unpack('<I', g[12:16])[0]; J = json.loads(g[20:20 + n]); joints = [J['nodes'][i]['name'] for i in J['skins'][0]['joints']]
-Y = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); inv = {b: REST[b].inverted() for b in BONES}
+Y = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); above = [joints.index(PARENT[b]) if PARENT[b] else -1 for b in joints]; assert all(a < i for i, a in enumerate(above))
+def turns(w, last):
+    """Turn of every bone against its parent, on the same side as in the frame before."""
+    d = [(Y @ w[b] @ inv[b] @ Y.inverted()).to_quaternion() for b in joints]; out = []
+    for i, a in enumerate(above):
+        q = d[a].inverted() @ d[i] if a >= 0 else Quaternion(); q.normalize(); r = last[i] if last else (0, 0, 0, 1); v = [q.x, q.y, q.z, q.w]
+        out.append([-x for x in v] if sum(x * y for x, y in zip(v, r)) < 0 else v)
+    return out
+inv = {b: REST[b].inverted() for b in BONES}
 rows, meta, at = [], {}, 0
 def slide(P):                                               # worst sideways speed of the foot that stands, metres per second
     out = []
@@ -150,11 +159,12 @@ for k in order:
     if k in extra: info['speed'] = extra[k]
     info['slide'] = slide(P) if k not in extra else 0
     if k in author.once: info['once'] = True
-    for w in P: rows.append([[x for r in (Y @ w[b] @ inv[b] @ Y.inverted())[:3] for x in r] for b in joints])
+    last = None
+    for w in P: last = turns(w, last); rows.append([[x * 32767 for x in v] for v in last] + [[*[x * 8192 for x in Y @ w['pelvis'].translation], 0]])
     meta[k] = info; clips[k] = P
-np.asarray(rows, np.float16).tofile(D + '/Crew-Motion.bin')
+np.round(np.asarray(rows)).astype(np.int16).tofile(D + '/Crew-Motion.bin')
 # Hand positions, for things people hold
-json.dump({'fps': FPS, 'bones': joints, 'neck': [round(v, 4) for v in (Y @ (HEAD['head'] + Vector((0, 0, -.02))))], 'grip': {s: [[round(v, 4) for v in Y @ x] for x in ((HEAD[f'hand_{s}'] * .42 + HEAD[f'middle_01_{s}'] * .58) + author.palm[s] * .032, (HEAD[f'index_01_{s}'] - HEAD[f'pinky_01_{s}']).normalized())] for s in 'lr'}, 'frames': at, 'clips': meta}, open(D + '/Crew-Motion.json', 'w'), separators=(',', ':')); print(at, meta, os.path.getsize(D + '/Crew-Motion.bin'))
+json.dump({'fps': FPS, 'bones': joints, 'above': above, 'rest': [[round(x, 5) for x in Y @ HEAD[b]] for b in joints], 'neck': [round(v, 4) for v in (Y @ (HEAD['head'] + Vector((0, 0, -.02))))], 'grip': {s: [[round(v, 4) for v in Y @ x] for x in ((HEAD[f'hand_{s}'] * .42 + HEAD[f'middle_01_{s}'] * .58) + author.palm[s] * .032, (HEAD[f'index_01_{s}'] - HEAD[f'pinky_01_{s}']).normalized())] for s in 'lr'}, 'frames': at, 'clips': meta}, open(D + '/Crew-Motion.json', 'w'), separators=(',', ':')); print(at, meta, os.path.getsize(D + '/Crew-Motion.bin'))
 if len(sys.argv) > 4:                                        # contact sheet of poses
     for o in list(bpy.data.objects):
         if o.type == 'MESH' and o.name != 'Crew_Near' and o.name != 'LookX': o.hide_render = True

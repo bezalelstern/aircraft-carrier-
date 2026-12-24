@@ -1,6 +1,6 @@
 # Mechanics, motions and sounds
 
-24 December 2026, integrated viewer I17, ship F02, F/A-18F G08, air wing W05, tractors Q01, crew C02. "In the viewer" means that it moves or is heard in [apps/experience](../apps/experience/README.md). One row counts each independent moving part of a type. The three MH-60 variants and all copies of an aircraft count once.
+24 December 2026, integrated viewer I18, ship F03, F/A-18F G08, air wing W05, tractors Q01, crew C02. "In the viewer" means that it moves or is heard in [apps/experience](../apps/experience/README.md). One row counts each independent moving part of a type. The three MH-60 variants and all copies of an aircraft count once.
 
 | Group | Exists | In the viewer | Missing there |
 | --- | ---: | ---: | --- |
@@ -31,7 +31,7 @@
 | Folding antennas | 2 | Yes |
 | Searchlight | 1 | Yes |
 
-The weapon mounts stay at rest in the integrated viewer. They move in the ship viewer `Web/Ford-F02-Viewer.html`.
+The weapon mounts stay at rest in the integrated viewer. They move in the ship viewer `Web/Ford-F03-Viewer.html`.
 
 ## Aircraft
 
