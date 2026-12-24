@@ -36,11 +36,27 @@ export function sky(scene){
     vec3 evening=eveningAir(col,d,storm,0.);
     col=mix(col,evening,dusk);
     float a=length(d-solar);
-    float disc=1.-smoothstep(.0078,.0098,a);
-    vec3 glare=vec3(1.,.314,.062)*(.18*exp(-a*10.)+.39*exp(-a*50.));
     float glow=dusk*sunVisible(storm);
-    col=mix(col,col*vec3(1.,.72,.46),glow*exp(-a*6.));
-    col+=glow*(glare+vec3(3.,2.39,1.44)*disc);
+    // A few flat clouds: gold where the low sun reaches them, mauve in shade.
+    float veil=0.;
+    vec2 at=d.xz/(h+.085)*vec2(.115,.16)+time*vec2(.00022,.0001);
+    float body=layer(at);
+    float low=smoothstep(.022,.085,h)*(1.-smoothstep(.34,.62,h));
+    veil=smoothstep(.535,.66,body)*low;
+    if(veil>0.){
+     float edge=clamp((body-layer(at+normalize(solar.xz)*.028))*7.+.42,0.,1.);
+     float toward=pow(.5+.5*dot(normalize(d.xz),normalize(solar.xz)),3.);
+     vec3 shade=mix(vec3(.085,.075,.150),vec3(.235,.095,.105),toward);
+     vec3 lit=mix(vec3(.50,.22,.26),vec3(1.08,.46,.15),toward);
+     vec3 tone=mix(shade,lit,edge*edge*(1.-.55*smoothstep(.62,.78,body)));
+     col=mix(col,tone,veil*.86*glow);
+    }
+    // The low sun is a soft gold disc, redder at its lower edge.
+    float radius=.0074,disc=1.-smoothstep(radius*.93,radius*1.07,a);
+    float rise=clamp((d.y-solar.y)/radius*.5+.5,0.,1.);
+    vec3 face=mix(vec3(2.1,.95,.24),vec3(2.6,2.1,1.25),rise)*(1.-.22*pow(a/radius,2.));
+    vec3 glare=vec3(1.,.40,.085)*(.34*exp(-a*7.)+.62*exp(-a*26.)+.55*exp(-a*110.));
+    col+=glow*(1.-.6*veil)*(glare+face*disc);
    }
    if(night>0.){
     vec3 late=mix(nightHorizon(storm),mix(vec3(.0016,.0035,.0110),vec3(.006,.008,.013),storm),smoothstep(0.,.42,h));

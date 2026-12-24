@@ -10,22 +10,36 @@ export const duskGLSL=`
  // Keep open sky over the gentle swell. A storm closes in later.
  float cover(float k){return mix(k,smoothstep(.19,.81,k),.72);}
  float sunVisible(float k){return 1.-smoothstep(.08,.96,k);}
+ // S50. Colors of a clear evening, linear light, by height above the horizon.
+ // Toward the sun: red, orange, peach, then blue. Away from it: the grey blue
+ // shadow of the earth under a pink band, then blue. Read from photographs.
+ vec3 ramp(float h,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e,vec3 z){
+  vec3 col=mix(a,b,smoothstep(0.,.045,h));
+  col=mix(col,c,smoothstep(.03,.105,h));
+  col=mix(col,d,smoothstep(.08,.20,h));
+  col=mix(col,e,smoothstep(.16,.36,h));
+  return mix(col,z,smoothstep(.30,.85,h));
+ }
+ vec3 clearEvening(vec3 d){
+  float h=max(0.,d.y);
+  float fwd=dot(normalize(d.xz+vec2(.00001)),normalize(solar.xz));
+  vec3 near=ramp(h,vec3(.93,.150,.022),vec3(.97,.255,.045),vec3(.90,.40,.140),vec3(.57,.385,.31),vec3(.165,.215,.41),vec3(.020,.045,.165));
+  vec3 away=ramp(h,vec3(.135,.115,.205),vec3(.33,.175,.265),vec3(.33,.23,.37),vec3(.175,.185,.37),vec3(.075,.115,.30),vec3(.018,.042,.160));
+  float w=.5+.5*fwd;
+  return mix(away,near,w*w*(.35+.65*w));
+ }
+ // The photographed sky adds its thin high cloud as light and shade.
  vec3 amberSky(vec3 d,float level){
+  vec3 sky=clearEvening(d);
+  if(level>2.)return sky;
   float az=atan(d.z,d.x)*.159154943+.008186849;
   float v=acos(clamp(d.y,0.,1.))*.636619772;
-  vec3 sampleSky=textureLod(sunsetMap,vec2(az,v),level).rgb;
-  vec3 radiance=(exp2(sampleSky*6.)-1.)*.125;
-  float horizon=exp(-max(0.,d.y)*4.);
-  vec3 exposed=radiance*mix(vec3(.11,.115,.23),vec3(.66,.192,.098),horizon);
-  // Compress the brightest cloud edges, leaving headroom for the disc.
-  vec3 sky=1.-exp(-exposed);
-  return sky*vec3(1.,.82,.81);
+  float wisp=dot(textureLod(sunsetMap,vec2(az,v),level).rgb-textureLod(sunsetMap,vec2(az,v),5.).rgb,vec3(.4,.4,.2));
+  wisp=clamp(wisp*7.,-.55,1.)*smoothstep(.03,.16,d.y);
+  return sky*(1.+.55*wisp)+max(0.,wisp)*vec3(.16,.066,.045);
  }
  vec3 twilight(vec3 d,float k,float level){
   vec3 raw=amberSky(d,level);
-  float fwd=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(solar.xz)));
-  vec3 veil=vec3(.16,.085,.108)+vec3(.69,.114,.009)*pow(fwd,8.);
-  raw=mix(veil,raw,smoothstep(0.,.045,d.y)*.86+.14);
   return mix(raw,vec3(.098,.112,.155)+.081*raw,cover(k)*.91);
  }
  vec3 eveningAir(vec3 original,vec3 d,float k,float level){
@@ -38,22 +52,32 @@ export const duskGLSL=`
 export const glitterGLSL=`
  vec3 sunsetSea(vec3 p,vec3 V,vec3 N,vec3 R,float f,float storm,float resolve,
                 float hullWeight,vec3 reflected,float occlusion,vec3 through,float shaded,float steep){
-  vec3 env=twilight(vec3(R.x,abs(R.y),R.z),storm,mix(4.3,2.55,resolve));
+  vec3 env=twilight(vec3(R.x,abs(R.y),R.z),storm,4.);
   // Looking straight down, the evening sky lights the upper water.
   vec3 shade=mix(vec3(.006,.017,.048),vec3(.020,.036,.074),steep)+through*vec3(.34,.21,.23);
   // Keep deep blue troughs under the orange sky at grazing angles.
   vec3 body=mix(shade,env,.075+.055*steep+.78*f);
+  // Slopes hidden in a far pixel also mirror higher, bluer sky.
+  body=mix(body,body*.50+clearEvening(normalize(vec3(R.x,.62,R.z)))*.30,(1.-resolve)*(1.-cover(storm)));
   body*=mix(vec3(.82,.85,1.),vec3(1.),smoothstep(.28,.94,f));
   body=mix(body,reflected,.69*hullWeight)*occlusion;
-  // Each moving normal reflects the same world-space disc. A broad lobe
-  // covers unresolved ripples. A narrow lobe produces broken highlights.
-  float spec=clamp(dot(solar,R),0.,1.);
+  // Sun glitter (Cox and Munk 1954): the share of small mirrors in this pixel
+  // that point the sun at the eye. Near waves are drawn, far ones are statistics.
+  // The path reaches the horizon and narrows there, as in photographs.
   float lit=sunVisible(storm)*(1.-shaded)*occlusion;
-  float roughness=mix(.031,.051,resolve)+storm*.044;
-  float core=exp((spec-1.)/(roughness*roughness));
-  float halo=pow(spec,75.);
+  vec3 H=normalize(V+solar);
+  vec2 miss=H.xz/max(H.y,.05)-N.xz/max(N.y,.2);
+  float spread=mix(.15,.047,resolve)*(1.+.5*storm);
+  float share=exp(-dot(miss,miss)/(spread*spread))/(3.1416*spread*spread);
+  float bounce=.02+.98*pow(1.-max(0.,dot(H,V)),5.);
+  float glitter=.075*share*bounce/(4.*max(V.y,.075));
   float forward=max(0.,dot(normalize(-V.xz),normalize(solar.xz)));
-  float glitter=(core*(1.46+2.05*resolve)+halo*.124)*smoothstep(-.05,.09,R.y);
-  body+=lit*vec3(1.,.377,.088)*(glitter+.038*pow(forward,9.));
+  // Far away the path breaks into bands of brighter and darker water.
+  float reach=log2(max(1.,length(cameraPosition-p)/170.)),step_=floor(reach);
+  vec2 lane=(p.xz+vec2(travel,0.))/(19.*exp2(step_));
+  float patchy=mix(texture2D(detail,lane+.013*time).b,texture2D(detail,lane*.5+.013*time).b,reach-step_);
+  glitter*=mix(1.,.12+2.6*smoothstep(.34,.72,patchy),1.-resolve);
+  glitter=2.6*(1.-exp(-glitter/2.6))*smoothstep(.2,.85,forward);
+  body+=lit*(vec3(1.,.40,.095)*glitter+vec3(1.,.30,.05)*.030*pow(forward,9.));
   return body;
  }`

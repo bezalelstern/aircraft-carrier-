@@ -1,6 +1,6 @@
 import * as T from 'three'
 const day=new T.Vector3(.65,.76,.25).normalize()
-const elev=6.064453125*Math.PI/180,angle=-147*Math.PI/180
+const elev=4.6*Math.PI/180,angle=-147*Math.PI/180
 export const evening=new T.Vector3(Math.cos(angle)*Math.cos(elev),Math.sin(elev),Math.sin(angle)*Math.cos(elev))
 export const moon=new T.Vector3(-.74,.52,.43).normalize()
 // 0 is day, 1 sunset, 2 night.
