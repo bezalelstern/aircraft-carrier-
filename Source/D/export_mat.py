@@ -37,6 +37,7 @@ if sc['Pass']!='D13':
 exec(body)
 used=[n for n in ML.M if any(k[1]==n for k in G)];TX=['Paint_BaseColor','Paint_Normal','Paint_ORM','NonSkid_BaseColor','NonSkid_Normal','NonSkid_ORM']
 if any(ML.M[n][0]=='H' for n in used):TX+=['HullPlate_Normal','HullPlate_ORM']
+if any(ML.M[n][0]=='W' for n in used):TX+=['Weapon_BaseColor','Weapon_ORM']
 D=dict(asset=dict(version='2.0',generator='CVN 78 | %s %s'%(rnd,mode)),scene=0,scenes=[dict(name='CVN-78',nodes=[0])],nodes=[dict(name='CVN78_Ford',children=[])],meshes=[],accessors=[],bufferViews=[],materials=[],images=[],textures=[],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)])
 B=bytearray();stat={}
 exec(src[src.index('def acc('):c2]);yup=lambda a:np.column_stack((a[:,0],a[:,2],-a[:,1])).astype('f')
@@ -53,11 +54,16 @@ for n in used:
  st,c,r,me,_=ML.M[n];pb=dict(baseColorFactor=[round(x,5) for x in c]+[1],roughnessFactor=r,metallicFactor=me);m=dict(name=n.replace(' ','_'),pbrMetallicRoughness=pb)
  if st:
   i=0 if st=='P' else 3;j=TX.index('HullPlate_Normal') if st=='H' else i+1;pb.update(baseColorFactor=[round(min(1,x/ML.MEAN),5) for x in c]+[1],roughnessFactor=round(min(1,r/ML.RMEAN),4),baseColorTexture=dict(index=TX.index(ML.WEAR[n][:-4]),texCoord=1) if n in ML.WEAR else dict(index=i),metallicRoughnessTexture=dict(index=j+1));m.update(normalTexture=dict(index=j),occlusionTexture=dict(index=j+1))
+ if st=='W':pb.update(baseColorTexture=dict(index=TX.index('Weapon_BaseColor')),metallicRoughnessTexture=dict(index=TX.index('Weapon_ORM')));m.pop('normalTexture');m.pop('occlusionTexture')
  D['materials'].append(m)
 RP={e['rig_id']:e for e in bpy.data.objects if e.name.startswith('RIG | ') and e.get('pivot')};NI={}
 def gl(v):return np.array([v[0],v[2],-v[1]],'f')
 EMPTY={k for k,e in RP.items() if any(c.get('rig_id') in RP for c in e.children)}   # pivots that only carry other pivots
-for k in sorted({q[0] for q in G}|EMPTY):
+def depth(k):
+ e=RP.get(k);n=0
+ while e and e.parent:e=e.parent;n+=1
+ return n
+for k in sorted({q[0] for q in G}|EMPTY,key=lambda k:(depth(k),k)):   # parents first
  org=np.zeros(3,'f');pr=[];tn=0
  if k in RP:org=gl(RP[k].matrix_world.translation)
  if k.startswith('Lift_'):x,y=LIFT[k];org=np.array([x,20,-y],'f')

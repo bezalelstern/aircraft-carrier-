@@ -15,6 +15,7 @@ def part(o,w):
  c=col(o).name[:2];n=col(o).name
  if c=='51':return 'Hull'
  if c=='55':return 'Hull'
+ if c=='56':return 'WeaponMounts'
  if c=='53':return 'BlastDeflectors'
  if c=='54':return 'LandingAid' if o.name.startswith('Landing aid') else 'FlightDeck' if o.name.startswith(('Deck','Barricade')) else 'ArrestingGear'
  if c in('49','50'):

@@ -1,0 +1,46 @@
+Barricade net | loading straps open edges 0 volume 0.263
+Barricade net | vertical straps open edges 0 volume 0.293
+Barricade net | side lines open edges 0 volume 0.008
+Barricade positions 45 moving meshes 13 contacts with the ship 31
+    Barricade stanchion port | shaft x Barricade port | bearings 0.0 - 88.0 45
+    Barricade stanchion starboard | shaft x Barricade starboard | bearings 0.0 - 88.0 45
+    Barricade net | loading straps x Runout plates | plates 0.0 - 0.0 1
+    Barricade net | loading straps x Spiders • Deck • asymmetric perimeter • 05.001 0.0 - 0.0 1
+    Barricade net | loading straps x Sheave housings w3 | cable guide 0.0 - 28.0 15
+    Barricade net | loading straps x Sheave housings w3 | housing 0.0 - 68.0 35
+    Barricade net | loading straps x Sheave housings w3 | base 0.0 - 0.0 1
+    Barricade net | vertical straps x Deck paint | orange | deck 0.0 - 0.0 1
+    Barricade net | vertical straps x Runout plates | plates 0.0 - 0.0 1
+    Barricade net | vertical straps x Deck paint | white | deck 0.0 - 0.0 1
+    Barricade net | vertical straps x Wire rust | stain 0.0 - 0.0 1
+    Barricade net | vertical straps x Spiders • Deck • asymmetric perimeter • 05.001 0.0 - 0.0 1
+    Barricade net | vertical straps x Spiders • Deck • asymmetric perimeter • 04.001 0.0 - 0.0 1
+    Barricade net | vertical straps x Sheave housings w3 | cable guide 0.0 - 28.0 15
+    Barricade net | vertical straps x Deck paint | line patches 0.0 - 0.0 1
+    Barricade net | vertical straps x Sheave housings w3 | housing 0.0 - 60.0 31
+    Barricade net | vertical straps x Sheave housings w3 | base 0.0 - 0.0 1
+    Barricade net | side lines x Barricade port | border 0.0 - 4.0 3
+    Barricade net | side lines x Barricade port | covers 0.0 - 4.0 3
+    Barricade net | side lines x Barricade starboard | border 0.0 - 4.0 3
+    Barricade net | side lines x Barricade starboard | border yellow 0.0 - 0.0 1
+    Barricade net | side lines x Barricade port | border yellow 0.0 - 0.0 1
+    Barricade net | side lines x Deck • asymmetric perimeter 0.0 - 2.0 2
+    Barricade net | side lines x Barricade starboard | covers 0.0 - 4.0 3
+    Barricade net | side lines x Barricade starboard | border red 0.0 - 2.0 2
+    Barricade net | loading straps x Wire 3 | supports 2.0 - 12.0 6
+    Barricade net | side lines x Barricade port | border red 2.0 - 2.0 1
+    Barricade net | loading straps x Sheave housings w3 | arrows 4.0 - 28.0 13
+    Barricade net | vertical straps x Sheave housings w3 | arrows 8.0 - 22.0 3
+    Barricade net | vertical straps x Sheave housings w3 | bolts 10.0 - 52.0 16
+    Barricade net | loading straps x Sheave housings w3 | bolts 42.0 - 60.0 10
+Landing_Ball positions 9 moving meshes 1 contacts with the ship 0
+Wire_1 positions 43 moving meshes 5 contacts with the ship 2
+    Wire 1 port | rope x Sheave housings w1 | cable end 0.0 - 105.0 43
+    Wire 1 starboard | rope x Sheave housings w1 | cable end 0.0 - 105.0 43
+Wire_2 positions 43 moving meshes 5 contacts with the ship 2
+    Wire 2 port | rope x Sheave housings w2 | cable end 0.0 - 105.0 43
+    Wire 2 starboard | rope x Sheave housings w2 | cable end 0.0 - 105.0 43
+Wire_3 positions 43 moving meshes 5 contacts with the ship 3
+    Wire 3 port | rope x Sheave housings w3 | cable end 0.0 - 105.0 43
+    Wire 3 starboard | rope x Sheave housings w3 | cable end 0.0 - 105.0 43
+    Wire 3 port | rope x CAT 03  |  shuttle.001 90.0 - 90.0 1

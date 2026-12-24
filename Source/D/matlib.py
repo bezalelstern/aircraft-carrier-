@@ -39,6 +39,7 @@ M={
 'Lens Green':(None,(.03,.42,.20),.25,0,'est, green datum lamps'),
 'Lens Red':(None,(.50,.025,.02),.25,0,'photo 7694413, red lamps beside the lens'),
 'Lens Amber':(None,(.95,.45,.05),.25,0,'est, amber ball'),
+'Weapon Paint':('W',(.8,.8,.8),.75,1,'F02: palette map weapon_tex.py. Colors est, checked against photos 7694418, 7694413 and 17'),
 'Glass':(None,(.012,.018,.022),.06,0,'est, dark interior behind glass'),
 'Lamp Glass':(None,(.20,.215,.225),.10,0,'photos 7694418 and 0: unlit lamps read mid gray, not white'),
 'Rubber':(None,(.018,.018,.018),.85,0,'est, fenders and nets'),
@@ -84,11 +85,12 @@ def build(name):
  st,c,r,me,src=M[name];m=bpy.data.materials.new(name);m.use_nodes=True;m.use_fake_user=True;m.diffuse_color=(*c,1);m.roughness=r;m.metallic=me;m['Source']=src;m['Tile metres']=TILE.get(st,0)
  t=m.node_tree;b=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED');b.inputs['Metallic'].default_value=me;b.inputs['Roughness'].default_value=r;b.inputs['Base Color'].default_value=(*c,1)
  if st:
-  f={'P':'Paint','N':'NonSkid','H':'HullPlate'}[st];new,ln=t.nodes.new,t.links.new
+  f={'P':'Paint','N':'NonSkid','H':'HullPlate','W':'Weapon'}[st];new,ln=t.nodes.new,t.links.new
   def tx(k,d,y):n=new('ShaderNodeTexImage');n.image=image(f'{f}_{k}.jpg',d);n.location=(-800,y);return n
   a=new('ShaderNodeTexImage') if st=='H' else tx('BaseColor',0,300);a.location=(-800,300);mx=new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs['Factor'].default_value=1;mx.inputs['B'].default_value;mx.location=(-400,300)
   mx.inputs[7].default_value=(*[x/MEAN for x in c],1);ln(a.outputs['Color'],mx.inputs[6]);ln(mx.outputs[2],b.inputs['Base Color'])
   o=tx('ORM',1,0);s=new('ShaderNodeSeparateColor');s.location=(-500,0);q=new('ShaderNodeMath');q.operation='MULTIPLY';q.inputs[1].default_value=r/RMEAN;q.use_clamp=True;q.location=(-300,0);ln(o.outputs['Color'],s.inputs[0]);ln(s.outputs[1],q.inputs[0]);ln(q.outputs[0],b.inputs['Roughness'])
+  if st=='W':ln(s.outputs[2],b.inputs['Metallic']);return m
   g=tx('Normal',1,-300);nm=new('ShaderNodeNormalMap');nm.location=(-400,-300);ln(g.outputs['Color'],nm.inputs['Color']);ln(nm.outputs['Normal'],b.inputs['Normal'])
  return m
 def box_uv(w,poly_n,poly_of_loop,lv,tile=1.,flat=.75):
