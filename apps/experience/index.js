@@ -425,9 +425,16 @@ registerExperience(async (api) => {
     for (const h of app.parked.list()) add(h.craft, h.craft.root)
     mixer.frame(rows, dt, director.active === 'pilot')
   }
+  const horn = new THREE.Vector3(), listenerRight = new THREE.Vector3()
   function tick(dt, paused, advanced = false) {
     updateScene(dt, paused, advanced)
     hearMechanisms(dt, paused)
+    if (audio.on && audio.pa) {
+      model.localToWorld(horn.set(85, 35, 19)).sub(cam.position)
+      const distance = horn.length()
+      const side = horn.dot(listenerRight.set(1, 0, 0).applyQuaternion(cam.quaternion)) / Math.max(1, distance)
+      audio.pa.update(distance, side, paused || director.active === 'pilot')
+    }
   }
   function updateScene(dt, paused, advanced) {
     if (story.on) return tellStory(dt, paused)

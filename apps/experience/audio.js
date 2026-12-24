@@ -1,3 +1,5 @@
+import { deckPA } from './deck-pa.js'
+import announcements from './deck-pa.mp3'
 import { mechanismMixer } from './actuators.js'
 import actuators from './actuators.mp3'
 import approach from './approach.wav'
@@ -78,6 +80,7 @@ export function createAudio(button) {
     pre.connect(end).connect(loud).connect(c.destination)
     // Separate from engine volume so a parked aircraft can move with engines off.
     const bank = await c.decodeAudioData(actuators.buffer.slice(0))
+    audio.pa = deckPA(c, pre, await c.decodeAudioData(announcements.buffer.slice(0)))
     audio.mechanisms = mechanismMixer(c, pre, bank)
     audio.engine = jetSound(c, pre, { idle: i, turbine: j, exhaust: j })
     audio.deck = deckSound(
@@ -104,6 +107,7 @@ export function createAudio(button) {
         await build(audio.ctx)
       }
       audio.reset()
+      if (audio.on) audio.pa?.quiet()
       audio.on = !audio.on
       await (audio.on ? audio.ctx.resume() : audio.ctx.suspend())
       button.setAttribute('aria-pressed', audio.on)
@@ -117,6 +121,7 @@ export function createAudio(button) {
     }
   }
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden) audio.pa?.quiet()
     if (audio.on) document.hidden ? audio.ctx.suspend() : audio.ctx.resume()
   })
   return audio
