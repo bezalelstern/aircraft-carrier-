@@ -36,6 +36,7 @@ if sc['Pass']!='D13':
  LAB=['Catapult Track Worn' if k=='relief' and c[2]>.7 else 'Deck Gray Worn' if k=='paint' and max(c)<.1 else lift.get(q,q) for q,(k,c) in zip(LAB,cols)];body=body.replace("'Non-Skid' if l<0","'Non-Skid Worn' if l<0")
 exec(body)
 used=[n for n in ML.M if any(k[1]==n for k in G)];TX=['Paint_BaseColor','Paint_Normal','Paint_ORM','NonSkid_BaseColor','NonSkid_Normal','NonSkid_ORM']
+if any(ML.M[n][0]=='H' for n in used):TX+=['HullPlate_Normal','HullPlate_ORM']
 D=dict(asset=dict(version='2.0',generator='CVN 78 | %s %s'%(rnd,mode)),scene=0,scenes=[dict(name='CVN-78',nodes=[0])],nodes=[dict(name='CVN78_Ford',children=[])],meshes=[],accessors=[],bufferViews=[],materials=[],images=[],textures=[],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)])
 B=bytearray();stat={}
 exec(src[src.index('def acc('):c2]);yup=lambda a:np.column_stack((a[:,0],a[:,2],-a[:,1])).astype('f')
@@ -43,13 +44,15 @@ TX+=[w[:-4] for w in ('Wear_Deck.jpg','Wear_Hull.jpg','Wear_Island.jpg') if w in
 if webp:D['extensionsUsed']=D['extensionsRequired']=['EXT_texture_webp']
 def pic(t):
  d=(ML.TEX/(t+'.jpg')).read_bytes()
- if webp:b=io.BytesIO();PI.open(io.BytesIO(d)).save(b,'WEBP',quality=88 if 'Normal' in t else 84,method=6);d=b.getvalue()
+ if webp:
+  b=io.BytesIO();q=PI.open(io.BytesIO(d));q=q.resize((4096,q.height),PI.LANCZOS) if q.width>4096 else q;q.save(b,'WEBP',quality=88 if 'Normal' in t else 84,method=6);d=b.getvalue()
  return d
 for t in TX:
  d=pic(t);D['images'].append(dict(name=t,mimeType='image/webp' if webp else 'image/jpeg',bufferView=len(D['bufferViews'])));D['textures'].append(dict(sampler=0,name=t,**(dict(extensions=dict(EXT_texture_webp=dict(source=len(D['images'])-1))) if webp else dict(source=len(D['images'])-1))));D['bufferViews'].append(dict(buffer=0,byteOffset=len(B),byteLength=len(d)));B.extend(d);B.extend(b'\0'*(-len(B)%4))
 for n in used:
  st,c,r,me,_=ML.M[n];pb=dict(baseColorFactor=[round(x,5) for x in c]+[1],roughnessFactor=r,metallicFactor=me);m=dict(name=n.replace(' ','_'),pbrMetallicRoughness=pb)
- if st:i=0 if st=='P' else 3;pb.update(baseColorFactor=[round(min(1,x/ML.MEAN),5) for x in c]+[1],roughnessFactor=round(min(1,r/ML.RMEAN),4),baseColorTexture=dict(index=TX.index(ML.WEAR[n][:-4]),texCoord=1) if n in ML.WEAR else dict(index=i),metallicRoughnessTexture=dict(index=i+2));m.update(normalTexture=dict(index=i+1),occlusionTexture=dict(index=i+2))
+ if st:
+  i=0 if st=='P' else 3;j=TX.index('HullPlate_Normal') if st=='H' else i+1;pb.update(baseColorFactor=[round(min(1,x/ML.MEAN),5) for x in c]+[1],roughnessFactor=round(min(1,r/ML.RMEAN),4),baseColorTexture=dict(index=TX.index(ML.WEAR[n][:-4]),texCoord=1) if n in ML.WEAR else dict(index=i),metallicRoughnessTexture=dict(index=j+1));m.update(normalTexture=dict(index=j),occlusionTexture=dict(index=j+1))
  D['materials'].append(m)
 RP={e['rig_id']:e for e in bpy.data.objects if e.name.startswith('RIG | ') and e.get('pivot')};NI={}
 def gl(v):return np.array([v[0],v[2],-v[1]],'f')

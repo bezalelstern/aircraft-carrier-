@@ -2,7 +2,7 @@
 chip: FED-STD-595 value. worn: chip adjusted to the tone measured in the project photographs. est: estimate."""
 import bpy,re,math,numpy as np
 from pathlib import Path
-TEX=Path(__file__).resolve().parent/'../Textures';TILE=dict(P=4.,N=2.);MEAN=.8;RMEAN=.75
+TEX=Path(__file__).resolve().parent/'../Textures';TILE=dict(P=4.,N=2.,H=14.64);MEAN=.8;RMEAN=.75
 def hx(h):
  c=np.array([int(h[i:i+2],16) for i in(0,2,4)])/255;return tuple(float(x) for x in np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4))
 def mul(c,k):return tuple(x*k for x in c)
@@ -17,6 +17,10 @@ M={
 'Marking Gray':('N',(.36,.365,.365),.88,0,'est, faded white lines'),
 'Marking Yellow':('N',mul(hx('F2A900'),.8),.85,0,'worn 33538'),
 'Marking Red':('N',mul(hx('9A2A33'),.95),.85,0,'worn 31136'),
+'Bay Gray':('P',mul(hx('848A8C'),.52),.55,0,'photo 7694418: walls inside the stern bay, tone relative to the sunless stern wall'),
+'Bay Deck':('N',(.115,.097,.080),.9,0,'photos 7694418 and 7694413: brown working deck'),
+'Tarp Blue':('P',(.012,.028,.062),.9,0,'photo 7694413, covered gear'),
+'Buoy Orange':('P',(.70,.13,.04),.5,0,'photo 7694418, lifebuoy'),
 'Bottom Red':('P',(.185,.040,.034),.7,0,'est, antifouling red'),
 'Boot-Top Black':('P',(.020,.020,.021),.55,0,'est, 27040 family'),
 'Bare Steel':('P',(.42,.41,.40),.5,1,'est, worn steel'),
@@ -80,16 +84,16 @@ def build(name):
  st,c,r,me,src=M[name];m=bpy.data.materials.new(name);m.use_nodes=True;m.use_fake_user=True;m.diffuse_color=(*c,1);m.roughness=r;m.metallic=me;m['Source']=src;m['Tile metres']=TILE.get(st,0)
  t=m.node_tree;b=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED');b.inputs['Metallic'].default_value=me;b.inputs['Roughness'].default_value=r;b.inputs['Base Color'].default_value=(*c,1)
  if st:
-  f={'P':'Paint','N':'NonSkid'}[st];new,ln=t.nodes.new,t.links.new
+  f={'P':'Paint','N':'NonSkid','H':'HullPlate'}[st];new,ln=t.nodes.new,t.links.new
   def tx(k,d,y):n=new('ShaderNodeTexImage');n.image=image(f'{f}_{k}.jpg',d);n.location=(-800,y);return n
-  a=tx('BaseColor',0,300);mx=new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs['Factor'].default_value=1;mx.inputs['B'].default_value;mx.location=(-400,300)
+  a=new('ShaderNodeTexImage') if st=='H' else tx('BaseColor',0,300);a.location=(-800,300);mx=new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs['Factor'].default_value=1;mx.inputs['B'].default_value;mx.location=(-400,300)
   mx.inputs[7].default_value=(*[x/MEAN for x in c],1);ln(a.outputs['Color'],mx.inputs[6]);ln(mx.outputs[2],b.inputs['Base Color'])
   o=tx('ORM',1,0);s=new('ShaderNodeSeparateColor');s.location=(-500,0);q=new('ShaderNodeMath');q.operation='MULTIPLY';q.inputs[1].default_value=r/RMEAN;q.use_clamp=True;q.location=(-300,0);ln(o.outputs['Color'],s.inputs[0]);ln(s.outputs[1],q.inputs[0]);ln(q.outputs[0],b.inputs['Roughness'])
   g=tx('Normal',1,-300);nm=new('ShaderNodeNormalMap');nm.location=(-400,-300);ln(g.outputs['Color'],nm.inputs['Color']);ln(nm.outputs['Normal'],b.inputs['Normal'])
  return m
-def box_uv(w,poly_n,poly_of_loop,lv,tile=1.):
+def box_uv(w,poly_n,poly_of_loop,lv,tile=1.,flat=.75):
  """world-aligned box projection in metres / tile. u follows ship length, or athwartships on end faces."""
- a=np.abs(poly_n);ax=np.where(a[:,2]>=np.maximum(a[:,0],a[:,1])*.75,2,np.where(a[:,1]>=a[:,0],1,0))[poly_of_loop];p=w[lv];s=np.where(poly_n[np.arange(len(poly_n)),np.where(a[:,2]>=np.maximum(a[:,0],a[:,1])*.75,2,np.where(a[:,1]>=a[:,0],1,0))]<0,-1,1)[poly_of_loop]
+ a=np.abs(poly_n);ax=np.where(a[:,2]>=np.maximum(a[:,0],a[:,1])*flat,2,np.where(a[:,1]>=a[:,0],1,0))[poly_of_loop];p=w[lv];s=np.where(poly_n[np.arange(len(poly_n)),np.where(a[:,2]>=np.maximum(a[:,0],a[:,1])*flat,2,np.where(a[:,1]>=a[:,0],1,0))]<0,-1,1)[poly_of_loop]
  u=np.where(ax==2,p[:,0],np.where(ax==1,-s*p[:,0],s*p[:,1]));v=np.where(ax==2,s*p[:,1],p[:,2]);return np.column_stack((u,v))/tile
 # ---- D14: worn materials. Base color comes from a wear map on the second UV set. Normal and ORM stay on the tile.
 WEAR={}
@@ -99,14 +103,15 @@ for _n in('Non-Skid','Deck Gray','Marking White','Marking Gray','Marking Yellow'
 _w('Blast Deflector Worn','Blast Deflector','Deck',(.155,.116,.085),'photo 7694421, clean edge of the panels, 1.19/0.85/0.59 of the deck tone')
 _w('Catapult Track Worn','Marking White','Deck',(.222,.212,.206),'photo 7694421, 1.71/1.56/1.44 of the deck tone',.6)
 _st,_c,_r,_m,_s=M['Marking White Worn'];M['Marking White Worn']=(_st,(.50,.495,.48),_r,_m,'worn 37875, dulled toward the 2.5 to 1 line-to-deck ratio in photo 7694421')
-_w('Haze Gray Hull','Haze Gray','Hull');_w('Boot-Top Hull','Boot-Top Black','Hull');_w('Haze Gray Island','Haze Gray','Island')
+_w('Haze Gray Hull','Haze Gray','Hull');_w('Boot-Top Hull','Boot-Top Black','Hull',(.080,.080,.084),'est, 27040 family. Four times the paint color, because the wear map holds a quarter there');_w('Haze Gray Island','Haze Gray','Island')
+for _n in('Haze Gray Hull','Boot-Top Hull'):M[_n]=('H',)+M[_n][1:]     # F01: hull plating tile with welds and frame relief
 M['Anchor Gold']=('P',(.36,.235,.055),.5,0,'est, gold anchors in photos from 2017, 2023 and 2026')
 M['Rusted Steel']=('P',(.205,.088,.040),.85,0,'photo 7694412, lift guides')
 _build=build
 def build(name):
  m=bpy.data.materials.get(name)
  if m or name not in WEAR:return m or _build(name)
- m=_build(name);t=m.node_tree;a=next(n for n in t.nodes if n.type=='TEX_IMAGE' and 'BaseColor' in n.image.name);a.image=image(WEAR[name],0);u=t.nodes.new('ShaderNodeUVMap');u.uv_map='Wear';u.location=(-1000,300);t.links.new(u.outputs[0],a.inputs[0]);return m
+ m=_build(name);t=m.node_tree;a=next(n for n in t.nodes if n.type=='TEX_IMAGE' and (n.image is None or 'BaseColor' in n.image.name));a.image=image(WEAR[name],0);u=t.nodes.new('ShaderNodeUVMap');u.uv_map='Wear';u.location=(-1000,300);t.links.new(u.outputs[0],a.inputs[0]);return m
 def wear_uv(kind,w,n):
  """corner positions and corner face normals -> UV in the wear map (v up)"""
  x,y,z=w.T

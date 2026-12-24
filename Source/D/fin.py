@@ -10,7 +10,7 @@ def paint(o,mat,normals=None):
  w=verts(o);nl=len(m.loops);lv=np.empty(nl,'i');m.loops.foreach_get('vertex_index',lv);n=len(m.polygons);pn=np.empty(n*3,'f');m.polygons.foreach_get('normal',pn);tot=np.empty(n,'i');m.polygons.foreach_get('loop_total',tot);ar=np.empty(n,'f');m.polygons.foreach_get('area',ar)
  pn=pn.reshape(-1,3)@np.linalg.inv(np.array(o.matrix_world)[:3,:3]);pn/=np.maximum(np.linalg.norm(pn,axis=1,keepdims=True),1e-9);pl=np.repeat(np.arange(n),tot)
  if normals is not None:pn=normals(w,pn,pl,lv)
- uv=ML.box_uv(w,pn,pl,lv,ML.TILE.get(ML.M[mat][0],4.));uv-=np.floor(uv.min(0));l=m.uv_layers.new(name='UVMap');l.data.foreach_set('uv',uv.astype('f').ravel());color=np.array(ML.M[mat][1])
+ uv=ML.box_uv(w,pn,pl,lv,ML.TILE.get(ML.M[mat][0],4.),1.7 if ML.M[mat][0]=='H' else .75);uv-=np.floor(uv.min(0));l=m.uv_layers.new(name='UVMap');l.data.foreach_set('uv',uv.astype('f').ravel());color=np.array(ML.M[mat][1])
  if mat in ML.WEAR:
   k=ML.WEAR[mat][5:-4];uv=ML.wear_uv(k,w[lv].astype(float),pn[pl]);l=m.uv_layers.new(name='Wear');l.data.foreach_set('uv',uv.astype('f').ravel());m.uv_layers.active_index=0;m.uv_layers[0].active_render=True
   if k not in _MAP:_MAP[k]=_lin(np.asarray(PI.open(ML.TEX/f'Wear_{k}.jpg').convert('RGB'),float)/255)/ML.MEAN
