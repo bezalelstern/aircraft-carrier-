@@ -2,7 +2,7 @@
 
 ![The aircraft director brings the jet to the catapult](../../Timelapse/Frames/I17.jpg)
 
-One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W04 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S51 ocean, ship F03, Q01 equipment, W04 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
 [Open improvements and verification steps](I03-Follow-up.md)
 
@@ -125,7 +125,7 @@ Limits:
 - Replay tracks the flight, wires, cameras and ocean clock. Weather, light, independently driven tractors and manual deck actions have no recorded event history. Foam can differ after seeking.
 - A Hawkeye that has no room for its wings stands in the landing area until they are folded. It jumps there, nobody tows it.
 - The afterburner jet fades out at the raised blast deflector. It does not spread along it. Heat shimmer needs High or Cinema quality.
-- The weapon mounts of ship F02 stay at rest in this viewer. What moves and sounds where: [Mechanics and sounds](../../Docs/Mechanics-and-Sounds.md).
+- The weapon mounts of ship F03 stay at rest in this viewer. What moves and sounds where: [Mechanics and sounds](../../Docs/Mechanics-and-Sounds.md).
 
 ## Checks
 

@@ -106,7 +106,10 @@ _w('Blast Deflector Worn','Blast Deflector','Deck',(.155,.116,.085),'photo 76944
 _w('Catapult Track Worn','Marking White','Deck',(.222,.212,.206),'photo 7694421, 1.71/1.56/1.44 of the deck tone',.6)
 _st,_c,_r,_m,_s=M['Marking White Worn'];M['Marking White Worn']=(_st,(.50,.495,.48),_r,_m,'worn 37875, dulled toward the 2.5 to 1 line-to-deck ratio in photo 7694421')
 _w('Haze Gray Hull','Haze Gray','Hull');_w('Boot-Top Hull','Boot-Top Black','Hull',(.080,.080,.084),'est, 27040 family. Four times the paint color, because the wear map holds a quarter there');_w('Haze Gray Island','Haze Gray','Island')
-for _n in('Haze Gray Hull','Boot-Top Hull'):M[_n]=('H',)+M[_n][1:]     # F01: hull plating tile with welds and frame relief
+for _n in('Haze Gray Hull','Boot-Top Hull','Haze Gray Island'):M[_n]=('H',)+M[_n][1:]     # F01 hull, F03 island: plating tile with welds and frame relief
+_w('Radome Gray Worn','Radome Gray','Island');_w('Array Gray Worn','Array Gray','Island')
+_w('Island Number','Marking White','Island',(.56,.55,.53),'photos 7694413 and 7694418: chalky number, about 3 times the wall tone in the same shade');M['Island Number']=('P',)+M['Island Number'][1:]
+_w('Island Warning','Marking Yellow','Island',(.40,.27,.13),'photos 7694413 and 7694418: warning text faded to tan');M['Island Warning']=('P',)+M['Island Warning'][1:]
 M['Anchor Gold']=('P',(.36,.235,.055),.5,0,'est, gold anchors in photos from 2017, 2023 and 2026')
 M['Rusted Steel']=('P',(.205,.088,.040),.85,0,'photo 7694412, lift guides')
 _build=build
@@ -122,5 +125,12 @@ def wear_uv(kind,w,n):
  if kind=='Hull':
   px=x/340*4096;py=np.clip((20-z)/20*256,1,255)+np.where(n[:,1]>0,256,0);st=~side&~flat&(n[:,0]<0)&(x<15);px=np.where(st,np.clip((y+42)/88*2048,1,2046),px);py=np.where(st,512+np.clip((24-z)/24*512,1,510),py)
   px=np.where(flat,2050+x/340*2040,px);py=np.where(flat,514+np.clip((y+42)/85,0,1)*506,py);return np.column_stack((np.clip(px,1,4095)/4096,1-py/1024))
- x0=np.where(side,58,-46);t=np.where(side,x,y);j=np.where(side,n[:,1]>0,n[:,0]<0);i=np.where(side,0,1);px=np.clip((t-x0)/38,.002,.998)*1024+j*1024;py=np.clip((48-z)/28,.002,.998)*682+i*682
- px=np.where(flat,(x-50)/60*2048,px);py=np.where(flat,1366+np.clip((y+50)/45,0,1)*676,py);return np.column_stack((np.clip(px,1,2047)/2048,1-py/2048))
+ # Island, F03: 4096 x 4096, see wear_island.py. Beyond the panel the map is mirrored, not stretched
+ fold=lambda v,l:np.clip(l-np.abs(np.abs(v)-l),0,l)
+ x0=np.where(side,58,-46);t=fold(np.where(side,x,y)-x0,38);n4=np.where(side,np.where(n[:,1]>0,1,0),np.where(n[:,0]<0,3,2));up=z>48
+ px=np.where(up,n4*950+np.clip(t/.04,1,949),(n4%2)*1900+np.clip(t/.02,1,1899));py=np.where(up,2800+np.clip((76-z)/.04,1,699),(n4//2)*1400+np.clip((48-z)/.02,1,1399))
+ px=np.where(flat,np.where(n[:,2]>0,0,800)+np.clip((x-50)/.0753,1,798),px);py=np.where(flat,3500+np.clip((y+50)/.0753,1,594),py);return np.column_stack((px/4096,1-py/4096))
+def dome_uv(w,n):
+ """radome: azimuth by height. w corner positions, n corner face normals. Faces across the seam stay whole, the map repeats 20 degrees at each side"""
+ a,b=w.min(0),w.max(0);c=(a+b)/2;d=w-c;f=np.degrees(np.arctan2(n[:,1],n[:,0]));u=np.degrees(np.arctan2(d[:,1],d[:,0]));top=np.hypot(d[:,0],d[:,1])<.02*(b-a)[0];u=np.where(top,f,f+(u-f+180)%360-180)
+ return np.column_stack(((1600+np.clip((u+200)/400,0,1)*2494+1)/4096,1-(3501+np.clip((b[2]-w[:,2])/max(b[2]-a[2],.1),0,1)*592)/4096))
