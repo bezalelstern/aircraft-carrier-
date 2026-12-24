@@ -44,6 +44,8 @@ jobs:
       - run: pip install playwright
       - run: python3 tests/experience.py
       - run: python3 tests/controls.py
+      - run: node --test tests/story.test.mjs
+      - run: python3 tests/story.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -32,7 +32,7 @@ The beam is a spotlight without shadows. It lights the deck, the tractor and oth
 - 7 of the 58 parked positions in the two layouts cannot be reached at first, because another aircraft stands in front of the nose. The panel names it. Move that one first.
 - Footprints are rectangles, measured on the models in slices of one metre.
 - The Navy uses an adjustable bar that comes in four lengths. The 6 m here and its shape are estimates.
-- There are no people yet: no driver, director or brake rider. Tie-down chains of aircraft are not modeled.
+- No driver, director or brake rider. The [people on deck](README.md#people-on-deck) step aside. Tie-down chains of aircraft are not modeled.
 - The tractor has no headlights and no engine sound.
 - Aircraft return to the layout when a flight starts.
 

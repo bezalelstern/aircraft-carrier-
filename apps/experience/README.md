@@ -1,6 +1,6 @@
-# Flight Deck · I08
+# Flight Deck · I10
 
-![Launch at dusk with both afterburners lit](../../Timelapse/Frames/I08.jpg)
+![The aircraft director brings the jet to the catapult](../../Timelapse/Frames/I10.jpg)
 
 One offline Three.js application shares the S46 ocean, ship F01, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
@@ -21,17 +21,17 @@ All controls live in one panel: a side dock on wide screens, a bottom sheet on u
 
 | Tab | Controls |
 | --- | --- |
-| Flight | Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the jet around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 2×, Director, 22 manual camera choices, airspeed, height, g and pitch |
+| Flight | [Play the deck story](DECK-STORY.md): one aircraft is towed, launched, flies a circuit, lands and parks, in a loop. Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the jet around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 4×, Director, 25 manual camera choices, airspeed, height, g and pitch |
 | Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner, exterior lights by circuit, taxi light and approach light, with four presets. An E-2D Hawkeye folds and spreads its wings. The MH-60 are parked models only |
 | Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade, the three arresting wires and the red wave-off lights by hand |
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
-| Scene | Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
+| Scene | [People on deck](#people-on-deck): 60, 25 or none. Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
 Sound starts muted and requires a user gesture. Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
 
 ## Camera and replay
 
-Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 22 manual views, including Free orbit. The active shot appears above the menu.
+Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 25 manual views, including Free orbit. The active shot appears above the menu.
 
 - **Director** follows event times from the flight solver. **Cut A** switches to a second edit. Portrait layouts use closer longitudinal framing at key points. The bolter and wave-off sequences follow the departing jet.
 - **Cockpit** supports pointer drag to look around and double-click to center. The instrument panels are part of the model. The view has no live avionics.
@@ -57,11 +57,39 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | machinery.js | Lifts, deflectors and shuttles from the motion rows in the ship file |
 | tractors.js, route.js, obstacles.js | Driving by hand or along a route, and what is in the way |
 | tow.js | Tow bar and the towed aircraft |
+| story.js, rules.js | The deck story: coordinator, states and safety rules |
+| path.js, haul.js, circuit.js | Planned paths on deck, tractor and bar along them, flight between launch and approach |
 | hawkeye.js | E-2D with working wings, from the pose table of the air wing |
+| crew.js | The people on deck: places, tasks, launch script, stepping aside. The figures come from [Crew](../../Crew/README.md) |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
 
 For these controls the shared renderer gained small additions: `override` on the parked aircraft groups (hide or lower one), `release` and `restore` for single tractors, and `stand` to hold a camera aboard. The standalone ocean viewer behaves as before.
+
+## People on deck
+
+60 people in jersey colors stand around the aircraft and equipment, looking around, talking, or walking to another place and back. **Scene → People on deck** has 60, 25 and none, and **Look** goes to the yellow shirt.
+
+A launch has its own crew of 12 and starts 6.5 s earlier than before. The jet rolls the last 9 m to the catapult:
+
+| Time, s | What happens |
+| --- | --- |
+| -6.5 | The aircraft director in yellow stands ahead of the jet and signals *come ahead* |
+| 0 | *Stop*. The holdback man goes in under the wing, kneels at the nose gear and leaves again |
+| 3.2 | *Tension*. The director passes the jet to the catapult officer, checkers crouch |
+| 9.1 | The officer touches the deck and points down the track |
+| 9.5 | The catapult fires |
+
+Cameras: *Behind the yellow shirt*, *Yellow shirt* and *Launch officer*. The signals follow the wording of P-1211, listed in [Crew](../../Crew/README.md).
+
+Nobody stands on a lift, a deflector, the catapult in use, the landing area or the way of the deck story. During the stroke nobody of the crew is closer than 8.5 m to the track, the wing tip is at 6.8 m. People step aside for a tractor or a towed aircraft and go back afterwards.
+
+- Places, numbers of people and times of the launch crew are estimates, not from a deck plan
+- Launches from catapult 4 show 54 of 60 people, the others find no free place
+- There are no tractor drivers, no pilots and no landing officers' platform. People carry no tools, chocks or chains
+- Tractor collision checks ignore people, who step aside instead
+- People are left out of the mesh view, and cast flat shadows on the deck only
+- The page grew from about 29 to 42 MB. Checked in software WebGL only, not on a real graphics card or phone
 
 Limits:
 
@@ -85,8 +113,11 @@ node --test tests/towing.test.mjs
 python3 tests/experience.py
 python3 tests/controls.py
 python3 tests/director.py
+python3 tests/crew.py
 python3 tests/lights.py
 node --test tests/lights.test.mjs
+node --test tests/story.test.mjs
+python3 tests/story.py
 ```
 
 The Scene tab also has:
@@ -97,6 +128,8 @@ The Scene tab also has:
 Both are also in the standalone sea viewer. They have only been checked in software WebGL, not on a real GPU or phone.
 
 `tests/controls.py` exercises every control group on a desktop, an upright phone and a landscape phone viewport and saves screenshots to Ocean/dist.
+
+The crew test checks the number of people and free places in three deck layouts, all four launch scripts, the distance to the wing during the stroke, rewinding, a round of the deck story without contact, and stepping aside for a tractor.
 
 The director test checks both edits, all camera selections, frame stepping, slow playback, view recall, a PNG export and rewind on each of the three wires and a bolter.
 
