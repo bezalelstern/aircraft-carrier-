@@ -53,7 +53,7 @@ with sync_playwright() as p:
     # The frame counter counts drawn pictures, and leads to the quality settings.
     pg.set_viewport_size({'width': 1280, 'height': 720})
     rate = js('''()=>new Promise(done=>{const b=document.querySelector('#fps b'),end=performance.now()+3000;let n=0;
-      const go=()=>{shot(null,5);n++;performance.now()<end?setTimeout(go,20):done([+b.textContent,n/3])};go()})''')
+      const go=()=>{shot(null,5);n++;performance.now()<end?setTimeout(go,20):setTimeout(()=>done([+b.textContent,n/3]),1200)};go()})''')
     print('frames a second: shown, counted', rate)
     assert 0 < rate[0] and abs(rate[0] - rate[1]) < 3 + rate[1] * .5, rate
     js("document.querySelector('#fps').click()")
