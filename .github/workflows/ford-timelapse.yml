@@ -13,8 +13,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Timelapse/
+            !/Timelapse/Snapshots/
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg python3-pil fonts-dejavu-core
+      - name: The latest source of each track matches its manifest
+        run: |
+          cd Timelapse
+          python3 - <<'PY'
+          import hashlib, subprocess, sys
+          sys.path.insert(0, 'Scripts')
+          from film import timeline
+          latest = {r['track']: r for r in timeline()}
+          for r in latest.values():
+              got = subprocess.run(['git', 'cat-file', 'blob', 'HEAD:Timelapse/' + r['source']], capture_output=True)
+              if got.returncode:
+                  print(r['id'], 'source is not in Git')
+                  if r['track'] != 'integration': sys.exit(1)
+              elif hashlib.sha256(got.stdout).hexdigest() != r['sha256']: sys.exit(r['id'] + ' differs from its manifest')
+              else: print(r['id'], 'matches')
+          PY
       - run: /usr/bin/python3 Timelapse/Scripts/film.py
       - uses: actions/upload-artifact@v4
         with:

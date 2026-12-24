@@ -55,6 +55,6 @@ export const foamGLSL=`
   shallow=mix(shallow,vec3(.027,.086,.12)+vec3(.122,.242,.233)*air,dusk*(1.-.53*storm));
   col=mix(col,shallow,air);
   float light=clamp(.81+.17*grain+.18*foamNoise+.17*lace+.21*face.x+.18*face.z,.42,1.16);
-  vec3 foamTint=mix(vec3(.80,.942,1.),vec3(.62,.563,.514)+vec3(.41,.17,.038)*nl,dusk*(1.-.66*storm));
+  vec3 foamTint=mix(vec3(.80,.942,1.),vec3(.40,.385,.44)+vec3(.62,.30,.10)*nl,dusk*(1.-.66*storm));
   col=mix(col,foamTint*light*mix(vec3(1.),mix(vec3(.44,.52,.62),vec3(.60,.58,.66),dusk),shadeHere),cap*.97);
 `

@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Ford • Sea Trials</title>
-<meta name="claude:search" content="Real-time 3D ocean simulation with the USS Gerald R. Ford aircraft carrier, CVN-78. Switch between daylight, a golden sunset and a moonlit night, show the models as a wire mesh, switch between a calm sea, a gentle swell and a storm with rain and lightning, set the storm intensity and the ship's speed, park up to 34 F/A-18F with working lights, E-2D Hawkeyes and MH-60 Seahawks on deck, and choose from seventeen cameras, including views from the flight deck. The ship heaves, pitches and rolls on the waves. Also called: sea trials viewer, WebGL ocean and ship simulator.">
+<meta name="claude:search" content="Real-time 3D ocean simulation with the USS Gerald R. Ford aircraft carrier, CVN-78. Choose light, medium or high quality for the models and for the scene. Switch between daylight, a golden sunset and a moonlit night, show the models as a wire mesh, switch between a calm sea, a gentle swell and a storm with rain and lightning, set the storm intensity and the ship's speed, park up to 34 F/A-18F with working lights, E-2D Hawkeyes and MH-60 Seahawks on deck, and choose from seventeen cameras, including views from the flight deck. The ship heaves, pitches and rolls on the waves. Also called: sea trials viewer, WebGL ocean and ship simulator.">
 <style>
 body{margin:0;background:#132330;color:white;font:14px system-ui}canvas{display:block}#load{position:fixed;top:48%;width:100%;text-align:center;letter-spacing:.2em}
 </style>
@@ -28,6 +28,7 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 #weather #light{flex:1.7}#weather #ramp{flex:1.4}
 #weather small{width:62px;flex:none;font:600 10px system-ui;letter-spacing:.13em;color:#b5d8ed}
 #weather span{font:600 12px monospace;color:#ddf7ff;text-align:right;width:35px}
+#weather #quality-rows{display:block;padding:8px;background:#ffffff0d;border-radius:10px}#weather #quality-rows[hidden]{display:none}#quality-info{margin:7px 0 0;font:500 11px system-ui;color:#b5d8ed}#weather #quality-open::after{content:' ▾'}#weather #quality-open[aria-expanded=true]::after{content:' ▴'}
 #mix{flex:1;min-width:50px}
 #credit{margin:9px 0 0;font:500 11px system-ui;color:#b5d8ed}
 @media(max-width:370px){nav select{width:74px}nav input{width:12vw}#toggle{right:6px}}
@@ -38,6 +39,11 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 <div role="group" aria-label="Sea state"><small>SEA</small><button id="calm">Calm</button><button id="swell">Swell</button><button id="gale">Storm</button></div>
 <div role="group" aria-label="Aircraft on deck"><small>AIRCRAFT</small><button data-deck="none">None</button><button data-deck="parked">Parked</button><button data-deck="flight">Flight ops</button></div>
 <div role="group" aria-label="View"><small>VIEW</small><button id="solid" aria-pressed="true">Solid</button><button id="mesh" aria-pressed="false">Mesh</button><button id="through" aria-pressed="false">See-through</button></div>
+<div><button id="quality-open" aria-controls="quality-rows" aria-expanded="false">Quality: Medium</button></div>
+<div id="quality-rows" hidden><div role="group" aria-label="Quality of everything"><small>ALL</small><button data-quality="both light">Light</button><button data-quality="both medium">Medium</button><button data-quality="both high">High</button></div>
+<div role="group" aria-label="Quality of the models"><small>MODELS</small><button data-quality="models light">Light</button><button data-quality="models medium">Medium</button><button data-quality="models high">High</button></div>
+<div role="group" aria-label="Quality of the sea, shadows and reflections"><small>SCENE</small><button data-quality="scene light">Light</button><button data-quality="scene medium">Medium</button><button data-quality="scene high">High</button></div>
+<p id="quality-info" role="status"></p></div>
 <div><input type="range" id="mix" aria-label="Sea intensity" min="0" max="100"><span id="pc">100%</span><button id="more" aria-controls="extras" aria-expanded="false">More +</button></div>
 <aside id="extras" hidden><div><button id="ramp">Clear • 30s</button><button id="light">Lightning on</button><button id="beacons">Jet lights auto</button></div>
 <div role="group" aria-label="Ship lights"><button id="lamps">Ship lights auto</button><button id="floods">Floods amber + blue</button><button id="runway">Landing lights on</button></div>

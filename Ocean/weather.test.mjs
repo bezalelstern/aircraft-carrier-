@@ -1,7 +1,18 @@
-import {height} from './swell.js'
-import {lightning} from './weather.js'
 import assert from 'node:assert/strict'
-import {panel} from './panel.js'
+import {register} from 'node:module'
+// weather.js loads its pictures through the bundler. Node gets their names instead,
+// and a page without a picture decoder.
+register('data:text/javascript,'+encodeURIComponent(`export async function load(url,context,next){
+ return /\\.(jpg|png|webp)$/.test(url)?{format:'module',shortCircuit:true,source:'export default '+JSON.stringify(url)}:next(url,context)
+}`))
+const nodes={}
+globalThis.document={
+ getElementById:id=>nodes[id]??={setAttribute(){}},
+ createElementNS:()=>({addEventListener(){},removeEventListener(){}})
+}
+const {height}=await import('./swell.js')
+const {lightning}=await import('./weather.js')
+const {panel}=await import('./panel.js')
 let n=100000,s=0,b=0
 for(let i=0;i<n;i++){
  const h=height(0,0,i*.15)
@@ -12,8 +23,6 @@ assert(hs>9 && hs<10)
 assert.equal(lightning(4.24,0),0)
 assert.equal(lightning(4.24,1),1)
 assert.equal(lightning(4.24,.24),0)
-const nodes={}
-globalThis.document={getElementById:id=>nodes[id]??={setAttribute(){}}}
 const control=panel(0,true)
 nodes.ramp.onclick()
 assert.equal(control.advance(15),.5)

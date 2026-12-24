@@ -7,7 +7,7 @@ import numbers from './numbers.json' with {type:'json'}
 import {lamps} from './lamps.js'
 // Parked aircraft. Far ones share one light mesh, near ones a detailed one.
 // The choice follows pixels per metre on screen, with a gap against flicker.
-const NEAR=32,FAR=27,STRIP=32/1024,D=Math.PI/180
+const GAP=27/32,STRIP=32/1024,D=Math.PI/180
 export const layouts={
  none:{},
  parked:placement.layouts.A,
@@ -78,6 +78,7 @@ export async function jets(anisotropy){
   }
  })
  for(const m of sets.catapult)m.castShadow=true
+ let sharpest=32 // pixels per metre
  let list=[],all=[],over=new Map(),stale=true
  const eye=new T.Vector3(),M=new T.Matrix4()
  function fill(meshes,rows){
@@ -115,7 +116,7 @@ export async function jets(anisotropy){
   group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld))
   const k=pixels/(2*Math.tan(cam.fov*D/2))
   for(const r of list){
-   const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?FAR:NEAR)
+   const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?sharpest*GAP:sharpest)
    if(near!==r.near){r.near=near;stale=true}
   }
   if(!stale)return
@@ -128,5 +129,5 @@ export async function jets(anisotropy){
   const one={value:new T.Vector2()};numbered(material,atlas,0,one);material.needsUpdate=true
   return modex=>one.value.set(...cell(Math.max(0,numbers.numbers.indexOf(modex))))
  }
- return {group,show,update,shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,update,detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

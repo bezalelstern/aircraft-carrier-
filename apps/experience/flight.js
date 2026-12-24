@@ -5,6 +5,8 @@ import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { createAid } from './aid.js'
+import { runwaySpray, rubber } from './runway.js'
+import { wheelContact } from './contact.js'
 import { launch } from '../../Simulation/Web/sim.js'
 import { recover } from '../../Landing/Web/recovery.js'
 import { circuit } from './circuit.js'
@@ -17,7 +19,7 @@ const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
   KT = 0.514444,
   DECK = 20.02
 
-export function createFlight({ model, jet, machinery, audio, supported, night, lights, crafts }) {
+export function createFlight({ model, jet, machinery, audio, supported, night, lights, crafts, env }) {
   const L1 = placement.active_in_B.L1,
     shuttle2 = machinery.parts.shuttle_2
   // Distance from the aircraft origin to the shuttle at rest, as parked on catapult 2.
@@ -155,6 +157,9 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     effects.add(s)
     puffs.push(s)
   }
+  const contact = wheelContact(model, jet, supported, puffT),
+    streaks = rubber(effects),
+    spray = runwaySpray(effects, contact.wheels, puffT)
   effects.visible = false
   effects.traverse((o) => o.layers.set(deckLayer))
 
@@ -308,6 +313,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     if (mode !== 'circuit') for (const k of ['mc', 'nc', 'flaps', 'hook', 'fold', 'thr', 'th']) v[k] = val(k)
     mode = null
     effects.visible = false
+    contact.hide()
     updateBall(null)
     return v
   }
@@ -358,6 +364,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     guest = null
     updateWires(null)
     updateBall(null)
+    contact.hide()
     mode = null
     effects.visible = jet.root.visible = false
     audio.engine?.setVolume(0)
@@ -438,8 +445,12 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   }
 
   function apply() {
-    if (mode === 'circuit') return fly()
-    if (guest) return flyGuest()
+    if (mode === 'circuit' || guest) {
+      contact.hide()
+      spray.hide()
+      streaks(null)
+      return guest ? flyGuest() : fly()
+    }
     const S = run.sum,
       L = mode === 'launch',
       x = val('x') - (L ? short(t) : 0)
@@ -462,6 +473,20 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       wing_fold: val('fold'),
       roll_m,
     })
+    // The ship is offset from the ocean origin and moves with the waves.
+    // Fade out deck motion as the aircraft leaves the immediate vicinity.
+    const free = L
+      ? smoothstep(t, S.off, S.off + 3)
+      : Math.max(
+          1 - smoothstep(t, S.due - 4, S.due - 0.1),
+          S.off ? smoothstep(t, S.off, S.off + 3) : 0,
+          S.wave != null ? smoothstep(t, S.wave + 0.5, S.wave + 5) : 0,
+        )
+    const weather = env(),
+      heading = TRACK[mode].a + val('yaw')
+    contact.update(heading, val('mc'), val('nc'), free)
+    spray(t, heading, val('vdeck'), weather, S.wind, L ? t - S.t0 : t - S.td)
+    streaks(L || !(t > S.td) ? null : at(mode, val('x', S.td), val('y', S.td), 0), TRACK[mode].a + val('yaw', S.td), roll_m, weather.wet)
     // The starboard burner lights 0.16 s after the port one. The flash comes from how
     // fast it grows, so that seeking back and forth shows the same picture.
     jet.engines(
@@ -484,24 +509,17 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
         p.position.copy(
           at(
             mode,
-            val('x', S.td) + Math.floor(i / 2) * 1.7 - k * 9,
+            val('x', S.td) + Math.floor(i / 2) * 1.7 - k * (2.5 + 0.55 * S.wind),
             val('y', S.td) + sd * 1.6 + Math.sin(i * 7) * k * 0.5,
             0.25 + k * 1.1,
           ),
         )
         p.scale.setScalar(0.7 + k * 3.4)
-        p.material.opacity = 0.42 * (1 - k / 1.3)
+        // Wet steel makes less smoke, and at night it is not lit.
+        p.material.opacity = 0.42 * (1 - k / 1.3) * (1 - 0.85 * weather.wet)
+        p.material.color.setHex(0xcfd4d6).multiplyScalar(1 - 0.8 * weather.night + 0.2 * weather.flash)
       }
     })
-    // The ship is offset from the ocean origin and moves with the waves.
-    // Fade out deck motion as the aircraft leaves the immediate vicinity.
-    const free = L
-      ? smoothstep(t, S.off, S.off + 3)
-      : Math.max(
-          1 - smoothstep(t, S.due - 4, S.due - 0.1),
-          S.off ? smoothstep(t, S.off, S.off + 3) : 0,
-          S.wave != null ? smoothstep(t, S.wave + 0.5, S.wave + 5) : 0,
-        )
     loosen(root, free)
     if (L) {
       machinery.set('deflector_' + cat, 50 * val('jbd'))
@@ -707,6 +725,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   const ended = () => t >= duration
   return {
     settings,
+    contact,
+    spraying: () => effects.visible && spray.visible,
     catapults,
     recovery: TRACK.landing,
     solve,

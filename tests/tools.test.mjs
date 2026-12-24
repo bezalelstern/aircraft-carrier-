@@ -1,0 +1,42 @@
+// node --test tests/tools.test.mjs
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { affected, all } from '../tools/affected.mjs'
+import { problems, edited, next, read, onMain } from '../tools/rounds.mjs'
+
+test('documents and Blender files need no browser test', () => {
+  assert.deepEqual(affected(['README.md', 'apps/experience/README.md', 'Models/Ford-F03.blend', 'Ocean/wake.test.mjs', 'Timelapse/Manifests/F03.json', 'config/rounds.json']), [])
+})
+test('a small part asks for its own tests and for the general one', () => {
+  assert.deepEqual(affected(['apps/experience/story.js']), ['crew', 'experience', 'story'])
+  assert.deepEqual(affected(['tests/lights.py']), ['lights'])
+})
+test('shared and unknown viewer files ask for everything', () => {
+  for (const f of ['apps/experience/index.js', 'apps/experience/controls.html', 'apps/experience/new.js', 'Ocean/main.js', 'Web/Ford-F03-web.glb', 'config/versions.json', 'Landing/Web/recovery.js']) assert.deepEqual(affected([f]), all, f)
+})
+
+const made = [
+  { id: 'I01', parent: null, track: 'integration' },
+  { id: 'I02', parent: 'I01', track: 'integration' },
+  { id: 'S16C', parent: null, track: 'sea' },
+]
+const claim = (id, parent) => ({ id, parent, branch: 'x', title: 'x', date: 'x' })
+test('round claims', () => {
+  assert.deepEqual(problems(made, [claim('I03', 'I02'), claim('I04', 'I03'), claim('S17', 'S16C')]), [])
+  assert.match(problems(made, [claim('I03', 'I02'), claim('I04', 'I02')])[0], /both follow I02/)
+  assert.match(problems(made, [claim('I03', 'I01')])[0], /both follow I01/)
+  assert.match(problems(made, [claim('I03', 'I09')])[0], /nobody/)
+  assert.ok(problems(made, [claim('I03', 'I02'), claim('I03', 'I02')]).some((p) => /twice/.test(p)))
+  assert.match(problems(made, [claim('S17', 'I02')])[0], /different tracks/)
+  assert.match(problems(made, [], new Set(['I01', 'S16C']))[0], /I02 is new and has no claim/)
+  assert.deepEqual(problems(made, [claim('I02', 'I01')], new Set(['I01', 'S16C'])), [])
+  assert.equal(next('I', ['I02', 'I09', 'S40']), 'I10')
+})
+test('finished rounds stay as they are', () => {
+  assert.deepEqual(edited(['a F/1', 'b F/2'], ['a F/1', 'b F/2', 'c F/3']), [])
+  assert.deepEqual(edited(['a F/1', 'b F/2'], ['x F/1']), ['F/1', 'F/2'])
+})
+test('the rounds of this repository have no conflict', () => {
+  const { manifests, claims } = read()
+  assert.deepEqual(problems(manifests, claims, onMain()), [])
+})

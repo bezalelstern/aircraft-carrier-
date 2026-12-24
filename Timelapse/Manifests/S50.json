@@ -1,0 +1,13 @@
+{
+ "id": "S50",
+ "parent": "S49",
+ "track": "sea",
+ "summary": "New sunset: a sky from orange to blue read from Navy photographs, clouds lit from below, and a sun path that reaches the horizon",
+ "date": "2026-12-24T14:05:05.927168+00:00",
+ "source": "Snapshots/S50.html",
+ "sha256": "9c8f674ecfa93ed28f7dde769492645ede696f2de5ffdcf7374f0a2d1fa2ee46",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S50Hero.jpg",
+ "frame_sha256": "4bdfea666e3199cb2c09f275b1cee3fb2332c9a7ac97361182ccaa0b5f871212"
+}

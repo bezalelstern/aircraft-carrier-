@@ -1,6 +1,6 @@
 {
-  "experience": "I11",
+  "experience": "I17",
   "ship": "F02", "equipment": "Q01", "aircraft": "G07", "airwing": "W03",
-  "layout": "D21", "seaBaseline": "S49",
+  "layout": "D21", "seaBaseline": "S51",
   "standaloneSimulation": {"ship":"D18","aircraft":"G05"}
 }

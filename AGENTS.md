@@ -7,3 +7,5 @@
 - Use metres. Blender uses X forward, Y port, Z up. The web scene uses X forward, Y up, Z starboard. Keep the moving ship transform separate from the model origin offset.
 - Test affected standalone viewers and the integrated build. See apps/experience/README.md. Include known limitations and whether tests used a real GPU.
 - Read Timelapse/README.md. Save one checkpoint for each completed visual round. Resolve parallel work before assigning the parent. Keep legacy snapshots intact.
+- Before a round, reserve its ID: `node tools/rounds.mjs` shows the latest rounds, open claims and next free IDs. `node tools/rounds.mjs claim I14 I13 my-branch "Short title"` adds the claim to config/rounds.json. Push that file to main by itself before the work starts. A round without a claim fails the checks.
+- GitHub checks every branch: round IDs, film chain, Node tests and a build. Open a pull request to run the browser tests that the change needs. `node tools/affected.mjs origin/main` prints them. When you add a viewer file, tests/tools.test.mjs keeps unknown files on the full set, so list it in tools/affected.mjs only if a few tests cover it.
