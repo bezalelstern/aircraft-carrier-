@@ -122,7 +122,7 @@ Limits:
 - Replay tracks the flight, wires, cameras and ocean clock. Weather, light, independently driven tractors and manual deck actions have no recorded event history. Foam can differ after seeking.
 - A Hawkeye that has no room for its wings stands in the landing area until they are folded. It jumps there, nobody tows it.
 - The afterburner jet fades out at the raised blast deflector. It does not spread along it. Heat shimmer needs High or Cinema quality.
-- Weapons and sensors are not rigged.
+- The weapons, radars, antennas and searchlight of ship F02 can move, but this viewer has no controls for them. What moves and sounds where: [Mechanics and sounds](../../Docs/Mechanics-and-Sounds.md).
 
 ## Checks
 

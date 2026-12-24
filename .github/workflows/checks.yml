@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
@@ -65,6 +66,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           case "$EVENT:$GITHUB_REF" in
             workflow_dispatch:*) tests=$(node tools/affected.mjs --all) ;;
@@ -72,10 +74,17 @@ jobs:
             push:refs/heads/main) tests=$(node tools/affected.mjs "$BEFORE") ;;
             *) tests= ;;
           esac
-          echo "tests=$tests" >> "$GITHUB_OUTPUT"
-          content=$(git ls-tree HEAD apps Ocean Crew Landing Simulation Aircraft Ford Web config tests tools | sha256sum | cut -c1-20)
-          echo "key=viewer-$content-${tests// /-}" >> "$GITHUB_OUTPUT"
+          # A small artifact marks content that passed, so main does not repeat its pull request.
+          content=$(git ls-tree -r HEAD apps Ocean Crew Landing Simulation Aircraft Ford Web config tests tools | grep -vE '\.md$|config/rounds\.json$' | sha256sum | cut -c1-20)
+          key="passed-$content-$(echo "$tests" | sha256sum | cut -c1-8)"
+          seen=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$key" --jq '[.artifacts[] | select(.expired | not)] | length')
           echo "Browser tests: ${tests:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$tests" ] && [ "$seen" -gt 0 ]; then
+            echo "The same content passed them before." | tee -a "$GITHUB_STEP_SUMMARY"
+            tests=
+          fi
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
 
   browser:
     needs: fast
@@ -87,31 +96,22 @@ jobs:
       TEST_TIMEOUT_MS: '600000'
       TEST_RATIO: '0.4'
     steps:
-      - name: Tested before?
-        id: known
-        uses: actions/cache@v4
-        with:
-          path: tested.txt
-          key: ${{ needs.fast.outputs.key }}
       - uses: actions/checkout@v4
-        if: steps.known.outputs.cache-hit != 'true'
         with:
           persist-credentials: true
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: *files
       - uses: actions/setup-node@v4
-        if: steps.known.outputs.cache-hit != 'true'
         with:
           node-version: 22
       - name: Build and test
-        if: steps.known.outputs.cache-hit != 'true'
         env:
           TESTS: ${{ needs.fast.outputs.tests }}
         run: |
           npm ci --prefix Ocean
           node Ocean/experience.mjs > /dev/null
-          pip install -q playwright
+          pip install -q playwright numpy
           failed=
           for t in $TESTS; do
             start=$SECONDS
@@ -122,6 +122,11 @@ jobs:
           done
           [ -z "$failed" ]
           echo "$TESTS" > tested.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.fast.outputs.key }}
+          path: tested.txt
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

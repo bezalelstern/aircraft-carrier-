@@ -55,7 +55,7 @@ jobs:
         run: |
           npm ci --prefix Ocean
           node Ocean/experience.mjs
-          pip install -q playwright
+          pip install -q playwright numpy
           for t in $(node tools/affected.mjs --all); do echo "== $t"; python3 "tests/$t.py"; done
       - uses: actions/upload-artifact@v4
         if: always() && steps.promote.outputs.changed == 'true'
