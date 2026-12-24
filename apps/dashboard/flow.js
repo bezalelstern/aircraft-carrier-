@@ -17,8 +17,8 @@ export function flow({ reviews, decisions, merges, tasks = [] }) {
       const o = byBranch(c.branch)
       if (!o || o.id === r.id || o.status !== 'open') continue
       // Approved on its own. The merge agent may have added main to it, so its commit can differ.
-      if (approved(o)) {
-        if (moving(o)) first.push(o)
+      if (moving(o)) {
+        first.push(o)
         continue
       }
       ;(!c.behind && o.commit === c.commit ? covers : older).push(o)

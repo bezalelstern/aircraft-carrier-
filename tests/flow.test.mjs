@@ -48,6 +48,8 @@ test('a round waits for the approved one below it, whatever commit that has by n
   s.reviews[1].contains = [{ branch: 'f/i14', commit: 'with-main' }]
   assert.match(flow(s).blocker(s.reviews[1]).why, /Wait for I14, which this stands on/)
   assert.deepEqual(names(flow(s).chain(s.reviews[3]).covers), ['i15', 'i16'])
+  // A merge that stopped goes along with the next approval.
+  assert.deepEqual(names(flow({ ...s, merges: [{ id: 'd-i14', step: 'stopped' }] }).chain(s.reviews[3]).covers), ['i14', 'i15', 'i16'])
   s.reviews[0].status = 'merged'
   assert.equal(flow(s).blocker(s.reviews[1]), null)
 })

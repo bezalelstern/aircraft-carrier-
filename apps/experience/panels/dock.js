@@ -126,7 +126,7 @@ export function dockPanel(app) {
     if (document.hidden) return
     past.push(fps)
     if (past.length > 28) past.shift()
-    meter.querySelector('b').textContent = fps < 9.5 ? fps.toFixed(1) : Math.round(fps)
+    meter.querySelector('b').textContent = fps < 9.5 ? (fps && Math.max(0.1, fps)).toFixed(1) : Math.round(fps)
     meter.classList.toggle('low', fps < 24)
     // One pillar for each half second, 60 frames fill the height.
     line.setAttribute('d', past.map((f, i) => `M${(28 - past.length + i) * 2 + 1} 18v-${Math.max(1, Math.min(1, f / 60) * 18).toFixed(1)}`).join(''))
