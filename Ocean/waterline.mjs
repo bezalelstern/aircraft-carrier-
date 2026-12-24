@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import fs from 'node:fs'
+import {sink} from './draft.js'
 const bytes=fs.readFileSync('carrier.glb')
 // Node has no image decoder. Drop materials and keep geometry only.
 function shapes(raw){
@@ -19,14 +20,25 @@ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsyn
 const pieces=name=>{const all=[];scene.getObjectByName(name).traverse(o=>{if(o.isMesh)all.push(o)});return all}
 scene.position.x=-168
 scene.updateMatrixWorld(true)
-const p=new THREE.Vector3(),stations=new Map()
-for(const o of pieces('Hull'))for(let i=0,hull=o.geometry.attributes.position;i<hull.count;i++){
- p.fromBufferAttribute(hull,i).applyMatrix4(o.matrixWorld)
- if(Math.abs(p.y)>.015)continue
- const x=+p.x.toFixed(3)
- stations.set(x,Math.max(stations.get(x)||0,+Math.abs(p.z).toFixed(3)))
+// S47. The half breadth where the loaded ship meets still water, every two
+// metres. Her paint line stays put, so the water is met `sink` metres higher.
+const width=new Map()
+for(const o of pieces('Hull')){
+ const g=o.geometry,at=i=>new THREE.Vector3().fromBufferAttribute(g.attributes.position,i).applyMatrix4(o.matrixWorld)
+ const points=Array.from({length:g.attributes.position.count},(_,i)=>at(i))
+ for(let i=0;i<g.index.count;i+=3){
+  const ends=[]
+  for(let k=0;k<3;k++){
+   const a=points[g.index.getX(i+k)],b=points[g.index.getX(i+(k+1)%3)]
+   if((a.y<sink)!==(b.y<sink))ends.push(a.clone().lerp(b,(sink-a.y)/(b.y-a.y)))
+  }
+  if(ends.length!==2)continue
+  const [a,b]=ends.sort((a,b)=>a.x-b.x)
+  const put=(x,z)=>width.set(x,Math.max(width.get(x)||0,+Math.abs(z).toFixed(3)))
+  for(let x=Math.ceil(a.x/2)*2;x<=b.x;x+=2)put(x,a.z+(b.z-a.z)*(x-a.x)/(b.x-a.x||1))
+ }
 }
-const profile=Array.from(stations).sort(([x],[y])=>x-y)
+const profile=Array.from(width).filter(([,z])=>z>.15).sort(([x],[y])=>x-y)
 console.log(profile.length,profile.slice(0,3),profile.slice(-5))
 fs.writeFileSync('profile.json',JSON.stringify(profile)+'\n')
 

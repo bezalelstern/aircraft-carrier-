@@ -1,5 +1,6 @@
 import {height} from "./swell.js"
 import {widthAt} from './contact.js'
+import {sink} from './draft.js'
 // Fit a plane to 48 water samples along the hull, then let heave, roll and
 // pitch swing toward it as damped springs. Periods are typical for a large
 // carrier: slow roll, faster pitch and heave. Visual model, not a ship solver.
@@ -41,6 +42,6 @@ export function follow(ship,field,distance,dt,t,storm,seek=0){
   const target=plane(t,distance),n=Math.ceil(dt/STEP)
   for(let i=0;i<n;i++)swing(target,dt/n)
  }
- ship.position.y=state.heave[0];ship.rotation.x=state.roll[0];ship.rotation.z=state.pitch[0]
+ ship.position.y=state.heave[0]-sink;ship.rotation.x=state.roll[0];ship.rotation.z=state.pitch[0]
  return sample
 }

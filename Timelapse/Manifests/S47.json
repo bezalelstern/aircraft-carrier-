@@ -1,0 +1,13 @@
+{
+ "id": "S47",
+ "parent": "S46",
+ "track": "sea",
+ "summary": "Ship sits 1.1 m deeper to match photographs of the loaded carrier. Bow wave leaves the hull and breaks alongside, with smooth water behind it",
+ "date": "2026-12-24T10:54:32.301827+00:00",
+ "source": "Snapshots/S47.html",
+ "sha256": "e7486063d7570fcdc51a19727c11255d778922c774266020db6d4113c99cc090",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S47Hero.jpg",
+ "frame_sha256": "d7f7b9a64a548438e94d81c7229fe4796a6fdf00543f6554e1002930044251c9"
+}

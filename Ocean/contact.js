@@ -39,6 +39,13 @@ export const hullGLSL=`
  float bell(float x){return exp(-x*x);}
 `
 export const bowGLSL=`
+ // The long wave a hull makes along her own side. Its length follows from the
+ // speed alone: 2 pi v^2 / g, 82 m at 22 knots. Crest near the bow, hollow aft.
+ float hullWave(vec2 x){
+  float v=knots*.51444,k=9.81/max(9.,v*v),s=155.-x.x;
+  float along=smoothstep(-8.,8.,s)*exp(-max(0.,s)/300.)*smoothstep(-185.,-150.,x.x);
+  return contactMode*.0040*v*v*smoothstep(4.,9.,v)*cos(k*(s-9.))*along*exp(-max(0.,sideGap(x))/38.);
+ }
  // Height, impact, aerated crest. Sample the incoming swell on each side.
  vec3 breaker(vec2 x,float power){
   float gap=sideGap(x);
@@ -58,19 +65,29 @@ export const bowGLSL=`
   if(contactMode>.5 && x.x> -163. && x.x<166. && abs(x.y)<65.){
    vec4 hit=loadAt(x);
    float g=hullGap(vec3(x.x,hit.b,x.y));
-   float u=hit.r;
-   float waveWidth=1.4+.029*run+.43*u;
-   float lane=g-(.75+.18*run+1.1*u);
-   float leading=bell(lane/waveWidth);
-   float returnFlow=bell((lane-1.66*waveWidth)/(1.27*waveWidth));
-   float entry=exp(-run*.020)*smoothstep(-1.8,3.4,s);
-   float advancing=power*entry;
-   float pile=hit.g*.84*exp(-abs(g)*.32);
-   float sheet=advancing*(1.14+1.12*u+.45*impact);
-   float tip=power*bell((x.x-155.)/3.4)*bell(x.y/2.8);
-   float foam=sheet*.62*bell((lane-.35*waveWidth)/(.69*waveWidth))+
-     .94*u*bell(g/(1.1+.8*u))+.61*tip;
-   return vec3(pile+sheet*(leading-.25*returnFlow)+tip*.95,u,foam);
+   float u=hit.r,n=impact-.5;
+   float spike=clamp(texture2D(wave,probe.yx/37.+.021*time).r*2.4,-.5,.5);
+   // S47. The bow wave leaves the hull. It is small at the stem, breaks hardest
+   // between 20 and 120 m aft and runs outboard with smooth water behind it.
+   float reach=mix(.6,1.12,power);
+   float c=(.35+.042*run+.00050*run*run)*reach+1.5*n*smoothstep(4.,50.,run)+.9*spike+.5*u;
+   float w=1.35+.030*run+.35*u;
+   float lane=g-c;
+   float first=exp(-run/30.)*smoothstep(-2.,5.,s),second=bell((run-84.)/62.)+.42*bell((run-165.)/46.);
+   float crest=power*(1.5*first+1.7*second+.6*u*exp(-run*.02));
+   // Further aft the crest falls apart into short pieces, each a little outboard.
+   float pieces=smoothstep(.30,.72,.5+.33*cos(run*.21-g*.33+3.*n)+.75*n);
+   pieces=mix(1.,.12+.88*pieces,smoothstep(34.,100.,run));
+   float inner=max(0.,-lane);
+   float body=smoothstep(1.05*w,.1*w,lane)*exp(-inner/(1.6+.11*run));
+   float tip=power*bell((x.x-155.)/2.6)*bell(x.y/2.4);
+   float wild=.62+.38*smoothstep(0.,.2,storm);
+   float foam=power*wild*(1.8*first+2.5*second)*body*pieces*(.85+.6*impact+.6*spike)+.75*power*(first+.5*second)*bell((lane+.3*w)/(.8*w));
+   foam+=power*(.16+.55*impact*impact)*bell(g/.75)*smoothstep(-1.,3.,s);
+   foam+=.94*u*storm*bell(g/(1.1+.8*u))+.5*tip;
+   float dip=smoothstep(12.,48.,run)*bell((g-.45*c)/(.34*c+.8));
+   float pile=hit.g*(.30+.54*storm)*exp(-abs(g)*.32);
+   return vec3(pile+crest*(bell(lane/w)*(.66+.42*impact+.42*spike)*mix(.6,1.,pieces)-.42*dip)+tip*.8,u,foam);
   }
   return vec3(power*(lift+wash)+.14*wash,impact,power*(stem*lip*(.84+.84*impact)+wash*.72));
  }

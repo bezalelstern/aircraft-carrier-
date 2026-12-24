@@ -28,7 +28,7 @@ export function bubbles(){
 }
 export const foamGLSL=`
   // Displace the foam in the moving water frame and spread it outboard.
-  vec2 drift=q*vec2(.58,1.);
+  vec2 drift=qf*vec2(.58,1.);
   drift.y+=sign(p.z)*min(0.,p.x-155.)*.082;
   vec2 twist=texture2D(detail,drift/46.+vec2(.014,-.017)*time).rg-.5;
   vec2 warped=drift+twist*1.22+vec2(a,b)*1.55;
@@ -48,7 +48,7 @@ export const foamGLSL=`
   // Avoid an opaque ribbon of white where the wake saturates the cap.
   cap*=1.-mixFoam*.37*(1.-smoothstep(.06,.31,sheet*.68+threads*.32));
   float erosion=contactMode*exp(-band*.095)*smoothstep(65.,135.,p.x);
-  cap*=1.-erosion*(.23+.38*(1.-smoothstep(.04,.38,threads)));
+  cap*=1.-erosion*(1.-.7*min(1.,breaking.z))*(.23+.38*(1.-smoothstep(.04,.38,threads)));
   float air=clamp(churn*(1.+.81*foamNoise+turbulent)+.32*cap,0.,.95);
   vec3 shallow=mix(vec3(.005,.126,.191),vec3(.092,.53,.57),clamp(air+.35*foamNoise,0.,1.));
   shallow*=mix(vec3(1.),vec3(.50,.60,.70),shadeHere);

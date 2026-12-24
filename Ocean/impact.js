@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {height} from './swell.js'
 import {widthAt} from './contact.js'
+import {sink} from './draft.js'
 const clamp=T.MathUtils.clamp,smooth=T.MathUtils.smoothstep
 export const count=319
 // One metre stations along each side. Estimate relative vertical approach
@@ -18,7 +19,7 @@ export function loads(){
  let last=null
  function step(t,travel,knots,storm,ship,short){
   const speed=knots*.51444,drive=smooth(knots,0,27)
-  const pose=[ship.position.y,ship.rotation.z,-ship.rotation.x]
+  const pose=[ship.position.y+sink,ship.rotation.z,-ship.rotation.x]
   const dt=last?t-last.t:0
   const rates=pose.map((v,i)=>dt>0&&dt<.4?clamp((v-last.pose[i])/dt,-2,2):0)
   if(dt===0&&last&&knots===last.knots&&storm===last.storm)return

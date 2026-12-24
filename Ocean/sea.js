@@ -55,9 +55,9 @@ export function ocean(scene,ship,renderer,params){
   vec3 crest=breaker(p.xz,smoothstep(0.,28.,knots));
   float runup=exp(-abs(contactMode>.5?hullGap(p):sideGap(p.xz))*.19)*storm;
   float slam=smoothstep(-1.,4.8,swellData.x+2.6*swellData.w);
-  p.y+=crest.x+sternHeight(p.xz)+(1.-contactMode)*runup*slam*(2.6+crest.x*.95);
+  p.y+=hullWave(p.xz)+crest.x+sternHeight(p.xz)+(1.-contactMode)*runup*slam*(2.6+crest.x*.95);
   p.xz+=swellData.yz*1.43*(1.-runup);
-  float curl=contactMode>.5?.77*min(1.6,crest.z)*smoothstep(0.,2.5,abs(p.z)):crest.z*.51;
+  float curl=contactMode>.5?.38*min(1.6,crest.z)*smoothstep(0.,2.5,abs(p.z)):crest.z*.51;
   p.z+=sign(p.z)*curl;
   mirror=textureMatrix*vec4(mix(position.x,p.x,contactMode),position.yz,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -116,17 +116,21 @@ export function ocean(scene,ship,renderer,params){
   ${optics}
   float gap=contactMode>.5?hullGap(p):sideGap(p.xz);
   if(gap < (contactMode>.5? -1.6 : -.65-4.*storm))discard;
-  vec2 flow=q*vec2(.62,1.);
+  // Slide the foam pattern down a steep crest, or it stretches into stripes.
+  vec2 qf=q+contactMode*vec2(.35,1.25*sign(p.z))*breaking.x;
+  vec2 flow=qf*vec2(.62,1.);
   float a=texture2D(detail,flow/29.+time*.014).b;
   float b=texture2D(detail,flow/8.-time*.04).b;
   float grain=texture2D(detail,flow/3.5).a;
   float foamNoise=(a-.5)*.85+(b-.5)*.82+(grain-.5)*.43;
   float band=max(gap,0.);
-  float wall=exp(-band/(.55+power*3.7));
-  float foam=wall*(.16+power*(.56+.48*breaking.y))*(.86+foamNoise);
+  // S47: only a thin, broken line stays on the hull. The bow wave carries the rest.
+  float wall=exp(-band/mix(.55+power*3.7,.35+power*.9,contactMode));
+  float hug=mix(1.,.40+.9*storm,contactMode);
+  float foam=wall*hug*(.16+power*(.56+.48*breaking.y))*(.86+foamNoise);
   foam+=breaking.z*(.86+foamNoise)+.25*breaking.y*power*wall;
   float churn=.57*foam+power*.39*wall;
-  float skirt=power*bell((band-4.-a*3.)/5.)*bell((p.x-108.)/58.);
+  float skirt=(1.-contactMode)*power*bell((band-4.-a*3.)/5.)*bell((p.x-108.)/58.);
   foam+=skirt*(.25+.68*foamNoise);churn+=skirt*.39;
   // Wind strips white water from the compressed side of each crest.
   float stress=swellData.w*.92+swellData.x*.023;
@@ -141,7 +145,7 @@ export function ocean(scene,ship,renderer,params){
    float zone=exp(-band*.070)*smoothstep(53.,112.,p.x)*(1.-smoothstep(156.,167.,p.x));
    float turbulence=smoothstep(.04,.94,breaking.z);
    float flood=1.-exp(-foam*.87);
-   foam=mix(foam,flood*(.89+foamNoise*.61),zone);
+   foam=mix(foam,flood*(1.05+foamNoise*.61),zone*(1.-.6*turbulence));
    churn=mix(churn,min(.81,.80*churn+.21*turbulence),zone);
   }
   ${wake}
