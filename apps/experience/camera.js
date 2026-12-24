@@ -13,6 +13,7 @@ export const lenses = {
   nose: 'Nose',
   gear: 'Landing gear',
   belly: 'Underside',
+  hook: 'Tail hook',
   prop: 'Propeller or rotor',
   pass: 'Fly-by',
   orbit: 'Free orbit',
@@ -78,10 +79,10 @@ export function cameras({ cam, c, model, subject, pad, canvas, tug, person }) {
     }
     const L = mode === 'launch' || mode === 'hawk',
       own = subject().spec?.sight,
-      helo = mode === 'helo',
+      helo = mode === 'helo' || mode === 'touch',
       focus = J(0, own?.look ?? 1.9, 0),
       portrait = clamp((1.3 - cam.aspect) / 0.85, 0, 1)
-    const selected = key === 'director' ? (helo ? editHelo : mode === 'hawk' ? editHawk : edit)(t, L, S, variant, portrait) : key
+    const selected = key === 'director' ? ({ helo: editHelo, touch: editTouch, hawk: editHawk, trap: editTrap }[mode] || edit)(t, L, S, variant, portrait) : key
     if (active !== selected) reset()
     active = selected
     const back = (1 + 0.48 * portrait) * (own?.chase ?? 1)
@@ -139,6 +140,9 @@ export function cameras({ cam, c, model, subject, pad, canvas, tug, person }) {
         break
       case 'belly':
         rig(own?.belly || [-3, 0.72, 1.12], [7, 0.4, -0.25], 65)
+        break
+      case 'hook':
+        own?.hook ? rig(own.hook, [-5.6, 0.75, 0], 52) : rig([-9.4, 1.0, 3.6], [-4.4, 0.6, 0], 52)
         break
       case 'prop':
         own ? rig(own.prop, own.propAt, 58) : rig([-2.7, 3.1, -7.3], [1.7, 1.8, 0], 68)
@@ -381,5 +385,41 @@ function editHelo(t, launch, s, take, portrait) {
     [s.go + 9, take ? 'left' : 'right'],
     [s.go + 15, 'follow'],
     [s.go + 22, 'side'],
+  ].findLast(([start]) => t >= start)[1]
+}
+// The E-2D in the wires: hook and gear before the touchdown, the wings folding after it.
+function editTrap(t, launch, s, take, portrait) {
+  const hit = s.hit ?? Infinity,
+    halt = s.stop ?? Infinity
+  if ((s.bolter && t >= s.td - 2.2) || (s.wave != null && t >= s.wave)) return edit(t, launch, s, take, portrait)
+  return [
+    [0, take ? 'drone' : 'quarter'],
+    [s.due * 0.2, take ? 'left' : 'prop'],
+    [s.due * 0.36, 'pilot'],
+    [s.due - 5.6, take ? 'tail' : 'belly'],
+    [s.due - 3.4, 'follow'],
+    [s.due - 0.9, portrait > 0.5 ? 'follow' : 'hook'],
+    [hit + 1.0, portrait > 0.5 ? 'tight' : 'tower'],
+    [halt + 0.12, 'side'],
+    [halt + 3.4, 'tail'],
+    [halt + 6, take ? 'bow3' : 'quarter'],
+    [halt + 13, take ? 'heli' : 'drone'],
+  ].findLast(([start]) => t >= start)[1]
+}
+function editTouch(t, launch, s, take, portrait) {
+  return [
+    [-99, take ? 'side' : 'follow'],
+    [s.slow - 0.5, take ? 'tight' : 'quarter'],
+    [s.slow + 6, 'pilot'],
+    [s.slow + 13, 'pass'],
+    [s.slow + 21, take ? 'tail' : 'follow'],
+    [s.slide - 3, 'deck'],
+    [s.slide + 5, take ? 'left' : 'prop'],
+    [s.let - 1, portrait > 0.5 ? 'follow' : 'side'],
+    [-3.2, 'belly'],
+    [1.6, 'deck'],
+    [s.cut + 4, 'prop'],
+    [s.stopped - 5, 'quarter'],
+    [s.fold + 7, take ? 'tail' : 'side'],
   ].findLast(([start]) => t >= start)[1]
 }

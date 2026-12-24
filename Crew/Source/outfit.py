@@ -33,8 +33,13 @@ c = coords(O['Jersey']); j = cut(O['Jersey'], (np.abs(c[:, 0]) > .125) | (c[:, 2
 c = coords(j)                                                # gather the cuffs around the gloves
 for s in (1, -1):
     a, b = Vector(rig.data.bones['lowerarm_' + ('l' if s > 0 else 'r')].head_local), Vector(rig.data.bones['hand_' + ('l' if s > 0 else 'r')].head_local); e = np.array((b - a).normalized()); a = np.array(a)
-    k = c[:, 0] * s > .3; t = (c[k] - a) @ e; ctr = a + t[:, None] * e; end = t.max(); f = 1 - .34 * ss(end - .045, end - .008, t); c[k] = ctr + (c[k] - ctr) * f[:, None]
-put(j, c); add(j, 'jersey')
+    k = c[:, 0] * s > .3; t = (c[k] - a) @ e; ctr = a + t[:, None] * e; end = t.max(); f = 1 - .30 * ss(end - .05, end - .015, t); c[k] = ctr + (c[k] - ctr) * f[:, None]
+put(j, c)
+for s in (1, -1):                                            # a straight hem in place of the ragged edge
+    a, b = Vector(rig.data.bones['lowerarm_' + ('l' if s > 0 else 'r')].head_local), Vector(rig.data.bones['hand_' + ('l' if s > 0 else 'r')].head_local); e = (b - a).normalized()
+    bm = bmesh.new(); bm.from_mesh(j.data); t = max((v.co - a).dot(e) for v in bm.verts if v.co.x * s > .3); g = [v for v in bm.verts if v.co.x * s > .3]; g = g + list({x for v in g for x in v.link_edges}) + list({x for v in g for x in v.link_faces})
+    bmesh.ops.bisect_plane(bm, geom=g, plane_co=a + e * (t - .013), plane_no=e, clear_outer=True); bm.to_mesh(j.data); bm.free()
+add(j, 'jersey')
 add(O['Trousers'], 'trousers')
 
 # --- Boots: smooth leather upper, thick sole ---------------------------------
@@ -45,7 +50,7 @@ near = np.abs(np.abs(q[:, 0]) - .193); offset(b, .0022 * fr * ss(.022, .016, nea
 for side in (1, -1):
     q = p[(p[:, 2] < .06) & (p[:, 0] * side > 0)][:, :2]; h = q[convex_hull_2d([Vector(v) for v in q])]; m = h.mean(0)
     n = 56; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[h, h[:1]], axis=0), axis=1))]; t = np.linspace(0, d[-1], n, endpoint=False); r = np.c_[np.interp(t, d, np.r_[h[:, 0], h[0, 0]]), np.interp(t, d, np.r_[h[:, 1], h[0, 1]])]
-    prof = [(.80, -.030), (.985, -.030), (1.02, -.024), (1.02, .006), (.98, .014), (.80, .014)]
+    prof = [(.80, -.030), (.965, -.030), (.995, -.026), (1.0, -.004), (.985, .002), (.80, .004)]
     V = [(*(m + (r[i] - m) * s), zz) for s, zz in prof for i in range(n)]
     F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)] + [tuple(range(n))[::-1]]
     s = outward(data('P_Sole', V, F), (*m, 0)); L = 'l' if side > 0 else 'r'
@@ -64,7 +69,7 @@ c = coords(skin); f = cut(skin, (c[:, 2] > 1.425) & (c[:, 2] < 1.64) & (np.abs(c
 # --- Float coat: padded, sleeveless, collar open at the front, pockets ---------
 c = coords(tights); arms = weight(tights, [n + s for n in ('upperarm_', 'lowerarm_', 'hand_') for s in 'lr'])
 v = cut(tights, (c[:, 2] > .845) & (c[:, 2] < 1.475) & (np.abs(c[:, 0]) < .222) & (arms < .72) , 'P_Vest')
-z = coords(v)[:, 2]; smooth(v, .5, 26); offset(v, .034 + .012 * ss(1.02, .9, z) - .010 * ss(1.40, 1.46, z)); smooth(v, .5, 6)
+z = coords(v)[:, 2]; smooth(v, .5, 26); offset(v, .034 + .012 * ss(1.02, .9, z) + .020 * np.exp(-((z - 1.12) / .10) ** 2) - .010 * ss(1.40, 1.46, z)); smooth(v, .5, 6)
 p = coords(v); ax = np.abs(p[:, 0]); low = ss(1.0, .87, p[:, 2]); p[:, 1] = p[:, 1] * (1 + .10 * low); p[:, 0] *= 1 + .05 * low; put(v, p)
 subdivide(v, 3); p = coords(v); n = normals(v); x, z = p[:, 0], p[:, 2]; ax = np.abs(x); front = ss(.1, -.35, n[:, 1] * 1.0) ; front = (n[:, 1] < -.2) * 1.; back = (n[:, 1] > .2) * 1.
 box = lambda a, b, lo, hi, e=.006: ss(a - e, a + e, ax) * ss(b + e, b - e, ax) * ss(lo - e, lo + e, z) * ss(hi + e, hi - e, z)
@@ -79,6 +84,11 @@ for _ in range(60):                                                             
 put(v, p + n * d[:, None]); smooth(v, .3, 1)
 bm = bmesh.new(); bm.from_mesh(v.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, .922), plane_no=(0, 0, 1), clear_inner=True); bm.to_mesh(v.data); bm.free()
 shell(v, .016); add(v, 'vest')
+for s in 'lr':                                               # the padded shoulder stays on the body when the arm goes down
+    ga, gb = v.vertex_groups['upperarm_' + s], v.vertex_groups['clavicle_' + s]
+    for q in v.data.vertices:
+        w = {g.group: g.weight for g in q.groups}; a = w.get(ga.index, 0)
+        if a: ga.add([q.index], a * .30, 'REPLACE'); gb.add([q.index], w.get(gb.index, 0) + a * .70, 'REPLACE')
 
 # --- Helmet: cloth liner, front and back shells, cups, bracket, goggles, strap ----
 C = np.array([0, -.054, 1.592]); A = np.array([.082, .106, .117])
@@ -125,11 +135,71 @@ def frame(u, v):                                                  # tube around 
 o = outward(grid('P_Frame', frame, 64, 11, True), (0, -.05, Z0)); bpy.context.view_layer.objects.active = o; add(bone(o, 'head'), 'black')
 def band(u, v): th = np.radians(66) + u * np.radians(228); q = ell(th, 1.600 + .020 * np.sin(u * np.pi) + (v - .5) * .026, .0185); return q
 o = outward(grid('P_Strap', band, 61, 4), C); shell(o, .003); add(bone(o, 'head'), 'strap')
+
+# --- Things that only some people wear. Each has a number, the viewer hides the others -----------
+def gear(ob, part, n): ob['gear'] = n; return add(ob, part)
+def tube(name, path, r, n=8, close=False):
+    P = [Vector(p) for p in path]; V, F = [], []
+    if len(P) > 3 and not close and not callable(r):                              # a cord bends softly
+        Q = [P[0]] + P + [P[-1]]; P = [(Q[i + 1] * 2 + (Q[i + 2] - Q[i]) * u + (Q[i] * 2 - Q[i + 1] * 5 + Q[i + 2] * 4 - Q[i + 3]) * u * u + (Q[i + 1] * 3 - Q[i] - Q[i + 2] * 3 + Q[i + 3]) * u ** 3) * .5 for i in range(len(Q) - 3) for u in (0, .25, .5, .75)] + [P[-1]]
+    up = Vector((.13, .21, .97))
+    for i, p in enumerate(P):
+        d = (P[(i + 1) % len(P)] - P[i - 1]) if close or 0 < i < len(P) - 1 else (P[1] - P[0] if i == 0 else P[-1] - P[-2]); d.normalize(); a = d.cross(up).normalized(); b = d.cross(a); k = r(i / (len(P) - 1)) if callable(r) else r
+        V += [p + (a * math.cos(t) + b * math.sin(t)) * k for t in np.arange(n) * 2 * math.pi / n]
+    m = len(P); F = [(i * n + j, i * n + (j + 1) % n, ((i + 1) % m) * n + (j + 1) % n, ((i + 1) % m) * n + j) for i in range(m if close else m - 1) for j in range(n)]
+    if not close: F += [tuple(range(n))[::-1], tuple((m - 1) * n + j for j in range(n))]
+    ob = data(name, V, F); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free(); return ob
+def block(name, at, size, turn=0., bevel=.004):
+    ob = data(name, [(x, y, z) for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    p = coords(ob) * np.array(size); c_, s_ = np.cos(turn), np.sin(turn); put(ob, np.c_[p[:, 0] * c_ - p[:, 1] * s_, p[:, 0] * s_ + p[:, 1] * c_, p[:, 2]] + np.array(at)); m = ob.modifiers.new('B', 'BEVEL'); m.width = bevel; m.segments = 2; bake_modifiers(ob); return ob
+from mathutils.bvhtree import BVHTree
+vb = BVHTree.FromObject(v, bpy.context.evaluated_depsgraph_get())
+def worn(ob, rigid=True):
+    """Follow the coat: rigid things take the weights of one place, straps those of the nearest place at every point."""
+    ob.vertex_groups.clear(); c = coords(ob); names = {g.index: g.name for g in v.vertex_groups}; groups = {}; vc = coords(v)
+    for i, q in enumerate([c.mean(0)] if rigid else c):
+        n = int(np.argmin(((vc - q) ** 2).sum(1))); w = [(names[g.group], g.weight) for g in v.data.vertices[n].groups if names[g.group].startswith(('spine', 'pelvis', 'clavicle'))]; t = sum(x for _, x in w) or 1
+        for k, x in w:
+            g = groups.get(k) or groups.setdefault(k, ob.vertex_groups.new(name=k)); g.add(range(len(c)) if rigid else [i], x / t, 'REPLACE')
+    return ob
+def on_coat(x, z, side=-1, up=0.):                              # a point on the front (or back) of the coat, and its normal
+    h = vb.ray_cast(Vector((x, side * .6, z)), Vector((0, -side, 0))); return np.array(h[0] + h[1] * up), np.array(h[1])
+# 1 gaiter: knitted tube over mouth and neck
+c = coords(skin); g = cut(skin, (c[:, 2] > 1.44) & (c[:, 2] < 1.583) & (np.abs(c[:, 0]) < .1) & ((c[:, 1] < .0) | (c[:, 2] < 1.535)), 'P_Gaiter'); smooth(g, .5, 40)
+p = coords(g); mid = np.array([0, -.045]); r = p[:, :2] - mid; L = np.linalg.norm(r, axis=1); th = np.arctan2(r[:, 0], -r[:, 1]); src = coords(skin); src = src[(src[:, 2] > 1.43) & (src[:, 2] < 1.60) & (np.abs(src[:, 0]) < .1)]; sr = src[:, :2] - mid; sL = np.linalg.norm(sr, axis=1); sth = np.arctan2(sr[:, 0], -sr[:, 1])
+for i in range(len(p)):                                      # outside of every part of the face it covers
+    m = (np.abs(sth - th[i]) < .30) & (np.abs(src[:, 2] - p[i, 2]) < .020); L[i] = max(L[i], sL[m].max() if m.any() else 0)
+p[:, :2] = mid + np.c_[np.sin(th), -np.cos(th)] * (L + .005)[:, None]; put(g, p); smooth(g, .5, 5); subdivide(g, 2); p = coords(g); n = normals(g); offset(g, .0022 * np.sin(p[:, 2] * 190 + 3 * np.sin(p[:, 0] * 30)) * ss(1.52, 1.49, p[:, 2]) + .0012 * np.sin(p[:, 2] * 420 + p[:, 0] * 60)); gear(g, 'gaiter', 1)
+# 2 boom microphone from the left cup to the mouth
+m = tube('P_Boom', [(.112, -.050, 1.560), (.112, -.075, 1.545), (.104, -.110, 1.530), (.085, -.142, 1.517), (.060, -.162, 1.509), (.040, -.170, 1.507)], .0026, 6); gear(bone(m, 'head'), 'black', 2)
+m = tube('P_Mic', [(.046, -.169, 1.507), (.040, -.171, 1.507), (.026, -.173, 1.507), (.020, -.173, 1.507)], lambda u: .0085 * math.sin(.35 + 2.4 * u), 10); gear(bone(m, 'head'), 'black', 2)
+# 3 radio in a pouch at the left of the chest, with antenna and cord
+a, n = on_coat(.128, 1.235, -1, .016); t = math.atan2(n[0], -n[1]); m = block('P_Radio', a, (.058, .034, .125), t, .006); gear(worn(m), 'radio', 3)
+m = tube('P_Antenna', [a + np.array([.018, .0, .06]), a + np.array([.021, .004, .13]), a + np.array([.022, .012, .20])], lambda u: .0055 - .002 * u, 7); gear(worn(m), 'radio', 3)
+m = tube('P_Cord', [a + np.array([-.012, -.004, .06]), a + np.array([-.03, .0, .10]), a + np.array([-.035, .022, .145]), a + np.array([-.020, .05, .185])], .0028, 6); gear(worn(m), 'radio', 3)
+# 4 tie-down chain, carried from the right shoulder to the left hip
+o, e1, e2 = Vector((0, -.012, 1.21)), Vector((-.52, 0, .85)).normalized(), Vector((0, 1, 0)); pts = []
+for t in np.linspace(0, 2 * np.pi, 240, endpoint=False):
+    d = e1 * math.cos(t) + e2 * math.sin(t); h = vb.ray_cast(o + d * .7, -d); q = h[0] if h[0] else (o + d * .2); pts.append(np.array(q + d * .010))
+pts = np.array(pts)
+for _ in range(14): pts = np.maximum(0, 1) * (pts * .5 + (np.roll(pts, 1, 0) + np.roll(pts, -1, 0)) * .25)
+pts = pts + (pts - np.array(o)) / np.linalg.norm(pts - np.array(o), axis=1)[:, None] * .006
+gear(worn(tube('P_ChainLow', pts[::4], .0125, 6, True), False), 'chain', 4)
+s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[pts, pts[:1]], axis=0), axis=1))]; n = int(s_[-1] / .021); links = []
+for i in range(n):
+    q = np.array([np.interp((i + k) / n * s_[-1], s_, np.r_[pts[:, a], pts[:1, a]]) for k in (0, .5) for a in range(3)]).reshape(2, 3); d = Vector(q[1] - q[0]).normalized(); out_ = Vector(q[0] - np.array(o)).normalized(); w = d.cross(out_).normalized(); w = (w + out_ * .55).normalized() if i % 2 else (out_ - w * .55).normalized()
+    links.append(tube(f'L{i}', [Vector(q[0]) + d * (.0165 * math.cos(t)) + w * (.0095 * math.sin(t)) for t in np.arange(14) * 2 * math.pi / 14], .0034, 6, True))
+only(*links); bpy.ops.object.join(); ch = bpy.context.view_layer.objects.active; ch.name = 'P_ChainHigh'; ch.hide_render = True; O['P_ChainLow']['bake'] = 'P_ChainHigh'
+# 5 tool pouch at the right hip, with a screwdriver and a pair of pliers
+a = np.array([-.186, -.035, .895]); m = block('P_Pouch', a, (.045, .105, .135), 0., .010); gear(bone(m, 'pelvis'), 'canvas', 5)
+m = tube('P_Tool1', [a + np.array([0, -.022, .05]), a + np.array([-.004, -.024, .115])], .0085, 8); gear(bone(m, 'pelvis'), 'canvas', 5); m = tube('P_Tool2', [a + np.array([0, .018, .05]), a + np.array([-.002, .021, .10])], .0065, 8); gear(bone(m, 'pelvis'), 'canvas', 5)
+# 6 torch clipped to the right of the chest
+a, n = on_coat(-.088, 1.205, -1, .013); m = tube('P_Torch', [a + np.array([0, 0, -.055]), a + np.array([0, 0, .025]), a + np.array([0, -.002, .032]), a + np.array([0, -.004, .058])], lambda u: .0125 if u < .5 else .0175, 12); gear(worn(m), 'radio', 6)
 # Turtleneck collar
 bpy.ops.wm.save_as_mainfile(filepath=sys.argv[2])
 
 if len(sys.argv) > 3:
-    COL = dict(face=(.45, .26, .17), jersey=(.85, .55, .02), vest=(.55, .36, .02), trousers=(.03, .04, .08), boots=(.015, .015, .015), sole=(.02, .02, .02), gloves=(.42, .31, .2), helmet=(.75, .48, .02), liner=(.35, .24, .03), cup=(.62, .52, .35), black=(.012, .012, .012), strap=(.03, .03, .03), lens=(.01, .01, .012))
+    COL = dict(face=(.45, .26, .17), jersey=(.85, .55, .02), vest=(.55, .36, .02), trousers=(.03, .04, .08), boots=(.015, .015, .015), sole=(.02, .02, .02), gloves=(.42, .31, .2), helmet=(.75, .48, .02), liner=(.35, .24, .03), cup=(.62, .52, .35), gaiter=(.02, .02, .025), radio=(.02, .02, .02), chain=(.25, .24, .22), canvas=(.12, .10, .05), black=(.012, .012, .012), strap=(.03, .03, .03), lens=(.01, .01, .012))
     for o in bpy.data.objects: o.hide_render = o.type == 'MESH' and o not in PARTS
     for o in PARTS:
         k = o['part']; m = bpy.data.materials.get(k) or bpy.data.materials.new(k); s = m.node_tree.nodes['Principled BSDF'].inputs; s[0].default_value = (*COL[k], 1); s['Roughness'].default_value = .12 if k == 'lens' else .45 if k in ('helmet', 'cup', 'boots') else .85

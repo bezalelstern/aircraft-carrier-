@@ -63,7 +63,7 @@ export function viewPanel(app) {
   }
   // Slow motion shows single blades.
   for (const [key, label] of Object.entries({
-    director: 'Auto edit',
+    director: 'Every camera…',
     ...lenses,
   }))
     $('framing').add(new Option(label, key))

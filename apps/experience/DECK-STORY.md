@@ -2,7 +2,7 @@
 
 ![Tow, launch, circuit and landing](../../Previews/Story/Deck-Story.jpg)
 
-**Flight tab → Play the deck story.** One F/A-18F is towed out, starts, taxis, launches, flies a circuit, lands, clears the landing area and is pushed back to its spot. Then it starts again. One round takes a little over six minutes at 1×. The speed buttons go up to 4×. The viewer only watches. The Jet, Deck and Tractors tabs rest while the story runs, and all cameras stay available.
+**Fly tab → Play the deck story.** One F/A-18F is towed out, starts, taxis, launches, flies a circuit, lands, clears the landing area and is pushed back to its spot. Then it starts again. One round takes a little over six minutes at 1×. The speed buttons go up to 4×. The viewer only watches. The Aircraft, Ship and Tractors tabs rest while the story runs, and all cameras stay available.
 
 This closes steps 1 to 5 of the plan for the first full loop. Step 6, people on deck, came with I10: a director leads the taxi to the catapult and the launch crew works there.
 

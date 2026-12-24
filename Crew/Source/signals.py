@@ -9,7 +9,7 @@ def ease(t): return t * t * t * (10 - 15 * t + 6 * t * t)
 
 class Author:
     def __init__(self, BONES, REST, PARENT, tdir, idle, fps):
-        self.B, self.R, self.P, self.tdir, self.idle, self.fps = BONES, REST, PARENT, tdir, idle, fps; self.once = {'launch', 'launchR', 'salute'}
+        self.B, self.R, self.P, self.tdir, self.idle, self.fps = BONES, REST, PARENT, tdir, idle, fps; self.once = {'launch', 'launchR', 'salute', 'tension', 'tensionR', 'thumb'}
         self.H = {b: REST[b].translation.copy() for b in BONES}; self.Q = {b: REST[b].to_quaternion() for b in BONES}
         q, p = idle[0]; W = self.solve(q, p); self.q0, self.p0, self.stance = q, p, {s: (W['foot_' + s].translation.copy(), q['foot_' + s].copy(), q['ball_' + s].copy()) for s in 'lr'}
         self.palm = {}
@@ -61,33 +61,76 @@ class Author:
                 a0 = q[f'{f}_0{i - 1}_{s}'] @ self.Q[f'{f}_0{i - 1}_{s}'].inverted() if i > 1 else h; q[b] = a0 @ Quaternion(axis, k) @ self.Q[b]
     # -- key poses ------------------------------------------------------------
     BASE = dict(hip=(0, 0, 0), lean=(0, 0, 0), look=(0, 0), fl=(0, 0, 0, 0), fr=(0, 0, 0, 0))
+    # How quickly a part of the body follows, in turns per second, and how firmly it stops.
+    # Hips lead, the hands arrive after the arms and swing out a little.
+    FOLLOW = dict(hip=(1.9, .95), lean=(2.1, .9), look=(2.4, .9), reach=(3.1, .80), wrist=(2.5, .72), grip=(3.2, .85)); LEAD = .075; FINE = 4
+    def tracks(self, full, T, total, repeat, delay):
+        """All channels at FINE steps per frame: smooth curves through the keys, then the follow-through."""
+        period = total / repeat; dt = 1 / (self.fps * self.FINE); n = round(total / dt); pre = round(period / dt) if repeat > 1 else 60; tt = (np.arange(-pre, n)) * dt; out = {}
+        warp = (.022 * np.sin(2 * np.pi * tt / total + 1.1) + .016 * np.sin(4 * np.pi * tt / total + 4)) if repeat > 1 else 0
+        def curve(t, X):
+            """Monotone cubic through the keys X at the times T. A held key has no speed."""
+            K = np.array(T); h = np.diff(K); d = np.diff(X, axis=0) / h[:, None]; m = np.zeros_like(X)
+            left, right, hl, hr = d[:-1], d[1:], h[:-1, None], h[1:, None]; ok = left * right > 0; w1, w2 = 2 * hr + hl, hr + 2 * hl
+            m[1:-1] = np.where(ok, (w1 + w2) / (w1 / np.where(ok, left, 1) + w2 / np.where(ok, right, 1)), 0)
+            if repeat > 1: e = d[-1] * d[0] > 0; m[0] = m[-1] = np.where(e, 2 / (1 / np.where(e, d[-1], 1) + 1 / np.where(e, d[0], 1)), 0)
+            i = np.clip(np.searchsorted(K, t, 'right') - 1, 0, len(h) - 1); u = ((t - K[i]) / h[i])[:, None]; H = h[i][:, None]
+            return (2 * u ** 3 - 3 * u ** 2 + 1) * X[i] + (u ** 3 - 2 * u ** 2 + u) * H * m[i] + (3 * u ** 2 - 2 * u ** 3) * X[i + 1] + (u ** 3 - u ** 2) * H * m[i + 1]
+        def spring(X, f, z):
+            w = 2 * math.pi * f; x = X[0].copy(); v = np.zeros_like(x); Y = np.empty_like(X)
+            for i in range(len(X)): v += dt * (w * w * (X[i] - x) - 2 * z * w * v); x = x + dt * v; Y[i] = x
+            return Y
+        def clock(late): t = tt + warp + self.LEAD - late; return np.mod(t, period) if repeat > 1 else np.clip(t, 0, total - 1e-6)
+        for c in full[0]:
+            X = np.array([k[c] for k in full])
+            if c in ('fl', 'fr'): out[c] = X; continue
+            if c in ('hl', 'hr'):                                    # the hand travels on an arc around the shoulder
+                S = np.array(self.H['upperarm_l']); r = X[:, :3] - S; L = np.linalg.norm(r, axis=1, keepdims=True); t = clock(.035 if c == 'hl' else 0.)
+                arc = curve(t, np.c_[r / L, L]); arc = spring(arc, *self.FOLLOW['reach']); d = arc[:, :3] / np.linalg.norm(arc[:, :3], axis=1, keepdims=True)
+                rest = curve(t, X[:, 3:]); out[c] = np.c_[S + d * arc[:, 3:4], spring(rest[:, :9], *self.FOLLOW['wrist']), spring(rest[:, 9:], *self.FOLLOW['grip'])][pre:]
+            else: out[c] = spring(curve(clock(0 if c == 'hip' else .02), X), *self.FOLLOW[c])[pre:]
+        return out
+    def life(self, N):
+        """Weight shifts and breathing of a captured waiting person, as turns away from the average."""
+        if not hasattr(self, 'waiting'): return [({}, V(0, 0, 0))] * N
+        W = self.waiting; L = len(W); names = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head']
+        if not hasattr(self, 'mean'):
+            self.mean = {}
+            for b in names: a = np.array([q[b][:] for q, _ in W]); a *= np.sign(a @ a[0])[:, None]; self.mean[b] = Quaternion(a.mean(0)).normalized()
+            self.middle = sum((p for _, p in W), V(0, 0, 0)) / L
+        turns = max(1, round(N / L)); k = min(1, 1.5 * N / (turns * L)); out = []
+        for f in range(N):
+            x = f / N * turns * L; i = int(x); u = x - i; (q0, p0), (q1, p1) = W[i % L], W[(i + 1) % L]
+            out.append(({b: Quaternion().slerp(q0[b].slerp(q1[b], u) @ self.mean[b].inverted(), k) for b in names}, (p0.lerp(p1, u) - self.middle) * k))
+        return out
     def play(self, keys, seconds, repeat=1, seed=1, life=1., mirror=False):
         """keys: (time, {channel: value}). Left and right hands: (x, y, z, elbow xyz, fingers xyz, palm xyz, fist, point, thumb)."""
         N = round(seconds * self.fps); rng = np.random.default_rng(seed); ph = rng.uniform(0, 6.28, 12); T = [k for k, _ in keys] + [seconds / repeat]; full = []; now = {**self.BASE}
         for _, k in keys: now = {**now, **k}; full.append({c: np.array(v, float) for c, v in now.items()})
-        full.append(full[0]); out = []
-        def value(c, t, delay):
-            t = (t - delay) % (seconds / repeat) if repeat > 1 or delay == 0 else max(0, t - delay)
-            i = max(j for j in range(len(T) - 1) if T[j] <= t + 1e-9); u = ease(min(1, max(0, (t - T[i]) / max(1e-6, T[i + 1] - T[i])))); return full[i][c] * (1 - u) + full[i + 1][c] * u
+        wide = {c: max(len(k[c]) for k in full) for c in full[0]}; full = [{c: np.r_[v, np.zeros(wide[c] - len(v))] for c, v in k.items()} for k in full]
+        full.append(full[0]); out = []; track = self.tracks(full, T, seconds, repeat, 0); alive = self.life(N)
+        def step(c, t):
+            """Feet keep their place between keys and are lifted when they move."""
+            t = t % (seconds / repeat); i = max(j for j in range(len(T) - 1) if T[j] <= t + 1e-9); u = ease(min(1, max(0, (t - T[i]) / max(1e-6, T[i + 1] - T[i])))); a, b = full[i][c], full[i + 1][c]; x = a * (1 - u) + b * u
+            far = float(np.hypot(*(b - a)[:2])); x[2] += max(0., min(.05, far * .5) - .5 * (a[2] + b[2])) * 4 * u * (1 - u); return x
         for f in range(N):
-            g = f / N * 2 * math.pi; t = f / self.fps; sway = lambda a, b, k: life * (math.sin(g * a + ph[k]) + .5 * math.sin(g * b + ph[k + 1]))
-            q = {k: v.copy() for k, v in self.q0.items()}; hip = value('hip', t, 0); lean = value('lean', t, .03) + np.array([.006 * sway(2, 5, 0), .010 * sway(1, 3, 2), .008 * sway(1, 4, 4)]); look = value('look', t, -.02 if False else 0)
-            p = self.p0 + V(*hip) + V(.007 * sway(1, 2, 6), .004 * sway(1, 3, 8), -.003 * abs(sway(2, 3, 10))); breath = .012 * math.sin(g * max(1, round(seconds / 3.2)))
-            tilt = lambda k: Quaternion((0, 0, 1), lean[1] * k) @ Quaternion((1, 0, 0), lean[0] * k) @ Quaternion((0, 1, 0), lean[2] * k)
+            g = f / N * 2 * math.pi; t = f / self.fps; value = lambda c: track[c][min(f * self.FINE, len(track[c]) - 1)]; free_turn, moved = alive[f]; sway = lambda a, b, k: life * (math.sin(g * a + ph[k]) + .5 * math.sin(g * b + ph[k + 1]))
+            q = {k: v.copy() for k, v in self.q0.items()}; hip = value('hip'); lean = value('lean') + np.array([.004 * sway(2, 5, 0), .006 * sway(1, 3, 2), .004 * sway(1, 4, 4)]); look = value('look')
+            p = self.p0 + V(*hip) + moved * life; breath = .012 * math.sin(g * max(1, round(seconds / 3.2)))
+            tilt = lambda k: Quaternion((0, 0, 1), lean[1] * k) @ Quaternion((1, 0, 0), lean[0] * k) @ Quaternion((0, 1, 0), lean[2] * k); live = lambda b: free_turn.get(b, Quaternion())
             up = lambda b: self.Q[b]                                                       # start from an upright spine
-            q['pelvis'] = tilt(.25) @ up('pelvis')
-            for b, k in (('spine_01', .5), ('spine_02', .75), ('spine_03', 1.)): q[b] = tilt(k) @ Quaternion((1, 0, 0), -breath * k) @ up(b)
+            q['pelvis'] = tilt(.25) @ live('pelvis') @ up('pelvis')
+            for b, k in (('spine_01', .5), ('spine_02', .75), ('spine_03', 1.)): q[b] = tilt(k) @ live(b) @ Quaternion((1, 0, 0), -breath * k) @ up(b)
             for s in 'lr': q[f'clavicle_{s}'] = q['spine_03'] @ self.Q['spine_03'].inverted() @ self.Q[f'clavicle_{s}']
-            for b, k in (('neck_01', .45), ('head', 1.)): q[b] = Quaternion((0, 0, 1), look[0] * k + lean[1] * .3) @ Quaternion((1, 0, 0), look[1] * k + lean[0] * .25) @ self.Q[b]
+            for b, k in (('neck_01', .45), ('head', 1.)): q[b] = Quaternion((0, 0, 1), look[0] * k + lean[1] * .3) @ Quaternion((1, 0, 0), look[1] * k + lean[0] * .25) @ live(b) @ self.Q[b]
             for s in 'lr':
-                at, fo, ba = self.stance[s]; x = value('f' + s, t, 0); lift = Quaternion((1, 0, 0), x[3]); foot = lift @ fo; self.leg(q, p, s, at + V(*x[:3]), foot); q[f'ball_{s}'] = Quaternion((1, 0, 0), x[3] * .25) @ ba
+                at, fo, ba = self.stance[s]; x = step('f' + s, t); lift = Quaternion((1, 0, 0), x[3]); foot = lift @ fo; self.leg(q, p, s, at + V(*x[:3]), foot); q[f'ball_{s}'] = Quaternion((1, 0, 0), x[3] * .25) @ ba
             chest = q['spine_03'] @ self.Q['spine_03'].inverted(); c = self.joint(q, p, ['spine_01', 'spine_02', 'spine_03'])
             for s in 'lr':
-                h = value('h' + s, t, .02 if s == 'l' else .0); sg = 1 if s == 'l' else -1; m = lambda v: V(v[0] * sg, v[1], v[2]); free = h[15] if len(h) > 15 else 0
+                h = value('h' + s); sg = 1 if s == 'l' else -1; m = lambda v: V(v[0] * sg, v[1], v[2]); free = h[15] if len(h) > 15 else 0
                 at = c + chest @ (m(h[:3]) - self.H['spine_03']); at = at.lerp(m(h[:3]), free) + V(*[.0035 * life * math.sin(g * k + ph[i] + sg) for i, k in ((0, 3), (3, 4), (6, 5))])
-                if s == 'l' or s == 'r':
-                    U = f'upperarm_{s}'; rise = max(0, at.z - self.H[U].z - .05); q[f'clavicle_{s}'] = Quaternion(chest @ V(0, -1, 0), sg * -min(.38, rise * .75)) @ q[f'clavicle_{s}']   # shoulders rise with the arms
-                self.hand(q, p, s, at, chest @ m(h[3:6]), m(h[6:9]), m(h[9:12]), h[12], h[13], h[14])
+                U = f'upperarm_{s}'; rise = max(0, at.z - self.H[U].z - .05); q[f'clavicle_{s}'] = Quaternion(chest @ V(0, -1, 0), sg * -min(.38, rise * .75)) @ q[f'clavicle_{s}']   # shoulders rise with the arms
+                self.hand(q, p, s, at, chest @ m(h[3:6]), m(h[6:9]), m(h[9:12]), min(1.08, max(-.1, h[12])), min(1, max(0, h[13])), min(1, max(0, h[14])))
             out.append((q, p))
         if mirror: out = [self.flip(q, p) for q, p in out]
         return out
@@ -114,7 +157,7 @@ class Author:
         fists = h((.215, -.14, 1.90), (1, .1, -.2), (.03, -.05, 1), (0, -1, 0), 1.); openh = h((.225, -.15, 1.90), (1, .1, -.2), (.05, -.04, 1), (0, -1, 0), 0.)
         bow = h((.42, -.42, .98), (.6, .5, .1), (.42, -.52, -.72), (0, -.4, -.9), 0.); sky = h((.42, .06, 1.80), (.8, .4, -.4), (.62, .14, .77), (0, -1, 0), 0.)
         a, b = (h((.52, -.12, 1.02), (.5, .7, .1), (.75, -.06, -.66), (-.1, -.95, -.1), 0.), h((.46, -.10, 1.78), (.6, .5, -.5), (.70, 0, .72), (-.1, -1, 0), 0.))
-        out['tension'] = self.play([(0, dict(hl=down, hr=down, lean=(0, 0, 0), look=(0, 0))), (.55, dict(hl=fists, hr=fists, look=(.5, 0))), (1.15, dict(hl=fists, hr=fists, look=(-.5, 0))), (1.75, dict(hl=openh, hr=openh, look=(0, 0))), (2.15, dict(hl=openh, hr=openh, fl=(.10, -.10, 0, 0), hip=(.03, -.04, -.05))), (2.6, dict(hl=a, hr=b, lean=(.05, .10, .16), look=(.35, .05), hip=(.06, -.05, -.09))), (4.9, dict(hl=a, hr=b)), (5.5, dict(hl=down, hr=down, lean=(0, 0, 0), look=(0, 0), hip=(0, 0, 0), fl=(0, 0, 0, 0)))], 6.2, 1, 7)
+        out['tension'] = self.play([(0, dict(hl=down, hr=down, lean=(0, 0, 0), look=(0, 0))), (.85, dict(hl=fists, hr=fists, look=(.5, 0))), (1.4, dict(hl=fists, hr=fists, look=(-.5, 0))), (1.85, dict(hl=openh, hr=openh, look=(0, 0))), (2.2, dict(hl=openh, hr=openh, fl=(.10, -.10, 0, 0), hip=(.03, -.04, -.05))), (2.95, dict(hl=a, hr=b, lean=(.05, .10, .16), look=(.35, .05), hip=(.06, -.05, -.09))), (4.9, dict(hl=a, hr=b)), (5.8, dict(hl=down, hr=down, lean=(0, 0, 0), look=(0, 0), hip=(0, 0, 0), fl=(0, 0, 0, 0)))], 6.6, 1, 7)
         up = h((.19, -.46, 1.44), (.5, .3, -.8), (-.55, -.8, .12), (-.75, .5, .0), 1., 0., 1.)
         out['thumb'] = self.play([(0, dict(hr=up, hl=down, lean=(.03, .05, 0), look=(0, .02))), (1.3, dict(hr=h((.18, -.49, 1.50), (.5, .3, -.8), (-.55, -.8, .12), (-.75, .5, .0), 1., 0., 1.))), (1.7, dict(hr=up)), (3.2, dict(hr=up, look=(.35, 0)))], 4.4, 1, 8)
         sal = h((.238, -.225, 1.535), (1, -.15, -.35), (-.80, .12, .52), (-.42, .25, -.80), 0.); half = h((.23, -.28, 1.36), (.9, .2, -.4), (-.3, -.6, .7), (-.4, .8, .2), 0.)
@@ -122,11 +165,11 @@ class Author:
         out['salute'] = self.play(S, 3.2, 1, 9)
         # Launch: salute returned, arm overhead, down to touch the deck towards the bow, then level and held. The bow is to the left (+X)
         over = h((.20, -.12, 1.92), (1, .1, -.2), (.05, -.05, 1), (0, -1, 0), 0.)
-        lunge = dict(fl=(.62, -.05, 0, 0), fr=(-.24, .06, .075, .85), hip=(.22, -.06, -.56), lean=(.92, .62, .42))
-        touch = (*(-.40, -.60, .165), *(-.5, .6, .5), *(-.35, -.45, -.80), *(.2, .75, -.5), .02, 0, 0, 1.); level = (*(-1.0, -.18, .82), *(-.1, .2, -.9), *(-1, -.03, .02), *(0, -.1, -1), .9, 1., 0, 1.)
+        lunge = dict(fl=(.62, -.05, 0, 0), fr=(-.24, .06, .075, .85), hip=(.23, -.07, -.60), lean=(1.0, .64, .44))
+        touch = (*(-.40, -.62, .115), *(-.5, .6, .5), *(-.35, -.45, -.80), *(.2, .75, -.5), .02, 0, 0, 1.); level = (*(-1.0, -.18, .82), *(-.1, .2, -.9), *(-1, -.03, .02), *(0, -.1, -1), .9, 1., 0, 1.)
         rest = h((.24, -.18, .98), (.8, .8, .2), (-.3, -.7, -.6), (-.4, .2, -.9), .3)
         # the right hand is mirrored in X, so its negative X reaches towards the bow
-        out['launch'] = self.play([(0, dict(hl=down, hr=down, look=(0, 0))), (.30, dict(hr=half)), (.6, dict(hr=sal)), (1.25, dict(hr=sal)), (1.7, dict(hr=over, look=(.55, 0), lean=(-.03, .1, -.05))), (2.1, dict(hr=over, look=(-.5, 0))), (2.45, dict(hr=over, look=(.7, .05), fl=(.36, -.03, .09, -.1), hip=(.08, -.01, -.10), lean=(.02, .2, .15))), (2.85, dict(hr=touch, hl=rest, look=(.9, .10), **lunge)), (3.12, dict(hr=touch)), (3.45, dict(hr=level, look=(1.05, -.02), hip=(.27, -.02, -.52), lean=(.02, .55, .30))), (5.3, dict(hr=level)), (5.9, dict(hr=half, hl=down, fl=(.30, -.03, .07, 0), fr=(-.05, .02, .03, .3), hip=(.08, 0, -.12), lean=(.02, .1, .1), look=(.8, 0))), (6.5, dict(hr=down, hl=down, fl=(0, 0, 0, 0), fr=(0, 0, 0, 0), hip=(0, 0, 0), lean=(0, 0, 0), look=(.6, 0)))], 7.4, 1, 10)
+        out['launch'] = self.play([(0, dict(hl=down, hr=down, look=(0, 0))), (.30, dict(hr=half)), (.6, dict(hr=sal)), (1.25, dict(hr=sal)), (1.6, dict(hr=over, look=(.55, 0), lean=(-.03, .1, -.05))), (1.95, dict(hr=over, look=(-.5, 0))), (2.25, dict(hr=over, look=(.7, .05), fl=(.36, -.03, .09, -.1), hip=(.08, -.01, -.10), lean=(.02, .2, .15))), (2.98, dict(hr=touch, hl=rest, look=(.9, .10), **lunge)), (3.28, dict(hr=touch)), (3.95, dict(hr=level, look=(1.05, -.02), hip=(.27, -.02, -.52), lean=(.02, .55, .30))), (5.4, dict(hr=level)), (6.2, dict(hr=rest, hl=down, fl=(.30, -.03, .07, 0), fr=(-.05, .02, .03, .3), hip=(.08, 0, -.12), lean=(.02, .1, .1), look=(.8, 0))), (6.95, dict(hr=down, hl=down, fl=(0, 0, 0, 0), fr=(0, 0, 0, 0), hip=(0, 0, 0), lean=(0, 0, 0), look=(.6, 0)))], 7.7, 1, 10)
         for k in ('tension', 'launch'): out[k + 'R'] = [self.flip(q, p) for q, p in out[k]]
         fold = lambda z, y: h((-.085, y, z), (.75, .15, -.75), (-.95, -.22, .12), (.1, .95, -.2), .35)
         cl, cr = h((-.10, -.235, 1.17), (.8, .1, -.7), (-.93, .22, .22), (.15, .9, .1), .3), h((-.10, -.265, 1.215), (.8, .1, -.7), (-.92, .28, -.12), (.1, .9, .2), .3)

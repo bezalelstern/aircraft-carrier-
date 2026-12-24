@@ -6,7 +6,9 @@ import {floods} from './floods.js'
 // Every position, color and arc comes from Ford/Data/Lights.json, which also
 // says what each group is based on. Sources: Docs/Ford-Lights.md
 export const COLOR={white:[1,.80,.52],blue:[.06,.085,1],red:[1,.035,.02],green:[.03,1,.42],amber:[1,.42,.03],sodium:[1,.36,.018],cyan:[.12,.74,.92]}
-const LANDING=/^(landing_|drop_line|lens_datum|lens_ball)/,LEVEL={blue:2.6,white:2.6,cyan:2.2,sodium:2.6,red:2.8,green:2.4,amber:2.6}
+// Which switch each group of lamps belongs to
+const CIRCUIT={deck_edge:'edge',landing_center:'landing',landing_edge:'landing',landing_ramp:'landing',drop_line:'landing',deck_status:'status',island_status:'status',masthead:'navigation',side_port:'navigation',side_starboard:'navigation',stern:'navigation',mast_red:'navigation'}
+const LEVEL={blue:2.6,white:2.6,cyan:2.2,sodium:2.6,red:2.8,green:2.4,amber:2.6}
 const own=p=>p[2]<21?[.45,-.15,-.88]:[.86,-.2,p[2]<30?-.47:.47]
 export function shipLights({renderer,scene,ship,model,before,after}){
  const names=table.groups.map(g=>g.id),list=[]
@@ -63,7 +65,7 @@ export function shipLights({renderer,scene,ship,model,before,after}){
  // The landing aid. aid: 1 while it is in use, then it shines by day too. flash: whether
  // the red lamps are lit now, null to let them flash by themselves. ball: metres above
  // the middle. low: the ball is in its red bottom cell.
- const state={floods:'both',landing:true,waveoff:false,aid:0,flash:null,ball:0,low:false}
+ const state={waveoff:false,aid:0,flash:null,ball:0,low:false}
  const lamp=list.findIndex(l=>names[l.k]==='lens_ball'),middle=list[lamp].p[1],hue=c=>COLOR[c].map(x=>x*LEVEL[c]),AMBER=hue('amber'),RED=hue('red')
  let shown=''
  function moveBall(){
@@ -73,16 +75,16 @@ export function shipLights({renderer,scene,ship,model,before,after}){
   geometry.attributes.position.needsUpdate=geometry.attributes.tint.needsUpdate=true
  }
  // on: all lamps, 0 to 1. dark: 0 in full daylight, 1 at night.
- function update({on,dark,time,pixels,storm,glare=1}){
-  const aid=state.landing||state.aid?Math.max(on*(.35+.65*dark),state.aid):0
+ function update({on,dark,time,pixels,storm,circuits:c}){
+  const aid=c.aid?Math.max(on*(.35+.65*dark),state.aid):0
   moveBall()
   base=pixels;uniforms.storm.value=storm;uniforms.time.value=time;points.visible=on>.01||aid>.01||state.waveoff
-  const amber=state.floods==='both'||state.floods==='amber'?1:0,blue=state.floods==='both'||state.floods==='blue'?1:0
-  for(const g of table.groups)set(g.id,on*(.35+.65*dark)*(LANDING.test(g.id)?+state.landing:1))
+  const amber=+c.amber,blue=+c.blue
+  for(const g of table.groups)set(g.id,on*(.35+.65*dark)*(CIRCUIT[g.id]?+c[CIRCUIT[g.id]]:1))
   set('flood_amber',on*amber*(.3+.7*dark));set('flood_blue',on*blue*(.3+.7*dark));set('wall_lamps',on*amber*(.3+.7*dark))
   set('lens_datum',state.waveoff?0:aid);set('lens_ball',aid)
   set('lens_waveoff',state.waveoff&&(state.flash??time%.7<.36)?1.4:0)
-  beams.update({amber:on*amber*(.18+.82*dark),blue:on*blue*(.18+.82*dark),rest:on,aid,datum:+!state.waveoff,low:state.low,waveoff:uniforms.level.value[names.indexOf('lens_waveoff')]})
+  beams.update({amber:on*amber*(.18+.82*dark),blue:on*blue*(.18+.82*dark),rest:on,red:on*c.navigation,aid,datum:+!state.waveoff,low:state.low,waveoff:uniforms.level.value[names.indexOf('lens_waveoff')]})
  }
  return Object.assign(update,{state,redraw:beams.redraw,groups:names,count:list.length,levels:()=>Object.fromEntries(names.map((n,i)=>[n,uniforms.level.value[i]]))})
 }

@@ -1,6 +1,6 @@
 # Landing mechanics
 
-[recovery.js](../Web/recovery.js) calculates one pass in steps of 1 ms and stores 60 samples per second. It extends the [flight model of the simulation](../../Simulation/Docs/Flight-Model.md) and keeps its aircraft data, landing gear and hook geometry. [wire.js](../Web/wire.js) draws the wire.
+[recovery.js](../Web/recovery.js) calculates one pass in steps of 1 ms and stores 60 samples per second. It extends the [flight model of the simulation](../../Simulation/Docs/Flight-Model.md) and keeps its aircraft data, landing gear and hook geometry. [wire.js](../Web/wire.js) draws the wire. An aircraft is one object, `JET` for the F/A-18F. The integrated viewer passes the numbers of the E-2D instead (`HAWK` in `apps/experience/touchdown.js`).
 
 It is made for believable motion. It is not for training or engineering.
 

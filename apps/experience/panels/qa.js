@@ -66,9 +66,11 @@ export function qaPanel(app) {
           .rows()
           .map((r) => app.parked.get(r.spot))
           .filter(Boolean)
-          .map((h) => ({ type: h.type, fold: h.fold, spool: h.spool, lights: h.lights, blurred: h.craft.blurred(), ...h.at })),
-        guest: flight.guest() && { type: flight.guest().type, number: flight.guest().number, blurred: flight.guest().blurred(), taxi: flight.guest().lit(), at: flight.guest().root.getWorldPosition(V()).toArray() },
+          .map((h) => ({ type: h.type, fold: h.fold, spool: h.spool, lights: h.lights, blurred: h.craft.blurred(), pose: { ...h.craft.values }, ...h.at })),
+        guest: flight.guest() && { type: flight.guest().type, number: flight.guest().number, blurred: flight.guest().blurred(), taxi: flight.guest().lit(), pose: { ...flight.guest().values }, at: flight.guest().root.getWorldPosition(V()).toArray() },
         cleared: [...app.cleared],
+        lamps: structuredClone(app.lamps.state),
+        deckLamps: app.deckLamps.state(),
       }),
       // Where the controlled subject is drawn, -1..1 on both axes.
       screen: () => {

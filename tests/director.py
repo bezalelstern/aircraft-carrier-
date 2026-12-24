@@ -26,7 +26,7 @@ with sync_playwright() as play:
       qa.start('landing')
       check(at(8).active === 'pilot', 'approach')
       const manual = Array.from($('framing').options, o => o.value).filter(k => k !== 'director')
-      check(manual.length === 26, 'camera count')
+      check(manual.length === 27, 'camera count')
       for(const key of manual){
         qa.choose(key)
         const s = qa.state()

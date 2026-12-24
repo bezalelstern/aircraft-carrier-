@@ -5,7 +5,7 @@ import { outline, overlap } from './obstacles.js'
 
 const D = Math.PI / 180
 // Seconds for the full travel of what the sliders move.
-const TRAVEL = { gear: 8, launch_bar: 1, flaps: 4, roll: 0.5, rudder: 0.5 }
+const TRAVEL = { gear: 8, launch_bar: 1, flaps: 4, roll: 0.5, rudder: 0.5, pitch: 0.5, hook: 2, stabilator: 3 }
 const RPM = { E2D: 1106, MH60R: 258, MH60S: 258 }
 
 export function createParked({ airwing, free }) {
@@ -60,7 +60,7 @@ export function createParked({ airwing, free }) {
     const f = eased(h)
     h.craft.pose(
       heli(h)
-        ? { rotor_fold: h.fold, cone: 0.42 * f * f }
+        ? { rotor_fold: h.fold, ...h.values, cone: 0.42 * f * f }
         : { wing_fold: h.fold, ...h.values },
       { turns: h.turns, tail: h.tail, dome: h.dome, sweep: (RPM[h.type] / 60 / (heli(h) ? 40 : 60)) * f },
     )
@@ -112,7 +112,7 @@ export function createParked({ airwing, free }) {
           moving = true
         }
         for (const k in h.target) {
-          const next = near(h.values[k] || 0, h.target[k], ((k === 'roll' || k === 'rudder' ? 2 : 1) / TRAVEL[k]) * dt)
+          const next = near(h.values[k] || 0, h.target[k], (({ roll: 2, rudder: 2, pitch: 2 }[k] || 1) / TRAVEL[k]) * dt)
           if (next !== (h.values[k] || 0)) moving = true
           h.values[k] = next
         }
