@@ -93,8 +93,71 @@ export function createDrawing(map) {
   }
   const lines = Object.fromEntries(map.parts.filter((r) => /^(shuttle|wire)_/.test(r.id)).map((r) => [r.id, r]))
 
+  // The aircraft of the deck story with its bar.
+  function one(g, f) {
+    if (f.bar)
+      place(g, f.bar.x, f.bar.z, f.bar.bar, () => {
+        g.strokeStyle = f.attached ? COLOR.hero : '#c79a1e'
+        g.lineWidth = 0.3
+        g.beginPath()
+        g.moveTo(0, 0)
+        g.lineTo(6, 0)
+        g.stroke()
+      })
+    g.strokeStyle = '#20272a'
+    const high = Math.max(0, f.at.y - 20.02)
+    if (high > 1) {
+      g.globalAlpha = 0.35
+      place(g, f.at.x + high * 0.35, f.at.z + high * 0.35, f.at.heading, () => {
+        g.fillStyle = '#000'
+        aircraft(g, 'F18F', f.fold)
+      })
+      g.globalAlpha = 1
+    }
+    g.lineWidth = 0.2
+    g.fillStyle = COLOR.hero
+    place(g, f.at.x, f.at.z, f.at.heading, () => aircraft(g, 'F18F', f.fold))
+  }
+  // The aircraft of the event. x, z, heading, y above the deck, fold, state.
+  function fleet(g, f, names, chosen, text) {
+    for (const [j, t] of f.tows) {
+      const a = f.jets[j],
+        [x, z, h] = f.tractors[t]
+      g.strokeStyle = COLOR.hero
+      g.lineWidth = 0.35
+      g.beginPath()
+      g.moveTo(a.x + Math.cos(a.heading) * map.axle.x, a.z - Math.sin(a.heading) * map.axle.x)
+      g.lineTo(x - Math.cos(h) * 2.2, z + Math.sin(h) * 2.2)
+      g.stroke()
+    }
+    g.strokeStyle = '#20272a'
+    f.jets.forEach((a, i) => {
+      if (a.y > 1) {
+        g.globalAlpha = 0.35
+        place(g, a.x + a.y * 0.35, a.z + a.y * 0.35, a.heading, () => {
+          g.fillStyle = '#000'
+          aircraft(g, 'F18F', a.fold)
+        })
+        g.globalAlpha = 1
+      }
+      g.lineWidth = i === chosen ? 0.5 : 0.2
+      g.fillStyle = COLOR.hero
+      place(g, a.x, a.z, a.heading, () => aircraft(g, 'F18F', a.fold))
+      if (a.state === 'power') {
+        // Full power against the raised deflector.
+        g.fillStyle = 'rgba(255,140,60,.7)'
+        place(g, a.x, a.z, a.heading, () => {
+          g.beginPath()
+          for (const y of [-0.5, 0.5]) g.ellipse(-8.6, y, 2.2, 0.35, 0, 0, 7)
+          g.fill()
+        })
+      }
+      if (names || i === chosen) text(a.id, a.x, a.z, '#17191a')
+    })
+  }
+
   // f: a frame of play(). rows: aircraft that stand still. options: {boxes, names, path}
-  return function draw(g, f, rows, { boxes = false, names = false, path = null, text = () => {} } = {}) {
+  return function draw(g, f, rows, { boxes = false, names = false, path = null, paths = path ? [path] : [], chosen = -1, text = () => {} } = {}) {
     g.lineJoin = 'round'
     g.imageSmoothingEnabled = false
     g.drawImage(picture, x0, z0, nx * cell, nz * cell)
@@ -168,7 +231,7 @@ export function createDrawing(map) {
     rect(g, map.fixed.island)
     g.fillStyle = COLOR.island
     g.fill()
-    if (path) {
+    for (const path of paths) {
       g.strokeStyle = 'rgba(255,210,63,.55)'
       g.lineWidth = 0.4
       g.beginPath()
@@ -193,32 +256,14 @@ export function createDrawing(map) {
         g.fillRect(0.9, -0.7, 0.5, 1.4)
       }),
     )
-    if (f.bar)
-      place(g, f.bar.x, f.bar.z, f.bar.bar, () => {
-        g.strokeStyle = f.attached ? COLOR.hero : '#c79a1e'
-        g.lineWidth = 0.3
-        g.beginPath()
-        g.moveTo(0, 0)
-        g.lineTo(6, 0)
-        g.stroke()
-      })
-    g.strokeStyle = '#20272a'
-    const high = Math.max(0, f.at.y - 20.02)
-    if (high > 1) {
-      g.globalAlpha = 0.35
-      place(g, f.at.x + high * 0.35, f.at.z + high * 0.35, f.at.heading, () => {
-        g.fillStyle = '#000'
-        aircraft(g, 'F18F', f.fold)
-      })
-      g.globalAlpha = 1
-    }
-    g.lineWidth = 0.2
-    g.fillStyle = COLOR.hero
-    place(g, f.at.x, f.at.z, f.at.heading, () => aircraft(g, 'F18F', f.fold))
+    if (f.jets) fleet(g, f, names, chosen, text)
+    else one(g, f)
     if (boxes) {
       g.strokeStyle = '#5fe0ff'
       g.lineWidth = 0.15
       const all = rows.flatMap((r) => outline(r.kind, 'high', r.x, r.z, r.heading, 0))
+      const high = f.at ? Math.max(0, f.at.y - 20.02) : 9
+      if (f.jets) for (const a of f.jets) if (a.y < 6) all.push(...outline(a.fold < 0.6 ? 'F18F_spread' : 'F18F_folded', 'high', a.x, a.z, a.heading, 0))
       if (high < 1) all.push(...outline(f.fold < 0.5 ? 'F18F_spread' : 'F18F_folded', 'high', f.at.x, f.at.z, f.at.heading, 0))
       for (const [x, z, h] of f.tractors) all.push(box(x, z, h, -2.7, TUG.front, TUG.half))
       for (const b of [...all, map.fixed.island]) {

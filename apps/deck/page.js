@@ -1,5 +1,8 @@
-// The deck map: plays the deck story from above, much faster than real time.
+// The deck map from above. Two programs: the event of eight aircraft, which was planned
+// before (cycle.js), and the deck story with one, computed here faster than real time.
 import map from './Map.json'
+import event from './Cycle.json'
+import { moment as eventMoment, look } from './tracks.js'
 import { createDeck, play } from './host.js'
 import { SPOT } from '../experience/story.js'
 import { createDrawing, COLOR } from './draw.js'
@@ -17,7 +20,8 @@ let frames = [],
   t = 0,
   playing = false,
   view = null, // {x, z, scale}: the ship point in the middle, pixels a metre
-  rows = []
+  rows = [],
+  eight = true
 const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -34,7 +38,17 @@ function size() {
   canvas.width = canvas.clientWidth * r
   canvas.height = canvas.clientHeight * r
 }
+// Seconds on the time bar to seconds from the first launch. The hour in the air is left out.
+const { start: BEGIN, skip: SKIP } = event,
+  real = (s) => (s + BEGIN < SKIP[0] ? s + BEGIN : s + BEGIN + SKIP[1] - SKIP[0]),
+  bar = (c) => (c <= SKIP[0] ? c - BEGIN : c - BEGIN - SKIP[1] + SKIP[0]),
+  stamp = (c) => (c < 0 ? '−' : '+') + (Math.abs(c) >= 3600 ? Math.floor(Math.abs(c) / 3600) + ':' + time(Math.abs(c) % 3600).padStart(5, '0') : time(Math.abs(c)))
 const moment = (s) => {
+  if (eight) {
+    const f = eventMoment(event, real(s)),
+      last = event.landings.findLast((l) => real(s) >= l.t - 15)
+    return { ...f, strip: last && real(s) < last.clear ? 'foul' : 'clear' }
+  }
   const u = Math.max(0, Math.min(frames.length - 1.001, s / 0.25)),
     i = Math.floor(u),
     k = u - i,
@@ -54,14 +68,16 @@ const moment = (s) => {
 let mask = 0
 function paint() {
   mask = 0
-  if (!frames.length) return
+  if (!eight && !frames.length) return
   const r = canvas.width / canvas.clientWidth,
     w = canvas.clientWidth,
     h = canvas.clientHeight,
     f = moment(t),
     up = upright(),
     texts = []
-  if ($('follow').checked) Object.assign(view, { x: f.at.x, z: f.at.z })
+  const pick = eight ? event.jets.findIndex((j) => j.id === $('which').value) : -1,
+    lead = eight ? f.jets[pick] : $('follow').checked && f.at
+  if (lead) Object.assign(view, { x: lead.x, z: lead.z })
   g.setTransform(r, 0, 0, r, 0, 0)
   g.fillStyle = COLOR.sea
   g.fillRect(0, 0, w, h)
@@ -70,8 +86,12 @@ function paint() {
   g.scale(view.scale, view.scale)
   g.translate(-view.x, -view.z)
   const from = Math.max(0, Math.floor((t - 25) / 0.25)),
-    trail = $('trail').checked && frames.slice(from, Math.floor(t / 0.25) + 1).map((q) => [q.at.x, q.at.z])
-  draw(g, f, rows, { boxes: $('boxes').checked, names: $('names').checked, path: trail, text: (...a) => texts.push(a) })
+    paths = !$('trail').checked
+      ? []
+      : eight
+        ? event.jets.filter((_, i) => f.jets[i].y < 400).map((j) => Array.from({ length: 26 }, (_, i) => look(j.track, real(Math.max(0, t - 25 + i)))))
+        : [frames.slice(from, Math.floor(t / 0.25) + 1).map((q) => [q.at.x, q.at.z])]
+  draw(g, f, rows, { boxes: $('boxes').checked, names: $('names').checked, paths, chosen: pick, text: (...a) => texts.push(a) })
   // Words stay upright and keep their size.
   g.setTransform(r, 0, 0, r, 0, 0)
   g.textAlign = 'center'
@@ -84,49 +104,70 @@ function paint() {
     g.fillText(s, w / 2 + (up ? v : u), h / 2 + (up ? -u : v))
   }
   // Far from the ship: a small chart of the circuit.
-  const away = Math.hypot(f.at.x - 166, f.at.z)
-  if (away > 260) chart(f, w)
-  $('clock').textContent = time(t)
-  $('state').textContent = f.text
-  $('why').textContent = f.why ? 'Waits: ' + f.why : f.strip === 'clear' ? 'Landing area clear' : 'Landing area foul'
+  if (eight) {
+    const up_ = f.jets.filter((a) => a.y > 2 && ['initial', 'downwind', 'final'].includes(a.state) && Math.hypot(a.x - 166, a.z) < 6500)
+    if (up_.length) chart(up_.map((a) => [a.x, a.z, a.id]), [[[-5600, -2600], [2400, 700]]], w)
+    const c = real(t),
+      step = event.steps.findLast((q) => q[0] <= c && c - q[0] < 40)
+    $('clock').textContent = 'T' + stamp(c)
+    $('state').textContent = step ? step[1] + ': ' + step[2] : c < 0 ? 'Aircraft get ready' : 'Deck at work'
+    const busy = f.jets.filter((a) => !['parked', 'away', 'waiting'].includes(a.state)).length
+    $('why').textContent = `${f.jets.filter((a) => a.y > 2 || a.state === 'away').length} in the air, ${busy} at work, landing area ${f.strip}`
+  } else {
+    if (Math.hypot(f.at.x - 166, f.at.z) > 260) chart([[f.at.x, f.at.z, `${Math.round((f.at.y - 20) / 0.3048)} ft`]], null, w)
+    $('clock').textContent = time(t)
+    $('state').textContent = f.text
+    $('why').textContent = f.why ? 'Waits: ' + f.why : f.strip === 'clear' ? 'Landing area clear' : 'Landing area foul'
+  }
   if (document.activeElement !== $('seek') || playing) $('seek').value = t
-  $('seek').setAttribute('aria-valuetext', `${time(t)}, ${f.text}`)
+  $('seek').setAttribute('aria-valuetext', `${$('clock').textContent}, ${$('state').textContent}`)
   let now = -1
   log.forEach(([s], i) => s <= t + 1e-6 && (now = i))
-  ;[...$('log').children].forEach((li, i) => (i === now ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')))
+  ;[...$('log').children].forEach((li, i) => {
+    if ((i === now) === li.hasAttribute('aria-current')) return
+    if (i !== now) return li.removeAttribute('aria-current')
+    li.setAttribute('aria-current', 'step')
+    if (li.parentElement.parentElement.clientHeight) li.scrollIntoView({ block: 'nearest' })
+  })
 }
-function chart(f, w) {
-  const n = Math.min(210, w * 0.42),
-    x = w - n - 12,
-    y = 12
-  g.fillStyle = 'rgba(10,24,32,.86)'
-  g.fillRect(x, y, n, n)
-  g.save()
-  g.beginPath()
-  g.rect(x, y, n, n)
-  g.clip()
-  const flown = frames.filter((q) => ['Flight', 'Landing', 'Launch'].includes(GROUP[q.state])).map((q) => [q.at.x, q.at.z]),
+// dots: [x, z, name]. range: corners in metres, or null for the circuit of the story.
+function chart(dots, range, w) {
+  const flown = range ? range[0] : frames.filter((q) => ['Flight', 'Landing', 'Launch'].includes(GROUP[q.state])).map((q) => [q.at.x, q.at.z]),
     lo = [0, 1].map((i) => Math.min(...flown.map((p) => p[i]))),
     hi = [0, 1].map((i) => Math.max(...flown.map((p) => p[i]))),
-    k = (n - 34) / Math.max(hi[0] - lo[0], hi[1] - lo[1]),
+    n = Math.min(range ? 340 : 210, w * 0.5),
+    m = range ? ((n - 20) * (hi[1] - lo[1])) / (hi[0] - lo[0]) + 24 : n,
+    x = w - n - 12,
+    y = 12,
+    k = (n - (range ? 20 : 34)) / Math.max(hi[0] - lo[0], hi[1] - lo[1]),
     X = (p) => x + n / 2 + (p[0] - (lo[0] + hi[0]) / 2) * k,
-    Y = (p) => y + n / 2 + (p[1] - (lo[1] + hi[1]) / 2) * k
-  g.strokeStyle = 'rgba(255,210,63,.4)'
-  g.lineWidth = 1.5
+    Y = (p) => y + m / 2 + (p[1] - (lo[1] + hi[1]) / 2) * k
+  g.fillStyle = 'rgba(10,24,32,.86)'
+  g.fillRect(x, y, n, m)
+  g.save()
   g.beginPath()
-  flown.forEach((p, i) => (i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))))
-  g.stroke()
+  g.rect(x, y, n, m)
+  g.clip()
+  if (!range) {
+    g.strokeStyle = 'rgba(255,210,63,.4)'
+    g.lineWidth = 1.5
+    g.beginPath()
+    flown.forEach((p, i) => (i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))))
+    g.stroke()
+  }
   g.fillStyle = '#eef0ee'
-  g.fillRect(X([0, 0]), Y([0, -39]), Math.max(8, 333 * k), Math.max(3, 78 * k))
-  g.fillStyle = COLOR.hero
-  g.beginPath()
-  g.arc(X([f.at.x]), Y([0, f.at.z]), 5, 0, 7)
-  g.fill()
+  g.fillRect(X([0, 0]), Y([0, -39]), Math.max(12, 333 * k), Math.max(4, 78 * k))
+  g.font = '500 12px system-ui, sans-serif'
+  g.textAlign = 'center'
+  for (const [a, b, name] of dots) {
+    g.fillStyle = COLOR.hero
+    g.beginPath()
+    g.arc(X([a]), Y([0, b]), 4.5, 0, 7)
+    g.fill()
+    g.fillStyle = '#eef0ee'
+    g.fillText(name, Math.min(x + n - 24, Math.max(x + 24, X([a]))), Math.min(y + m - 8, Y([0, b]) + 13))
+  }
   g.restore()
-  g.fillStyle = '#eef0ee'
-  g.font = '500 13px system-ui, sans-serif'
-  g.textAlign = 'left'
-  g.fillText(`${Math.round((f.at.y - 20) / 0.3048)} ft`, x + 8, y + 13)
 }
 const redraw = () => (mask ||= requestAnimationFrame(paint))
 
@@ -150,8 +191,15 @@ $('seek').oninput = () => {
   t = +$('seek').value
   redraw()
 }
+$('which').append(...event.jets.map((j) => new Option('Follow ' + j.id, j.id)))
+$('which').onchange = () => {
+  if ($('which').value) view.scale = Math.max(view.scale, 7)
+  else fit()
+  redraw()
+}
+$('program').onchange = () => (toggle(false), choose())
 for (const id of ['boxes', 'names', 'trail', 'follow']) $(id).onchange = () => (id === 'follow' && !$('follow').checked && fit(), redraw())
-$('fit').onclick = () => (($('follow').checked = false), fit(), redraw())
+$('fit').onclick = () => (($('follow').checked = false), ($('which').value = ''), fit(), redraw())
 addEventListener('keydown', (e) => {
   if (/INPUT|SELECT|BUTTON/.test(e.target.tagName) && e.key === ' ') return
   if (e.key === ' ') toggle()
@@ -184,6 +232,7 @@ canvas.onpointermove = (e) => {
   fingers.set(e.pointerId, now)
   if (other) return zoom(Math.hypot(now[0] - other[0], now[1] - other[1]) / Math.max(1, Math.hypot(old[0] - other[0], old[1] - other[1])), other[0], other[1])
   $('follow').checked = false
+  $('which').value = ''
   const dx = now[0] - old[0],
     dy = now[1] - old[1],
     [u, v] = upright() ? [-dy, dx] : [dx, dy]
@@ -193,13 +242,69 @@ canvas.onpointermove = (e) => {
 }
 new ResizeObserver(() => (size(), fit(), redraw())).observe(canvas)
 
-function start() {
+// The list beside the map and the colours on the time bar. entries: [second, clock, text, tone]
+function list(entries, bands) {
+  $('log').replaceChildren(
+    ...entries.map(([s, clock, text, tone]) => {
+      const li = document.createElement('li'),
+        b = document.createElement('button'),
+        i = document.createElement('i')
+      i.textContent = clock
+      i.style.setProperty('--c', TONE[tone])
+      b.append(i, text)
+      b.onclick = () => ((t = s + 0.01), redraw())
+      li.append(b)
+      return li
+    }),
+  )
+  $('bands').replaceChildren(
+    ...bands.map(([seconds, tone, title]) => {
+      const e = document.createElement('i')
+      e.style.cssText = `flex:${seconds};background:${TONE[tone]}`
+      e.title = title
+      return e
+    }),
+  )
+}
+function ready() {
+  $('seek').max = end
+  $('total').textContent = eight ? 'T' + stamp(event.end) : time(end)
+  redraw()
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) toggle(true)
+  if (location.search.includes('qa')) window.mapQA = { frames, log, event, seconds: end, go: (s) => ((t = s), toggle(false), paint()), bar }
+}
+function choose() {
+  eight = $('program').value === 'eight'
+  document.body.classList.toggle('eight', eight)
+  t = 0
+  size()
+  fit()
+  if (!eight) return story()
+  const flying = new Set(event.jets.map((j) => j.id))
+  rows = map.aircraft.filter((r) => !flying.has(r.label.split(' ').pop()))
+  end = bar(event.end)
+  const tone = (s) => (/Launch/.test(s) ? 'Launch' : /Lands/.test(s) ? 'Landing' : /Comes in/.test(s) ? 'Flight' : /Tow|Push/.test(s) ? 'Tow' : /tractor|Chock/.test(s) ? 'Tractor' : 'Taxi')
+  log = event.steps.map((s) => [bar(s[0])])
+  const first = event.launches[0].t,
+    last = event.landings.at(-1).clear
+  list(
+    event.steps.map(([c, jet, text]) => [bar(c), stamp(c), `${jet}  ${text}`, tone(text)]),
+    [
+      [bar(first), 'Taxi', 'Aircraft taxi to the catapults'],
+      [bar(SKIP[0]) - bar(first), 'Launch', 'Launch'],
+      [bar(last) - bar(SKIP[0]), 'Landing', 'Recovery'],
+      [end - bar(last), 'Tow', 'Respot'],
+    ],
+  )
+  $('took').textContent = 'The hour in the air is skipped'
+  t = Math.max(0, bar(-60))
+  ready()
+}
+function story() {
   const deck = createDeck(map),
     began = performance.now(),
     it = play(deck)
   rows = deck.rows.filter((r) => r.spot !== SPOT).map((r) => ({ ...r }))
-  size()
-  fit()
   const more = () => {
     const { value, done } = it.next()
     if (!done) {
@@ -209,37 +314,16 @@ function start() {
     ;({ frames, log } = value)
     end = value.seconds
     const took = (performance.now() - began) / 1000
-    $('seek').max = end
-    $('total').textContent = time(end)
     $('took').textContent = value.fault ? 'Stopped: ' + value.fault : `${time(end)} min of deck work computed in ${took.toFixed(1)} s`
     if (!frames.length) return
     log = [[0, 'parked'], ...log].slice(0, -1)
     const name = Object.fromEntries(frames.map((f) => [f.state, f.text]))
-    $('log').replaceChildren(
-      ...log.map(([s, state]) => {
-        const li = document.createElement('li'),
-          b = document.createElement('button'),
-          i = document.createElement('i')
-        i.textContent = time(s)
-        i.style.setProperty('--c', TONE[GROUP[state]])
-        b.append(i, name[state] || state)
-        b.onclick = () => ((t = s + 0.01), redraw())
-        li.append(b)
-        return li
-      }),
+    list(
+      log.map(([s, state]) => [s, time(s), name[state] || state, GROUP[state]]),
+      log.map(([s, state], i) => [(log[i + 1]?.[0] ?? end) - s, GROUP[state], name[state]]),
     )
-    $('bands').replaceChildren(
-      ...log.map(([s, state], i) => {
-        const e = document.createElement('i')
-        e.style.cssText = `flex:${(log[i + 1]?.[0] ?? end) - s};background:${TONE[GROUP[state]]}`
-        e.title = name[state]
-        return e
-      }),
-    )
-    redraw()
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) toggle(true)
-    if (location.search.includes('qa')) window.mapQA = { frames, log, seconds: end, fault: value.fault, go: (s) => ((t = s), toggle(false), paint()) }
+    ready()
   }
   more()
 }
-start()
+choose()
