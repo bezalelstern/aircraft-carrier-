@@ -1,4 +1,4 @@
-# Flight Deck · I04
+# Flight Deck · I05
 
 ![Cockpit on final approach](../../Timelapse/Frames/I03.jpg)
 
@@ -24,7 +24,7 @@ All controls live in one panel: a side dock on wide screens, a bottom sheet on u
 | Flight | Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind and touchdown point, which decides the wire or a bolter. Replay, 0.1× to 2×, Director, 22 manual camera choices, airspeed, height, g and pitch |
 | Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner and exterior lights, with four presets. E-2D and MH-60 can be looked at. They are parked models only |
 | Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult |
-| Tractors | Drive any of the nine tow tractors with the on-screen pad or W A S D / arrow keys |
+| Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
 | Scene | Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
 Sound starts muted and requires a user gesture. Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
@@ -53,7 +53,8 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | flight.js | Launch and landing playback and sound events, from Simulation/Web/sim.js and deck.js |
 | jet.js | The rigged F/A-18F: pose tables, engines, lights |
 | machinery.js | Lifts, deflectors and shuttles from the motion rows in the ship file |
-| tractors.js | Driving |
+| tractors.js, route.js, obstacles.js | Driving by hand or along a route, and what is in the way |
+| tow.js | Tow bar and the towed aircraft |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
 
@@ -62,9 +63,9 @@ For these controls the shared renderer gained small additions: `override` on the
 Limits:
 
 - This is a visualization. Ocean weather and ship speed do not change the flight path.
-- The jet sliders have no collision checks. The rigged model always carries number 202.
+- The jet sliders have no collision checks. The rigged model shows the number of the aircraft it stands in for.
 - A launch from a catapult removes parked aircraft that stand on its track. On catapult 1 that is five.
-- Tractors avoid the island, aircraft footprints and each other. They do not tow, and the footprints are boxes.
+- Tractors avoid the island, aircraft footprints and each other, and tow F/A-18F: see [Towing](TOWING.md). The footprints are boxes.
 - I03 reuses the E04 wire meshes and renderer with the integrated flight solver. Payout and rewind follow playback time. The [dedicated landing viewer](../../Landing/README.md) retains the separate pilot, gusts, wave-off and full recovery model. The barricade stays stowed here.
 - The director uses timed cuts. There is no visibility scoring, depth-of-field simulation or motion blur. Manual viewpoints can intersect geometry.
 - Replay tracks the flight, wires, cameras and ocean clock. Weather, light, independently driven tractors and manual deck actions have no recorded event history. Foam can differ after seeking.
@@ -75,6 +76,7 @@ Limits:
 Install Python Playwright and its Chromium browser. Set CHROMIUM to an executable path to use an existing browser. Run from the root
 
 ```sh
+node --test tests/towing.test.mjs
 python3 tests/experience.py
 python3 tests/controls.py
 python3 tests/director.py

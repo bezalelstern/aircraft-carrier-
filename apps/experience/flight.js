@@ -171,6 +171,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     prevRun = null
     duration = run.x.length / 60
     if (mode === 'launch') machinery.halt(cat)
+    jet.number(L1.modex)
     effects.visible = jet.root.visible = true
     apply()
   }
@@ -419,6 +420,12 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     },
     advance(dt) {
       t = Math.min(duration, t + dt)
+    },
+    // Are the wheels rolling on the deck? The taxi light follows this.
+    rolling() {
+      const S = run.sum,
+        aboard = mode === 'launch' ? !(t >= S.off) : t >= S.td && !(S.off && t >= S.off)
+      return aboard && !ended() && Math.abs(val('vdeck')) > 0.3
     },
     phase() {
       const S = run.sum

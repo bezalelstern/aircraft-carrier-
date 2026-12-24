@@ -10,6 +10,8 @@ import { createAudio } from './audio.js'
 import { createMachinery } from './machinery.js'
 import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
+import { box, createObstacles } from './obstacles.js'
+import { createTow } from './tow.js'
 
 const $ = (id) => document.getElementById(id),
   V = (...args) => new THREE.Vector3(...args),
@@ -61,7 +63,7 @@ registerExperience(async (api) => {
     gear,
     env,
   } = api
-  const jet = await createJet(model),
+  const jet = await createJet(model, fleet.badge),
     audio = createAudio($('audio'))
   const onDeck = createGround(model)
   let dirtyRiders = true,
@@ -108,9 +110,12 @@ registerExperience(async (api) => {
     return 0
   }
 
-  // Ground for tractors: the deck, and any lift that is up.
+  // Shared between the parts that move on deck: obstacles, tow, busy()
+  const links = {}
+  // Ground for tractors: the deck, a lowered deflector, and any lift that is up.
   const supported = (x, z) =>
     onDeck(x, z) ||
+    links.obstacles?.plate(x, z) ||
     lifts.some(
       ({ part, box }) =>
         part.value < 0.02 &&
@@ -124,6 +129,8 @@ registerExperience(async (api) => {
   // The rigged jet stands in for one parked F/A-18F while it is under control.
   const manual = { spot: null, at: null, values: {}, target: {}, lights: false }
   let cleared = new Set()
+  // Aircraft that were towed away from their spot: spot -> {x, z, heading in degrees}
+  const moved = new Map()
   function overrides() {
     const jets = new Map(),
       wing = new Map()
@@ -136,6 +143,7 @@ registerExperience(async (api) => {
           hidden:
             cleared.has(r.spot) || (map === jets && r.spot === manual.spot),
           dy: height(r.at.x, r.at.z),
+          pose: map === jets ? moved.get(r.spot) : undefined,
         })
     fleet.override(jets)
     squad.override(wing)
@@ -404,7 +412,9 @@ registerExperience(async (api) => {
     paintAll()
   }
   function start(key) {
+    dropTow()
     release()
+    moved.clear()
     watch = null
     if (!flight.mode()) original = getDeck()
     tractors.reset(true)
@@ -517,7 +527,7 @@ registerExperience(async (api) => {
       button(name, () => target(p)),
     ),
   )
-  // Parked F/A-18F of the current deck layout, plus the catapult 2 position.
+  // Parked F/A-18F of the current deck layout. The catapult 2 position is always there.
   function spots() {
     const rows = fleet
       .rows()
@@ -529,8 +539,8 @@ registerExperience(async (api) => {
         heading: r.heading * D,
         spread: r.spread,
       }))
-      .filter((r) => r.spot !== 'L1')
-    rows.push({
+    if (!rows.some((r) => r.spot === 'L1'))
+      rows.push({
       spot: 'L1',
       modex: L1.modex,
       x: L1.x,
@@ -554,39 +564,51 @@ registerExperience(async (api) => {
   }
   const chosen = () => spots().find((s) => s.spot === $('jetSpot').value)
   const deckPoint = (x, z) => () => V(x, 20 + height(x, z), z)
-  function take() {
-    stop()
-    const s = chosen()
+  // Put the rigged model in the place of a parked aircraft.
+  function swap(s) {
     Object.assign(manual, { spot: s.spot, at: s })
     manual.values = { ...rest, wing_fold: s.spread ? 0 : 1 }
     manual.target = {}
     target(manual.values)
+    jet.number(s.modex)
     jet.root.visible = true
     jet.root.quaternion.identity()
-    jet.root.rotation.set(0, s.heading, 0)
     overrides()
     poseManual(0)
+  }
+  function take() {
+    stop()
+    const s = chosen()
+    // An aircraft on the tow bar already is the rigged model.
+    if (towed(s.spot)) manual.open = true
+    else {
+      dropTow()
+      manual.open = true
+      swap(s)
+    }
     $('jetControls').hidden = false
     $('jetTake').textContent = 'Release'
     $('jetNote').hidden = false
     $('jetNote').textContent =
-      'The detailed model stands in for this aircraft. It always carries number 202. Sliders move it without collision checks.'
-    focus(deckPoint(s.x, s.z), s.heading, 27)
+      'The detailed model stands in for this aircraft. Sliders move it without collision checks.'
+    if (!towed(s.spot)) focus(deckPoint(s.x, s.z), s.heading, 27)
   }
   function release() {
-    if (!manual.spot) return
-    manual.spot = null
-    jet.root.visible = false
-    manual.lights = false
+    manual.open = false
+    manual.lights = manual.taxi = false
     $('jetLights').setAttribute('aria-pressed', false)
+    $('jetTaxi').setAttribute('aria-pressed', false)
     $('jetControls').hidden = $('jetNote').hidden = true
     $('jetTake').textContent = 'Take control'
+    if (!manual.spot || towed(manual.spot)) return
+    manual.spot = null
+    jet.root.visible = false
     audio.engine?.setVolume(0)
     overrides()
   }
-  $('jetTake').onclick = () => (manual.spot ? release() : take())
+  $('jetTake').onclick = () => (manual.open ? release() : take())
   $('jetSpot').onchange = () => {
-    if (manual.spot) {
+    if (manual.open) {
       release()
       take()
     }
@@ -598,6 +620,10 @@ registerExperience(async (api) => {
   $('jetLights').onclick = () => {
     manual.lights = !manual.lights
     $('jetLights').setAttribute('aria-pressed', manual.lights)
+  }
+  $('jetTaxi').onclick = () => {
+    manual.taxi = !manual.taxi
+    $('jetTaxi').setAttribute('aria-pressed', manual.taxi)
   }
   let clock = 0
   function poseManual(dt) {
@@ -612,11 +638,27 @@ registerExperience(async (api) => {
       v[name] = next
     }
     clock += dt
+    const load = towed(manual.spot)
+    if (load) {
+      // Nose wheels follow the bar.
+      v.steer = manual.target.steer = clamp(tow.steer() / (75 * D), -1, 1)
+      dials.steer(v.steer)
+    }
     jet.root.position.set(s.x, 20.02 + height(s.x, s.z), s.z)
-    jet.pose(v)
+    jet.root.rotation.set(0, s.heading, 0)
+    jet.pose(load ? { ...v, roll_m: load.roll, roll_nose: load.nose } : v)
     jet.engines(v.ab, v.throttle, clock)
     jet.petals(v.ab > 0.01 ? 1 : 1 - 2 * v.throttle)
-    jet.light(manual.lights ? 1 : 0, v.wing_fold < 0.5, env(), cam.fov, clock)
+    // A towed aircraft keeps the lights that it had while parked.
+    const sky = env()
+    jet.light(
+      manual.lights ? 1 : load ? sky.glow : 0,
+      v.wing_fold < 0.5,
+      sky,
+      cam.fov,
+      clock,
+      manual.lights,
+    )
     jet.root.updateWorldMatrix(true, true)
     if (moving) shadows.redraw()
     return moving
@@ -802,39 +844,44 @@ registerExperience(async (api) => {
   // ------------------------------------------------------------ tractors
   const tractors = createTractors({
     gear,
-    model,
     supported,
-    // Footprints of the aircraft on deck, in ship coordinates.
-    aircraft: () => {
-      const boxes = [
-        ...fleet.rows().map((r) => ({
-          a: r,
-          nose: 10,
-          tail: -8,
-          half: r.spread ? 7 : 4.8,
-          label: 'aircraft ' + r.modex,
-        })),
-        ...squad.rows().map((r) => ({
-          a: r,
-          nose: r.type === 'E2D' ? 8 : 7,
-          tail: r.type === 'E2D' ? -10 : -9,
-          half: r.type === 'E2D' ? 4.6 : 2.4,
-          label: r.type + ' ' + r.number,
-        })),
-      ]
-      return boxes
-        .filter((b) => !cleared.has(b.a.spot))
-        .map((b) => ({
-          ...b,
-          x: b.a.at.x,
-          z: b.a.at.z,
-          dy: b.a.at.y - 20,
-          heading: b.a.heading * D,
-        }))
-    },
+    links,
     changed: () => {
       shadows.redraw()
       paintTug()
+    },
+  })
+  const tow = (links.tow = createTow({
+    model,
+    nose: jet.axle,
+    supported,
+    links,
+  }))
+  links.obstacles = createObstacles({
+    model,
+    machinery,
+    tracks: flight.catapults,
+    tractors: () => tractors.list,
+    // Aircraft on deck, in ship coordinates.
+    rows: () => {
+      return [
+        ...fleet.rows().map((r) => ({
+          r,
+          kind: r.spread ? 'F18F_spread' : 'F18F_folded',
+          label: 'aircraft ' + r.modex,
+        })),
+        ...squad.rows().map((r) => ({ r, kind: r.kind, label: r.type + ' ' + r.number })),
+      ]
+        .filter(({ r }) => !cleared.has(r.spot))
+        .map(({ r, kind, label }) => ({
+          kind,
+          label,
+          spot: r.spot,
+          x: r.at.x,
+          z: r.at.z,
+          dy: r.at.y - 20,
+          heading: r.heading * D,
+        }))
     },
   })
   $('tug').append(
@@ -849,19 +896,194 @@ registerExperience(async (api) => {
   function followTug() {
     const t = tractors.current()
     if (!t) return
-    if (tugFollows) follow(tugPoint, t.heading + Math.PI - 38 * D, 17)
-    else watch = null
+    if (!tugFollows) watch = null
+    else if (tow.load()?.tractor === t)
+      follow(towPoint, tow.load().heading + Math.PI - 6 * D, 34)
+    else follow(tugPoint, t.heading + Math.PI - 38 * D, 17)
   }
   function drive(id) {
     stop()
+    if (tow.load() && tow.load().tractor?.id !== id) dropTow()
     tractors.select(id)
     followTug()
+  }
+
+  // ------------------------------------------------------------ towing
+  // idle, coming (a tractor is on its way), hooking, hooked, unhooking
+  const job = { state: 'idle', t: 0, tractor: null, note: '', still: 9 }
+  links.busy = () => job.state === 'hooking' || job.state === 'unhooking'
+  // The load, if this spot is the aircraft on the bar.
+  function towed(spot) {
+    const load = tow?.load()
+    return load && spot && load.spot === spot && job.state !== 'coming' ? load : null
+  }
+  const towPoint = () => {
+    const a = tow.load()
+    return V(a.x + Math.cos(a.heading) * 5, 20 + a.dy, a.z - Math.sin(a.heading) * 5)
+  }
+  function listTow() {
+    const select = $('towSpot'),
+      keep = tow.load()?.spot || select.value,
+      here = fleet.rows()
+    select.replaceChildren(
+      ...spots()
+        .filter((s) => here.some((r) => r.spot === s.spot))
+        .map((s) => new Option(spotLabel(s), s.spot)),
+    )
+    if ([...select.options].some((o) => o.value === keep)) select.value = keep
+    paintTow()
+  }
+  function paintTow() {
+    const { state } = job,
+      free = state === 'idle'
+    $('towGo').textContent = { idle: 'Send tractor', coming: 'Cancel', hooking: 'Hooking up…', hooked: 'Unhook', unhooking: 'Unhooking…' }[state]
+    $('towGo').disabled = links.busy() || !$('towSpot').options.length
+    $('towSpot').disabled = !free
+    $('towSkip').hidden = state !== 'coming'
+    $('towBack').hidden = !free || !moved.size
+    $('towNote').textContent =
+      job.note ||
+      {
+        idle: $('towSpot').options.length
+          ? 'The nearest free tractor drives there and takes the tow bar.'
+          : 'No F/A-18F on deck in this layout.',
+        coming: `Tractor ${job.tractor?.name} is on its way.`,
+        hooking: 'The crew lifts the bar onto the hook.',
+        hooked: 'Drive with the arrows. In reverse, an arrow moves the tail to that side.',
+        unhooking: '',
+      }[state]
+    $('padNote').textContent =
+      state === 'hooked'
+        ? 'Towing speed is limited to 2 m/s, a brisk walk.'
+        : 'Hold the arrows, or use W A S D / arrow keys.'
+    $('pad').parentElement.classList.toggle('towing', state === 'hooked')
+    for (const b of $('pad').querySelectorAll('button'))
+      b.disabled = !tractors.current() || state === 'coming' || links.busy()
+    $('tugReset').disabled = !tractors.current() || !free
+  }
+  function towState(state, note = '') {
+    Object.assign(job, { state, note, t: 0 })
+    paintTow()
+  }
+  // Leave the aircraft where it stands.
+  function dropTow() {
+    if (job.state === 'idle') return
+    const load = tow.load(),
+      { spot } = load
+    if (job.state === 'coming') tractors.halt(job.tractor)
+    else {
+      moved.set(spot, { x: load.x, z: load.z, heading: load.heading / D })
+      manual.spot = null
+      jet.root.visible = false
+    }
+    // Keep the camera where it is, and let it go on with the tractor.
+    if (watch === towPoint) {
+      watch = tractors.current() ? tugPoint : null
+      if (watch) last.copy(watch())
+    }
+    tow.detach()
+    job.tractor = null
+    towState('idle')
+    release()
+    overrides()
+    listSpots()
+  }
+  function sendTug() {
+    stop()
+    release()
+    const s = spots().find((q) => q.spot === $('towSpot').value),
+      craft = {
+        spot: s.spot,
+        kind: s.spread ? 'F18F_spread' : 'F18F_folded',
+        x: s.x,
+        z: s.z,
+        heading: s.heading,
+        dy: height(s.x, s.z),
+      }
+    if (craft.dy) return towState('idle', 'Raise the lift under this aircraft first.')
+    const mine = tractors.current(),
+      free = tractors.list
+        .filter((t) => !t.dy)
+        .sort((a, b) => (b === mine) - (a === mine) || Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))
+    // Is there room for the bar, and for a tractor at its end?
+    const line = [tow.footprint(craft)],
+      end = tow.berth(craft, free[0]),
+      block = obstacleAt([...line, box(end.x, end.z, end.heading, free[0].back, 1.85, 0.95)], craft)
+    if (block) return towState('idle', `No room for a tractor: ${block} is in front of the nose.`)
+    // Back up to the bar in a straight line, as long as there is room for it.
+    const run = (t, d) => [3, 1.5, 0].filter((k) => k <= d).map((k) => tow.berth(craft, t, k))
+    for (const [t, d] of [3, 1.5, 0].flatMap((d) => free.slice(0, 4).map((t) => [t, d])))
+      if (tractors.send(t, run(t, d), line, arrived)) {
+        tractors.select(t.id)
+        tow.attach(craft)
+        job.tractor = t
+        towState('coming')
+        followTug()
+        return
+      }
+    towState('idle', 'No tractor finds a clear way to this aircraft. Move what stands around it first.')
+  }
+  const obstacleAt = (boxes, craft) =>
+    [...links.obstacles.hits(boxes, { part: 'low', dy: craft.dy, spot: craft.spot })].find((k) => !k.startsWith('tractor'))
+  function arrived() {
+    const s = spots().find((q) => q.spot === tow.load().spot)
+    towState('hooking')
+    swap(s)
+  }
+  // One step of the job. True while something moves that casts a shadow.
+  function work(dt) {
+    if (job.state === 'idle' || !dt) return false
+    const load = tow.load()
+    job.t += dt
+    if (job.state === 'hooking') {
+      load.lift = clamp(job.t / 1.6, 0, 1)
+      if (job.t >= 1.6) {
+        load.tractor = job.tractor
+        towState('hooked')
+        followTug()
+      }
+      tow.draw()
+      return true
+    }
+    if (job.state === 'unhooking') {
+      load.tractor = null
+      load.lift = 1 - clamp(job.t, 0, 1)
+      // The nose wheels run straight, as on every parked aircraft.
+      const turn = tow.steer()
+      load.bar -= Math.sign(turn) * Math.min(Math.abs(turn), 1.1 * dt)
+      tow.draw()
+      if (job.t >= 1 && Math.abs(turn) < 1e-3) dropTow()
+      return true
+    }
+    if (job.state === 'hooked') Object.assign(manual.at, { x: load.x, z: load.z, heading: load.heading })
+    job.still = Math.abs(load.speed) > 0.05 ? 0 : job.still + dt
+    return false
+  }
+  $('towGo').onclick = () => {
+    if (job.state === 'idle') sendTug()
+    else if (job.state === 'coming') dropTow()
+    else if (job.state === 'hooked') towState('unhooking')
+  }
+  $('towSkip').onclick = () => {
+    tractors.skip(job.tractor)
+    followTug()
+  }
+  $('towBack').onclick = () => {
+    moved.clear()
+    dirtyRiders = true
+    overrides()
+    listTow()
+  }
+  $('towSpot').onchange = () => {
+    if (job.state !== 'idle') return
+    towState('idle')
+    const s = spots().find((q) => q.spot === $('towSpot').value)
+    focus(deckPoint(s.x, s.z), s.heading, 30)
   }
   function paintTug() {
     const t = tractors.current()
     $('tug').value = t?.id || ''
-    $('tugReset').disabled = !t
-    for (const b of $('pad').querySelectorAll('button')) b.disabled = !t
+    paintTow()
   }
   $('tug').onchange = (e) => drive(e.target.value)
   $('tugFollow').onclick = () => {
@@ -875,6 +1097,9 @@ registerExperience(async (api) => {
   }
   $('tugAll').onclick = () => {
     watch = null
+    dropTow()
+    moved.clear()
+    overrides()
     tractors.reset(true)
     dirtyRiders = true
   }
@@ -959,6 +1184,7 @@ registerExperience(async (api) => {
       s.hidden = s.dataset.tab !== name
       tabs[i].setAttribute('aria-selected', s.dataset.tab === name)
     })
+    if (name === 'Tractors') listTow()
     if (name === 'Jet') {
       listSpots()
       listOthers()
@@ -974,7 +1200,9 @@ registerExperience(async (api) => {
     const original = b.onclick
     b.onclick = () => {
       stop()
+      dropTow()
       release()
+      moved.clear()
       original()
       machinery.set('deflector_2', b.dataset.deck === 'flight' ? 50 : 0)
       dirtyRiders = true
@@ -982,6 +1210,7 @@ registerExperience(async (api) => {
       overrides()
       listSpots()
       listOthers()
+      listTow()
     }
   }
   $('camera').addEventListener('change', () => (watch = null))
@@ -994,6 +1223,7 @@ registerExperience(async (api) => {
   machinery.set('deflector_2', getDeck() === 'flight' ? 50 : 0)
   conditions('launch')
   paintAll()
+  listTow()
   paintTug()
 
   if (location.search.includes('qa'))
@@ -1024,6 +1254,16 @@ registerExperience(async (api) => {
           dy: tractors.current().dy,
           note: tractors.note(),
         },
+        tow: tow.load() && {
+          state: job.state,
+          spot: tow.load().spot,
+          x: tow.load().x,
+          z: tow.load().z,
+          heading: tow.load().heading / D,
+          steer: tow.steer() / D,
+          note: job.note,
+        },
+        taxi: jet.lit(),
       }),
       // Where the controlled subject is drawn, -1..1 on both axes.
       screen: () => {
@@ -1042,6 +1282,7 @@ registerExperience(async (api) => {
   function tick(dt, paused, advanced = false) {
     machinery.step(dt)
     if (tractors.step(dt)) shadows.redraw()
+    if (work(dt)) shadows.redraw()
     if (dirtyRiders) {
       dirtyRiders = false
       tractors.ride(height)
@@ -1068,6 +1309,11 @@ registerExperience(async (api) => {
       poseManual(dt)
       hearManual(paused)
     }
+    // The taxi light is on while the wheels roll on deck, and a moment longer.
+    const rolls = flight.mode()
+      ? flight.rolling()
+      : !!manual.spot && (manual.taxi || (job.state === 'hooked' && job.still < 1.5))
+    jet.taxi(jet.root.visible && rolls, paused && !dt ? 0 : dt, env(), cam)
     if (watch && !flight.mode()) {
       // Keep the chosen orbit while the subject moves, in ship coordinates.
       const now = watch(),
@@ -1085,6 +1331,7 @@ registerExperience(async (api) => {
   return {
     stop: () => {
       stop()
+      dropTow()
       release()
     },
     free: () => {

@@ -32,7 +32,7 @@
 #gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
 #gauges div{padding:5px 2px;text-align:center;background:#00000038;border-radius:8px}
 #gauges b{display:block;font:700 15px monospace;letter-spacing:0;color:#fff}
-#result,#jetNote,#deckNote,#tugNote,#catNote{margin:7px 0 0;color:#ffd9ae;font:500 11px/1.45 system-ui}
+#towNote,#result,#jetNote,#deckNote,#tugNote,#catNote{margin:7px 0 0;color:#ffd9ae;font:500 11px/1.45 system-ui}
 #ops p.muted{margin:7px 0 0;color:#8fabc0;font:500 11px/1.45 system-ui}
 #pad{display:grid;grid-template-columns:repeat(3,58px);gap:5px;justify-content:center;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none}
 #ops #pad button{min-height:46px;font-size:17px;touch-action:none}
@@ -50,10 +50,14 @@ nav{display:none}
  #ops{left:0;right:0;top:auto;bottom:0;width:auto;max-height:47dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom)}
  #ops header{padding:7px 10px 6px}
  #toggle{bottom:auto;top:max(10px,env(safe-area-inset-top))}
+ /* While towing, the arrows have to fit without scrolling. */
+ #ops .towing .spare{display:none}
+ #ops .towing .row{margin-top:7px}
 }
 @media(max-height:500px) and (orientation:landscape){
  #ops{right:6px;top:6px;width:min(300px,46vw);max-height:calc(100dvh - 12px)}
  #ops header{padding:6px 9px 4px}#ops button{min-height:28px;padding:3px 7px}
+ #ops .towing .spare{display:none}
 }
 #ops #framing{flex:1.65;min-width:110px}
 #ops #director[aria-pressed=true]{background:#95e1d8;color:#102635}
@@ -98,7 +102,7 @@ nav{display:none}
  <div id="jetControls" hidden>
   <h2>Presets</h2><div class="row" id="presets"></div>
   <div id="jetSliders"></div>
-  <div class="row"><button id="jetLights" aria-pressed="false">Exterior lights</button></div>
+  <div class="row"><button id="jetLights" aria-pressed="false">Exterior lights</button><button id="jetTaxi" aria-pressed="false">Taxi light</button></div>
  </div>
  <h2>Other aircraft · parked only</h2><div id="others"></div>
 </section>
@@ -109,14 +113,18 @@ nav{display:none}
  <p id="deckNote" hidden></p>
 </section>
 <section data-tab="Tractors">
- <h2>Tow tractor A/S32A-49</h2>
- <div class="row"><select id="tug" aria-label="Tractor"></select></div>
+ <h2>Tow an F/A-18F</h2>
+ <div class="row"><select id="towSpot" aria-label="Aircraft to tow"></select></div>
+ <div class="row"><button id="towGo" class="go">Send tractor</button><button id="towSkip" hidden>Skip the drive</button><button id="towBack" hidden>Return aircraft</button></div>
+ <p id="towNote" role="status">The nearest free tractor drives there and takes the tow bar.</p>
+ <h2 class="spare">Tow tractor A/S32A-49</h2>
+ <div class="row spare"><select id="tug" aria-label="Tractor"></select></div>
  <div class="row"><button id="tugFollow" aria-pressed="true">Follow camera</button><button id="tugReset">Park it</button><button id="tugAll">Park all</button></div>
  <div id="pad">
   <span></span><button data-drive="1" aria-label="Drive forward">▲</button><span></span>
   <button data-steer="1" aria-label="Steer left">◀</button><button data-drive="-1" aria-label="Reverse">▼</button><button data-steer="-1" aria-label="Steer right">▶</button>
  </div>
- <p class="muted">Hold the arrows, or use W A S D / arrow keys.</p>
+ <p class="muted spare" id="padNote">Hold the arrows, or use W A S D / arrow keys.</p>
  <p id="tugNote" hidden></p>
 </section>
 <section data-tab="Scene">
