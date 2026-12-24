@@ -183,7 +183,7 @@ export function createStage(host, { onPick, onProgress, onSplit } = {}) {
       need = Math.max(need, p.z + Math.abs(p.x) / (t * a), p.z + Math.abs(p.y) / t)
     }
     ctl.target.copy(mid)
-    cam.position.copy(mid).addScaledVector(d, Math.max(need * 0.86, 1))
+    cam.position.copy(mid).addScaledVector(d, Math.max(need * (mode === 'side' ? 1 : 0.86), 1))
     ctl.minDistance = 0.3
     ctl.maxDistance = Math.max(20, slots[0].box.getSize(V()).length() * 6)
     ctl.update()
