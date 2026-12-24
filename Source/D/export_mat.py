@@ -53,7 +53,8 @@ for n in used:
  D['materials'].append(m)
 RP={e['rig_id']:e for e in bpy.data.objects if e.name.startswith('RIG | ') and e.get('pivot')};NI={}
 def gl(v):return np.array([v[0],v[2],-v[1]],'f')
-for k in sorted({q[0] for q in G}):
+EMPTY={k for k,e in RP.items() if any(c.get('rig_id') in RP for c in e.children)}   # pivots that only carry other pivots
+for k in sorted({q[0] for q in G}|EMPTY):
  org=np.zeros(3,'f');pr=[];tn=0
  if k in RP:org=gl(RP[k].matrix_world.translation)
  if k.startswith('Lift_'):x,y=LIFT[k];org=np.array([x,20,-y],'f')
@@ -70,10 +71,13 @@ for k in sorted({q[0] for q in G}):
   if tex:at['TEXCOORD_0']=acc(uv)
   if wr:at['TEXCOORD_1']=acc(u2)
   pr.append(dict(material=used.index(n),attributes=at,indices=acc(f.ravel().astype('H' if len(p)<65535 else 'I'),True)));tn+=len(f)
+ if not pr:   # pivot without a mesh of its own
+  pa=RP[k].parent;NI[k]=len(D['nodes']);o0=gl(pa.matrix_world.translation) if pa else 0;D['nodes'].append(dict(name=k,translation=(org-o0).tolist(),children=[]));(D['nodes'][NI[pa['rig_id']]] if pa else D['nodes'][0])['children'].append(NI[k]);continue
  nd=dict(name=k,mesh=len(D['meshes']))
  if k in RP:   # a clean pivot node above the mesh, because compression rewrites the transform of mesh nodes
   pa=RP[k].parent;NI[k]=len(D['nodes'])+1;D['nodes'].append(dict(name=k+'_Mesh',mesh=len(D['meshes'])))
   o0=gl(pa.matrix_world.translation) if pa else 0;nd=dict(name=k,translation=(org-o0).tolist(),children=[NI[k]-1]);(D['nodes'][NI[pa['rig_id']]] if pa else D['nodes'][0])['children'].append(NI[k])
+  if any(o.get('stowed') for o in RP[k].children):nd.update(scale=[.001]*3,extras=dict(stowed=True))   # hidden until the page or the engine sets the scale to 1
  else:
   if org.any():nd['translation']=org.tolist()
   D['nodes'][0]['children'].append(len(D['nodes']))

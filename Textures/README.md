@@ -16,4 +16,4 @@ Derived from Poly Haven scans [green_metal_rust](https://polyhaven.com/a/green_m
 
 ## Wear maps
 
-`Wear_Deck`, `Wear_Hull` and `Wear_Island` replace the BaseColor tile on worn materials and use the second UV set. They hold the ratio worn / clean paint times 0.8, in sRGB. `Wear_Deck` is derived from U.S. Navy photo [DVIDS 7694421](https://www.dvidshub.net/image/7694421), a work of the U.S. government. Its use does not imply endorsement. Rebuild with `Source/D/wear/wearmaps.py`.
+`Wear_Deck`, `Wear_Hull` and `Wear_Island` replace the BaseColor tile on worn materials and use the second UV set. They hold the ratio worn / clean paint times 0.8, in sRGB. `Wear_Deck` is derived from U.S. Navy photo [DVIDS 7694421](https://www.dvidshub.net/image/7694421), a work of the U.S. government. Its use does not imply endorsement. Rebuild with `Source/D/wear/wearmaps.py`. Round E04 changes the landing area: `Source/D/wear_e04.py` reads `Wear_Deck_D14.jpg`, the map used up to E02, and writes `Wear_Deck.jpg`.

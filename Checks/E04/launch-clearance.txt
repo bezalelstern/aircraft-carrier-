@@ -1,0 +1,28 @@
+JBD_1 positions 26 moving meshes 19 contacts with the ship 2
+    JBD 01  |  six plates.001 x JBD 01  |  hinges.001 0.0 - 50.0 26
+    JBD 01 | cranks x JBD 01 | crank bearings 0.0 - 50.0 26
+    own parts JBD 01A | arm lugs x JBD 01 | struts 0.0 - 50.0 26
+    own parts JBD 01C | arm lugs x JBD 01 | struts 0.0 - 50.0 26
+    own parts JBD 01B | arm lugs x JBD 01 | struts 0.0 - 50.0 26
+JBD_2 positions 26 moving meshes 19 contacts with the ship 2
+    JBD 02  |  six plates.001 x JBD 02  |  hinges.001 0.0 - 50.0 26
+    JBD 02 | cranks x JBD 02 | crank bearings 0.0 - 50.0 26
+    own parts JBD 02B | arm lugs x JBD 02 | struts 0.0 - 50.0 26
+    own parts JBD 02C | arm lugs x JBD 02 | struts 0.0 - 50.0 26
+    own parts JBD 02A | arm lugs x JBD 02 | struts 0.0 - 50.0 26
+JBD_3 positions 26 moving meshes 19 contacts with the ship 2
+    JBD 03  |  six plates.001 x JBD 03  |  hinges.001 0.0 - 50.0 26
+    JBD 03 | cranks x JBD 03 | crank bearings 0.0 - 50.0 26
+    own parts JBD 03A | arm lugs x JBD 03 | struts 0.0 - 50.0 26
+    own parts JBD 03B | arm lugs x JBD 03 | struts 0.0 - 50.0 26
+    own parts JBD 03C | arm lugs x JBD 03 | struts 0.0 - 50.0 26
+JBD_4 positions 26 moving meshes 19 contacts with the ship 2
+    JBD 04  |  six plates.001 x JBD 04  |  hinges.001 0.0 - 50.0 26
+    JBD 04 | cranks x JBD 04 | crank bearings 0.0 - 50.0 26
+    own parts JBD 04C | arm lugs x JBD 04 | struts 0.0 - 50.0 26
+    own parts JBD 04A | arm lugs x JBD 04 | struts 0.0 - 50.0 26
+    own parts JBD 04B | arm lugs x JBD 04 | struts 0.0 - 50.0 26
+Shuttle_1 positions 105 moving meshes 1 contacts with the ship 0
+Shuttle_2 positions 105 moving meshes 1 contacts with the ship 0
+Shuttle_3 positions 105 moving meshes 1 contacts with the ship 0
+Shuttle_4 positions 105 moving meshes 1 contacts with the ship 0
