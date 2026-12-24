@@ -703,7 +703,7 @@ registerExperience(async (api) => {
     $('lso').hidden = key !== 'landing'
     paintAll()
     conditions(key)
-    choose(view === 'orbit' ? 'director' : view)
+    choose(view === 'orbit' || (view === 'prop' && !flight.guest()) ? 'director' : view)
     mark(modeButtons(), $(key === 'landing' ? key : 'launch'))
     $('framing').querySelector('[value=prop]').hidden = !flight.guest()
     $('seek').min = flight.begin()
