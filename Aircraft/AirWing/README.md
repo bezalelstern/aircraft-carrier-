@@ -13,6 +13,7 @@ Three types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-
 | `Models/AirWing-W02.blend` | Near and light versions |
 | `Web/AirWing-W02-web.glb` | The same for Three.js, 4.0 MB, needs the meshopt decoder |
 | `Web/E2D-W02-web.glb`, `Web/E2D-rig.json` | E-2D with moving wings and its pose table. 96,426 triangles, 24 draw calls |
+| `Web/E2D-W02-Geometry-web.glb` | The same E-2D without images, with all three numbers. The integrated viewer uses it with the textures of the parked models |
 | `Source/build.sh` | Rebuilds everything from the source files |
 | `Models/E2D.blend`, `MH60R.blend`, `MH60S.blend`, `AirWing-W01.blend` | Round W01. `E2D.blend` is also the source of W02, because the original download is not stored here |
 

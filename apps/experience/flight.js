@@ -91,6 +91,22 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     }
   }
   updateWires(null)
+  // By hand, from the deck panel: a pull straight along the landing line.
+  for (const w of wires)
+    machinery.parts[w.m.id].pull = (run) => w.set({ run, up: 0.13 })
+  // The ball of the landing aid shows how far the jet is off its glide path. The
+  // path of these landings is straight, so the error comes from the touchdown point.
+  const ball = machinery.parts.landing_ball
+  function updateBall(S) {
+    if (!ball) return
+    let v = 0
+    if (S && t < S.td) {
+      const range = ball.rest.clone().sub(TRACK.landing.p).setY(0).dot(first.U) - val('x')
+      if (range > 14)
+        v = clamp(Math.atan((settings.landing.aim * Math.tan(3.5 * D)) / range) / D / (ball.degrees / 2), -1, 1)
+    }
+    if (Math.abs(ball.value - v * ball.max) > 1e-4) machinery.set('landing_ball', v * ball.max)
+  }
   const puffT = (() => {
     const c = document.createElement('canvas')
     c.width = c.height = 64
@@ -171,6 +187,12 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     prevRun = null
     duration = run.x.length / 60
     if (mode === 'launch') machinery.halt(cat)
+    // The deck is made ready: wires in place, barricade down.
+    for (const id of ['wire_1', 'wire_2', 'wire_3', 'barricade'])
+      if (machinery.parts[id]) {
+        machinery.cancel(id)
+        machinery.set(id, 0)
+      }
     jet.number(L1.modex)
     effects.visible = jet.root.visible = true
     apply()
@@ -184,6 +206,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     if (!mode) return
     if (mode === 'launch') release()
     updateWires(null)
+    updateBall(null)
     mode = null
     effects.visible = jet.root.visible = false
     audio.engine?.setVolume(0)
@@ -215,6 +238,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     jet.engines(val('ab'), val('thr'), t)
     jet.petals(val('ab') > 0.01 ? 1 : 1 - 2 * val('thr'))
     updateWires(L ? null : S)
+    updateBall(L ? null : S)
     puffs.forEach((p, i) => {
       const k = L || S.td == null ? -1 : t - S.td - Math.floor(i / 2) * 0.035,
         sd = i % 2 ? 1 : -1
@@ -403,6 +427,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
   return {
     settings,
     catapults,
+    recovery: TRACK.landing,
     solve,
     start,
     stop,

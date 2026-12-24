@@ -1,5 +1,5 @@
-// Ship machinery: three aircraft lifts, four blast deflectors and four catapult
-// shuttles. Rows, travel and times come from Ford/Data/Motion.json, which the
+// Ship machinery: three aircraft lifts, four blast deflectors, four catapult
+// shuttles, the barricade, three arresting wires and the landing aid ball. Rows, travel and times come from Ford/Data/Motion.json, which the
 // ship file carries.
 import * as THREE from 'three'
 
@@ -13,6 +13,7 @@ export function createMachinery(model, move, changed) {
       node,
       rest: node.position.clone(),
       dir: new THREE.Vector3(...r.axis),
+      net: r.reveal ? model.getObjectByName(r.reveal) : null,
       value: 0,
     }
   }
@@ -34,7 +35,10 @@ export function createMachinery(model, move, changed) {
     d.value = THREE.MathUtils.clamp(value, d.min, d.max)
     if (d.type === 'slide')
       d.node.position.copy(d.rest).addScaledVector(d.dir, d.value)
+    else if (d.type === 'wire') d.pull?.(d.value) // set by flight.js, which owns the ropes
     else move(id, d.value)
+    // A net that would cut through the deck gear stays hidden until it is up.
+    d.net?.scale.setScalar(d.value >= d.reveal_from ? 1 : 0.001)
     changed(id, d)
   }
   function cancel(id) {

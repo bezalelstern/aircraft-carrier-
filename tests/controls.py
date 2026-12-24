@@ -95,6 +95,33 @@ with sync_playwright() as p:
     s = state()
     assert s['parts']['shuttle_3'] == 0 and s['parts']['deflector_3'] == 0, s['parts']
 
+    # Recovery gear by hand. A flight puts it back.
+    press('#recovery', 'Raise')
+    step(9)
+    press('#recovery', 'Pull out', 1)
+    step(4)
+    s = state()['parts']
+    assert s['barricade'] == 88 and s['wire_2'] == 105 and s['wire_1'] == 0, s
+    shot('ui-recovery')
+    click('#landing')
+    js('flightQA.seek(8)')
+    s = state()['parts']
+    assert s['barricade'] == 0 and s['wire_2'] == 0, s
+    click('#explore')
+
+    # A Hawkeye spreads its wings where there is room and parks again after folding.
+    tab('Jet')
+    planes = draw()['wing']['aircraft']
+    press('#others', 'Spread wings')
+    step(15)
+    h = state()['hawkeyes']
+    print('hawkeye', h, js("document.querySelector('#otherNote').textContent"))
+    assert len(h) == 1 and h[0]['fold'] == 0 and draw()['wing']['aircraft'] == planes - 1
+    shot('ui-hawkeye')
+    press('#others', 'Fold wings')
+    step(15)
+    assert not state()['hawkeyes'] and draw()['wing']['aircraft'] == planes
+
     # The detailed jet takes a parked aircraft's place.
     tab('Jet')
     before = draw()['jets']['aircraft']

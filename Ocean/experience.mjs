@@ -19,6 +19,9 @@ const { outputFiles } = await build({
     'active-jet': path.resolve(
       '../Aircraft/F18F/Web/F18F-' + v.aircraft + '-web.glb',
     ),
+    'moving-hawkeye': path.resolve(
+      '../Aircraft/AirWing/Web/E2D-' + v.airwing + '-Geometry-web.glb',
+    ),
   },
   loader: {
     '.glb': 'binary',

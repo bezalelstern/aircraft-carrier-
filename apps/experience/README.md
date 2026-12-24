@@ -1,4 +1,4 @@
-# Flight Deck · I05
+# Flight Deck · I06
 
 ![Cockpit on final approach](../../Timelapse/Frames/I03.jpg)
 
@@ -22,8 +22,8 @@ All controls live in one panel: a side dock on wide screens, a bottom sheet on u
 | Tab | Controls |
 | --- | --- |
 | Flight | Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind and touchdown point, which decides the wire or a bolter. Replay, 0.1× to 2×, Director, 22 manual camera choices, airspeed, height, g and pitch |
-| Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner and exterior lights, with four presets. E-2D and MH-60 can be looked at. They are parked models only |
-| Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult |
+| Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner and exterior lights, with four presets. An E-2D Hawkeye folds and spreads its wings. The MH-60 are parked models only |
+| Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade and the three arresting wires by hand |
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
 | Scene | Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
@@ -55,6 +55,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | machinery.js | Lifts, deflectors and shuttles from the motion rows in the ship file |
 | tractors.js, route.js, obstacles.js | Driving by hand or along a route, and what is in the way |
 | tow.js | Tow bar and the towed aircraft |
+| hawkeye.js | E-2D with working wings, from the pose table of the air wing |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
 
@@ -66,9 +67,11 @@ Limits:
 - The jet sliders have no collision checks. The rigged model shows the number of the aircraft it stands in for.
 - A launch from a catapult removes parked aircraft that stand on its track. On catapult 1 that is five.
 - Tractors avoid the island, aircraft footprints and each other, and tow F/A-18F: see [Towing](TOWING.md). The footprints are boxes.
-- I03 reuses the E04 wire meshes and renderer with the integrated flight solver. Payout and rewind follow playback time. The [dedicated landing viewer](../../Landing/README.md) retains the separate pilot, gusts, wave-off and full recovery model. The barricade stays stowed here.
+- I03 reuses the E04 wire meshes and renderer with the integrated flight solver. Payout and rewind follow playback time. The [dedicated landing viewer](../../Landing/README.md) retains the separate pilot, gusts, wave-off and full recovery model. The barricade is lowered when a flight starts.
 - The director uses timed cuts. There is no visibility scoring, depth-of-field simulation or motion blur. Manual viewpoints can intersect geometry.
 - Replay tracks the flight, wires, cameras and ocean clock. Weather, light, independently driven tractors and manual deck actions have no recorded event history. Foam can differ after seeking.
+- A Hawkeye that has no room for its wings stands in the landing area until they are folded. It jumps there, nobody tows it.
+- The ball of the landing aid moves with the touchdown setting. The red wave-off lights do not work here.
 - Weapons and sensors are not rigged.
 
 ## Checks

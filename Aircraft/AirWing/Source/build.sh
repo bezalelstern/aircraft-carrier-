@@ -13,3 +13,5 @@ for k in R S; do "$P" "$H/build_h60.py" $k "$W/mh60r_d.glb" "$W/uh60_d.glb" "$W/
 node "$H/pack.mjs" "$W/AirWing.glb" "$W/AirWing-W02-web.glb"
 "$P" "$H/export_e2d.py" "$W/E2D-W02.blend" "$W/E2D.glb" "$W/E2D-rig.json"
 node "$H/pack.mjs" "$W/E2D.glb" "$W/E2D-W02-web.glb" rig
+"$P" "$H/export_e2d.py" "$W/E2D-W02.blend" "$W/E2D-geometry.glb" "$W/E2D-geometry.json" geometry
+node "$H/pack.mjs" "$W/E2D-geometry.glb" "$W/E2D-W02-Geometry-web.glb" rig

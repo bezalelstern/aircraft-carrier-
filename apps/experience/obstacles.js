@@ -47,6 +47,15 @@ const SHAPES = {
       [5, 9, 1.1],
     ],
   },
+  E2D_spread: {
+    low: [
+      [-10, 3, 4.6],
+      [-2.5, 1.6, 12.4],
+      [3, 4, 5.2],
+      [4, 5, 3.7],
+      [5, 9, 1.1],
+    ],
+  },
   MH60R_spread: MH60.spread,
   MH60R_folded: MH60.folded,
   MH60S_spread: MH60.spread,
@@ -127,6 +136,17 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
       label: 'blast deflector ' + n,
     }))
 
+  // The raised barricade: a wall between its two stanchions.
+  const net = machinery.parts.barricade,
+    wall = (() => {
+      if (!net) return null
+      const [a, b] = [net.node, model.getObjectByName(net.links[0].node)].map((o) =>
+          o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse),
+        ),
+        w = Math.hypot(b.x - a.x, b.z - a.z)
+      return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, c: (b.x - a.x) / w, s: (b.z - a.z) / w, a: w / 2 + 0.6, b: 0.8 }
+    })()
+
   // part: 'low' for a tractor, 'high' for an aircraft. dy: height above the deck.
   function around({ part, dy = 0, spot, tractor }) {
     const list = []
@@ -136,6 +156,7 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
       for (const d of deflectors)
         if (d.part.value > 2) add('raised ' + d.label, [d.box])
     }
+    if (!dy && wall && net.value > 2) add('the raised barricade', [wall])
     for (const r of rows())
       if (r.spot !== spot && Math.abs(r.dy - dy) < 1)
         add(r.label, outline(r.kind, part, r.x, r.z, r.heading))
@@ -162,5 +183,5 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
         part.value <= 2 && Math.abs(dx * b.c + dz * b.s) < b.a && Math.abs(dz * b.c - dx * b.s) < b.b
       )
     })
-  return { around, hits, entered, plate }
+  return { around, hits, entered, plate, wall }
 }

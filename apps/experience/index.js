@@ -12,6 +12,7 @@ import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
 import { box, createObstacles } from './obstacles.js'
 import { createTow } from './tow.js'
+import { createHawkeyes } from './hawkeye.js'
 
 const $ = (id) => document.getElementById(id),
   V = (...args) => new THREE.Vector3(...args),
@@ -131,6 +132,7 @@ registerExperience(async (api) => {
   let cleared = new Set()
   // Aircraft that were towed away from their spot: spot -> {x, z, heading in degrees}
   const moved = new Map()
+  let hawkeyes = null
   function overrides() {
     const jets = new Map(),
       wing = new Map()
@@ -141,7 +143,8 @@ registerExperience(async (api) => {
       for (const r of rows)
         map.set(r.spot, {
           hidden:
-            cleared.has(r.spot) || (map === jets && r.spot === manual.spot),
+            cleared.has(r.spot) ||
+            (map === jets ? r.spot === manual.spot : !!hawkeyes?.get(r.spot)),
           dy: height(r.at.x, r.at.z),
           pose: map === jets ? moved.get(r.spot) : undefined,
         })
@@ -206,7 +209,9 @@ registerExperience(async (api) => {
   const grade = lens(api.renderer)
   let quality = innerWidth < 720 ? 'mobile' : 'cinema',
     capture = false,
+    store = null,
     pending = false
+  window.claude?.use?.('downloads').then((d) => (store = d))
   let view = 'director',
     original = getDeck(),
     rate = 1,
@@ -413,6 +418,8 @@ registerExperience(async (api) => {
   }
   function start(key) {
     dropTow()
+    if (hawkeyes.clear()) listOthers()
+    $('otherNote').textContent = ''
     release()
     moved.clear()
     watch = null
@@ -694,7 +701,31 @@ registerExperience(async (api) => {
       audio.ctx.currentTime,
     )
   }
-  // E-2D and Seahawks have parked models only.
+  // Clear places for spread Hawkeye wings: along the landing area.
+  const openDeck = () => {
+    const t = flight.recovery
+    return [70, 45, 95, 20, 120, 145].map((s) => {
+      const p = V(s, 0, 0).applyAxisAngle(V(0, 1, 0), t.a).add(t.p)
+      return { x: p.x, z: p.z, heading: t.a }
+    })
+  }
+  function wings(r) {
+    stop()
+    const h = hawkeyes.toggle(r, openDeck())
+    if (!h) {
+      $('otherNote').textContent =
+        'No open deck for wings 24.6 m wide. Lower the barricade, or clear the landing area.'
+      return
+    }
+    $('otherNote').textContent =
+      h.moved && !h.target
+        ? 'There is no room for the wings between the parked aircraft, so it stands in the landing area. It goes back when the wings are folded.'
+        : ''
+    overrides()
+    listOthers()
+    focus(deckPoint(h.at.x, h.at.z), h.at.heading, 40)
+  }
+  // Only the E-2D has moving parts. The Seahawks are parked models.
   function listOthers() {
     $('others').replaceChildren(
       ...squad.rows().map((r) =>
@@ -707,13 +738,23 @@ registerExperience(async (api) => {
             make('span', {
               textContent: `${r.type === 'E2D' ? 'E-2D Hawkeye' : 'MH-60' + r.type.at(-1) + ' Seahawk'} ${r.number}`,
             }),
-            button('Look', () =>
+            button('Look', () => {
+              const at = hawkeyes.get(r.spot)?.at
               focus(
-                deckPoint(r.at.x, r.at.z),
-                r.heading * D,
-                r.type === 'E2D' ? 34 : 25,
-              ),
-            ),
+                deckPoint(at?.x ?? r.at.x, at?.z ?? r.at.z),
+                at?.heading ?? r.heading * D,
+                at ? 40 : r.type === 'E2D' ? 34 : 25,
+              )
+            }),
+            ...(r.type === 'E2D'
+              ? [
+                  button(
+                    hawkeyes.get(r.spot)?.target === 0 ? 'Fold wings' : 'Spread wings',
+                    () => wings(r),
+                    { className: 'go' },
+                  ),
+                ]
+              : []),
           ),
         ),
       ),
@@ -836,7 +877,65 @@ registerExperience(async (api) => {
             : `Deflector ${deflector.value.toFixed(0)}°`
     }
   }
+  // Barricade and arresting wires
+  const landingLook = (s, distance) => () => {
+    const t = flight.recovery
+    focus(
+      () => V(s, 20, 0).applyAxisAngle(V(0, 1, 0), t.a).add(t.p).setY(20),
+      t.a,
+      distance,
+      0.5,
+    )
+  }
+  for (const [id, name, act, back, look] of [
+    ['barricade', 'Barricade', 'Raise', 'Lower', landingLook(24, 52)],
+    ...[1, 2, 3].map((n) => ['wire_' + n, 'Wire ' + n, 'Pull out', 'Retract', landingLook(40, 80)]),
+  ]) {
+    const part = machinery.parts[id]
+    if (!part) continue
+    const status = make('small'),
+      meter = make('meter', { min: 0, max: part.max }),
+      up = () => (part.run ? part.run.to > part.run.from : part.value > part.max / 2),
+      act_ = button(act, () => {
+        const down = up()
+        let hit = ''
+        if (id === 'barricade' && !down)
+          [hit] = links.obstacles.hits([links.obstacles.wall], { part: 'high' })
+        $('deckNote').hidden = !hit
+        if (hit) {
+          $('deckNote').textContent = `The barricade stays down: ${hit} is in the way.`
+          return
+        }
+        look()
+        machinery.go(id, down ? 0 : part.max)
+      })
+    act_.className = 'go'
+    $('recovery').append(
+      make(
+        'div',
+        { className: 'card' },
+        make('div', { className: 'row' }, make('span', {}, name, status), button('Look', look), act_),
+        meter,
+      ),
+    )
+    rows[id] = () => {
+      const flying = !!flight?.mode()
+      meter.value = part.value
+      act_.disabled = flying
+      act_.textContent = up() ? back : act
+      status.textContent = flying
+        ? 'In use by the flight'
+        : id === 'barricade'
+          ? part.value < 0.5
+            ? 'Stowed in the deck'
+            : `${part.value.toFixed(0)}°`
+          : part.value < 0.1
+            ? 'Ready across the deck'
+            : `${part.value.toFixed(0)} m pulled out`
+    }
+  }
   function paintDeck(id) {
+
     rows[id]?.()
   }
   const paintAll = () => Object.values(rows).forEach((f) => f())
@@ -870,19 +969,24 @@ registerExperience(async (api) => {
           kind: r.spread ? 'F18F_spread' : 'F18F_folded',
           label: 'aircraft ' + r.modex,
         })),
-        ...squad.rows().map((r) => ({ r, kind: r.kind, label: r.type + ' ' + r.number })),
+        ...squad.rows().map((r) => ({ r, kind: r.kind, label: r.type + ' ' + r.number, h: hawkeyes?.get(r.spot) })),
       ]
         .filter(({ r }) => !cleared.has(r.spot))
-        .map(({ r, kind, label }) => ({
-          kind,
+        .map(({ r, kind, label, h }) => ({
+          kind: h ? 'E2D_spread' : kind,
           label,
           spot: r.spot,
-          x: r.at.x,
-          z: r.at.z,
+          x: h ? h.at.x : r.at.x,
+          z: h ? h.at.z : r.at.z,
           dy: r.at.y - 20,
-          heading: r.heading * D,
+          heading: h ? h.at.heading : r.heading * D,
         }))
     },
+  })
+  hawkeyes = await createHawkeyes({
+    model,
+    squad,
+    free: (spot) => links.obstacles.around({ part: 'high', spot }),
   })
   $('tug').append(
     new Option('Select a tractor…', ''),
@@ -1202,6 +1306,8 @@ registerExperience(async (api) => {
       stop()
       dropTow()
       release()
+      hawkeyes.clear()
+      $('otherNote').textContent = ''
       moved.clear()
       original()
       machinery.set('deflector_2', b.dataset.deck === 'flight' ? 50 : 0)
@@ -1264,6 +1370,11 @@ registerExperience(async (api) => {
           note: job.note,
         },
         taxi: jet.lit(),
+        hawkeyes: squad
+          .rows()
+          .map((r) => hawkeyes.get(r.spot))
+          .filter(Boolean)
+          .map((h) => ({ fold: h.value, ...h.at })),
       }),
       // Where the controlled subject is drawn, -1..1 on both axes.
       screen: () => {
@@ -1283,6 +1394,12 @@ registerExperience(async (api) => {
     machinery.step(dt)
     if (tractors.step(dt)) shadows.redraw()
     if (work(dt)) shadows.redraw()
+    const flap = dt ? hawkeyes.step(dt) : ''
+    if (flap === 'home') {
+      $('otherNote').textContent = ''
+      overrides()
+      listOthers()
+    } else if (flap) shadows.redraw()
     if (dirtyRiders) {
       dirtyRiders = false
       tractors.ride(height)
@@ -1345,14 +1462,12 @@ registerExperience(async (api) => {
         capture = false
         api.renderer.domElement.toBlob((blob) => {
           if (!blob) return
+          const filename = `Ford-${flight.mode() || 'Sea'}-${flight.time().toFixed(2)}.png`
+          // A hosted page saves through its host. The offline file uses a link.
+          if (store) return void store.save({ filename, data: blob }).catch(() => {})
           const a = document.createElement('a')
           a.href = URL.createObjectURL(blob)
-          a.download =
-            'Ford-' +
-            (flight.mode() || 'Sea') +
-            '-' +
-            flight.time().toFixed(2) +
-            '.png'
+          a.download = filename
           a.click()
           setTimeout(() => URL.revokeObjectURL(a.href), 30000)
         })

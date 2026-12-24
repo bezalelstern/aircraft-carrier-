@@ -16,7 +16,12 @@ const families = {
     (id) => `F18F-${id}-web.glb`,
     (id) => `F18F-${id}-Layout-web.glb`,
   ],
-  airwing: ['Aircraft/AirWing/Web', (id) => `AirWing-${id}-web.glb`],
+  // The second file is the E-2D with moving wings, without its own textures.
+  airwing: [
+    'Aircraft/AirWing/Web',
+    (id) => `AirWing-${id}-web.glb`,
+    (id) => `E2D-${id}-Geometry-web.glb`,
+  ],
 }
 
 // A truncated export or a Git LFS pointer must not be promoted.

@@ -1,0 +1,24 @@
+{
+  "id": "I06",
+  "parent": "I05",
+  "track": "integration",
+  "date": "2026-12-24T02:36:04.533997+00:00",
+  "summary": "Hawkeye wings, barricade and wires in the panel",
+  "camera": "Follow",
+  "source": "Snapshots/I06.html",
+  "image": "Frames/I06.jpg",
+  "frame_sha256": "c90c3e7f245744da482d74550006b87433c5d41a370a9ddf5a87e6351c05a00b",
+  "experience": "I06",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 33464902,
+  "sha256": "914b28c07a9069234567d9205139ec5f363416f0346c20ad8aac7ff7972f48e6"
+}

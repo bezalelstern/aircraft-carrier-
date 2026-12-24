@@ -32,7 +32,7 @@
 #gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
 #gauges div{padding:5px 2px;text-align:center;background:#00000038;border-radius:8px}
 #gauges b{display:block;font:700 15px monospace;letter-spacing:0;color:#fff}
-#towNote,#result,#jetNote,#deckNote,#tugNote,#catNote{margin:7px 0 0;color:#ffd9ae;font:500 11px/1.45 system-ui}
+#otherNote,#towNote,#result,#jetNote,#deckNote,#tugNote,#catNote{margin:7px 0 0;color:#ffd9ae;font:500 11px/1.45 system-ui}
 #ops p.muted{margin:7px 0 0;color:#8fabc0;font:500 11px/1.45 system-ui}
 #pad{display:grid;grid-template-columns:repeat(3,58px);gap:5px;justify-content:center;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none}
 #ops #pad button{min-height:46px;font-size:17px;touch-action:none}
@@ -104,12 +104,14 @@ nav{display:none}
   <div id="jetSliders"></div>
   <div class="row"><button id="jetLights" aria-pressed="false">Exterior lights</button><button id="jetTaxi" aria-pressed="false">Taxi light</button></div>
  </div>
- <h2>Other aircraft · parked only</h2><div id="others"></div>
+ <h2>Hawkeyes and Seahawks</h2><div id="others"></div>
+ <p id="otherNote" role="status"></p>
 </section>
 <section data-tab="Deck">
  <h2>Aircraft lifts</h2><div id="lifts"></div>
  <div class="row" style="margin-top:5px"><button id="liftsDown">Lower all</button><button id="liftsUp">Raise all</button></div>
  <h2>Catapults and blast deflectors</h2><div id="cats"></div>
+ <h2>Recovery gear</h2><div id="recovery"></div>
  <p id="deckNote" hidden></p>
 </section>
 <section data-tab="Tractors">

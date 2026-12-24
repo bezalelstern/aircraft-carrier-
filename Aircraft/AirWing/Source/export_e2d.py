@@ -1,9 +1,12 @@
 """Full E-2D for the web: one GLB with a node for every moving part and the pose table of the wing fold in glTF axes, in the format of F18F-rig.json.
-usage: export_e2d.py E2D-W02.blend OUT.glb OUT.json"""
+usage: export_e2d.py E2D-W02.blend OUT.glb OUT.json [geometry]
+geometry: all three aircraft numbers and no images, for a page that already has the textures of AirWing-W02-web.glb"""
 import bpy,json,sys,os,numpy as np;from mathutils import Quaternion
-src,out,js=[os.path.abspath(p) for p in sys.argv[1:4]];bpy.ops.wm.open_mainfile(filepath=src,use_scripts=False);O=bpy.data.objects;R=O['E2D'];R.animation_data.action=None
+src,out,js=[os.path.abspath(p) for p in sys.argv[1:4]];BARE='geometry' in sys.argv;bpy.ops.wm.open_mainfile(filepath=src,use_scripts=False);O=bpy.data.objects;R=O['E2D'];R.animation_data.action=None
 for o in list(O):
- if o.name.startswith('E2D_Number_') and '_600_' not in o.name:bpy.data.objects.remove(o)
+ if o.name.startswith('E2D_Number_'):
+  if '_600_' in o.name or BARE:o.hide_render=o.hide_viewport=False;o.hide_set(False)
+  else:bpy.data.objects.remove(o)
 tree=list(O)
 def loc(o):m=o.matrix_world if not o.parent else o.parent.matrix_world.inverted()@o.matrix_world;t,q,s=m.decompose();return np.array(t),np.array(q)
 def pose(x):R['wing_fold']=float(x);R.update_tag();bpy.context.view_layer.update();return {o.name:loc(o) for o in tree}
@@ -23,4 +26,4 @@ for o in tree:
  o.rotation_mode='QUATERNION';o.matrix_parent_inverse.identity();o.location=t;o.rotation_quaternion=q
 for i in bpy.data.images:
  if i.size[0]>2048:i.scale(2048,2048);i.pack()
-bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_yup=True,export_animations=False,export_image_format='WEBP',export_image_quality=86,export_extras=False)
+bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_yup=True,export_animations=False,export_image_format='NONE' if BARE else 'WEBP',export_image_quality=86,export_extras=False)
