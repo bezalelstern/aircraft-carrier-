@@ -1,0 +1,24 @@
+{
+  "id": "I10",
+  "parent": "I09",
+  "track": "integration",
+  "date": "2026-12-24T10:39:02.125191+00:00",
+  "summary": "People on deck: 60 people around the aircraft and equipment, and a launch crew of 12. A director brings the jet to the catapult, the holdback man works at the nose gear, the officer touches the deck and the catapult fires",
+  "camera": "Behind the yellow shirt",
+  "source": "Snapshots/I10.html",
+  "image": "Frames/I10.jpg",
+  "frame_sha256": "403a4e8255aa859bd4ed9eb56571238b9f40f31d3923c238d8a0913991668d24",
+  "experience": "I10",
+  "ship": "F01",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 42499576,
+  "sha256": "8b725fb5af0968b25b133425b79c316c523fba3cbb29eb4d62c086d6f18cc47a"
+}

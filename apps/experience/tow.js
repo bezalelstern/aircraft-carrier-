@@ -91,6 +91,12 @@ export function createTow({ model, nose, links, supported }) {
     mesh.position.set(x, 20 + load.dy + nose.y, z)
     mesh.rotation.set(0, load.bar, Math.asin((end - nose.y) / LENGTH))
   }
+  // The bar on its own, on the hook of a tractor. x and z: the end at the aircraft.
+  function trail({ x, z, bar }, raise = 1) {
+    mesh.visible = true
+    mesh.position.set(x, 20 + nose.y, z)
+    mesh.rotation.set(0, bar, Math.asin((0.14 + 0.21 * raise - nose.y) / LENGTH))
+  }
   const steer = () => (load ? wrap(load.bar - load.heading) : 0)
 
   // Tractor steering angle for an arrow key. Forward, the arrow sets the angle
@@ -178,6 +184,7 @@ export function createTow({ model, nose, links, supported }) {
     draw,
     follow,
     steer,
+    trail,
     turns,
     load: () => load,
     // The bar lying ahead of the aircraft, for the route of the tractor.
