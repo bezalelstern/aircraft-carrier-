@@ -43,6 +43,14 @@ test('an older version inside, main, and a failed check block', () => {
   assert.equal(flow(m).blocker(m.reviews[0]).update, true)
   assert.match(flow(m).blocker(m.reviews[1]).why, /check failed/)
 })
+test('a round waits for the approved one below it, whatever commit that has by now', () => {
+  const s = night({ decisions: [ok('i14')] })
+  s.reviews[1].contains = [{ branch: 'f/i14', commit: 'with-main' }]
+  assert.match(flow(s).blocker(s.reviews[1]).why, /Wait for I14, which this stands on/)
+  assert.deepEqual(names(flow(s).chain(s.reviews[3]).covers), ['i15', 'i16'])
+  s.reviews[0].status = 'merged'
+  assert.equal(flow(s).blocker(s.reviews[1]), null)
+})
 test('an agent waits for open work on its files', () => {
   const agent = { areas: ['apps/experience/crew.js', 'Crew/'] }
   assert.equal(flow(night()).busy(agent), null)

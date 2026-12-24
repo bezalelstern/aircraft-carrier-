@@ -40,7 +40,7 @@ export function chain(branch, others, { cwd = process.cwd(), main = 'origin/main
     if (files.length) conflicts.push({ with: b, files })
   }
   const paths = git('diff', '--name-only', `${main}...${commit}`).split('\n').filter(Boolean).filter(told)
-  return { commit, contains, conflicts, paths: paths.slice(0, 80) }
+  return { commit, contains, conflicts, paths: paths.slice(0, 200) }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

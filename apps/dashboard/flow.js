@@ -12,13 +12,18 @@ export function flow({ reviews, decisions, merges, tasks = [] }) {
 
   // The open reviews that this one already contains, and those it has only in an older version.
   function chain(r) {
-    const covers = [], older = []
+    const covers = [], older = [], first = []
     for (const c of list(r.contains)) {
       const o = byBranch(c.branch)
       if (!o || o.id === r.id || o.status !== 'open') continue
+      // Approved on its own. The merge agent may have added main to it, so its commit can differ.
+      if (approved(o)) {
+        if (moving(o)) first.push(o)
+        continue
+      }
       ;(!c.behind && o.commit === c.commit ? covers : older).push(o)
     }
-    return { covers: covers.sort((a, b) => a.at - b.at), older }
+    return { covers: covers.sort((a, b) => a.at - b.at), older, first }
   }
   // A round inside a longer chain needs no card of its own, unless the chain was sent back.
   const inside = (r) => reviews.find((o) => o.id !== r.id && o.status === 'open' && decisionOf(o)?.action !== 'return' && chain(o).covers.includes(r))
@@ -26,9 +31,10 @@ export function flow({ reviews, decisions, merges, tasks = [] }) {
 
   // {why, update}: the approval is blocked. update: only a new commit helps, waiting does not.
   function blocker(r) {
-    const { covers, older } = chain(r), own = new Set([r, ...covers])
+    const { covers, older, first } = chain(r), own = new Set([r, ...covers])
     if ([...own].some((o) => list(o === r ? r.checks : []).some((c) => c.state === 'failed'))) return { why: 'A check failed, so this cannot be approved.' }
     if (older.length) return { why: `It contains an older version of: ${older.map((o) => o.title).join(', ')}. It has to take in the newest one first.`, update: true }
+    if (first.length) return { why: `Wait for ${first.map((o) => o.title).join(' and ')}, which this stands on and which is being merged now.` }
     for (const c of list(r.conflicts)) {
       const o = c.with === 'main' ? null : byBranch(c.with)
       if (c.with === 'main' || o?.status === 'merged') return { why: `${o ? o.title + ' was merged. ' : ''}This no longer fits main (${c.files.slice(0, 3).join(', ')}${c.files.length > 3 ? ' and more' : ''}). It needs an update first.`, update: true }
