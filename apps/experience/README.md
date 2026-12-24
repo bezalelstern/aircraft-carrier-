@@ -1,8 +1,8 @@
-# Flight Deck · I16
+# Flight Deck · I17
 
-![An E-2D is stopped by wire 2](../../Timelapse/Frames/I16.jpg)
+![Tire smoke of an E-2D at touchdown](../../Timelapse/Frames/I17.jpg)
 
-One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W04 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W05 air wing with rigged E-2D and MH-60, and a rigged G08 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
 [Open improvements and verification steps](I03-Follow-up.md)
 

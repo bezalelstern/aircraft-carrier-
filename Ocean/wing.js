@@ -2,6 +2,7 @@ import * as T from 'three'
 import {parseModel,DECK} from './carrier.js'
 import file from './airwing.glb'
 import {lamps} from './lamps.js'
+import {tire,turning,shades as footShades,follow,SINK} from './tires.js'
 import patches from '../Aircraft/AirWing/Web/AirWing-Lamps.json' with {type:'json'}
 import placement from './placement.json' with {type:'json'}
 // Parked E-2D, MH-60R and MH-60S. Every type has a detailed and a light mesh
@@ -17,7 +18,7 @@ export async function wing(anisotropy){
  scene.traverse(o=>{
   if(!o.isMesh)return
   // Multi-material parts load as Group > Mesh, so test the parent too.
-  const name=[o.name,o.parent.name].find(n=>/_(near|light)$|_number_/.test(n)),m=o.material
+  const name=[o.name,o.parent.name].find(n=>/_(near|light)$|_number_/.test(n)),m=o.material.name==='Tire'?tire(anisotropy):o.material
   if(!done.has(m)){done.add(m);if(m.transparent){m.depthWrite=false;m.userData.dry=true};for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy}
   if(name.includes('_number_')){
    const mesh=new T.Mesh(o.geometry,m);mesh.visible=false;mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
@@ -29,6 +30,9 @@ export async function wing(anisotropy){
   // Light meshes cast for every aircraft, whichever version is on screen.
   if(version==='light'){const s=make(shade,k.shadow);s.castShadow=s.isShade=true;s.visible=false}
  })
+ const feet=footShades(32);group.add(feet)
+ // Not drawn: the material that rigged aircraft copy for their turning wheels.
+ const seat=new T.Mesh(new T.BufferGeometry(),turning(anisotropy));seat.visible=false;group.add(seat)
  const shadow={get visible(){return shades()[0].visible},set visible(on){for(const s of shades())s.visible=on}},shades=()=>Object.values(kinds).flatMap(k=>k.shadow)
  let sharpest=32 // pixels per metre
  let list=[],all=[],over=new Map(),stale=false
@@ -47,16 +51,18 @@ export async function wing(anisotropy){
   for(const n of Object.values(numbers))n.visible=false
   list=all.filter(r=>!over.get(r.spot)?.hidden)
   for(const r of list){
-   r.at.y=20+(over.get(r.spot)?.dy||0);r.matrix.elements[13]=r.at.y
+   r.at.y=20+(over.get(r.spot)?.dy||0);r.matrix.elements[13]=r.at.y-SINK[r.type]
    r.plate.matrix.multiplyMatrices(r.matrix,r.plate.userData.base);r.plate.visible=true
   }
   for(const kind in kinds)fill(kinds[kind].shadow,list.filter(r=>r.kind===kind))
   // Position and formation lights. The beacons only flash on running aircraft.
   for(const type in lights)lights[type].show(list.filter(r=>r.type===type).map(r=>({matrix:r.matrix,patches:patches[r.kind],active:false})))
+  feet.userData.show(list.map(r=>({matrix:M.clone().copy(r.matrix).setPosition(r.at),type:r.type})))
   stale=true
  }
  // Called once per frame, before rendering. pixels is the drawn height.
  function update(cam,pixels){
+  follow(group)
   if(!list.length&&!stale)return
   group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld))
   const k=pixels/(2*Math.tan(cam.fov*D/2))

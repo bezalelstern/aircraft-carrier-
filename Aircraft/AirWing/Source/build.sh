@@ -25,3 +25,10 @@ done
 # The parked models did not change.
 cp "$W/AirWing-W02-web.glb" "$W/AirWing-W04-web.glb"
 "$P" "$H/lamps_air.py" "$H/../Web" W04
+# Round W05: the shared tires. It reads the W04 and W02 files in Models.
+"$P" "$H/../../Tires/Source/fit_wing.py" "$H/../Models" "$W"
+node "$H/pack.mjs" "$W/AirWing-W05.glb" "$W/AirWing-W05-web.glb"
+for t in E2D MH60R MH60S; do
+ "$P" "$H/export_rig.py" "$H/../Models/$t-W05.blend" $t "$W/$t-W05.glb" "$W/$t-W05-rig.json"
+ node "$H/pack.mjs" "$W/$t-W05.glb" "$W/$t-W05-Geometry-web.glb" rig
+done

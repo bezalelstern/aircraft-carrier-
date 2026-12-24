@@ -1,4 +1,4 @@
-"""Rigged aircraft for the web, round W04: geometry without images, and one JSON with rest pose, pose tables, turning parts, lamps and blade discs in glTF axes.
+"""Rigged aircraft for the web, rounds W04 and W05: geometry without images, and one JSON with rest pose, pose tables, turning parts, lamps and blade discs in glTF axes.
 usage: export_rig.py AIRCRAFT-W04.blend ROOT OUT.glb OUT.json.  The page takes the textures from the parked models of AirWing-W02-web.glb, by material name."""
 import bpy,json,sys,os,numpy as np;from mathutils import Quaternion
 src,RN,out,js=os.path.abspath(sys.argv[1]),sys.argv[2],*[os.path.abspath(p) for p in sys.argv[3:5]];bpy.context.preferences.filepaths.use_scripts_auto_execute=True;bpy.ops.wm.open_mainfile(filepath=src,use_scripts=True);O=bpy.data.objects;R=O[RN]
@@ -24,6 +24,7 @@ for k,u in PR.items():
  props[k]=dict(min=float(xs[0]),max=float(xs[-1]),n=n,nodes=mv);print(k,len(mv))
 ax=lambda v:[round(float(x),5)+0. for x in(v[0],v[2],-v[1])];spin={n:dict(axis=ax(d['axis']),rpm=d['rpm']) for n,d in json.loads(R['spin']).items()};discs=[{**d,'axis':ax(d['axis'])} for d in json.loads(R['discs'])];lamps=[{**l,**{c:ax(l[c]) for c in 'pna'}} for l in json.loads(R['lamps'])]
 pose()
+if 'Tire' in bpy.data.materials:t=bpy.data.materials['Tire'].node_tree;[t.nodes.remove(n) for n in list(t.nodes) if n.type not in('BSDF_PRINCIPLED','OUTPUT_MATERIAL')]      # the page paints all tires with one set of images
 json.dump(dict(nodes={n:dict(t=yt(t),q=yq(q),p=O[n].parent.name if O[n].parent else None) for n,(t,q) in P0.items()},props=props,spin=spin,discs=discs,lamps=lamps),open(js,'w'),separators=(',',':'))
 for o in tree:
  t,q=P0[o.name]

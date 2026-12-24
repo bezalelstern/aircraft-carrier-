@@ -35,6 +35,9 @@ export function qaPanel(app) {
         jet: jet.root.position.toArray(),
         wet: env().wet,
         spray: flight.spraying(),
+        smoke: flight.smoking(),
+        // Wheels of the E-2D or MH-60 that flies.
+        guestContact: flight.guest()?.shades.wheels.map((w) => [w.loaded, w.gap, w.mesh.visible]),
         contact: flight.contact.wheels.map((w) => [w.loaded, w.gap, w.mesh.visible]),
         slide: machinery.parts['shuttle_' + flight.catapult()].value,
         audio: audio.ctx?.state,
@@ -72,6 +75,27 @@ export function qaPanel(app) {
         lamps: structuredClone(app.lamps.state),
         deckLamps: app.deckLamps.state(),
       }),
+      td: () => flight.solve(flight.mode()).sum.td,
+      smoking: () => flight.smoking(),
+      // The first parked aircraft of a type: 'F18F', 'E2D' or 'MH60'.
+      row: (type) => {
+        const r = type === 'F18F' ? app.fleet.rows().find((q) => /^H/.test(q.spot)) || app.fleet.rows()[0] : squad.rows().find((q) => q.type.startsWith(type))
+        return { spot: r.spot, x: r.at.x, z: r.at.z, heading: r.heading * D }
+      },
+      // Put the camera anywhere: eye and target in metres ahead, up and to starboard of the
+      // aircraft that flies or is under control, or of a point on the ship.
+      look: (eye, to, fov = 40, from) => {
+        const base = from ? model : flight.mode() ? flight.subject().root : manual.spot ? jet.root : app.parked.list()[0]?.craft.root || model,
+          o = V(...(from || [0, 0, 0]))
+        choose('orbit')
+        base.updateWorldMatrix(true, false)
+        cam.position.copy(base.localToWorld(V(...eye).add(o)))
+        app.c.target.copy(base.localToWorld(V(...to).add(o)))
+        cam.fov = fov
+        cam.near = 0.05
+        cam.lookAt(app.c.target)
+        cam.updateProjectionMatrix()
+      },
       // Where the controlled subject is drawn, -1..1 on both axes.
       screen: () => {
         const p = manual.spot

@@ -9,8 +9,15 @@
       "date": "2026-12-24"
     },
     {
-      "id": "I12",
+      "id": "I17",
       "parent": "I16",
+      "branch": "feature/tires",
+      "title": "Better tires on all aircraft, landing smoke for the E-2D",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "I12",
+      "parent": "I17",
       "branch": "feature/deck-sound",
       "title": "Living deck and launch sound",
       "date": "2026-12-24"

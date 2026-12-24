@@ -4,6 +4,7 @@ from pathlib import Path
 a,b,out=[str(Path(p).resolve()) for p in sys.argv[1:4]];bpy.ops.wm.open_mainfile(filepath=a,use_scripts=False);s=bpy.context.scene
 for o in s.objects:o.name=o.data.name=o.name.split('.')[0].replace('F18F_','')
 mat={o.name:o.data.materials[0] for o in s.objects}
+if 'Tire' in bpy.data.materials:t=bpy.data.materials['Tire'].node_tree;[t.nodes.remove(n) for n in list(t.nodes) if n.type not in('BSDF_PRINCIPLED','OUTPUT_MATERIAL')]      # the page paints all tires with one set of images
 with bpy.data.libraries.load(b) as(x,y):y.objects=[n for n in x.objects if n.startswith('F18F_Medium')]
 for o in y.objects:
  s.collection.objects.link(o);n=o.name.split('_')[2].split('.')[0];o.name=o.data.name='Catapult_'+n;o.data.materials.clear();o.data.materials.append(mat['Medium_'+n])

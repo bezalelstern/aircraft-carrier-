@@ -240,7 +240,7 @@ Tested in Chromium with software WebGL 2 at 1280 × 720, by day and at sunset. T
 
 ![E-2D, MH-60R and F/A-18F at sea](../Previews/S46/Aircraft-At-Sea.jpg)
 
-The deck uses F/A-18F **G07** and air wing **W02**, set in `config/versions.json`.
+The deck uses F/A-18F **G08** and air wing **W05**, set in `config/versions.json`.
 
 - Hawkeye wings are joined at the hinge, and the E-2D and MH-60 have color and wear. See [AirWing](../Aircraft/AirWing/README.md)
 - The F/A-18F have heavier landing gear, a fan in the intake and an engine interior. See the [build log](../Aircraft/F18F/Docs/Build-Log.md)
