@@ -2,7 +2,7 @@
 
 ![An E-2D leaves catapult 2](../../Timelapse/Frames/I11.jpg)
 
-One offline Three.js application shares the S49 ocean, ship F02, Q01 equipment, W03 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W03 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
 [Open improvements and verification steps](I03-Follow-up.md)
 

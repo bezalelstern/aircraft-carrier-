@@ -52,7 +52,8 @@ export const duskGLSL=`
 export const glitterGLSL=`
  vec3 sunsetSea(vec3 p,vec3 V,vec3 N,vec3 R,float f,float storm,float resolve,
                 float hullWeight,vec3 reflected,float occlusion,vec3 through,float shaded,float steep){
-  vec3 env=twilight(vec3(R.x,abs(R.y),R.z),storm,4.);
+  // Ripples inside one pixel spread the reflection upward, away from pure red.
+  vec3 env=twilight(normalize(vec3(R.x,abs(R.y)+.075,R.z)),storm,4.);
   // Looking straight down, the evening sky lights the upper water.
   vec3 shade=mix(vec3(.006,.017,.048),vec3(.020,.036,.074),steep)+through*vec3(.34,.21,.23);
   // Keep deep blue troughs under the orange sky at grazing angles.

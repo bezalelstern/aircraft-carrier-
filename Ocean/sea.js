@@ -21,13 +21,17 @@ import {spectrum} from "./spectrum.js"
 import * as T from 'three'
 export function ocean(scene,ship,renderer,params){
  // Stretch grid spacing with distance from the waterline.
- const grid=new T.PlaneGeometry(2,2,500,280),pos=grid.attributes.position
+ const water=(nx,ny)=>{
+ const grid=new T.PlaneGeometry(2,2,nx,ny),pos=grid.attributes.position
  for(let i=0;i<pos.count;i++){
   let x=pos.getX(i),y=pos.getY(i)
   // Keep sub-metre cells all the way to the bow, then expand offshore.
   const edge=(v,k)=>Math.sign(v)*(t=>220*t*t+12280*t**12)(Math.max(0,(Math.abs(v)-k)/(1-k)))
   pos.setXY(i,x*225+edge(x,.79),y*73+edge(y,.61))
  }
+ return grid
+ }
+ const grids={500:water(500,280)}
  const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
  const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
  const impacts=loads(),past=launchHistory()
@@ -199,17 +203,21 @@ export function ocean(scene,ship,renderer,params){
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`
- const sea=new Reflector(grid,{textureWidth:640,textureHeight:360,multisample:0,shader:{uniforms:{color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null}},vertexShader,fragmentShader}})
+ const sea=new Reflector(grids[500],{textureWidth:640,textureHeight:360,multisample:0,shader:{uniforms:{color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null}},vertexShader,fragmentShader}})
  Object.assign(sea.material.uniforms,uniforms)
  // Mirror the ship alone on a clear background. Its alpha then says exactly
  // where hull is reflected. The water takes its sky from the panorama.
  const mirrorPass=sea.onBeforeRender,clear=new T.Color()
+ let skip=1,turn=0,plainMirror=[]
  sea.onBeforeRender=(gl,world,eye,...rest)=>{
+  if(turn++%skip)return
+  const hidden=plainMirror.filter(o=>o.visible);for(const o of hidden)o.visible=false
   const back=world.background,alpha=gl.getClearAlpha();gl.getClearColor(clear)
   const away=world.children.filter(o=>o.userData.sky&&o.visible)
   world.background=null;gl.setClearColor(0,0);for(const o of away)o.visible=false
   mirrorPass.call(sea,gl,world,eye,...rest)
   world.background=back;gl.setClearColor(clear,alpha);for(const o of away)o.visible=true
+  for(const o of hidden)o.visible=true
  }
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
  scene.add(sea)
@@ -229,5 +237,12 @@ export function ocean(scene,ship,renderer,params){
   uniforms.time.value=t;uniforms.travel.value=distance;uniforms.knots.value=speed
   if(memory)uniforms.froth.value=memory(t)
  }
- return Object.assign(advance,{uniforms,gpu,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
+ // Size of the ship's reflection, and how often it is drawn.
+ const refine=({mirror:[w,h],every,simple,grid:[nx,ny]})=>{
+  sea.getRenderTarget().setSize(w,h);skip=every;turn=0;plainMirror=[]
+  sea.geometry=grids[nx]??=water(nx,ny)
+  const big=/^(Hull|Island|Sponsons)/
+  if(simple)ship.traverse(o=>{if(o.isMesh&&!big.test(o.name)&&!big.test(o.parent.name))plainMirror.push(o)})
+ }
+ return Object.assign(advance,{uniforms,gpu,refine,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
 }
