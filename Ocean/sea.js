@@ -11,6 +11,7 @@ import {height,swellGLSL} from "./swell.js"
 import {bubbles,foamGLSL} from "./foam.js"
 import {follow} from "./motion.js"
 import {kelvin,kelvinGLSL} from './kelvin.js'
+import {whitecapGLSL,openSea} from './whitecaps.js'
 import {wake,history,sternGLSL} from "./wake.glsl.js"
 import {widths,hullGLSL,bowGLSL} from "./contact.js"
 import {Reflector} from "three/addons/objects/Reflector.js"
@@ -71,7 +72,7 @@ export function ocean(scene,ship,renderer,params){
  varying vec4 swellData;
  uniform float time,travel,knots;
  uniform float gpu;uniform sampler2D wave,detail,chop;
- ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${kelvinGLSL}${shade}${glitterGLSL}
+ ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${kelvinGLSL}${whitecapGLSL}${shade}${glitterGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=distort(p.xz,p.xz+vec2(travel,0.));
@@ -152,8 +153,10 @@ export function ocean(scene,ship,renderer,params){
    churn=mix(churn,min(.81,.80*churn+.21*turbulence),zone);
   }
   ${wake}
+  ${openSea}
   ${foamGLSL}
-  float cloudMix=mix(storm,cover(storm),dusk);
+  // A moderate day stays blue. The grey of the storm comes in later.
+  float cloudMix=mix(mix(storm,smoothstep(.12,.95,storm),contactMode),cover(storm),dusk);
   col=mix(col,vec3(dot(col,vec3(.25,.6,.15)))*vec3(.71,.89,1.),.84*cloudMix);
   float visibility=length(cameraPosition-p);
   vec3 steel=mix(vec3(.021,.046,.057),vec3(.175,.237,.258),f);
@@ -165,8 +168,8 @@ export function ocean(scene,ship,renderer,params){
   vec3 fogTint=horizonTint(storm);
   if(newMaps.z>.5){
    float angle=abs(V.y);
-   float depthFade=mix(smoothstep(1200.,6000.,visibility),smoothstep(420.,2200.,visibility),storm);
-   farFade=max(depthFade,smoothstep(180.,540.,visibility)*(1.-smoothstep(.0,.024,angle)));
+   float depthFade=mix(smoothstep(mix(1200.,2600.,contactMode),mix(6000.,15000.,contactMode),visibility),smoothstep(420.,2200.,visibility),mix(storm,smoothstep(.1,.9,storm),contactMode));
+   farFade=max(depthFade,smoothstep(180.,540.,visibility)*(1.-smoothstep(.0,mix(.024,mix(.0045,.024,smoothstep(.15,.7,storm)),contactMode),angle)));
    farFade=max(farFade,.66*storm*smoothstep(265.,740.,length(p.xz)));
    if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
   }

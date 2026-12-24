@@ -7,7 +7,7 @@ export const optics=`
   float f=.0204+.9796*pow(1.-nv,5.);
   float distEye=length(cameraPosition-p);
   float resolve=1.-smoothstep(65.,650.,distEye)*(1.-.6*steep);
-  float convex=max(0.,mid.a*1.8+shortWave.a*.22*gpu+swellData.w*.86);
+  float convex=max(0.,mid.a*1.8+shortWave.a*.22*gpu+swellData.w*.86)*mix(1.,mix(.36,1.,storm),contactMode);
   float rimLight=smoothstep(.01,.38,convex+.075*swellData.x+.35*breaking.x);
   float path=mix(17.,1.7,rimLight)*(.82+.41*nv);
   vec3 trans=exp(-path*vec3(.71,.166,.084));
@@ -16,10 +16,18 @@ export const optics=`
   vec3 through=deep*(.62+.59*nl)+scatter*trans*vec3(.052,.35,.325)*(.22+.78*rimLight);
   float contactDistance=abs(contactMode>.5?hullGap(p):sideGap(p.xz));
   float occlusion=1.-.46*exp(-contactDistance*.12);
+  // Far water is a mix of slopes, not a mirror. Rough water reflects less at a
+  // low angle and sees a higher, bluer part of the sky (after Bruneton 2010).
+  float blend=contactMode*(1.-resolve)*(1.-storm);
+  float sigma=.13+.12*storm;
+  float rough=.02+.98*pow(1.-nv,5.*exp(-2.69*sigma))/(1.+22.7*pow(sigma,1.5));
+  float mirrorShare=mix(f,rough*.82,blend);
+  R=normalize(vec3(R.x,max(R.y,.46*blend),R.z));
   vec3 sky=mix(vec3(.48,.683,.87),vec3(.056,.225,.49),smoothstep(.0,.67,R.y));
   sky=mix(sky,vec3(.194,.245,.286)*(.93-.48*max(R.y,0.)),storm);
   vec3 env=panoramaAt(vec3(R.x,abs(R.y),R.z),storm,mix(4.6,2.6,resolve));
   sky=mix(sky,env,newMaps.z*mix(.34,.55,storm)*smoothstep(.005,.15,abs(R.y)));
+  sky*=mix(vec3(1.),vec3(.70,.90,1.10),blend);
   vec2 uv=mirror.xy/mirror.w+N.xz*vec2(.081,.22);
   vec4 mirrored=texture2D(tDiffuse,clamp(uv,.001,.999));
   // Same response as the tone mapping of the ship itself.
@@ -28,11 +36,11 @@ export const optics=`
   float nearShip=exp(-contactDistance*.023);
   float hullWeight=edge*nearShip*clamp(mirrored.a,0.,1.);
   sky=mix(sky,reflected,.77*hullWeight);
-  col=mix(through*occlusion*(1.-.46*shadeHere),sky,f*.59);
+  col=mix(through*occlusion*(1.-.46*shadeHere),sky,mirrorShare*.59);
   float shine=clamp(dot(R,L),0.,1.);
   float glint=pow(shine,mix(245.,920.,resolve))*mix(.29,2.75,resolve);
   col+=vec3(1.,.914,.803)*(glint+.042*pow(shine,47.))*(1.-storm)*occlusion*(1.-shadeHere);
-  col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.)*.00033));
+  col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.)*mix(.00033,mix(.00007,.00033,smoothstep(.1,.7,storm)),contactMode)));
   if(dusk>0.){
    vec3 gold=sunsetSea(p,V,N,R,f,storm,resolve,hullWeight,reflected,occlusion,through,shadeRaw,steep);
    col=mix(col,gold,dusk);
