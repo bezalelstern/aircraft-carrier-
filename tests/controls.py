@@ -10,10 +10,12 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.getenv('CHROMIUM'),
         args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-dev-shm-usage'])
     pg = b.new_page(viewport={'width': 1280, 'height': 720})
+    # CI runners render in software and are slow, so they raise this.
+    pg.set_default_timeout(int(os.getenv('TEST_TIMEOUT_MS', '90000')))
     pg.on('pageerror', lambda e: errors.append(str(e)[:320]))
     pg.on('console', lambda m: errors.append(m.text[:320]) if m.type == 'error' else None)
     pg.goto((dist / 'Ford-Experience.html').as_uri() + '?qa')
-    pg.wait_for_function('!!window.flightQA', timeout=60000)
+    pg.wait_for_function('!!window.flightQA')
     js = pg.evaluate
     click = lambda sel: js('s=>document.querySelector(s).click()', sel)
     state = lambda: js('flightQA.state()')
@@ -36,7 +38,7 @@ with sync_playwright() as p:
 
     def shot(name):
         draw()
-        pg.screenshot(path=str(dist / f'{name}.jpg'), timeout=90000)
+        pg.screenshot(path=str(dist / f'{name}.jpg'))
         print('saved', name, flush=True)
 
     click('#toggle')

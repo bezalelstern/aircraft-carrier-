@@ -7,10 +7,12 @@ errors=[]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
  pg=b.new_page(viewport={'width':960,'height':540})
+ # CI runners render in software and are slow, so they raise this.
+ pg.set_default_timeout(int(os.getenv('TEST_TIMEOUT_MS', '90000')))
  pg.on('pageerror',lambda e:errors.append(str(e)[:320]))
  pg.on('console',lambda msg:errors.append(msg.text[:320]) if msg.type=='error' else None)
  pg.goto((dist/'Ford-Experience.html').as_uri()+'?qa')
- pg.wait_for_function('!!window.flightQA',timeout=60000)
+ pg.wait_for_function('!!window.flightQA')
  pg.evaluate("document.querySelector('#toggle').click()")
  def sample(k,t,n):
   a,j=pg.evaluate("""([k,t])=>{if(flightQA.state().mode!==k)document.getElementById(k).click()
@@ -19,11 +21,11 @@ with sync_playwright() as p:
   assert j==n and a['nodes']>0 and not errors,errors
   return a
  sample('explore',0,24)
- pg.click('#audio',timeout=90000)
+ pg.click('#audio')
  pg.wait_for_function('document.querySelector("#audio").disabled===false')
  a=sample('launch',11,23)
  assert a['slide']>0 and a['audio']=='running'
- pg.screenshot(path=str(dist/'Launch.jpg'),timeout=90000)
+ pg.screenshot(path=str(dist/'Launch.jpg'))
  pg.evaluate("document.querySelector('#side').click()")
  assert sample('launch',18,23)['view']=='side'
  a=sample('landing',9,23)
@@ -33,7 +35,7 @@ with sync_playwright() as p:
  pg.set_viewport_size(dict(width=390,height=844))
  pg.wait_for_function('document.querySelector("canvas").height===844')
  sample('landing',13.6,23)
- pg.screenshot(path=str(dist/'Mobile.jpg'),timeout=90000)
+ pg.screenshot(path=str(dist/'Mobile.jpg'))
  pg.evaluate("document.querySelector('#pause').click()")
  assert pg.inner_text('#pause')=='Play'
  pg.evaluate("document.querySelector('#again').click()")
