@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deck crew</title>
+<style>
+:root{--ink:#eef2f4;--dim:#a9b6be;--panel:rgba(15,22,28,.86);--line:rgba(255,255,255,.13);--on:#f2b600}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#8fa3b0;color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#p{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(400px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;backdrop-filter:blur(10px)}
+.r{margin-top:10px}.r:first-child{margin-top:0}
+.r>span{display:block;font-size:12px;color:var(--dim);margin-bottom:5px}
+.b{display:flex;gap:6px;flex-wrap:wrap}
+button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;min-height:38px;padding:0 12px;border-radius:9px;cursor:pointer;flex:1 0 auto}
+button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#17130a;font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.c button{flex:0 0 38px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
+.c button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #17202a,0 0 0 4px #fff}
+input{width:100%;accent-color:var(--on);height:28px;display:block}
+#hide{position:absolute;right:8px;top:8px;min-height:32px;font-size:13px;flex:none}
+#p.min .r{display:none}#p.min{width:auto;padding:0;background:none;border:0}#p.min #hide{position:static;background:var(--panel)}
+#s{font-size:12px;color:var(--dim);margin-top:10px;font-variant-numeric:tabular-nums}#p.min #s{display:none}
+#l{position:fixed;inset:0;display:grid;place-items:center;background:#8fa3b0;color:#17202a}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="l">Loading</div>
+<section id="p" aria-label="Controls">
+<button id="hide">Hide</button>
+<div class="r"><span>Motion</span><div class="b" id="motion"></div></div>
+<div class="r"><span>Jersey</span><div class="b c" id="jersey"></div></div>
+<div class="r"><span>People</span><div class="b" id="count"><button data-v="1" aria-pressed="true">One</button><button data-v="12">Team of 12</button><button data-v="60">60</button></div></div>
+<div class="r"><span>Detail</span><div class="b" id="detail"><button data-v="" aria-pressed="true">Auto</button><button data-v="0">Near</button><button data-v="1">Middle</button><button data-v="2">Far</button></div></div>
+<div class="r"><span id="wl">Wind over the deck</span><input id="wind" type="range" min="0" max="1.6" step=".05" value=".6" aria-labelledby="wl"></div>
+<div id="s"></div>
+</section>
+<script type="module">/*APP*/</script>
+</body>
+</html>
