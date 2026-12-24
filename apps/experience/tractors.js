@@ -9,7 +9,7 @@ import { box } from './obstacles.js'
 import { createMap, findRoute } from './route.js'
 import { TOW_SPEED, TOW_REVERSE } from './tow.js'
 
-const FRONT = 0.92,
+export const FRONT = 0.92,
   REAR = 0.965,
   AXLES = FRONT + REAR,
   LOCK = (equipment.types.tractor.steer_limit * Math.PI) / 180,
@@ -218,8 +218,9 @@ export function createTractors({ gear, supported, changed, links }) {
     t.v = b.dir * r.v
     place(t)
   }
-  // Send a tractor to a place. extra: more rectangles to stay out of.
-  function send(t, goals, extra, done) {
+  // Find a route for a tractor. extra: more rectangles to stay out of. from: where it
+  // will start, if that is not where it stands now.
+  function find(t, goals, extra = [], from = t) {
     const boxes = links.obstacles
         .around({ part: 'low', dy: t.dy, tractor: t })
         .flatMap((o) => o.boxes)
@@ -227,14 +228,22 @@ export function createTractors({ gear, supported, changed, links }) {
       blocked = createMap(boxes, supported),
       vehicle = { rear: REAR, axles: AXLES, back: t.back - 0.1, front: 1.95, half: 1.05, lock: LOCK * 0.85 }
     // goals: the last ones are a straight run that follows the search.
-    const path = findRoute({ x: t.x, z: t.z, heading: t.heading }, goals[0], blocked, vehicle)
-    if (!path) return false
+    const path = findRoute({ x: from.x, z: from.z, heading: from.heading }, goals[0], blocked, vehicle)
+    if (!path) return null
     for (const g of goals.slice(1)) path.push({ ...g, dir: -1, steer: 0 })
     // Keep headings continuous for the interpolation.
     for (let i = 1; i < path.length; i++) {
       const d = path[i].heading - path[i - 1].heading
       path[i].heading = path[i - 1].heading + Math.atan2(Math.sin(d), Math.cos(d))
     }
+    return path
+  }
+  function send(t, goals, extra, done) {
+    const path = find(t, goals, extra)
+    if (path) drive(t, path, done)
+    return !!path
+  }
+  function drive(t, path, done) {
     release(t)
     t.moved = true
     t.route = {
@@ -245,7 +254,12 @@ export function createTractors({ gear, supported, changed, links }) {
       v: 0,
       done,
     }
-    return true
+  }
+  // Move a tractor that is led by something else, such as a planned tow.
+  function put(t, pose) {
+    if (!gear.loose.get(t.id)) release(t)
+    Object.assign(t, pose, { moved: true })
+    place(t)
   }
   function step(dt) {
     if (!dt) return false
@@ -266,6 +280,9 @@ export function createTractors({ gear, supported, changed, links }) {
     ride,
     step,
     send,
+    find,
+    drive,
+    put,
     // Go to the end of a route at once.
     skip(t) {
       const r = t.route

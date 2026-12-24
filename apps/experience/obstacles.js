@@ -130,11 +130,16 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
     }
   }
   const island = footprint(model.getObjectByName('Island'), 0, 0.3),
-    deflectors = [1, 2, 3, 4].map((n) => ({
-      part: machinery.parts['deflector_' + n],
-      box: footprint(machinery.parts['deflector_' + n].node, tracks[n].a, 0.3),
-      label: 'blast deflector ' + n,
-    }))
+    // Measured lying flat. A raised deflector covers less of the deck.
+    deflectors = [1, 2, 3, 4].map((n) => {
+      const part = machinery.parts['deflector_' + n],
+        value = part.value
+      machinery.set(part.id, 0)
+      model.updateMatrixWorld(true)
+      const flat = footprint(part.node, tracks[n].a, 0.3)
+      machinery.set(part.id, value)
+      return { part, box: flat, label: 'blast deflector ' + n }
+    })
 
   // The raised barricade: a wall between its two stanchions.
   const net = machinery.parts.barricade,

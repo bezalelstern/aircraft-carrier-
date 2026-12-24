@@ -63,6 +63,15 @@ nav{display:none}
 #ops #director[aria-pressed=true]{background:#95e1d8;color:#102635}
 #ops #rates button,#ops .transport button{padding-inline:4px}
 #ops #now{color:#91e6db;letter-spacing:.06em}
+#ops #story{width:100%;margin-top:5px}
+#ops #story[aria-pressed=true]{background:#ffce95;color:#281b10}
+#ops #storyPanel{margin-top:6px}
+#ops #rates{margin-top:6px}
+#storySteps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0;padding:0;list-style:none}
+#storySteps li{padding:5px 2px;text-align:center;border-radius:7px;background:#ffffff0d;color:#9fbdd1;font:600 11px system-ui}
+#storySteps li[aria-current=step]{background:#95e1d8;color:#102635}
+#ops #storyNote{margin:7px 0 0;color:#d6e8f3;font:500 11px/1.45 system-ui}
+#ops section[inert]{opacity:.4}
 #ops .cine{padding:8px;background:#02121d55;border-radius:10px;margin:6px 0}
 #ops .cine h2{margin:0 0 6px}
 #ops #seek{height:21px}
@@ -76,6 +85,8 @@ nav{display:none}
 <div id="panels">
 <section data-tab="Flight">
  <div class="row"><button id="explore" aria-pressed="true">Explore</button><button id="launch">Launch</button><button id="landing">Landing</button></div>
+ <button id="story" class="go" aria-pressed="false">Play the deck story</button>
+ <div id="storyPanel" class="card" hidden><ol id="storySteps"></ol><p id="storyNote" role="status"></p></div>
  <footer hidden>
   <div class="cine">
   <h2>Camera &nbsp; / &nbsp; <span id="now">Chase</span></h2>

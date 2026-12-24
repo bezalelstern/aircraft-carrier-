@@ -142,6 +142,7 @@ async function start(){
  if(extension)flight=await extension({renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
+  time:()=>t,
   fleet,squad,stand,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   env:()=>({dusk:Math.min(1,clock.value),storm,glow:glowing,pixels:innerHeight*sharp.ratio})})

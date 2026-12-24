@@ -26,7 +26,16 @@ export const lenses = {
   long: 'Long lens',
   lift: 'Elevator',
 }
-export function cameras({ cam, c, model, jetRoot, canvas }) {
+// Shots that only the deck story uses.
+export const shots = {
+  quarter: 'Front quarter',
+  bow3: 'High front',
+  high: 'Deck crane',
+  bar: 'Nose gear',
+  tug: 'Tractor',
+  ship: 'Ship behind',
+}
+export function cameras({ cam, c, model, jetRoot, canvas, tug }) {
   const up = V(0, 1, 0),
     look = { yaw: 0, pitch: 0 },
     pan = { x: 0, y: 0 }
@@ -164,6 +173,42 @@ export function cameras({ cam, c, model, jetRoot, canvas }) {
         target = M(184, 12, 0)
         fov = 52
         break
+      case 'quarter':
+        eye = J(19 * back, 5.2, -13 * back)
+        fov = 46
+        break
+      case 'bow3':
+        eye = J(24 * back, 9, 15 * back)
+        fov = 44
+        break
+      case 'bar':
+        eye = J(15 * back, 2.6, -8.5 * back)
+        target = J(8.5, 1, 0)
+        fov = 42
+        break
+      case 'high':
+        eye = M(172, 47, 26)
+        fov = clamp(2100 / eye.distanceTo(focus), 24, 52)
+        break
+      case 'ship': {
+        // The jet in front, the ship behind it, wherever the circuit is.
+        const away = focus.clone().sub(M(170, 25, 0)).setY(0).normalize()
+        eye = focus
+          .clone()
+          .addScaledVector(away, 29 * back)
+          .add(V(-away.z * 7, 4.5, away.x * 7))
+        fov = 40
+        break
+      }
+      case 'tug': {
+        // Beside the tractor, with the aircraft that it serves behind it.
+        const p = tug(),
+          q = (u, y, v) => M(p.x + Math.cos(p.heading) * u - Math.sin(p.heading) * v, 20 + y, p.z - Math.sin(p.heading) * u - Math.cos(p.heading) * v)
+        eye = q(9 * back, 5.5, 8 * back)
+        target = q(-1, 0.8, 0)
+        fov = 50
+        break
+      }
       case 'long':
         fixed([398, 49, 121], 2, 14)
         break

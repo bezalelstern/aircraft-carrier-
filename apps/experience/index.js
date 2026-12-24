@@ -1,4 +1,4 @@
-import { cameras, lenses } from './camera.js'
+import { cameras, lenses, shots } from './camera.js'
 import { lens } from './lens.js'
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
@@ -10,9 +10,10 @@ import { createAudio } from './audio.js'
 import { createMachinery } from './machinery.js'
 import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
-import { box, createObstacles } from './obstacles.js'
+import { box, createObstacles, overlap } from './obstacles.js'
 import { createTow } from './tow.js'
 import { createHawkeyes } from './hawkeye.js'
+import { createStory, SPOT, TRACTOR_ID } from './story.js'
 
 const $ = (id) => document.getElementById(id),
   V = (...args) => new THREE.Vector3(...args),
@@ -205,6 +206,7 @@ registerExperience(async (api) => {
     model,
     jetRoot: jet.root,
     canvas: api.renderer.domElement,
+    tug: () => tractors.list.find((t) => t.id === TRACTOR_ID),
   })
   const grade = lens(api.renderer)
   let quality = innerWidth < 720 ? 'mobile' : 'cinema',
@@ -270,11 +272,12 @@ registerExperience(async (api) => {
   )
   $('catPick').append(...catButtons)
   mark(catButtons, catButtons[1])
-  const rateButtons = [0.1, 0.25, 0.5, 1, 2].map((r) =>
+  const RATES = [0.1, 0.25, 0.5, 1, 2, 4]
+  const rateButtons = RATES.map((r) =>
     button(r + '×', () => {
       audio.reset()
       rate = r
-      mark(rateButtons, rateButtons[[0.1, 0.25, 0.5, 1, 2].indexOf(r)])
+      mark(rateButtons, rateButtons[RATES.indexOf(r)])
     }),
   )
   $('rates').append(...rateButtons)
@@ -294,6 +297,48 @@ registerExperience(async (api) => {
       return `Bolter: the hook passes all three wires and the jet goes around. Touch down earlier to trap.`
     return `Catches wire ${s.wire + 1}. The arresting gear is tuned to stop it in ${s.stopRun.toFixed(0)} m, ${s.peak.toFixed(1)} g peak.`
   }
+  // What the seconds of a part of the story mean to the viewer.
+  const STEPS = [
+    ['Tow out', 'parked', 'hooking', 'towed', 'unhooking'],
+    ['Start', 'starting'],
+    ['Taxi', 'taxi_out', 'spreading'],
+    ['Launch', 'launching'],
+    ['Circuit', 'circuit', 'go_around'],
+    ['Land', 'landing'],
+    ['Clear', 'taxi_in', 'stopping'],
+    ['Park', 'waiting', 'pushed'],
+  ]
+  $('storySteps').append(...STEPS.map(([name]) => make('li', { textContent: name })))
+  let painted = ''
+  function paintStory() {
+    const s = story.state(),
+      state = ['hooking', 'unhooking'].includes(s.state) && s.sent === 'meet' ? 'pushed' : s.state,
+      t = Math.floor(s.clock),
+      stamp = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
+    if (painted !== stamp + s.state + s.why + s.fault) {
+      painted = stamp + s.state + s.why + s.fault
+      STEPS.forEach(([, ...states], i) => {
+        const li = $('storySteps').children[i]
+        if (states.includes(state)) li.setAttribute('aria-current', 'step')
+        else li.removeAttribute('aria-current')
+      })
+      $('phase').textContent = s.text
+      $('stamp').textContent = `Round ${s.cycle} · ${stamp}`
+      $('storyNote').textContent = s.fault
+        ? 'Stopped: ' + s.fault
+        : s.why
+          ? 'Waiting: ' + s.why + '.'
+          : s.note
+            ? s.note + '.'
+          : `Landing area ${s.strip === 'clear' ? 'clear' : 'foul'}. ${s.landed} ${s.landed === 1 ? 'landing' : 'landings'} so far.`
+    }
+    const r = flight.mode() ? flight.readings() : { speed: 0, height: 0, g: 0, pitch: 0 },
+      tenth = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)
+    gauges[0].textContent = r.speed.toFixed(0)
+    gauges[1].textContent = tenth(r.height)
+    gauges[2].textContent = tenth(r.g)
+    gauges[3].textContent = tenth(r.pitch)
+  }
   function paintFlight() {
     const t = flight.time(),
       r = flight.readings()
@@ -308,6 +353,20 @@ registerExperience(async (api) => {
     gauges[3].textContent = tenth(r.pitch)
   }
   function chase() {
+    if (story?.on) {
+      const s = story.state(),
+        shot = view === 'director' ? story.shot() : view,
+        clip = ['launch', 'landing'].includes(flight.mode())
+      director.aim(
+        shot,
+        clip ? flight.time() : s.clock,
+        clip ? flight.mode() : 'landing',
+        clip ? flight.solve(flight.mode()).sum : { td: -99, t0: -99 },
+        quality,
+      )
+      $('now').textContent = lenses[director.active] || shots[director.active] || 'Free orbit'
+      return
+    }
     if (!flight.mode()) return
     director.aim(
       view,
@@ -322,7 +381,7 @@ registerExperience(async (api) => {
     director.release()
     view = key
     $('framing').value = key
-    c.enabled = !flight.mode() || view === 'orbit'
+    c.enabled = !(flight.mode() || story?.on) || view === 'orbit'
     mark(['follow', 'pilot', 'side', 'orbit', 'director'].map($), $(key))
     chase()
   }
@@ -346,7 +405,7 @@ registerExperience(async (api) => {
   let saved
   $('saveLens').onclick = () => {
     saved = {
-      key: flight.mode() ? view : null,
+      key: flight.mode() || story.on ? view : null,
       pos: cam.position.toArray(),
       target: c.target.toArray(),
       fov: cam.fov,
@@ -364,7 +423,7 @@ registerExperience(async (api) => {
       $('status').textContent = 'Save a view first'
       return
     }
-    if (flight.mode() && saved.key && saved.key !== 'orbit') choose(saved.key)
+    if ((flight.mode() || story.on) && saved.key && saved.key !== 'orbit') choose(saved.key)
     else {
       watch = null
       choose('orbit')
@@ -382,7 +441,7 @@ registerExperience(async (api) => {
     seek(x)
   }
   function frameStep(n) {
-    if (flight.mode()) scrub((Math.round(flight.time() * 30) + n) / 30)
+    if (flight.mode() && !story.on) scrub((Math.round(flight.time() * 30) + n) / 30)
   }
   $('backFrame').onclick = () => frameStep(-1)
   $('nextFrame').onclick = () => frameStep(1)
@@ -390,7 +449,7 @@ registerExperience(async (api) => {
     if (e.target.matches('input,select,button') || e.ctrlKey || e.metaKey)
       return
     if (e.key === 'p') capture = true
-    if (!flight.mode()) return
+    if (!flight.mode() && !story.on) return
     if (e.key === ' ') {
       e.preventDefault()
       $('pause').click()
@@ -400,8 +459,97 @@ registerExperience(async (api) => {
     if (e.key === 'd') choose('director')
     if (e.key === 'c') choose('pilot')
   })
-  const modeButtons = () => [$('explore'), $('launch'), $('landing')]
+  const modeButtons = () => [$('explore'), $('launch'), $('landing'), $('story')]
+  // The viewer only watches the story. Controls that would change the deck rest.
+  function lockDeck(on) {
+    for (const s of $('panels').querySelectorAll('[data-tab]'))
+      if (['Jet', 'Deck', 'Tractors'].includes(s.dataset.tab)) s.inert = on
+    $('storyPanel').hidden = !on
+    $('story').textContent = on ? 'Stop the deck story' : 'Play the deck story'
+    // An upright phone needs its height for the picture.
+    if (on && cam.aspect < 0.8) fold(true)
+    for (const id of ['seek', 'backFrame', 'nextFrame', 'again', 'result', 'launchSetup', 'condTitle', 'conditions']) $(id).hidden = on
+  }
+  function playStory() {
+    stop()
+    dropTow()
+    if (hawkeyes.clear()) listOthers()
+    release()
+    moved.clear()
+    watch = null
+    original = getDeck()
+    tractors.reset(true)
+    for (const p of Object.values(machinery.parts)) {
+      machinery.cancel(p.id)
+      if (p.group === 'lifts' || p.id === 'barricade' || p.type === 'wire') machinery.set(p.id, 0)
+    }
+    for (const n of [1, 2, 3, 4]) machinery.halt(n)
+    tractors.ride(height)
+    // The flying layout, without the two aircraft at catapult 2.
+    layout('flight', true)
+    for (const n of [1, 2, 3, 4]) {
+      machinery.set('deflector_' + n, 0)
+      machinery.set('shuttle_' + n, 0)
+    }
+    cleared = new Set(['L2'])
+    manual.spot = SPOT
+    jet.number(fleet.rows().find((r) => r.spot === SPOT).modex)
+    jet.root.visible = true
+    audio.reset()
+    ended = false
+    settings = structuredClone(flight.settings)
+    Object.assign(flight.settings, { catapult: 2, launch: { mass: 26000, wind: 25 }, landing: { mass: 19500, wind: 25, aim: 0 } })
+    overrides()
+    const why = story.start()
+    sea = api.time()
+    lockDeck(!why)
+    $('storyNote').textContent = why
+    if (why) {
+      $('storyPanel').hidden = false
+      story.stop()
+      endStory()
+      return
+    }
+    play()
+    pending = true
+    painted = ''
+    mark(modeButtons(), $('story'))
+    $('ops').querySelector('footer').hidden = false
+    choose(view === 'orbit' ? 'director' : view)
+    paintAll()
+    paintStory()
+    chase()
+    shadows.redraw()
+  }
+  let settings = null,
+    sea = 0
+  function endStory() {
+    Object.assign(flight.settings, settings)
+    manual.spot = null
+    moved.clear()
+    cleared = new Set()
+    jet.root.visible = false
+    layout(original)
+    overrides()
+  }
+  $('story').onclick = () => (story.on ? stop() : playStory())
   function stop() {
+    if (story?.on) {
+      director.release()
+      audio.reset()
+      audio.engine?.setVolume(0)
+      story.stop()
+      endStory()
+      lockDeck(false)
+      conditions(shown)
+      play()
+      c.enabled = true
+      $('ops').querySelector('footer').hidden = true
+      mark(modeButtons(), $('explore'))
+      cameraView($('camera').value)
+      paintAll()
+      return
+    }
     if (!flight.mode()) return
     director.release()
     audio.reset()
@@ -417,6 +565,7 @@ registerExperience(async (api) => {
     paintAll()
   }
   function start(key) {
+    if (story.on) stop()
     dropTow()
     if (hawkeyes.clear()) listOthers()
     $('otherNote').textContent = ''
@@ -450,7 +599,7 @@ registerExperience(async (api) => {
     shadows.redraw()
   }
   function seek(x) {
-    if (!flight.mode()) return
+    if (!flight.mode() || story.on) return
     audio.reset()
     pending = true
     flight.seek(x)
@@ -670,10 +819,8 @@ registerExperience(async (api) => {
     if (moving) shadows.redraw()
     return moving
   }
-  function hearManual(paused) {
+  function hearManual(paused, v = manual.values, running = v.throttle > 0.01 || v.ab > 0.01) {
     if (!audio.on || !audio.engine) return
-    const v = manual.values,
-      running = v.throttle > 0.01 || v.ab > 0.01
     audio.engine.setVolume(running && !paused ? 0.52 : 0)
     const p = V(-6, 2.1, 0)
         .applyMatrix4(jet.root.matrixWorld)
@@ -987,6 +1134,39 @@ registerExperience(async (api) => {
     model,
     squad,
     free: (spot) => links.obstacles.around({ part: 'high', spot }),
+  })
+  const story = createStory({
+    flight,
+    machinery,
+    tractors,
+    tow,
+    links,
+    jet,
+    supported,
+    overlap,
+    changed: () => paintAll(),
+    moved: (dt) => dt && shadows.redraw(),
+    // Where the aircraft of the story is parked in this layout.
+    spot() {
+      const r = placement.layouts.B[SPOT]
+      return { x: r.x, z: -r.y, heading: r.heading * D }
+    },
+    // Tell the rest of the deck where it stands. null: it is in the air.
+    hero(p) {
+      if (p) {
+        moved.set(SPOT, { x: p.x, z: p.z, heading: p.heading / D })
+        cleared.delete(SPOT)
+      } else cleared.add(SPOT)
+      overrides()
+    },
+    pose(at, v, { engines, tilt }) {
+      jet.root.position.set(at.x, 20.02, at.z)
+      jet.root.rotation.set(0, at.heading, tilt)
+      jet.pose(v)
+      jet.engines(v.ab, v.throttle, clock)
+      jet.petals(engines * (v.ab > 0.01 ? 1 : 1 - 2 * v.throttle))
+      jet.root.updateWorldMatrix(true, true)
+    },
   })
   $('tug').append(
     new Option('Select a tractor…', ''),
@@ -1338,6 +1518,10 @@ registerExperience(async (api) => {
       choose,
       stop,
       seek,
+      story: playStory,
+      tell: story,
+      parts: machinery.parts,
+      root: jet.root,
       state: () => ({
         mode: flight.mode(),
         t: flight.time(),
@@ -1390,7 +1574,41 @@ registerExperience(async (api) => {
       },
     }
 
+  // dt is already scaled by the replay speed here, as the sea is.
+  function tellStory(dt, paused) {
+    clock += dt
+    story.step(dt)
+    if (!dt) {
+      // Follow the ship, which may still settle in the waves.
+      if (flight.mode()) flight.apply()
+      else story.draw()
+    }
+    if (dirtyRiders) {
+      dirtyRiders = false
+      tractors.ride(height)
+      overrides()
+    }
+    const s = story.state(),
+      sky = env(),
+      flying = flight.mode()
+    jet.light(sky.glow, s.v.wing_fold < 0.5, sky, cam.fov, clock, s.engines > 0)
+    jet.taxi(story.rolling(), dt, sky, cam)
+    paintStory()
+    chase()
+    if (audio.on && audio.engine) {
+      const quiet = paused || !!s.fault
+      if (['launch', 'landing'].includes(flying)) {
+        if (quiet) audio.reset()
+        audio.engine.setVolume(quiet ? 0 : 0.52)
+        if (!quiet) flight.hear(cam, director.active, rate)
+      } else {
+        flight.hush(cam)
+        hearManual(quiet, s.v, s.engines > 0.05)
+      }
+    }
+  }
   function tick(dt, paused, advanced = false) {
+    if (story.on) return tellStory(dt, paused)
     machinery.step(dt)
     if (tractors.step(dt)) shadows.redraw()
     if (work(dt)) shadows.redraw()
@@ -1462,7 +1680,7 @@ registerExperience(async (api) => {
         capture = false
         api.renderer.domElement.toBlob((blob) => {
           if (!blob) return
-          const filename = `Ford-${flight.mode() || 'Sea'}-${flight.time().toFixed(2)}.png`
+          const filename = `Ford-${story.on ? 'Story' : flight.mode() || 'Sea'}-${flight.time().toFixed(2)}.png`
           // A hosted page saves through its host. The offline file uses a link.
           if (store) return void store.save({ filename, data: blob }).catch(() => {})
           const a = document.createElement('a')
@@ -1473,12 +1691,18 @@ registerExperience(async (api) => {
         })
       }
     },
-    locked: () => flight.mode() && view !== 'orbit',
+    locked: () => (flight.mode() || story.on) && view !== 'orbit',
     near: () =>
       ['pilot', 'gear', 'nose', 'belly'].includes(director.active)
         ? 0.025
         : 0.14,
     advance(dt, paused) {
+      if (story.on) {
+        // One clock for ship, sea, aircraft and sound.
+        const delta = paused || story.state().fault ? 0 : Math.min(1, dt * rate)
+        sea += delta
+        return { dt: delta, time: sea, jump: false }
+      }
       if (!flight.mode()) return
       const delta =
         paused || ended || pending
@@ -1497,7 +1721,7 @@ registerExperience(async (api) => {
     },
     // Close views need a near plane close to the camera.
     tracking: () =>
-      (flight.mode() && view !== 'orbit') ||
+      ((flight.mode() || story.on) && view !== 'orbit') ||
       cam.position.distanceTo(c.target) < 60,
     tick,
   }

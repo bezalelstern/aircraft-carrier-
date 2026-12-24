@@ -5,6 +5,7 @@ import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { launch, landing } from '../../Simulation/Web/sim.js'
+import { circuit } from './circuit.js'
 import placement from '../../Aircraft/Layout/Placement.json'
 
 const V = (...args) => new THREE.Vector3(...args)
@@ -178,6 +179,56 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     return mix(a[i], a[i + 1], x - i)
   }
 
+  // The state of a solved flight at one moment, in ship coordinates, for the circuit.
+  function snapshot(key, s) {
+    const r = solve(key),
+      T = key === 'launch' ? catapults[settings.catapult] : TRACK.landing,
+      i = Math.round(s * 60),
+      a = Math.max(0, i - 3),
+      b = Math.min(r.x.length - 1, i + 3),
+      rate = (k) => ((r[k][b] - r[k][a]) * 60) / (b - a),
+      state = {
+        x: T.p.x + Math.cos(T.a) * r.x[i],
+        z: T.p.z - Math.sin(T.a) * r.x[i],
+        heading: T.a,
+        height: r.z[i],
+        climb: rate('z'),
+        speed: rate('x'),
+        air: r.vair[i],
+        accel: key === 'launch' ? rate('vair') : 0,
+      }
+    for (const k of ['th', 'al', 'thr', 'ab', 'gear', 'flaps', 'hook', 'pitch', 'roll', 'rudder']) state[k] = r[k][i]
+    return state
+  }
+  // From this moment of the launch, or from the start of a broken off approach, to
+  // the start of the approach.
+  const pattern = (from, again) =>
+    circuit(again ? snapshot('landing', 0) : snapshot('launch', from), snapshot('landing', 0), {
+      wind: settings.landing.wind * KT,
+      mass: settings.landing.mass,
+      again,
+    })
+  // Play a flight as a part of the deck story: nothing on deck is reset.
+  function cue(key, own) {
+    mode = key
+    if (key === 'launch') TRACK.launch = catapults[(cat = settings.catapult)]
+    run = own ? { ...own, sum: {} } : solve(key)
+    t = 0
+    prevRun = null
+    duration = own ? own.seconds : run.x.length / 60
+    effects.visible = jet.root.visible = true
+    apply()
+  }
+  // Hand the aircraft over to the next part of the story, where it is now.
+  function leave() {
+    const v = {}
+    if (mode !== 'circuit') for (const k of ['mc', 'nc', 'flaps', 'hook', 'fold', 'thr', 'th']) v[k] = val(k)
+    mode = null
+    effects.visible = false
+    updateBall(null)
+    return v
+  }
+
   function start(key) {
     if (mode === 'launch') release()
     mode = key
@@ -212,7 +263,37 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     audio.engine?.setVolume(0)
   }
 
+  function fly() {
+    const at_ = (k) => {
+      const a = run[k],
+        x = clamp(t * run.fps, 0, a.length - 1.001),
+        i = Math.floor(x)
+      return mix(a[i], a[i + 1], x - i)
+    }
+    const root = jet.root,
+      p = V(at_('x'), DECK + at_('y'), at_('z')),
+      world = p.clone().add(model.position)
+    root.rotation.set(-at_('bank'), at_('heading'), at_('th'))
+    // Away from the ship: undo her motion in the waves.
+    root.position.copy(model.worldToLocal(world))
+    root.quaternion.premultiply(model.getWorldQuaternion(new THREE.Quaternion()).invert())
+    jet.pose({
+      gear: at_('gear'),
+      hook: at_('hook'),
+      flaps: at_('flaps'),
+      pitch: at_('pitch'),
+      roll: at_('roll'),
+      rudder: at_('rudder'),
+    })
+    jet.engines(at_('ab'), at_('thr'), t)
+    jet.petals(at_('ab') > 0.01 ? 1 : 1 - 2 * at_('thr'))
+    root.updateWorldMatrix(true, true)
+    shown = { vair: at_('vair'), z: at_('y'), g: at_('g'), th: at_('th'), thr: at_('thr'), ab: at_('ab'), hook: at_('hook'), gear: at_('gear') }
+  }
+  let shown = null
+
   function apply() {
+    if (mode === 'circuit') return fly()
     const x = val('x'),
       S = run.sum,
       L = mode === 'launch'
@@ -423,12 +504,36 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     prevRun = run
   }
 
+  // Between the flights of a story only wind and sea are heard from the deck.
+  function hush(cam) {
+    const where = { dist: Math.max(5, cam.position.distanceTo(jet.root.getWorldPosition(V()))), pan: 0 }
+    audio.deck.update(
+      {
+        places: { cat: where, jbd: where, jet: where, wire: where },
+        speeds: { shuttle: 0, jbd: 0, gear: 0, flaps: 0, fold: 0, hook: 0, pay: 0 },
+        roll: 0,
+        scrape: 0,
+        wind: settings.landing.wind * KT,
+        inside: false,
+        slow: false,
+        cut: false,
+      },
+      audio.ctx.currentTime,
+    )
+  }
+
   const ended = () => t >= duration
   return {
     settings,
     catapults,
     recovery: TRACK.landing,
     solve,
+    snapshot,
+    pattern,
+    cue,
+    leave,
+    hush,
+    shown: () => shown,
     start,
     stop,
     apply,
@@ -439,6 +544,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     time: () => t,
     duration: () => duration,
     heading: () => TRACK[mode].a,
+    value: (k) => val(k),
     seek(x) {
       t = clamp(x, 0, duration)
       apply()
@@ -448,12 +554,14 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     },
     // Are the wheels rolling on the deck? The taxi light follows this.
     rolling() {
+      if (mode === 'circuit') return false
       const S = run.sum,
         aboard = mode === 'launch' ? !(t >= S.off) : t >= S.td && !(S.off && t >= S.off)
       return aboard && !ended() && Math.abs(val('vdeck')) > 0.3
     },
     phase() {
       const S = run.sum
+      if (mode === 'circuit') return 'Landing pattern'
       if (ended()) return 'Complete'
       if (mode === 'launch')
         return t < S.t0 ? 'On deck' : t < S.off ? 'Launching' : 'Climb'
@@ -462,6 +570,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     },
     // Instrument readings at the current time.
     readings() {
+      if (mode === 'circuit') return { speed: shown.vair / KT, height: shown.z, g: shown.g, pitch: shown.th / D }
       return {
         speed: val('vair') / KT,
         height: val('z'),
