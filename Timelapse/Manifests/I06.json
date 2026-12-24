@@ -1,0 +1,24 @@
+{
+  "id": "I06",
+  "parent": "I05",
+  "track": "integration",
+  "date": "2026-12-24T02:27:58.961966+00:00",
+  "summary": "Let the jet fly free after a missed catch",
+  "camera": "Tail",
+  "source": "Snapshots/I06.html",
+  "image": "Frames/I06.jpg",
+  "frame_sha256": "fdae8051dd53c7d889d055c8e0e3a276703137aad9c7c95a8d444e522e2191e7",
+  "experience": "I06",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 31312234,
+  "sha256": "15c488c3254c2d9df413b25b5ba41349e01c89061432f57ff5e3e6dafd87e85c"
+}

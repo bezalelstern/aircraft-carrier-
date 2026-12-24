@@ -54,7 +54,7 @@ These features need a scope decision before implementation.
 | --- | --- | --- |
 | Recovery | I03 shares E04 wire rendering. The [landing viewer](../../Landing/README.md) owns its pilot, gusts and wave-off logic. The barricade stays stowed in I03. | Compare a normal catch, a missed catch and a wave-off in both viewers. Check that only one system drives each wire. |
 | Cockpit | The panels are static. | Compare any live instruments with the existing flight readouts during playback, pause and rewind. |
-| Deck | Jet controls lack collision checks. Tractors use box footprints and cannot tow. Launch clearance temporarily hides parked aircraft. | Check clearance near the island and lifts, then verify parked aircraft return after each launch. |
+| Deck | Jet controls lack collision checks. Tractors use box footprints. Since I05 they tow F/A-18F. Launch clearance temporarily hides parked aircraft. | Check clearance near the island and lifts, then verify parked aircraft return after each launch. |
 
 ## Evidence for closing an item
 

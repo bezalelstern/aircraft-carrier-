@@ -15,11 +15,13 @@ export const layouts={
 }
 // Replace the painted 202 with each aircraft's own number. Only a few small
 // rectangles of the paint change, so all aircraft keep one texture.
-function numbered(material,atlas,strip){
+// one: a uniform with the cell of a single aircraft, for the rigged model.
+export function numbered(material,atlas,strip,one){
  const list=a=>a.map(r=>`vec4(${r.map(x=>x.toFixed(6)).join(',')})`).join(','),n=numbers.rects.length
  material.onBeforeCompile=shader=>{
   shader.uniforms.numberMap={value:atlas}
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 modex;varying vec2 vModex;').replace('#include <uv_vertex>','#include <uv_vertex>\nvModex=modex;')
+  if(one)shader.uniforms.modex=one
+  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>\n${one?'uniform':'attribute'} vec2 modex;varying vec2 vModex;`).replace('#include <uv_vertex>','#include <uv_vertex>\nvModex=modex;')
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
    varying vec2 vModex;uniform sampler2D numberMap;
    const vec4 places[${n}]=vec4[${n}](${list(numbers.rects)});
@@ -34,8 +36,9 @@ function numbered(material,atlas,strip){
     }
    }`)
  }
- material.userData.variant='numbered'+strip
+ material.userData.variant='numbered'+strip+(one?'one':'')
 }
+const cell=i=>[i%numbers.columns*numbers.step[0],Math.floor(i/numbers.columns)*numbers.step[1]]
 export async function jets(anisotropy){
  const [scene,atlas]=await Promise.all([parseModel(file),new T.TextureLoader().loadAsync(digits)])
  atlas.flipY=false;atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=anisotropy
@@ -89,16 +92,19 @@ export async function jets(anisotropy){
    const i=numbers.numbers.indexOf(p.modex)
    if(i<0)throw Error('No painted number '+p.modex)
    const at=new T.Vector3(p.x,20,-p.y)
-   return {spot,at,near:false,heading:p.heading,modex:p.modex,spread:p.wings==='spread',active:spot in placement.active_in_B,offset:[i%numbers.columns*numbers.step[0],Math.floor(i/numbers.columns)*numbers.step[1]],
-    matrix:new T.Matrix4().makeRotationY(p.heading*D).setPosition(at)}
+   return {spot,at,near:false,heading:p.heading,modex:p.modex,spread:p.wings==='spread',active:spot in placement.active_in_B,offset:cell(i),home:{x:p.x,z:-p.y,heading:p.heading},matrix:new T.Matrix4()}
   })
   build()
  }
  // The integrated viewer hides an aircraft (it is replaced by the rigged model,
- // or it blocks a catapult) or lowers it with a lift. spot -> {hidden,dy}.
+ // or it blocks a catapult), lowers it with a lift or parks it elsewhere.
+ // spot -> {hidden,dy,pose:{x,z,heading in degrees}}.
  function build(){
   list=all.filter(r=>!over.get(r.spot)?.hidden)
-  for(const r of list){r.at.y=20+(over.get(r.spot)?.dy||0);r.matrix.elements[13]=r.at.y}
+  for(const r of all){
+   const o=over.get(r.spot),p=o?.pose||r.home
+   r.at.set(p.x,20+(o?.dy||0),p.z);r.heading=p.heading;r.matrix.makeRotationY(p.heading*D).setPosition(r.at)
+  }
   shadow.count=0;list.filter(r=>!r.spread).forEach((r,i)=>{shadow.setMatrixAt(i,M.multiplyMatrices(r.matrix,shadow.userData.base));shadow.count=i+1})
   shadow.instanceMatrix.needsUpdate=true
   fill(sets.catapult,list.filter(r=>r.spread));lights.show(list);stale=true
@@ -117,5 +123,10 @@ export async function jets(anisotropy){
   const parked=list.filter(r=>!r.spread)
   fill(sets.medium,parked.filter(r=>r.near));fill(sets.light,parked.filter(r=>!r.near))
  }
- return {group,show,update,shadow,lights,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ // Paint numbers on the rigged model. Returns a function that sets the number.
+ function badge(material){
+  const one={value:new T.Vector2()};numbered(material,atlas,0,one);material.needsUpdate=true
+  return modex=>one.value.set(...cell(Math.max(0,numbers.numbers.indexOf(modex))))
+ }
+ return {group,show,update,shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

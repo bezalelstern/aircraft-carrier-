@@ -1,0 +1,24 @@
+{
+  "id": "I05",
+  "parent": "I04",
+  "track": "integration",
+  "date": "2026-12-24T02:24:56.626726+00:00",
+  "summary": "Tractors tow jets, taxi light on while rolling",
+  "camera": "Follow",
+  "source": "Snapshots/I05.html",
+  "image": "Frames/I05.jpg",
+  "frame_sha256": "85fecdebf280ace9f8a5b2b9606f1107fb068232c358de275734ef2ea5f84d55",
+  "experience": "I05",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 31312106,
+  "sha256": "77b5195a3f74990eb31f1bee3fb32ecba28d78c8110806532f5c7b0d139ab9cf"
+}

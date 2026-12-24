@@ -86,7 +86,7 @@ export function spray(scene,sea){
    fragmentShader:`
     varying float alpha; varying vec3 sprite;
     uniform sampler2D sprayMap,sheetMap; uniform float contactMode;
-    uniform float storm,dusk;
+    uniform float storm,dusk,night;
     void main(){
       vec2 uv=gl_PointCoord-.5;
       float mask=1.-smoothstep(.05,.5,length(uv));
@@ -102,6 +102,7 @@ export function spray(scene,sea){
         tint=mix(tint,vec3(.73,.81,.86),storm);
       }
       tint=mix(tint,vec3(1.,.73,.53),dusk*(.75-.59*storm));
+      tint=mix(tint,vec3(.10,.15,.25),night);
       gl_FragColor=vec4(tint,alpha*mask);
     }`
  }))

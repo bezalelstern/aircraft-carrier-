@@ -1,6 +1,7 @@
 // The two flight sequences: catapult launch from any of the four catapults and an
 // arrested landing. Simulation/Web/sim.js computes both from the chosen weight,
 // wind and touchdown point.
+import { airborne, worldBlend } from './frames.mjs'
 import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
@@ -171,6 +172,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     prevRun = null
     duration = run.x.length / 60
     if (mode === 'launch') machinery.halt(cat)
+    jet.number(L1.modex)
     effects.visible = jet.root.visible = true
     apply()
   }
@@ -231,19 +233,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
         p.material.opacity = 0.42 * (1 - k / 1.3)
       }
     })
-    // The ship is offset from the ocean origin and moves with the waves.
-    // Fade out deck motion as the aircraft leaves the immediate vicinity.
-    const free = L
-      ? smoothstep(t, S.off, S.off + 3)
-      : S.td == null
-        ? 1
-        : 1 - smoothstep(t, S.td - 4, S.td - 0.1)
-    if (free > 0) {
-      const world = root.position.clone().add(model.position)
-      root.position.lerp(model.worldToLocal(world), free)
-      const inv = model.getWorldQuaternion(new THREE.Quaternion()).invert()
-      root.quaternion.premultiply(new THREE.Quaternion().slerp(inv, free))
-    }
+    worldBlend(model, root, airborne(t, S))
     if (L) {
       machinery.set('deflector_' + cat, 50 * val('jbd'))
       machinery.set('shuttle_' + cat, val('shut'))
@@ -419,6 +409,12 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     },
     advance(dt) {
       t = Math.min(duration, t + dt)
+    },
+    // Are the wheels rolling on the deck? The taxi light follows this.
+    rolling() {
+      const S = run.sum,
+        aboard = mode === 'launch' ? !(t >= S.off) : t >= S.td && !(S.off && t >= S.off)
+      return aboard && !ended() && Math.abs(val('vdeck')) > 0.3
     },
     phase() {
       const S = run.sum

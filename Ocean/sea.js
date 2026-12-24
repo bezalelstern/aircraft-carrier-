@@ -172,6 +172,12 @@ export function ocean(scene,ship,renderer,params){
   float clearDusk=dusk*(1.-smoothstep(.28,.7,storm));
   fogTint*=mix(vec3(1.),vec3(.68,.71,.86),edgeHaze*clearDusk);
   col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
+  if(night>0.){
+   float toMoon=max(0.,dot(R,solar));
+   vec3 late=moonlit(col)+vec3(.50,.62,.86)*(.42*pow(toMoon,420.)+.035*pow(toMoon,45.))*(1.-cover(storm))*(1.-shadeRaw);
+   late=mix(late,nightHorizon(storm),farFade);
+   col=mix(col,late,night);
+  }
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`

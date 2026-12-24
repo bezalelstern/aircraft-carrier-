@@ -135,6 +135,79 @@ with sync_playwright() as p:
     step(.1)
     assert state()['tug'] is None
 
+    # Towing: a tractor drives to a parked jet, takes the bar and moves it.
+    spot = lambda n: js("s=>{const e=document.querySelector('#towSpot');e.value=s;e.onchange()}", n)
+    total = draw()['jets']['aircraft']
+    spot('D3')
+    click('#towGo')
+    text = js("document.querySelector('#towNote').textContent")
+    print(text)
+    assert state()['tow'] is None and 'in front of the nose' in text
+    spot('C2')
+    click('#towGo')
+    assert state()['tow']['state'] == 'coming'
+    step(2)
+    click('#towGo')
+    assert state()['tow'] is None
+    click('#towGo')
+    for _ in range(300):
+        step(.5)
+        if state()['tow']['state'] != 'coming':
+            break
+    step(2)
+    at = state()['tow']
+    assert at['state'] == 'hooked' and state()['taxi'] == 0, at
+    assert draw()['jets']['aircraft'] == total - 1
+    pg.keyboard.down('w')
+    step(8)
+    assert state()['taxi'] == 1
+    pg.keyboard.down('d')
+    step(6)
+    draw()
+    assert framed(), state()
+    shot('ui-tow')
+    pg.keyboard.up('d')
+    pg.keyboard.up('w')
+    step(4)
+    now = state()['tow']
+    print('towed', at, now, state()['tug']['note'])
+    assert abs(now['x'] - at['x']) + abs(now['z'] - at['z']) > 10 and abs(now['heading'] - at['heading']) > 10
+    assert state()['taxi'] == 0
+    # The sliders work on the towed aircraft too.
+    tab('Jet')
+    js("const s=document.querySelector('#jetSpot');s.value='C2'")
+    click('#jetTake')
+    assert state()['tow']['state'] == 'hooked' and state()['manual']
+    press('#presets', 'Pilot boarding')
+    step(5)
+    assert state()['manual']['canopy'] == 1
+    click('#jetTake')
+    assert state()['tow']['state'] == 'hooked'
+    tab('Tractors')
+    click('#towGo')
+    step(4)
+    assert state()['tow'] is None and state()['manual'] is None
+    assert draw()['jets']['aircraft'] == total
+    # It stays where it was left, and can be fetched from there.
+    click('#towGo')
+    again = state()['tow']
+    assert abs(again['x'] - now['x']) < .01 and abs(again['z'] - now['z']) < .01, again
+    click('#towSkip')
+    step(2)
+    assert state()['tow']['state'] == 'hooked'
+    # A launch clears the deck of towing.
+    click('#launch')
+    assert state()['tow'] is None
+    js('flightQA.seek(11.5)')
+    step(.5)
+    assert state()['taxi'] == 1, state()
+    js('flightQA.seek(20)')
+    step(1)
+    assert state()['taxi'] == 0, state()
+    click('#explore')
+    assert draw()['jets']['aircraft'] == total and js("document.querySelector('#towBack').hidden")
+    click('#tugAll')
+
     tab('Scene')
     click('[data-deck=parked]')
     assert draw()['jets']['aircraft'] == 34
@@ -143,6 +216,22 @@ with sync_playwright() as p:
     click('[data-deck=flight]')
     assert draw()['jets']['aircraft'] == 24
     shot('ui-scene')
+
+    # Night and the mesh view switch on from the panel and switch back.
+    pressed = lambda sel: js('s=>document.querySelector(s).getAttribute("aria-pressed")', sel) == 'true'
+    click('#night')
+    assert pressed('#night') and not pressed('#sunset')
+    js('lightQA(2,0)')
+    shot('ui-night')
+    click('#mesh')
+    assert pressed('#mesh') and draw()['mesh']
+    shot('ui-mesh')
+    click('#through')
+    assert pressed('#through') and draw()['mesh']
+    click('#solid')
+    assert pressed('#solid') and not draw()['mesh']
+    click('#sunset')
+    js('lightQA(1,0)')
 
     pg.set_viewport_size(dict(width=390, height=844))
     pg.wait_for_function('document.querySelector("canvas").height===844')
@@ -155,6 +244,19 @@ with sync_playwright() as p:
     tab('Jet')
     click('#jetTake')
     shot('ui-phone-jet')
+    click('#jetTake')
+    tab('Tractors')
+    js("s=>{const e=document.querySelector('#towSpot');e.value=s;e.onchange()}", 'H3')
+    click('#towGo')
+    click('#towSkip')
+    step(2)
+    pg.keyboard.down('w')
+    step(4)
+    pg.keyboard.up('w')
+    draw()
+    assert framed(), state()
+    shot('ui-phone-tow')
+    click('#tugAll')
     pg.set_viewport_size(dict(width=844, height=390))
     pg.wait_for_function('document.querySelector("canvas").height===390')
     tab('Deck')
