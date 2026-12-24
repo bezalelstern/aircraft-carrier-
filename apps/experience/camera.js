@@ -1,0 +1,253 @@
+import * as T from 'three'
+const V = (...a) => new T.Vector3(...a),
+  { clamp, lerp } = T.MathUtils
+// All offsets are in model space. Convert once, after both the carrier and the aircraft update.
+export const lenses = {
+  follow: 'Chase',
+  tight: 'Close chase',
+  side: 'Formation',
+  pilot: 'Cockpit',
+  left: 'Left wing',
+  right: 'Right wing',
+  tail: 'Tail',
+  nose: 'Nose',
+  gear: 'Landing gear',
+  belly: 'Underside',
+  pass: 'Fly-by',
+  orbit: 'Free orbit',
+  deck: 'Deck observer',
+  tower: 'Tower',
+  bow: 'Bow',
+  stern: 'Stern',
+  edge: 'Deck edge',
+  water: 'Waterline',
+  drone: 'Drone',
+  heli: 'Helicopter',
+  long: 'Long lens',
+  lift: 'Elevator',
+}
+export function cameras({ cam, c, model, jetRoot, canvas }) {
+  const up = V(0, 1, 0),
+    look = { yaw: 0, pitch: 0 },
+    pan = { x: 0, y: 0 }
+  let active = '',
+    pointer = null,
+    variant = 0
+  const J = (...xyz) => jetRoot.localToWorld(V(...xyz)),
+    M = (...xyz) => model.localToWorld(V(...xyz))
+  function reset() {
+    look.yaw = look.pitch = 0
+    pointer = null
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (active !== 'pilot') return
+    pointer = e.pointerId
+    canvas.setPointerCapture(pointer)
+    pan.x = e.clientX
+    pan.y = e.clientY
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (pointer !== e.pointerId) return
+    look.yaw = clamp(look.yaw + (e.clientX - pan.x) * 0.005, -2.45, 2.45)
+    look.pitch = clamp(look.pitch + (e.clientY - pan.y) * 0.005, -0.85, 0.65)
+    pan.x = e.clientX
+    pan.y = e.clientY
+  })
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    canvas.addEventListener(k, () => (pointer = null))
+  canvas.addEventListener('dblclick', reset)
+  function aim(key, t, mode, S, quality) {
+    if (key === 'orbit') {
+      active = key
+      return
+    }
+    const L = mode === 'launch',
+      focus = J(0, 1.9, 0),
+      portrait = clamp((1.3 - cam.aspect) / 0.85, 0, 1)
+    const selected = key === 'director' ? edit(t, L, S, variant, portrait) : key
+    if (active !== selected) reset()
+    active = selected
+    const back = 1 + 0.48 * portrait
+    let eye,
+      target = focus,
+      fov = 39,
+      attached = false
+    const rig = (xyz, point, lens) => {
+      eye = J(...xyz)
+      target = J(...point)
+      fov = lens
+      attached = true
+    }
+    const fixed = (xyz, min = 7, max = 46) => {
+      eye = M(...xyz)
+      fov = clamp(1450 / eye.distanceTo(focus), min, max)
+    }
+    switch (selected) {
+      case 'pilot': {
+        const reduced =
+          matchMedia('(prefers-reduced-motion: reduce)').matches ||
+          quality === 'mobile'
+        const tremor = reduced
+          ? 0
+          : 0.003 * Math.sin(37 * t) +
+            0.025 * Math.exp(-Math.abs(t - (L ? S.t0 : S.td)) * 6)
+        const a = look.yaw,
+          b = look.pitch - 0.063 + tremor
+        eye = J(6.42, 3.05, 0)
+        target = J(
+          6.42 + Math.cos(a) * Math.cos(b),
+          3.05 + Math.sin(b),
+          Math.sin(a) * Math.cos(b),
+        )
+        attached = true
+        fov = 68
+        break
+      }
+      case 'left':
+      case 'right': {
+        const s = selected === 'left' ? -1 : 1
+        rig([-2.7, 3.1, s * 7.3], [1.7, 1.8, 0], 68)
+        break
+      }
+      case 'nose':
+        rig([8.9, 1.95, 0], [38, 0.3, 0], 67)
+        break
+      case 'gear':
+        rig([3.5, 0.83, 0.85], [6.9, 0.32, -0.24], 68)
+        break
+      case 'tail':
+        rig([-7.8, 5.7, 1.15], [5, 1.8, 0], 63)
+        break
+      case 'belly':
+        rig([-3, 0.72, 1.12], [7, 0.4, -0.25], 65)
+        break
+      case 'tight':
+        eye = J(-17 * back, 5, -7 * back)
+        fov = 48
+        break
+      case 'side':
+        eye = J(7 * back, 10, -32 * back)
+        break
+      case 'pass':
+        fixed(L ? [316, 29, -26] : [37, 29, 22], 4, 50)
+        break
+      case 'deck':
+        fixed(L ? [269, 21.9, -20] : [102, 21.9, 12])
+        break
+      case 'tower':
+        fixed([85, 44, 14], 3, 42)
+        break
+      case 'bow':
+        fixed([328, 23, 4])
+        break
+      case 'stern':
+        fixed([1, 24, -10])
+        break
+      case 'edge':
+        fixed([154, 24, -43])
+        break
+      case 'lift':
+        fixed([112, 22, 36])
+        break
+      case 'water':
+        eye = M(245, 9, 94)
+        target = M(185, 17, 0)
+        fov = 41
+        break
+      case 'heli':
+        eye = M(172 + Math.sin(t * 0.095) * 205, 96, 221 * Math.cos(t * 0.095))
+        target = M(163, 12, 0)
+        fov = 45
+        break
+      case 'drone':
+        eye = M(295 - 6 * t, 154, -118)
+        target = M(184, 12, 0)
+        fov = 52
+        break
+      case 'long':
+        fixed([398, 49, 121], 2, 14)
+        break
+      default:
+        eye = J(-30 * back, 8, L ? 11 : 4)
+        target = J(2, 3.1, 0)
+    }
+    if (selected === 'water') eye.y = Math.max(eye.y, 8)
+    cam.position.copy(eye)
+    c.target.copy(target)
+    cam.up.copy(
+      attached
+        ? J(0, 1, 0)
+            .sub(J(0, 0, 0))
+            .normalize()
+        : up,
+    )
+    cam.fov = clamp(fov * (1 + portrait * (attached ? 0.31 : 0.64)), 2, 98)
+    // Preserve the center of the visible area when the dock is open.
+    const dock = document.getElementById('ops')
+    if (dock.hidden || document.querySelector('nav').hidden) {
+      cam.clearViewOffset()
+    } else {
+      const rect = dock.getBoundingClientRect(),
+        portraitDock = rect.width > innerWidth * 0.85
+      cam.setViewOffset(
+        innerWidth,
+        innerHeight,
+        portraitDock ? 0 : Math.min(innerWidth * 0.22, rect.width / 2),
+        portraitDock ? Math.min(innerHeight * 0.235, rect.height / 2) : 0,
+        innerWidth,
+        innerHeight,
+      )
+    }
+    cam.lookAt(target)
+    cam.updateProjectionMatrix()
+    cam.updateMatrixWorld()
+  }
+  return {
+    aim,
+    reset,
+    get active() {
+      return active
+    },
+    alternate() {
+      variant = 1 - variant
+    },
+    release() {
+      cam.clearViewOffset()
+      cam.up.copy(up)
+      active = ''
+      reset()
+    },
+  }
+}
+
+// Use the recorded event times so cuts hold when paused, slowed or scrubbed.
+// The portrait edit favors longitudinal shots over broadside frames.
+function edit(t, launch, s, take, portrait) {
+  if (!launch && s.bolter && t >= s.td - 2.2)
+    return t < s.td + 1 ? 'follow' : t < s.td + 4 ? 'side' : 'tail'
+  const shots = launch
+    ? [
+        [0, take ? 'drone' : 'heli'],
+        [s.t0 * 0.29, take ? 'right' : 'left'],
+        [s.t0 * 0.56, 'pilot'],
+        [s.t0 - 0.95, portrait > 0.5 ? 'follow' : 'side'],
+        [s.rel - 0.14, 'pass'],
+        [s.off + 1.6, 'tight'],
+        [s.off + 4.2, take ? 'tail' : 'right'],
+        [s.off + 7, 'follow'],
+        [s.off + 10, 'side'],
+      ]
+    : [
+        [0, take ? 'drone' : 'follow'],
+        [s.td * 0.23, take ? 'left' : 'right'],
+        [s.td * 0.42, 'pilot'],
+        [s.td - 4.6, 'tail'],
+        [s.td - 2.2, 'follow'],
+        [s.hit + 0.37, portrait > 0.5 ? 'tight' : 'tower'],
+        [s.stop + 0.12, 'side'],
+        [s.stop + 3.1, take ? 'tight' : 'left'],
+        [s.stop + 6, take ? 'heli' : 'drone'],
+        [s.stop + 9, 'water'],
+      ]
+  return shots.findLast(([start]) => t >= start)?.[1] || 'follow'
+}

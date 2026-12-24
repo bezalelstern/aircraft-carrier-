@@ -23,6 +23,7 @@ const { outputFiles } = await build({
   loader: {
     '.glb': 'binary',
     '.bin': 'binary',
+    '.wav': 'binary',
     '.mp3': 'binary',
     '.png': 'dataurl',
     '.jpg': 'dataurl',

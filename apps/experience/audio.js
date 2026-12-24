@@ -1,3 +1,6 @@
+import approach from './approach.wav'
+import touch from './touch.wav'
+import cable from './cable.wav'
 // Sound starts after a tap. The flight sequences and the manual engine share it.
 import { jetSound, wake } from '../../Aircraft/F18F/Viewer/sound.js'
 import { deckSound } from '../../Simulation/Web/deck.js'
@@ -6,6 +9,38 @@ import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
 
 export function createAudio(button) {
   const audio = { ctx: null, engine: null, deck: null, on: false }
+  let clips = [],
+    playing = [],
+    restart = true
+  audio.reset = () => {
+    for (const src of playing) src.stop()
+    playing = []
+    restart = true
+  }
+  audio.sync = (s, t, prev, jump, rate) => {
+    if (jump) audio.reset()
+    const starts = [s.td - 3, s.td, s.hit]
+    clips.forEach((clip, i) => {
+      const begin = starts[i],
+        offset = t - begin
+      if (
+        begin == null ||
+        offset < 0 ||
+        offset >= clip.duration ||
+        (!restart && prev >= begin)
+      )
+        return
+      const src = audio.ctx.createBufferSource(),
+        gain = audio.ctx.createGain()
+      src.buffer = clip
+      src.playbackRate.value = rate
+      gain.gain.value = [1.7, 2.35, 2.15][i]
+      src.connect(gain).connect(audio.deck.trapInput)
+      src.start(0, offset)
+      playing.push(src)
+    })
+    restart = false
+  }
   async function build(c) {
     const [i, j] = await Promise.all(
       [idle.buffer, turbine.buffer].map((b) => c.decodeAudioData(b.slice(0))),
@@ -24,7 +59,18 @@ export function createAudio(button) {
     end.curve = k
     pre.connect(end).connect(c.destination)
     audio.engine = jetSound(c, pre, { idle: i, turbine: j })
-    audio.deck = deckSound(c, audio.engine.bus, audio.engine.noise, audio.engine)
+    audio.deck = deckSound(
+      c,
+      audio.engine.bus,
+      audio.engine.noise,
+      audio.engine,
+      true,
+    )
+    clips = await Promise.all(
+      [approach, touch, cable].map((bytes) =>
+        c.decodeAudioData(bytes.buffer.slice(0)),
+      ),
+    )
   }
   button.onclick = async () => {
     button.disabled = true
@@ -35,6 +81,7 @@ export function createAudio(button) {
         await audio.ctx.resume()
         await build(audio.ctx)
       }
+      audio.reset()
       audio.on = !audio.on
       await (audio.on ? audio.ctx.resume() : audio.ctx.suspend())
       button.setAttribute('aria-pressed', audio.on)
