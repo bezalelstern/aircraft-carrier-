@@ -65,7 +65,7 @@ let beacons='auto',glowing=late?1:0
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
  onresize=()=>{size();view(document.querySelector("#camera").value||"Golden")}
-const sharp=sharpness(params.has('qa')?1:devicePixelRatio,r=>renderer.setPixelRatio(r))
+const sharp=sharpness(params.has('qa')?+params.get('ratio')||1:devicePixelRatio,r=>renderer.setPixelRatio(r))
 function frame(ms){
  sharp.frame(ms-last)
  const elapsed=Math.max(0,(ms-last)*.001),dt=Math.min(.24,elapsed);last=ms

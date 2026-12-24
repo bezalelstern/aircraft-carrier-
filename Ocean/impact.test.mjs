@@ -4,7 +4,7 @@ import {DataUtils} from 'three'
 import {loads,launchHistory,count} from './impact.js'
 import {widthAt} from './contact.js'
 import {sink} from './draft.js'
-const sections=readFileSync('sections.bin')
+const sections=readFileSync(new URL('sections.bin',import.meta.url))
 assert.equal(sections.length,45*677)
 // The sections start 10 m below the drawn waterline, two rows a metre.
 // At rest the ship sits `sink` lower, so compare at that height.

@@ -4,6 +4,8 @@ import os, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+# TEST_RATIO=0.4 draws fewer pixels and takes about half the time. The page is the same.
+ratio = float(os.getenv('TEST_RATIO', '1'))
 dist = Path(__file__).resolve().parents[1] / 'Ocean/dist'
 errors = []
 with sync_playwright() as p:
@@ -14,7 +16,7 @@ with sync_playwright() as p:
     pg.set_default_timeout(int(os.getenv('TEST_TIMEOUT_MS', '90000')))
     pg.on('pageerror', lambda e: errors.append(str(e)[:320]))
     pg.on('console', lambda m: errors.append(m.text[:320]) if m.type == 'error' else None)
-    pg.goto((dist / 'Ford-Experience.html').as_uri() + '?qa')
+    pg.goto((dist / 'Ford-Experience.html').as_uri() + f'?qa&ratio={ratio}')
     pg.wait_for_function('!!window.flightQA')
     js = pg.evaluate
     click = lambda sel: js('s=>document.querySelector(s).click()', sel)
@@ -304,7 +306,7 @@ with sync_playwright() as p:
     js('lightQA(1,0)')
 
     pg.set_viewport_size(dict(width=390, height=844))
-    pg.wait_for_function('document.querySelector("canvas").height===844')
+    pg.wait_for_function(f'Math.abs(document.querySelector("canvas").height-{844 * ratio})<=1')
     tab('Flight')
     shot('ui-phone-flight')
     click('#launch')
@@ -328,7 +330,7 @@ with sync_playwright() as p:
     shot('ui-phone-tow')
     click('#tugAll')
     pg.set_viewport_size(dict(width=844, height=390))
-    pg.wait_for_function('document.querySelector("canvas").height===390')
+    pg.wait_for_function(f'Math.abs(document.querySelector("canvas").height-{390 * ratio})<=1')
     tab('Deck')
     shot('ui-landscape')
     assert not errors, errors

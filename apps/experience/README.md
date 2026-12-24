@@ -122,16 +122,12 @@ Limits:
 Install Python Playwright and its Chromium browser. Set CHROMIUM to an executable path to use an existing browser. Run from the root
 
 ```sh
-node --test tests/towing.test.mjs
-python3 tests/experience.py
-python3 tests/controls.py
-python3 tests/director.py
-python3 tests/crew.py
-python3 tests/lights.py
-node --test tests/lights.test.mjs
-node --test tests/story.test.mjs
-python3 tests/story.py
+node --test tests/*.test.mjs
+for f in Ocean/*.test.mjs; do node $f; done
+for t in $(node tools/affected.mjs origin/main); do python3 tests/$t.py; done
 ```
+
+The last line runs only the browser tests that your change needs. `--all` instead of `origin/main` runs them all. `TEST_RATIO=0.4` makes `tests/controls.py` draw fewer pixels, which halves its time. GitHub runs the same tests on every pull request and on main ([checks.yml](../../.github/workflows/checks.yml)).
 
 The Scene tab also has:
 

@@ -1,0 +1,7 @@
+{
+  "readme": "Rounds that are being worked on. See tools/rounds.mjs. A finished round may stay here until the next cleanup.",
+  "claims": [
+    { "id": "I13", "parent": "I11", "branch": "feature/motion-contact", "title": "Wheel contact, spray, smoke and ship sway", "date": "2026-12-24" },
+    { "id": "I12", "parent": "I13", "branch": "feature/deck-sound", "title": "Living deck and launch sound", "date": "2026-12-24" }
+  ]
+}

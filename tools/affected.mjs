@@ -1,0 +1,53 @@
+// Which browser tests does a change need?
+//   node tools/affected.mjs origin/main     from the common commit with that branch
+//   node tools/affected.mjs --all           every test
+// Prints one line of test names. A file that is not known here asks for every test.
+import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+
+export const all = fs
+  .readdirSync(new URL('../tests/', import.meta.url))
+  .filter((f) => f.endsWith('.py'))
+  .map((f) => f.slice(0, -3))
+  .sort()
+
+// What the viewer is built from. Nothing else can change it.
+const viewer =
+  /^(apps\/experience\/|Ocean\/|Crew\/Web\/|Landing\/Web\/|Simulation\/Web\/|Ford\/Data\/|Web\/[^/]*-(web|light)\.glb$|Aircraft\/(F18F|AirWing)\/(Web|Viewer)\/|Aircraft\/Layout\/Placement|config\/versions\.json$)/
+const aside = /(\.md|\.test\.mjs|\.py|\.html)$|\/LICENSE|\/Source\/|^config\/rounds\.json$/
+
+// Parts that only a few tests touch. The first match counts.
+const parts = [
+  [/^apps\/experience\/sound\//, ['sound', 'director']],
+  [/^apps\/experience\/(story|rules|path|haul|circuit)\.js$/, ['story', 'crew']],
+  [/^(apps\/experience\/crew\.js|Crew\/)/, ['crew', 'story']],
+  [/^(apps\/experience\/(airwing|takeoff|parked|rotorsound)\.js|Aircraft\/AirWing\/|Ocean\/wing\.js)/, ['airwing', 'controls', 'experience']],
+  [/^(Ocean\/(shiplights|floods|lamps)\.js|Ford\/Data\/Lights\.json)/, ['lights', 'experience']],
+  [/^Ocean\/(sea|foam|breaking|spray|whitecaps|kelvin|optics|contact|wake\.glsl|impact|draft|rain|weather)\.js$/, ['experience', 'director', 'lights']],
+]
+
+export function affected(files) {
+  const need = new Set()
+  for (const f of files) {
+    const own = /^tests\/(\w+)\.py$/.exec(f)
+    if (own) need.add(own[1])
+    if (f === 'apps/experience/controls.html') return all
+    if (aside.test(f) || !viewer.test(f)) continue
+    const part = parts.find(([p]) => p.test(f))
+    if (!part) return all
+    // Every change of the viewer has to load and draw.
+    for (const t of ['experience', ...part[1]]) need.add(t)
+  }
+  return all.filter((t) => need.has(t))
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const base = process.argv[2]
+  if (!base) throw Error('Name a branch to compare with, or --all')
+  const files =
+    base === '--all'
+      ? null
+      : execFileSync('git', ['diff', '--name-only', base + '...HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean)
+  console.log((files ? affected(files) : all).join(' '))
+}

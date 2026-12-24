@@ -1,0 +1,131 @@
+name: Checks
+# Every branch: Node tests, round IDs, film chain and a build of the viewer.
+# Pull requests and main also run the browser tests that the change needs.
+# The same content is tested only once.
+on:
+  push:
+    branches-ignore: ['auto/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      tests: ${{ steps.need.outputs.tests }}
+      key: ${{ steps.need.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: &files |
+            /*
+            !*.blend
+            !*.mp4
+            !*-Viewer.html
+            !/Archives/
+            !/Models/
+            !/Parts/
+            !/Previews/
+            !/References/
+            !/Ford/Photos/
+            !/Simulation/*.html
+            !/Simulation/Models/
+            !/Landing/*.html
+            !/Landing/Video/
+            !/Timelapse/Snapshots/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix Ocean
+      - name: Round IDs, and finished rounds unchanged
+        run: node tools/rounds.mjs check ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
+      - name: Node tests of the viewer
+        run: node --test tests/*.test.mjs
+      - name: Water, landing and flight model
+        run: |
+          for f in Ocean/*.test.mjs Landing/Source/test.mjs Simulation/Source/test.mjs; do echo "== $f"; node "$f"; done
+      - name: Film chain
+        run: |
+          pip install -q pillow
+          cd Timelapse && python3 -c "import sys; sys.path.insert(0,'Scripts'); from film import timeline; print({r['track']: r['id'] for r in timeline()})"
+      - name: Build the viewer
+        run: node Ocean/experience.mjs && ls -l Ocean/dist/Ford-Experience.html
+      - name: Choose browser tests
+        id: need
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT:$GITHUB_REF" in
+            workflow_dispatch:*) tests=$(node tools/affected.mjs --all) ;;
+            pull_request:*) tests=$(node tools/affected.mjs "$BASE") ;;
+            push:refs/heads/main) tests=$(node tools/affected.mjs "$BEFORE") ;;
+            *) tests= ;;
+          esac
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          content=$(git ls-tree HEAD apps Ocean Crew Landing Simulation Aircraft Ford Web config tests tools | sha256sum | cut -c1-20)
+          echo "key=viewer-$content-${tests// /-}" >> "$GITHUB_OUTPUT"
+          echo "Browser tests: ${tests:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  browser:
+    needs: fast
+    if: needs.fast.outputs.tests != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      TEST_TIMEOUT_MS: '600000'
+      TEST_RATIO: '0.4'
+    steps:
+      - name: Tested before?
+        id: known
+        uses: actions/cache@v4
+        with:
+          path: tested.txt
+          key: ${{ needs.fast.outputs.key }}
+      - uses: actions/checkout@v4
+        if: steps.known.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: true
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: *files
+      - uses: actions/setup-node@v4
+        if: steps.known.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+      - name: Build and test
+        if: steps.known.outputs.cache-hit != 'true'
+        env:
+          TESTS: ${{ needs.fast.outputs.tests }}
+        run: |
+          npm ci --prefix Ocean
+          node Ocean/experience.mjs > /dev/null
+          pip install -q playwright
+          failed=
+          for t in $TESTS; do
+            start=$SECONDS
+            echo "::group::$t"
+            if python3 "tests/$t.py"; then result=passed; else result=FAILED; failed=1; fi
+            echo "::endgroup::"
+            echo "$t $result in $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          [ -z "$failed" ]
+          echo "$TESTS" > tested.txt
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failed-test-pictures
+          path: Ocean/dist/*.jpg
+          retention-days: 3
+          if-no-files-found: ignore

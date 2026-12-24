@@ -1,16 +1,16 @@
 name: Promote new models
 # A new model export is built into the integrated viewer and tested. If it
 # passes, a pull request moves config/versions.json to it. A person merges.
+# Without a new version it stops after a minute. checks.yml tests everything else.
 on:
   workflow_dispatch:
   push:
-    branches: [main, integration/flight-deck-i01]
+    branches: [main]
     paths:
       - 'Web/Ford-*-web.glb'
       - 'Aircraft/F18F/Web/**'
       - 'Aircraft/AirWing/Web/**'
       - 'tools/promote.mjs'
-      - 'tests/**'
       - '.github/workflows/promote-models.yml'
 permissions:
   contents: read
@@ -24,30 +24,41 @@ jobs:
     env:
       CHROMIUM: /usr/bin/google-chrome
       TEST_TIMEOUT_MS: '600000'
+      TEST_RATIO: '0.4'
     outputs:
       changed: ${{ steps.promote.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.blend
+            !*.mp4
+            !*-Viewer.html
+            !/Archives/
+            !/Models/
+            !/Parts/
+            !/Previews/
+            !/References/
+            !/Timelapse/Snapshots/
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node --test tests/promote.test.mjs
       - id: promote
         run: node tools/promote.mjs
-      - run: npm ci --prefix Ocean
-      - run: node Ocean/experience.mjs
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install playwright
-      - run: python3 tests/experience.py
-      - run: python3 tests/controls.py
-      - run: node --test tests/story.test.mjs
-      - run: python3 tests/story.py
+      - name: Build the viewer with the new model and test it
+        if: steps.promote.outputs.changed == 'true'
+        run: |
+          npm ci --prefix Ocean
+          node Ocean/experience.mjs
+          pip install -q playwright
+          for t in $(node tools/affected.mjs --all); do echo "== $t"; python3 "tests/$t.py"; done
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.promote.outputs.changed == 'true'
         with:
           name: flight-deck
           path: |
@@ -87,7 +98,7 @@ jobs:
             cat > body.md <<BODY
           $SUMMARY
 
-          The integrated viewer built and both tests passed: [run, built page and screenshots]($RUN_URL).
+          The integrated viewer built and all browser tests passed: [run, built page and screenshots]($RUN_URL).
 
           Check before merging:
           - [ ] Look at the screenshots, and try the page
