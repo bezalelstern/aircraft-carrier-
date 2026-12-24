@@ -14,6 +14,7 @@ import {shipLights} from './shiplights.js'
 import {meshView} from './meshview.js'
 import {wetness} from './wet.js'
 import {sharpness} from './sharpness.js'
+import {quality,models,scenes} from './quality.js'
 import {cameras} from "./cameras.js"
 import * as T from 'three'
 const params=new URLSearchParams(location.search)
@@ -65,9 +66,12 @@ let beacons='auto',glowing=late?1:0
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
  onresize=()=>{size();view(document.querySelector("#camera").value||"Golden")}
+let fps=0,sparkle=1,store=null
+try{store=params.has('qa')?null:localStorage}catch{}
 const sharp=sharpness(params.has('qa')?+params.get('ratio')||1:devicePixelRatio,r=>renderer.setPixelRatio(r))
 function frame(ms){
  sharp.frame(ms-last)
+ if(ms>last&&ms-last<1000)fps+=(1000/(ms-last)-fps)*(fps?.06:1)
  const elapsed=Math.max(0,(ms-last)*.001),dt=Math.min(.24,elapsed);last=ms
  const step=flight?.advance(dt,paused)
  if(step){t=step.time;update(t,step.dt,step.dt,step.jump)}
@@ -77,20 +81,31 @@ function frame(ms){
  cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
  const near=flight?.tracking()?flight.near():T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
+ if(fittings.length){const far=cam.position.length()>models[grade.state.models].fittings;for(const o of fittings)o.visible=!far}
  fleet?.update(cam,innerHeight*sharp.ratio);squad?.update(cam,innerHeight*sharp.ratio)
  if(mesh.on)mesh.render(cam)
  else{
   flight?.before(scene)
   shadows?.before(clock.direction)
-  renderer.render(scene,cam)
+  renderer.render(scene,cam);tally=renderer.info.render.triangles
   shadows?.after()
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
  flight?.finish(t,mesh.on?0:storm)
+ grade.tick(ms)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
-let shadows,extension,flight
+let shadows,extension,flight,fittings=[]
+const grade=quality({params,store,info:()=>({fps:params.has('qa')?0:fps,triangles:tally}),apply(kind,name,user){
+ if(kind==='models'){for(const f of [fleet,squad])f?.detail(models[name].near);return}
+ const s=scenes[name]
+ sea.refine(s);shadows?.resize(s.shadow);sharp.limits(...s.sharp);sparkle=s.spray
+ if(user)lens(s.lens)
+}})
+// The flight deck viewer has a lens effect with the same three steps.
+function lens(name){const el=document.getElementById('quality');if(el){el.value=name;el.dispatchEvent(new Event('change'))}}
+let tally=0
 export function registerExperience(factory){extension=factory}
 const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matches)
 const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0xdfe8ee),haze=new T.Color(0x85959f),mist=new T.Color(0xb37d73),murk=new T.Color(0x806d80),moonlight=new T.Color(0x9db7ee),dark=new T.Color().setRGB(.010,.019,.038)
@@ -99,7 +114,7 @@ function update(t,dt,elapsed,jump=false){
  const hour=clock.advance(elapsed),d=Math.min(1,hour),n=Math.max(0,hour-1),veil=T.MathUtils.smoothstep(storm,.08,.96)
  assets.dusk.value=d;assets.night.value=n;assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
- drops(t,storm,speed);spritz(t,speed,sharp.ratio);air(t,storm,flash)
+ drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle);air(t,storm,flash)
  sea.uniforms.flash.value=flash
  relight(storm,d,n);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(3.3-2.9*storm,4.9*(1-veil)+.45*veil,d)+1.5*flash
@@ -135,6 +150,8 @@ async function start(){
  model.position.x=-168
  ship.add(model)
  shadows=suncast(renderer,sun,ship,sea.uniforms,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
+ fittings=['TieDowns','SafetyNets','Walkways'].map(n=>model.getObjectByName(n)).filter(Boolean)
+ grade.begin()
  arrange(deck)
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
@@ -147,6 +164,8 @@ async function start(){
   fleet,squad,stand,lights:lit,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,glow:glowing,pixels:innerHeight*sharp.ratio})})
+ // A saved choice also sets the lens, once the flight deck viewer has started.
+ if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}

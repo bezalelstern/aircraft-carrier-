@@ -1,0 +1,13 @@
+{
+ "id": "S51",
+ "parent": "S50",
+ "track": "sea",
+ "summary": "Quality button: light, medium or high for the models and for the scene. Softer sunset reflections near the ship",
+ "date": "2026-12-24T14:36:29.889564+00:00",
+ "source": "Snapshots/S51.html",
+ "sha256": "f27ddc92afbfb39c6cfa5a609b0f43076450a999ece69ea0598edec4386dd9b2",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S51Hero.jpg",
+ "frame_sha256": "53509f735173cf80259708d64755326fc5d5388e97d19167be84e2d799f1cb46"
+}

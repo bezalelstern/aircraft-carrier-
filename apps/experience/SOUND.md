@@ -2,7 +2,7 @@
 
 Round I12, 24 December 2026. Before it, the deck was silent unless a jet flew, because all sound ran through the engine volume. Now the deck has its own mixer. Any number of things on it can make a sound, each with a place.
 
-**Status:** steps 0 to 2 of the plan: base, living deck, launch. Bezalel listened on 24 December 2026. Approved: catapult 2, bow, island, deck edge, tractor, engine start. Sent back: the hit at the end of the catapult (he did not like it, on deck and in the director's cut) and the blow in the cockpit (too weak). Both are changed and wait for his ear.
+**Status:** steps 0 to 2 of the plan are done and approved by ear: base, living deck, launch. Bezalel listened on 24 December 2026. Approved: catapult 2, bow, island, deck edge, tractor, engine start. Sent back: the hit at the end of the catapult (he did not like it, on deck and in the director's cut) and the blow in the cockpit (too weak). Both were changed, and at 19:42 he chose version A of each, which is what the code plays. The director's cut with it was not rated again.
 
 The first version of that hit was recorded steel at half speed over a deep blow with a long echo. It stayed at its peak for more than a second. Now it is over after about 0.3 s. In the cockpit the two pushes stand 8 to 12 dB above the engines, before it was 1 and 5 dB.
 
