@@ -13,10 +13,12 @@ MOCK = """
 const seed=__SEED__, subs=[], calls=[];self.CALLS=calls;self.STORE=seed
 const snap=k=>({docs:Object.entries(seed[k]||{}).map(([id,d])=>({id,data:()=>JSON.parse(JSON.stringify(d))})),metadata:{fromCache:false}})
 const tell=k=>subs.filter(s=>s[0]===k).forEach(s=>s[1](snap(k)))
+self.TELL=tell
 const q=k=>({orderBy:()=>q(k),limit:()=>q(k),onSnapshot(f){subs.push([k,f]);setTimeout(()=>f(snap(k)))}})
+self.EMBED=new URLSearchParams(location.search).get('embed')||''
 const merge=(a,b)=>{for(const k in b)a[k]=b[k];return a}
 const db={collection:q,doc:p=>{const [k,id]=p.split('/');return{set:async d=>{(seed[k]??={})[id]=d;tell(k)},update:async d=>{merge(seed[k][id],d);tell(k)}}}}
-self.claude={use:async n=>n==='db'?db:n==='mcp'?{callTool:async(...a)=>{calls.push(a);return{}}}:n==='embed'?{render:async(el,c)=>{calls.push(['embed',c.input.slug]);return{remove(){}}}}:null}
+self.claude={use:async n=>n==='db'?db:n==='mcp'?{callTool:async(...a)=>{calls.push(a);return{}}}:n==='embed'?(self.EMBED==='none'?null:self.EMBED==='late'?new Promise(()=>{}):{render:async(el,c)=>{calls.push(['embed',c.input.slug]);return{status:self.EMBED||'live',remove(){},onStatus(f){self.STATUS=f}}}}):null}
 """
 errors = []
 with sync_playwright() as p:
@@ -32,7 +34,7 @@ with sync_playwright() as p:
             name = u[17:] or 'index.html'
             f = next((d / name for d in (root / 'apps/dashboard', site) if (d / name).is_file()), None)
         elif '/npm/three@0.180.0/' in u:
-            f = root / 'Ocean/node_modules/three' / u.split('/npm/three@0.180.0/')[1]
+            f = Path(os.getenv('THREE', root / 'Ocean/node_modules/three')) / u.split('/npm/three@0.180.0/')[1]
         else:
             return route.fulfill(status=200, content_type='text/css', body='')
         if not f:
@@ -45,11 +47,57 @@ with sync_playwright() as p:
     ready = lambda: pg.wait_for_function("document.querySelector('#loading').hidden&&document.querySelectorAll('#motions .row').length>0")
 
     pg.goto('http://page.test/index.html?qa')
-    pg.wait_for_selector('.task')
+    pg.wait_for_selector('.topic')
+    assert [c[1] for c in js('CALLS')] == [seed['system']['environment']['url']]
+
+    # The flight deck shows in every kind of view, also where artifacts do not run inside artifacts.
+    for kind, copy in (('live', False), ('none', True), ('late', True), ('blocked', True), ('fallback', True)):
+        pg.goto(f'http://page.test/index.html?qa&embed={kind}'); pg.wait_for_selector('.topic')
+        pg.wait_for_timeout(6500 if kind == 'late' else 700)
+        assert js("!!document.querySelector('#env iframe')") == copy, kind
+        if copy: assert 'one merge behind' in js("document.querySelector('#env-note').textContent")
+    if (site / 'deck/index.html').is_file(): assert pg.frames[1].evaluate('document.body.innerText'), 'the copy is empty'
+    pg.goto('http://page.test/index.html?qa&embed=none#review'); pg.wait_for_selector('.verdict')
+    pg.locator('#queue .card', has_text=next(r['title'] for r in seed['reviews'].values() if r['kind'] == 'scene' and r['status'] == 'open')).click(); pg.wait_for_selector('.hold a.open')
+
+    # Topics: every task once, model and effort per agent, start, stop.
+    pg.goto('http://page.test/index.html?qa'); pg.wait_for_selector('.topic'); shot('topics')
+    js("document.querySelectorAll('#topics details').forEach(d=>d.open=true)")
+    while pg.locator('text=/^Show \\d+ finished$/').count(): pg.locator('text=/^Show \\d+ finished$/').first.click()
+    ids = js("[...document.querySelectorAll('#topics .task')].length")
+    assert ids >= len([t for t in seed['tasks'].values() if t['who'] != 'You']), ids
+    pg.select_option('[aria-label="Model for Traffic and towing"]', 'sonnet'); pg.select_option('[aria-label="Effort for Traffic and towing"]', 'max')
+    assert (js('STORE.agents.traffic.model'), js('STORE.agents.traffic.effort')) == ('sonnet', 'max')
+    js('document.activeElement.blur()'); pg.evaluate("document.querySelector('#find').dispatchEvent(new Event('input'))")
+    box = pg.locator('details.agent-box', has=pg.locator('[aria-label="Model for Traffic and towing"]')); shot('agent')
+    assert 'Sonnet, maximum effort' in box.inner_text()
+    box.locator('button', has_text='Instructions').click(); pg.fill('#brief', '<i>New</i> text'); pg.click('dialog .go'); pg.wait_for_timeout(100)
+    assert js('STORE.agents.traffic.brief') == '<i>New</i> text'
+    box.locator('.agent-set .go').click(); pg.wait_for_selector('#run-task'); shot('start')
+    pg.fill('#run-note', 'Be careful'); pg.click('dialog .go'); pg.wait_for_timeout(300)
+    run = js('Object.entries(STORE.runs)[0]')
+    assert run[1]['state'] == 'asked' and (run[1]['model'], run[1]['effort'], run[1]['note']) == ('sonnet', 'max', 'Be careful') and run[1]['task'], run
+    call = js('CALLS').pop(); assert call[1:] == ['fire_trigger', {'trigger_id': seed['system']['worker']['trigger'], 'text': f'Topic agent run {run[0]}.'}], call
+    assert box.locator('.agent-set .go').count() == 0, 'an agent can be started twice'
+    js("([id])=>{STORE.runs[id].state='running';STORE.runs[id].seen=Date.now();STORE.runs[id].note='Measures';TELL('runs')}", run); box.locator('.agent-set button', has_text='Stop').click(); pg.wait_for_timeout(100)
+    assert js("Object.values(STORE.runs)[0].stop") is True and 'asked to stop' in box.inner_text()
+
+    # Without the starter, the same dialog hands out the text for a chat.
+    js("()=>{delete STORE.system.worker;TELL('system')}"); pg.click('text=Deck crew'); pg.wait_for_timeout(100)
+    crew = pg.locator('details.agent-box', has=pg.locator('[aria-label="Model for Deck crew"]'))
+    if not crew.locator('.agent-set .go').is_visible(): crew.locator('summary').click()
+    crew.locator('.agent-set .go').click(); pg.wait_for_selector('#run-task'); pg.click('dialog .go'); pg.wait_for_timeout(400)
+    text = js("document.querySelector('dialog[open] textarea[readonly]')?.value || ''")
+    assert not text or ('model opus and the effort high' in text and 'Do not merge' in text), text
+    assert js('Object.keys(STORE.runs).length') == 1
+    pg.keyboard.press('Escape')
+
+    pg.select_option('#by', 'state')
     n = js("[...document.querySelectorAll('#lists i')].reduce((s,e)=>s+ +e.textContent,0)")
     assert n == len(seed['tasks']), n
     shot('main')
-    pg.click('.task >> nth=0'); pg.wait_for_selector('dialog[open]'); shot('task'); pg.keyboard.press('Escape')
+    pg.click('#lists .task:visible >> nth=0'); pg.wait_for_selector('dialog[open]'); shot('task'); pg.keyboard.press('Escape')
+    pg.select_option('#by', 'topics')
 
     pg.goto('http://page.test/index.html?qa#models')
     ready()
@@ -85,7 +133,7 @@ with sync_playwright() as p:
     d = js('Object.values(STORE.decisions||{})'); assert d and d[0]['action'] == 'approve' and len(d[0]['commit']) == 40, d
     fired = [c for c in js('CALLS') if c[0] == 'Claude Code Remote']; assert fired and fired[0][1] == 'fire_trigger', fired
     shot('merges')
-    pg.set_viewport_size({'width': 390, 'height': 800}); pg.goto('http://page.test/index.html?qa#main'); pg.wait_for_selector('.task')
+    pg.evaluate("localStorage.clear()"); pg.set_viewport_size({'width': 390, 'height': 800}); pg.goto('http://page.test/index.html?qa#main'); pg.wait_for_selector('.topic')
     assert js('document.documentElement.scrollWidth') <= 390, js('document.documentElement.scrollWidth')
     shot('phone')
     b.close()

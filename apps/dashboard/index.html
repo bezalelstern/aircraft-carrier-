@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ford project dashboard</title>
-<meta name="claude:search" content="Project dashboard for a 3D aircraft carrier. The live flight deck runs beside a task board that shows what is running, waiting or ready for review. Open a finished model, move its parts, compare it with an earlier version side by side or with a slider, pin notes to a part, and approve or return a merge. Also called: mission control, model review board, merge queue.">
+<meta name="claude:search" content="Project dashboard for a 3D aircraft carrier. The live flight deck runs beside a task board by topic. Each topic has agents with their own model and effort, which start work from the page. Open a finished model, move its parts, compare it with an earlier version side by side or with a slider, pin notes to a part, and approve or return a merge. Also called: mission control, model review board, merge queue.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -24,18 +24,20 @@
 
 <main id="screen-main" class="screen">
   <section id="deck" aria-label="Live flight deck">
-    <div id="env" title="Ford Flight Deck Control"><a href="https://claude.ai/artifact/TDHHJyy8bFzxCc9g7CBUoZ">Open the flight deck</a></div>
+    <div id="env" title="Ford Flight Deck Control"><p class="wait">Loading the flight deck</p></div>
     <p id="env-note"></p>
   </section>
   <aside id="board" aria-label="Tasks">
     <div id="since" hidden></div>
     <div class="tools">
       <input id="find" type="search" placeholder="Find a task" aria-label="Find a task">
+      <select id="by" aria-label="Order of the list"><option value="topics">By topic</option><option value="state">By state</option></select>
       <select id="scope" aria-label="Needed for">
         <option value="">All goals</option><option>First story</option><option>Living ship</option><option>Extra</option>
       </select>
       <button id="add" type="button">Add task</button>
     </div>
+    <div id="topics" hidden></div>
     <div id="lists"></div>
   </aside>
 </main>

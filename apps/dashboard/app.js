@@ -1,5 +1,5 @@
 // The dashboard. All state is in the artifact's database, see Docs/Dashboard.md:
-// tasks, reviews, decisions, merges, models, notes, events, system.
+// tasks, agents, runs, reviews, decisions, merges, models, notes, events, system.
 // Text from the database is only ever set as text, never as markup.
 import { createStage } from './viewer.js'
 
@@ -28,10 +28,10 @@ let toastTimer
 function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 5200) }
 
 const REMOTE = 'Claude Code Remote', QUIET = 30 * 60000
-const D = { tasks: new Map(), reviews: new Map(), decisions: new Map(), merges: new Map(), models: new Map(), notes: new Map(), events: new Map(), system: new Map() }
+const D = { tasks: new Map(), agents: new Map(), runs: new Map(), reviews: new Map(), decisions: new Map(), merges: new Map(), models: new Map(), notes: new Map(), events: new Map(), system: new Map() }
 const rows = (k) => [...D[k].values()]
 const seen = new Set()
-let db = null, mcp = null, embed = null, screen = 'main'
+let db = null, mcp = null, embed, screen = 'main'
 
 // ---------------------------------------------------------------- tasks
 const doneNo = (no) => D.tasks.get(String(no))?.state === 'done'
@@ -60,28 +60,37 @@ function why(t) {
   return [t.stage || '']
 }
 const LISTS = [['you', 'Needs you', true], ['running', 'Running now', true], ['review', 'In review', true], ['blocked', 'Blocked', true], ['started', 'Started, no chat reports on it', true], ['ready', 'Ready to start', true], ['waiting', 'Waiting', false], ['done', 'Done', false]]
+const rank = { 'First story': 0, 'Living ship': 1, Extra: 2 }
 const lists = {}
 for (const [k, name, open] of LISTS) {
   const d = h('details', { class: k, open }, h('summary', {}, name, h('i')), h('div'))
   lists[k] = d
   $('lists').append(d)
 }
+function row(t, k = status(t)) {
+  const [text, tone] = why(t)
+  return h('button', { class: 'task ' + k, type: 'button', onclick: () => openTask(t.id) }, h('span', { class: 'no' }, t.no ? String(t.no) : t.round || ''), h('span', {}, (t.next ? 'Next: ' : '') + t.title), t.progress != null && k === 'running' ? h('span', { class: 'meter' }, h('i', { style: `width:${Math.min(100, Math.max(0, +t.progress || 0))}%` })) : null, text ? h('span', { class: 'why ' + (tone || '') }, text) : null)
+}
 function drawTasks() {
+  const topics = $('by').value === 'topics' && D.agents.size > 0
+  $('lists').hidden = topics
+  $('topics').hidden = !topics
+  if (topics) drawTopics(); else drawStates()
+}
+function drawStates() {
   const q = $('find').value.trim().toLowerCase(), scope = $('scope').value, groups = {}
   for (const t of rows('tasks')) {
     if (scope && t.needed !== scope) continue
     if (q && !`${t.no || ''} ${t.title} ${t.stage || ''} ${t.branch || ''}`.toLowerCase().includes(q)) continue
     ;(groups[status(t)] ??= []).push(t)
   }
-  const rank = { 'First story': 0, 'Living ship': 1, Extra: 2 }
   for (const [k] of LISTS) {
     const g = (groups[k] || []).sort((a, b) => (b.next ? 1 : 0) - (a.next ? 1 : 0) || (k === 'running' ? (b.seen || 0) - (a.seen || 0) : 0) || (rank[a.needed] ?? 3) - (rank[b.needed] ?? 3) || (a.no || 1e6) - (b.no || 1e6))
     lists[k].hidden = !g.length && (k === 'blocked' || k === 'review' || !!q || !!scope)
     if (q) lists[k].open = g.length > 0
     lists[k].querySelector('i').textContent = g.length
     lists[k].querySelector('div').replaceChildren(...(g.length ? g.map((t) => {
-      const [text, tone] = why(t)
-      return h('button', { class: 'task', type: 'button', onclick: () => openTask(t.id) }, h('span', { class: 'no' }, t.no ? String(t.no) : t.round || ''), h('span', {}, (t.next ? 'Next: ' : '') + t.title), t.progress != null && k === 'running' ? h('span', { class: 'meter' }, h('i', { style: `width:${Math.min(100, Math.max(0, +t.progress || 0))}%` })) : null, text ? h('span', { class: 'why ' + (tone || '') }, text) : null)
+      return row(t, k)
     }) : [h('p', { class: 'why' }, k === 'running' ? 'No chat reports work right now.' : 'Nothing here.')]))
   }
 }
@@ -105,9 +114,11 @@ function openTask(id) {
     t.finish && h('p', {}, 'Finished when: ' + t.finish),
     (t.waits || []).length > 0 && h('p', {}, 'Waits for: ' + t.waits.map((n) => `${n} ${D.tasks.get(String(n))?.title || ''}${doneNo(n) ? ' (done)' : ''}`).join('; ')),
     s === 'running' && h('p', {}, why(t)[0]),
+    t.who !== 'You' && D.agents.size > 0 && h('label', {}, 'Agent', choose([...(agentOf(t) ? [] : [['', 'No agent yet']]), ...rows('agents').sort((x, y) => x.topicOrder - y.topicOrder || x.order - y.order).map((a) => [a.id, `${a.topic}: ${a.name}`])], agentOf(t)?.id || '', 'Agent', (v) => v && save('tasks/' + id, { agent: v }).then((ok) => ok && toast('Moved to ' + D.agents.get(v).name + '.')))),
     (t.writes || []).length > 0 && h('p', { class: 'meta' }, 'Writes to: ' + t.writes.join(', ')),
     h('div', { class: 'end' },
       rev && h('button', { type: 'button', onclick: () => { shut(); chosen.review = rev.id; location.hash = 'review'; drawReview() } }, 'Open the review'),
+      t.who !== 'You' && ['ready', 'started', 'blocked'].includes(s) && agentOf(t) && h('button', { class: 'go', type: 'button', onclick: () => startAgent(agentOf(t).id, id) }, 'Start agent'),
       s !== 'done' && t.who !== 'You' && h('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(prompt(t)); toast('Copied. Paste it into a new chat of the project.') } catch { modal(h('h2', {}, 'Text for a new chat'), h('textarea', { rows: 9, readonly: true }, prompt(t)), h('div', { class: 'end' }, h('button', { type: 'button', onclick: shut }, 'Close'))) } } }, 'Copy as chat request'),
       s !== 'done' && h('button', { type: 'button', onclick: () => change({ next: !t.next }, t.next ? 'Removed from next.' : 'Marked as next.') }, t.next ? 'Not next' : 'Mark as next'),
       s === 'done' ? h('button', { type: 'button', onclick: () => change({ state: 'open' }, 'Task opened again.') }, 'Open again') : h('button', { type: 'button', onclick: () => change({ state: 'done' }, 'Task done.') }, 'Mark as done'),
@@ -116,14 +127,133 @@ function openTask(id) {
 }
 $('add').onclick = () => {
   const title = h('input', { id: 'new-title', maxlength: 200 }), finish = h('input', { id: 'new-finish', maxlength: 300 }), need = h('select', { id: 'new-need' }, h('option', {}, 'Living ship'), h('option', {}, 'First story'), h('option', {}, 'Extra'))
-  modal(h('h2', {}, 'Add a task'), h('label', {}, 'What should be done', title), h('label', {}, 'Finished when', finish), h('label', {}, 'Needed for', need),
+  const who = choose(rows('agents').sort((x, y) => x.topicOrder - y.topicOrder || x.order - y.order).map((a) => [a.id, `${a.topic}: ${a.name}`]), null, 'Agent', () => {})
+  modal(h('h2', {}, 'Add a task'), h('label', {}, 'What should be done', title), h('label', {}, 'Finished when', finish), h('label', {}, 'Needed for', need), D.agents.size ? h('label', {}, 'Agent', who) : null,
     h('div', { class: 'end' }, h('button', { type: 'button', onclick: shut }, 'Cancel'), h('button', { class: 'go', type: 'button', onclick: async () => {
       if (!title.value.trim()) return title.focus()
-      if (await save('tasks/t' + Date.now().toString(36), { title: title.value.trim(), finish: finish.value.trim(), needed: need.value, who: 'Claude', state: 'open', waits: [], stage: 'Added in the dashboard', changed: Date.now() }, 'set')) { shut(); toast('Task added.') }
+      if (await save('tasks/t' + Date.now().toString(36), { title: title.value.trim(), finish: finish.value.trim(), needed: need.value, agent: who.value || null, who: 'Claude', state: 'open', waits: [], stage: 'Added in the dashboard', changed: Date.now() }, 'set')) { shut(); toast('Task added.') }
     } }, 'Add task')))
   title.focus()
 }
+$('by').value = store.get('ford-by') || 'topics'
+$('by').onchange = () => { store.set('ford-by', $('by').value); drawTasks() }
 $('find').oninput = $('scope').onchange = drawTasks
+
+// ---------------------------------------------------------------- topics and their agents
+// agents/<id>: topic, topicOrder, name, order, brief, model, effort, stages. A task belongs to
+// the agent in its own field `agent`, or to the one that lists its stage.
+const MODELS = [['fable', 'Fable'], ['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku']]
+const EFFORTS = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra high'], ['max', 'Maximum']]
+const agentOf = (t) => D.agents.get(t.agent) || rows('agents').find((a) => (a.stages || []).includes(t.stage)) || null
+const setting = (a) => `${MODELS.find((m) => m[0] === a.model)?.[1] || a.model}, ${(EFFORTS.find((m) => m[0] === a.effort)?.[1] || a.effort).toLowerCase()} effort`
+const runsOf = (a) => rows('runs').filter((r) => r.agent === a.id).sort((x, y) => y.at - x.at)
+const LIVE = ['asked', 'running']
+const LATE = 10 * 60000
+const liveRun = (a) => runsOf(a).find((r) => LIVE.includes(r.state))
+function runText(r) {
+  const what = r.title || 'its task'
+  if (r.state === 'asked') return wakes.get(r.id)?.startsWith('Saved') ? [wakes.get(r.id), 'warn'] : [`${what}: asked ${ago(r.at)}, not started yet`, Date.now() - r.at > LATE ? 'warn' : '']
+  if (r.state === 'running') { const quiet = Date.now() - (r.seen || r.at) > QUIET; return [`${what}: ${r.stop ? 'asked to stop. ' : ''}${r.note ? r.note + '. ' : ''}${quiet ? 'No sign of life since ' : 'Reported '}${ago(r.seen || r.at)}`, quiet ? 'warn' : 'live'] }
+  if (r.state === 'stopped') return [`${what}: stopped ${ago(r.seen || r.at)}. ${r.note || ''}`, 'warn']
+  return [`${what}: finished ${ago(r.seen || r.at)}. ${r.note || ''}`]
+}
+const openTopics = new Set(JSON.parse(store.get('ford-open') || '[]'))
+const allDone = new Set()
+function choose(list, value, label, onchange) {
+  const s = h('select', { 'aria-label': label, onchange: () => onchange(s.value) }, ...list.map(([v, name]) => h('option', { value: v, selected: v === value }, name)))
+  return s
+}
+function drawTopics() {
+  // A menu that is open stays open: the next change draws the list again.
+  if ($('topics').contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return
+  const q = $('find').value.trim().toLowerCase(), scope = $('scope').value, all = rows('tasks')
+  const fits = (t) => (!scope || t.needed === scope) && (!q || `${t.no || ''} ${t.title} ${t.stage || ''} ${t.branch || ''}`.toLowerCase().includes(q))
+  const order = { running: 0, review: 1, blocked: 2, you: 3, started: 4, ready: 5, waiting: 6, done: 7 }
+  const sort = (l) => l.sort((a, b) => order[status(a)] - order[status(b)] || (b.next ? 1 : 0) - (a.next ? 1 : 0) || (rank[a.needed] ?? 3) - (rank[b.needed] ?? 3) || (a.no || 1e6) - (b.no || 1e6))
+  const groups = new Map()
+  for (const a of rows('agents').sort((x, y) => (x.topicOrder || 0) - (y.topicOrder || 0) || (x.order || 0) - (y.order || 0))) groups.set(a.topic, [...(groups.get(a.topic) || []), a])
+  const kids = []
+  const yours = sort(all.filter((t) => fits(t) && status(t) === 'you'))
+  const fold = (key, cls, head, body, force) => {
+    const d = h('details', { class: cls, open: force || openTopics.has(key), ontoggle: () => { if (force) return; d.open ? openTopics.add(key) : openTopics.delete(key); store.set('ford-open', JSON.stringify([...openTopics])) } }, h('summary', {}, ...head), ...body)
+    return d
+  }
+  if (yours.length) kids.push(fold('you', 'agent-box you', [h('span', {}, 'Needs you'), h('i', {}, yours.length)], yours.map((t) => row(t)), !!q))
+  for (const [topic, agents] of groups) {
+    const body = []
+    let live = 0, open = 0, done = 0
+    for (const a of agents) {
+      const mine = all.filter((t) => agentOf(t) === a), list = sort(mine.filter(fits)), n = (k) => mine.filter((t) => status(t) === k).length
+      const finished = n('done'), left = mine.length - finished, run = liveRun(a), last = run || runsOf(a)[0], working = n('running') > 0 || !!run
+      live += working ? 1 : 0; open += left; done += finished
+      if ((q || scope) && !list.length) continue
+      const state = working ? 'running' : n('blocked') ? 'blocked' : n('review') ? 'review' : n('ready') ? 'ready' : left ? 'waiting' : 'done'
+      const full = allDone.has(a.id) || !!q, shown = full ? list : list.filter((t) => status(t) !== 'done'), hidden = list.length - shown.length
+      body.push(fold(a.id, 'agent-box ' + state, [h('span', {}, a.name), h('i', {}, `${left} open`), h('em', {}, setting(a))], [
+        h('div', { class: 'agent-set' },
+          h('label', {}, 'Model', choose(MODELS, a.model, `Model for ${a.name}`, (v) => save('agents/' + a.id, { model: v, changed: Date.now() }))),
+          h('label', {}, 'Effort', choose(EFFORTS, a.effort, `Effort for ${a.name}`, (v) => save('agents/' + a.id, { effort: v, changed: Date.now() }))),
+          h('button', { type: 'button', onclick: () => editBrief(a.id) }, 'Instructions'),
+          run ? h('button', { type: 'button', disabled: !!run.stop, onclick: () => stopRun(run) }, run.stop ? 'Stopping' : 'Stop') : h('button', { class: 'go', type: 'button', onclick: () => startAgent(a.id) }, 'Start')),
+        last ? h('p', { class: 'why ' + (runText(last)[1] || '') }, runText(last)[0], last.state === 'asked' && (wakes.get(last.id)?.startsWith('Saved') || Date.now() - last.at > LATE) ? h('button', { type: 'button', class: 'link', onclick: () => fire(last.id) }, 'Try again') : null) : null,
+        ...shown.map((t) => row(t)),
+        !list.length ? h('p', { class: 'why' }, 'No tasks yet.') : null,
+        hidden ? h('button', { type: 'button', class: 'link', onclick: () => { allDone.add(a.id); drawTopics() } }, `Show ${hidden} finished`) : null,
+      ].filter(Boolean), !!q))
+    }
+    if (body.length) kids.push(h('section', { class: 'topic' }, h('h2', {}, topic, h('i', {}, [live ? `${live} at work` : '', `${open} open`, `${done} done`].filter(Boolean).join(' · '))), ...body))
+  }
+  const lost = sort(all.filter((t) => fits(t) && !agentOf(t) && t.who !== 'You' && status(t) !== 'done'))
+  if (lost.length) kids.push(h('section', { class: 'topic' }, h('h2', {}, 'No agent yet'), ...lost.map((t) => row(t))))
+  const top = $('topics').scrollTop
+  $('topics').replaceChildren(...(kids.length ? kids : [h('p', { class: 'why' }, 'Nothing here.')]))
+  $('topics').scrollTop = top
+}
+function editBrief(id) {
+  const a = D.agents.get(id), text = h('textarea', { id: 'brief', rows: 9, maxlength: 3000 })
+  text.value = a.brief || ''
+  modal(h('h2', {}, a.name), h('p', { class: 'meta' }, `${a.topic}. ${setting(a)}.`), h('label', {}, 'What this agent looks after and has to keep in mind', text),
+    h('div', { class: 'end' }, h('button', { type: 'button', onclick: shut }, 'Cancel'), h('button', { class: 'go', type: 'button', onclick: async () => { if (await save('agents/' + id, { brief: text.value.trim(), changed: Date.now() })) { shut(); toast('Instructions saved.') } } }, 'Save instructions')))
+}
+function startAgent(id, taskId) {
+  const a = D.agents.get(id), busy = liveRun(a)
+  if (busy) return toast(`${a.name} already works on ${busy.title || 'a task'}.`)
+  const can = rows('tasks').filter((t) => agentOf(t) === a && t.who !== 'You' && ['ready', 'started', 'blocked'].includes(status(t))).sort((x, y) => (y.next ? 1 : 0) - (x.next ? 1 : 0) || (rank[x.needed] ?? 3) - (rank[y.needed] ?? 3) || (x.no || 1e6) - (y.no || 1e6))
+  const task = h('select', { id: 'run-task' }, ...can.map((t) => h('option', { value: t.id, selected: t.id === taskId }, `${t.no ? t.no + '  ' : ''}${t.title}`)), h('option', { value: '', selected: !can.length }, 'Something else, described below'))
+  const model = choose(MODELS, a.model, 'Model', () => {}), effort = choose(EFFORTS, a.effort, 'Effort', () => {}), note = h('textarea', { id: 'run-note', maxlength: 3000 })
+  const auto = !!D.system.get('worker')?.trigger
+  const request = () => {
+    const t = D.tasks.get(task.value), words = note.value.trim()
+    return [t ? prompt(t) : `Work on this for the project: ${words}`, `You are the agent for ${a.topic}: ${a.name}. ${a.brief || ''}`, t && words ? `Also: ${words}` : '', `I chose the model ${model.value} and the effort ${effort.value} for this work. Start one subagent with exactly this model and effort, and let it do the task.`].filter(Boolean).join('\n')
+  }
+  modal(h('h2', {}, `Start ${a.name}`), h('label', {}, 'Task', task), h('div', { class: 'two' }, h('label', {}, 'Model', model), h('label', {}, 'Effort', effort)), h('label', {}, 'Anything to add', note),
+    h('p', { class: 'meta' }, auto ? 'The agent works in the cloud on a branch of its own, reports here and hands in a review. It never merges. It uses your Claude plan.' : 'Automatic start is not switched on yet. Copy the request and paste it into a new chat of the project. It holds the task, the instructions, the model and the effort.'),
+    h('div', { class: 'end' }, h('button', { type: 'button', onclick: shut }, 'Cancel'), h('button', { class: 'go', type: 'button', onclick: async (e) => {
+      const t = D.tasks.get(task.value), words = note.value.trim()
+      if (!t && !words) return note.focus()
+      if (!auto) {
+        const text = request()
+        try { await navigator.clipboard.writeText(text); shut(); toast('Copied. Paste it into a new chat of the project.') } catch { modal(h('h2', {}, 'Text for a new chat'), h('textarea', { rows: 12, readonly: true }, text), h('div', { class: 'end' }, h('button', { type: 'button', onclick: shut }, 'Close'))) }
+        return
+      }
+      if (liveRun(D.agents.get(id))) { shut(); return toast('This agent has just started.') }
+      e.target.disabled = true
+      const run = `${id}-${Date.now().toString(36)}`
+      if (!(await save('runs/' + run, { agent: id, task: t?.id || null, title: t?.title || words.slice(0, 80), note: words, model: model.value, effort: effort.value, state: 'asked', at: Date.now() }, 'set'))) return void (e.target.disabled = false)
+      shut()
+      openTopics.add(id)
+      await fire(run)
+    } }, auto ? 'Start agent' : 'Copy request')))
+}
+async function fire(run) {
+  if (await wake(`Topic agent run ${run}.`, run, 'worker')) toast('Agent started. Its first report comes in a few minutes.')
+  drawTasks()
+}
+async function stopRun(r) {
+  // Before it starts, the run is simply taken back. Later the agent reads the wish at its next report.
+  if (r.state === 'asked') { if (await save('runs/' + r.id, { state: 'stopped', stop: true, note: 'Taken back before it started', seen: Date.now() })) toast('Taken back.') }
+  else if (await save('runs/' + r.id, { stop: true })) toast('The agent stops at its next report and keeps its branch.')
+}
 
 // What changed since the last visit. The time is kept in this browser only.
 const before = +store.get('ford-visit') || 0
@@ -136,22 +266,49 @@ addEventListener('pagehide', () => store.set('ford-visit', Date.now()))
 
 // ---------------------------------------------------------------- embedded pages
 const frames = new Map()
+// Artifacts inside artifacts do not run in every view, for example in the installed app.
+// The main flight deck then comes from the copy in deck/, other versions get a button.
+const COPY = 'deck/index.html'
+function standIn(host, url, why) {
+  const mine = frames.get(host)
+  if (!mine || mine.url !== url || mine.standIn) return
+  mine.standIn = true
+  mine.handle?.remove?.()
+  mine.handle = null
+  if (host === $('env')) {
+    mine.copy = true
+    host.replaceChildren(h('iframe', { src: COPY, title: 'Ford Flight Deck Control', allow: 'autoplay; fullscreen; gamepad' }))
+    drawEnvironment()
+  } else host.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'This version opens in its own window'), h('p', {}, why), h('p', {}, h('a', { class: 'open', href: safe(url) || '#', target: '_blank', rel: 'noopener' }, 'Open this version'))))
+}
+const NO_EMBED = 'This view cannot show another page inside the dashboard. In the browser it appears right here.'
 async function show(host, url) {
   const old = frames.get(host)
   if (old?.url === url) return
+  if (old?.copy) return void (old.url = url)
   old?.handle?.remove?.()
-  const slot = h('div', { style: 'width:100%;height:100%' }, h('a', { href: safe(url) || '#' }, 'Open this version'))
+  const slot = h('div', { style: 'width:100%;height:100%' }, h('p', { class: 'wait' }, 'Loading the flight deck'))
   host.replaceChildren(slot)
   const mine = { url }
   frames.set(host, mine)
-  if (!embed || !safe(url)) return
-  try { mine.handle = await embed.render(slot, { server: 'Artifacts', tool: 'render_artifact', input: { slug: url }, editable: false, theme: 'dark' }) } catch (e) { toast('The version could not be shown here. Use the link.') }
+  if (embed === undefined) return void setTimeout(() => { if (frames.get(host) === mine && !embed) standIn(host, url, NO_EMBED) }, 5000)
+  if (!embed || !safe(url)) return standIn(host, url, NO_EMBED)
+  try {
+    const handle = await embed.render(slot, { server: 'Artifacts', tool: 'render_artifact', input: { slug: url }, editable: false, theme: 'dark' })
+    if (frames.get(host) !== mine) return void handle?.remove?.()
+    mine.handle = handle
+    const check = (e) => { if (['blocked', 'fallback'].includes(e?.status)) standIn(host, url, NO_EMBED) }
+    check(handle)
+    handle?.onStatus?.(check)
+    setTimeout(() => { if (frames.get(host) === mine && handle?.status === 'loading') standIn(host, url, NO_EMBED) }, 25000)
+  } catch { if (frames.get(host) === mine) standIn(host, url, NO_EMBED) }
 }
 function drop(host) { frames.get(host)?.handle?.remove?.(); frames.delete(host); host.replaceChildren() }
 function drawEnvironment() {
   const e = D.system.get('environment')
   if (!e) return
-  $('env-note').textContent = [e.contents, e.updated && 'updated ' + ago(e.updated)].filter(Boolean).join(' · ')
+  const copied = frames.get($('env'))?.copy, behind = copied && e.deck && e.commit && e.deck !== e.commit
+  $('env-note').replaceChildren([e.contents, e.updated && 'updated ' + ago(e.updated)].filter(Boolean).join(' · '), behind ? ' · This copy is one merge behind. ' : '  ', safe(e.url) ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Open in its own window') : '')
   if (screen === 'main') show($('env'), e.url)
 }
 
@@ -336,9 +493,9 @@ function decide(r, action) {
 // ---------------------------------------------------------------- the merge agent
 const wakes = new Map()
 const REASON = { approval_required: 'the start was not allowed', not_in_manifest: 'this page may not start scheduled tasks for you', server_not_connected: 'the Claude Code Remote connector is not available here', blocked_by_policy: 'starting scheduled tasks is not available from a page', needs_reauth: 'the Claude Code Remote connector needs a new sign-in' }
-async function wake(text, id) {
-  const agent = D.system.get('agent')
-  const fail = (why) => { wakes.set(id, 'Saved, but the agent did not start: ' + why); drawMerges(); toast('The agent did not start: ' + why); return false }
+async function wake(text, id, which = 'agent') {
+  const agent = D.system.get(which)
+  const fail = (why) => { wakes.set(id, 'Saved, but the agent did not start: ' + why); drawMerges(); drawTasks(); toast('The agent did not start: ' + why); return false }
   if (!agent?.trigger) return fail('it is not set up')
   if (!mcp) return fail('this view cannot reach scheduled tasks')
   try { await mcp.callTool(REMOTE, 'fire_trigger', { trigger_id: agent.trigger, text }); wakes.set(id, 'Agent started'); drawMerges(); return true } catch (e) { return fail(REASON[e.code] || e.message || e.code) }
@@ -392,7 +549,7 @@ function route() {
 }
 addEventListener('hashchange', route)
 
-const DRAW = { tasks: [drawTasks], reviews: [drawReview, drawMerges], decisions: [drawReview, drawMerges], merges: [drawMerges], models: [drawModels, () => screen === 'review' && ($('review-body').dataset.stamp = '', drawReview())], notes: [drawNotes], events: [drawSince], system: [drawEnvironment, drawMerges] }
+const DRAW = { tasks: [drawTasks], agents: [drawTasks], runs: [drawTasks], reviews: [drawReview, drawMerges], decisions: [drawReview, drawMerges], merges: [drawMerges], models: [drawModels, () => screen === 'review' && ($('review-body').dataset.stamp = '', drawReview())], notes: [drawNotes], events: [drawSince], system: [drawEnvironment, drawMerges] }
 const line = (text) => ($('state').textContent = text)
 function summary() {
   const t = rows('tasks'), live = t.filter((x) => status(x) === 'running' && x.seen && Date.now() - x.seen < QUIET).length
@@ -401,7 +558,7 @@ function summary() {
 async function start() {
   route()
   const use = (n) => (self.claude?.use ? self.claude.use(n).catch(() => null) : Promise.resolve(null))
-  use('embed').then((e) => { embed = e; frames.delete($('env')); drawEnvironment(); if (screen === 'review') { $('review-body').dataset.stamp = ''; drawReview() } })
+  use('embed').then((e) => { embed = e || null; if (!frames.get($('env'))?.copy) { frames.delete($('env')); drawEnvironment() } if (screen === 'review') { $('review-body').dataset.stamp = ''; drawReview() } })
   use('mcp').then((m) => (mcp = m))
   db = await use('db')
   if (!db) return line('The project data is not available in this view')
@@ -415,7 +572,7 @@ async function start() {
       summary()
     }, (e) => line(`The project data stopped: ${e.code}. Load the page again.`))
   }
-  setInterval(() => { if (document.hidden) return; summary(); if (screen === 'main') { if (!$('lists').contains(document.activeElement)) drawTasks(); drawEnvironment() } }, 60000)
+  setInterval(() => { if (document.hidden) return; summary(); if (screen === 'main') { if (!$('board').contains(document.activeElement)) drawTasks(); drawEnvironment() } }, 60000)
 }
 start()
 if (/[?&]qa\b/.test(location.search)) self.dashboardQA = { get stage() { return stage }, D }

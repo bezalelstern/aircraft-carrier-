@@ -21,6 +21,18 @@ Work without a task number gets a new document such as `tasks/r-s52` with `title
 
 A task waits as long as a task number in its `waits` is not done. The page works that out itself.
 
+## Topics and agents
+
+The board is ordered by topic. Each topic has sub-topics, and each sub-topic has an agent with a model and an effort that Bezalel sets in the page. `agents/<id>`: `topic`, `topicOrder`, `name`, `order`, `stages`, `brief`, `model` (`fable`, `opus`, `sonnet`, `haiku`), `effort` (`low`, `medium`, `high`, `xhigh`, `max`). Only Bezalel changes `model`, `effort` and `brief`.
+
+A task belongs to the agent in its field `agent`, otherwise to the agent that lists its `stage`. A new task gets `agent`.
+
+`runs/<id>` is one start of an agent: `agent`, `task`, `title`, `note`, `model`, `effort`, `at`, `state` (`asked`, `running`, `done`, `stopped`), `seen`, and `stop: true` when Bezalel asks it to stop. The starter is described in [topic-agent.md](../apps/dashboard/topic-agent.md). The model and the effort count for the work itself, which runs in one subagent. The starter runs on its own model.
+
+## The flight deck in the installed app
+
+Some views, such as the page installed as an app, do not run one artifact inside another. The page then shows its own copy of the flight deck from `deck/`. After every update of the flight deck page, publish the same files under `deck/` in this artifact (`publish_files`, mode `patch`) and set `system/environment.deck` to the commit. Until then the page says that its copy is behind. Reviews show a button that opens the version in its own window.
+
 ## A review
 
 `reviews/<short id>`:
@@ -62,4 +74,4 @@ Edit `apps/dashboard`, test, then publish the changed files to the same artifact
 python3 apps/dashboard/test.py SEED.json SITE_DIR SHOTS_DIR
 ```
 
-`SEED.json` is a copy of the collections, `SITE_DIR` holds `models/` and `rigs/`. The test uses a stand-in for the project data and software WebGL. The page is laid out for a computer. The phone layout only stacks the parts.
+`SEED.json` is a copy of the collections, `SITE_DIR` holds `models/` and `rigs/`. It also tests every view without embedded pages. `THREE` can name another folder of three.js. The test uses a stand-in for the project data and software WebGL. The page is laid out for a computer. The phone layout only stacks the parts.
