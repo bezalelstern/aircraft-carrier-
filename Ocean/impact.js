@@ -18,6 +18,7 @@ export function loads(){
  let last=null
  function step(t,travel,knots,storm,ship,short){
   const speed=knots*.51444,drive=smooth(knots,0,27)
+  const yaw=ship.rotation.y,offset=ship.position
   const pose=[ship.position.y,ship.rotation.z,-ship.rotation.x]
   const dt=last?t-last.t:0
   const rates=pose.map((v,i)=>dt>0&&dt<.4?clamp((v-last.pose[i])/dt,-2,2):0)
@@ -25,11 +26,12 @@ export function loads(){
   last={t,pose,knots,storm}
   for(let i=0;i<count;i++)for(let b=0;b<2;b++){
    const side=b?1:-1,{x,beam,normal,taper}=probes[i],z=side*(beam+1.6)
-   const a=x+travel,local=pose[0]+x*pose[1]+z*pose[2]
-   const incident=height(a,z,t)*storm
-   const ripple=short(x,z)
+   const wx=x+offset.x+z*yaw,wz=z+offset.z-x*yaw
+   const a=wx+travel,local=pose[0]+x*pose[1]+z*pose[2]
+   const incident=height(a,wz,t)*storm
+   const ripple=short(wx,wz)
    const level=incident+(1+storm*2)*ripple
-   const dz=(height(a+.08*speed,z,t+.08)-height(a-.08*speed,z,t-.08))*storm/.16
+   const dz=(height(a+.08*speed,wz,t+.08)-height(a-.08*speed,wz,t-.08))*storm/.16
    const rise=dz-(rates[0]+x*rates[1]+z*rates[2])
    const immersion=smooth(level-local,-3.5,2.7)
    const hit=clamp(speed*normal,0,6)

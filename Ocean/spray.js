@@ -48,6 +48,8 @@ export function spray(scene,sea){
      p.x=position.x-flight*(knots*.51444*(.32+.44*seed.y)+storm*flight*2.6);
      p.z=side*(width+base+radial*flight)+storm*flight*flight*1.65;
      p.y=height+up*flight-4.905*flight*flight;
+     // Follow horizontal hull motion without rotating the ballistic height.
+     p.xz=((vec3(p.x,0.,p.z)-intoShip[3].xyz)*mat3(intoShip)).xz;
      vec4 eye=modelViewMatrix*vec4(p,1.);
      gl_Position=projectionMatrix*eye;
      float layer=step(.93,seed.w);

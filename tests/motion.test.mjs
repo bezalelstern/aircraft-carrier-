@@ -33,3 +33,32 @@ test('deck pose inherits the ship, free pose retains the model offset only', () 
   assert.ok(jet.getWorldQuaternion(new Quaternion()).angleTo(q) < 1e-6)
 })
 
+import { follow, modes } from '../Ocean/motion.js'
+
+test('six bounded axes, calm to storm, freeze and random access', () => {
+  const ship = new Group(), field = (x,z,t) => .023*Math.sin(x*.02-z*.025-t)
+  const snapshot = () => [...ship.position, ...ship.rotation.toArray().slice(0,3)]
+  const seek = (t,s) => follow(ship,field,11*t,0,t,s,11)
+  const peaks = []
+  for(const storm of [0,.24,1]){
+    seek(10,storm)
+    const values = Object.values(ship.userData.motion)
+    assert.equal(values.length,6)
+    const peak = values.map(()=>0)
+    for(let i=1;i<=600;i++){
+      const t=10+i/20
+      follow(ship,field,11*t,.05,t,storm)
+      values.forEach(([d],j)=>peak[j]=Math.max(peak[j],Math.abs(d)))
+    }
+    Object.values(modes).forEach(([, , ,limit],i) => assert.ok(peak[i] > 0 && peak[i] <= limit))
+    peaks.push(peak)
+    const frozen=snapshot()
+    follow(ship,field,440,0,40,storm)
+    assert.deepEqual(snapshot(),frozen)
+    seek(22,storm);const a=snapshot()
+    seek(4,storm);seek(22,storm)
+    assert.deepEqual(snapshot(),a)
+  }
+  for (const i of [0,1,2,3,4,5]) assert.ok(peaks[2][i]>peaks[0][i])
+  console.log('Peaks in metres and radians',peaks.map(a=>a.map(x=>x.toFixed(5))))
+})

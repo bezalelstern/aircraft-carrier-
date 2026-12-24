@@ -1,0 +1,24 @@
+{
+  "id": "I07",
+  "parent": "I06",
+  "track": "integration",
+  "date": "2026-12-24T02:27:59.059435+00:00",
+  "summary": "Add surge, sway and yaw to the hull",
+  "camera": "Helicopter",
+  "source": "Snapshots/I07.html",
+  "image": "Frames/I07.jpg",
+  "frame_sha256": "3e57cbaccb23e244f595a0a589be1039872a939e86d2b2b70741f88e14b16014",
+  "experience": "I07",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 31312630,
+  "sha256": "74db4944792a12cc9dff29ac51b696e498fb5ae908f6b4786b5f7ac5ffdf9ad2"
+}
