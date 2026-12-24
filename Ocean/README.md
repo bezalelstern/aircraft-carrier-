@@ -1,6 +1,6 @@
-# Ford E02 • Sea trials / S45
+# Ford E02 • Sea trials / S46
 
-The current ship at sea: round E02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S45 are described at the end. Open [the S45 snapshot](../Timelapse/Snapshots/S45.html) in a browser to run it without a build.
+The current ship at sea: round E02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S46 are described at the end. Open [the S46 snapshot](../Timelapse/Snapshots/S46.html) in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
@@ -236,3 +236,15 @@ It was built as S36 to S41 on the branches `ocean-s36-s39` and `ocean-s40-s41`, 
 `wing.js` adds the parked [E-2D and MH-60](../Aircraft/AirWing/README.md) to both layouts: seven aircraft in Parked, three in Flight ops. They use the same near and light limits as the F/A-18F, get wet in rain and cast shadows. The page is 22.7 MB.
 
 Tested in Chromium with software WebGL 2 at 1280 × 720, by day and at sunset. The deck buttons were tested at 390 × 844. The storm view was tested on the build before S44 was merged in. **Not tested:** a real phone or graphics card. The new types have no lights yet, so only the F/A-18F light up at sunset.
+
+## S46 • New aircraft versions
+
+![E-2D, MH-60R and F/A-18F at sea](../Previews/S46/Aircraft-At-Sea.jpg)
+
+The deck uses F/A-18F **G07** and air wing **W02**, set in `config/versions.json`.
+
+- Hawkeye wings are joined at the hinge, and the E-2D and MH-60 have color and wear. See [AirWing](../Aircraft/AirWing/README.md)
+- The F/A-18F have heavier landing gear, a fan in the intake and an engine interior. See the [build log](../Aircraft/F18F/Docs/Build-Log.md)
+- `lamps.js` multiplies each light by its strength `k`. Only the two wing tip lights are at full strength
+
+Tested in Chromium with software WebGL 2: Hero view by day, at sunset and in a storm, and both deck layouts, without page errors. 180 to 192 draw calls and 1.56 to 1.61 million triangles. The integrated viewer passes `tests/experience.py` and `tests/controls.py` with these models. **Not tested:** a real phone or graphics card. The E-2D and MH-60 still have no lights.

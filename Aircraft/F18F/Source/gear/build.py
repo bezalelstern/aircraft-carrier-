@@ -5,6 +5,7 @@ from lib import *; from kin import *
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE,'../../Models/F18F-G02.blend'))
 sc=bpy.context.scene; sc.unit_settings.system='METRIC'; sc.render.fps=30; materials()
 WB=0.
+if G7: mat('Rim',(.70,.70,.68),.38,.1)
 [bpy.data.texts.remove(t) for t in list(bpy.data.texts) if t.name=='README']
 coll=bpy.data.collections.new('F18F landing gear'); sc.collection.children.link(coll)
 z=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'plan.npz')); P,Q,PHIS=z['P'],z['Q'],z['phi']
@@ -24,7 +25,7 @@ def leg(side):
     LL_=norm(K-T); at=lambda s: T+D0*s
     fwd=unit(np.cross(Y,D0)); fwd=fwd if fwd[0]>0 else -fwd; inb=unit(-Y+D0*(Y@D0)); ot=-inb
     # ---- upper fitting: trunnion, taper, brace ring
-    p=Part(n('Trunnion'),T)
+    p=Part(n('Trunnion'),T).thick(1.12,(at(-.05),at(.34)))
     p.lathe(T-U*.17,T+U*.13,[(0,.036),(.035,.036),(.035,.056),(.265,.056),(.265,.036),(.30,.036)])
     for q,d in((T-U*.173,-U),(T+U*.133,U)): p.lathe(q,q+d*.02,[(0,.026),(.012,.026)],'Steel',6)
     p.lathe(at(-.045),at(.32),[(0,.045),(.02,.06),(.08,.068),(.27,.088),(.32,.088)],seg=48); p.box(at(.01)-fwd*.05,D0,fwd,(.10,.12,.10),bev=.012)
@@ -35,7 +36,7 @@ def leg(side):
     p.hose([at(.06)+fwd*.07,at(.14)+fwd*.088,at(.24)+fwd*.10+inb*.02],.006); p.hose([at(.05)+fwd*.06+inb*.04,at(.14)+fwd*.075+inb*.05,at(.24)+fwd*.08+inb*.058],.006)
     up=fin(p,mount); drive_quat(up,root,'gear',G,Rth,mir)
     # ---- barrel and knee fork, turns about the leg axis (planing)
-    p=Part(n('Barrel'),K); b0=.27; bl=LL_-b0
+    p=Part(n('Barrel'),K).thick(1.20,(at(.2),K)); b0=.27; bl=LL_-b0
     p.lathe(at(b0),K,[(0,.092),(.03,.099),(.05,.099),(.055,.090),(bl*.50,.090),(bl*.55,.097),(bl*.70,.099),(bl*.80,.084),(bl*.86,.06)],seg=52)
     for s in(.282,.43,.53): p.band(at(0),K,s,.101,.018,bolt=(Y if s!=.43 else None))
     for s in(-1,1):
@@ -49,9 +50,13 @@ def leg(side):
     p.lathe(c+D0*.036,c+D0*.036+unit(ot+.25*fwd),rr,'Steel',32,0,closed=True); p.box(c,D0,fwd,(.03,.05,.03),bev=.005)
     p.box(at(LL_-.13)+fwd*.078,D0,Y,(.085,.075,.03),'Placard',.003)
     for k in(-1,1): p.hose([at(.29)+inb*.104+fwd*.03*k,at(.44)+inb*.112+fwd*.032*k,at(.58)+inb*.106+fwd*.04*k,at(.74)+inb*.115+fwd*.05*k,K-Y*.145+fwd*.045*k+Z*.02],.0065)
+    if G7:
+        c=at(LL_-.20)-fwd*.112*p.fat; p.lathe(c-inb*.012,c+inb*.012,[(.008+.004*math.cos(k),.030+.004*math.sin(k)) for k in np.linspace(0,2*np.pi,7)[:-1]],'Steel',20,0,closed=True); p.link(c+fwd*.03,at(LL_-.20)-fwd*.09,inb,.012,.02,.02,'Steel')      # tie-down ring
+        p.box(at(.50)+inb*.10-fwd*.05,D0,fwd,(.10,.06,.05),'Dark',.005);      # junction boxes
+        for k in(.49,.62): p.lathe(at(k),at(k+.012),[(0,.1015),(.010,.1015)],'Steel',40,0)      # clamps
     fit=attach(p.finish(coll,mir),up); Rtw=[rot(D0,x) for x in np.interp(PG,np.linspace(0,1,len(PHIS)),PHIS)]; drive_quat(fit,root,'gear',G,Rtw,mir)
     # ---- trailing arm, brake, axle
-    p=Part(n('Arm'),K); E=V(0,A[1]-.02,A[2]); M=K+(E-K)*.47+V(0,-.012,-.035); u1=unit(M-K); u2=unit(E-M); l1=norm(M-K); l2=norm(E-M)
+    p=Part(n('Arm'),K); E=V(0,A[1]-.02,A[2]); M=K+(E-K)*.47+V(0,-.012,-.035); u1=unit(M-K); u2=unit(E-M); l1=norm(M-K); l2=norm(E-M); p.thick(1.20,(K,M),(M,E))
     p.pin(K,Y,.090,.160,bolt=False)
     p.lathe(K,M,[(0,.086),(.10,.086),(.16,.083),(l1+.02,.078)],seg=44); p.lathe(M-u2*.02,E,[(0,.076),(.05,.078),(l2+.02,.074)],seg=44)
     p.band(K,M,.185,.092,.026); p.band(M,E,.12,.086,.024)
@@ -71,9 +76,9 @@ def leg(side):
     h0=K+u1*.12+Y*.115+nn*.03; h1=M+u2*.05+Y*.095+nn*.03; hl=norm(h1-h0)
     p.lathe(h0,h1,[q for i in range(int(hl/.0135)) for q in((i*.0135,.011),(i*.0135+.0065,.017))],'Hose',16,0); p.hose([h1-(h1-h0)*.2,h1,M+u2*.17+Y*.06+nn*.07,a(1.435)+V(.02,0,.12)],.006)
     arm=attach(p.finish(coll,mir),fit); Ra=[arm_R(c) for c in C]; drive_quat(arm,root,'main_compress',C,Ra,mir)
-    whl(n('Wheel'),V(A[0],WHEEL_Y,A[2]),.396,.142,.1905,9,mir,arm,1)
+    whl(n('Wheel'),V(A[0],WHEEL_Y,A[2]),.396,.150 if G7 else .142,.1905,9,mir,arm,1)
     # ---- shock absorber
-    p=Part(n('ShockCylinder'),S1); d=unit(S2-S1)
+    p=Part(n('ShockCylinder'),S1).thick(1.14,(S1,S2)); d=unit(S2-S1)
     p.pin(S1,Y,.036,.070); p.lathe(S1,S1+d,[(.015,.03),(.04,.055),(.055,.070),(.085,.070),(.09,.064),(.27,.064),(.275,.070),(.305,.070),(.31,.058),(.372,.058),(.375,.050)],seg=44)
     sx=unit(-X-d*(d@-X)); p.rod(S1+d*.17+sx*.05,S1+d*.17+sx*.095,.010,'Steel',12); p.rod(S1+d*.17+sx*.095,S1+d*.17+sx*.108,.014,'Brass',6); p.lathe(S1+d*.12,S1+d*.15,[(0,.0655),(.028,.0655)],'Placard',44,.001)
     cy=attach(p.finish(coll,mir),fit); S2c=[K+R@(S2-K) for R in Ra]; ax_=lambda v:unit(np.cross(np.cross(v,Y),v))
@@ -86,11 +91,11 @@ def leg(side):
     for w in Wt:
         v=w-B; D=norm(v); e=v/D; a1=(D*D+L1*L1-L2*L2)/(2*D); hh=math.sqrt(max(L1*L1-a1*a1,0)); up_=unit(BH-e*(e@BH)); El.append(B+e*a1+up_*hh); Ns.append(np.cross(e,up_))
     E0=El[0]; n0=Ns[0]
-    p=Part(n('BraceUpper'),B); p.pin(B,np.cross(n0,unit(E0-B)),.030,.05); p.lathe(B,E0,[(.03,.022),(.055,.036),(.075,.036),(.09,.024),(L1-.07,.024),(L1-.05,.03),(L1-.03,.03)],seg=28)
+    p=Part(n('BraceUpper'),B).thick(1.25); p.pin(B,np.cross(n0,unit(E0-B)),.030,.05); p.lathe(B,E0,[(.03,.022),(.055,.036),(.075,.036),(.09,.024),(L1-.07,.024),(L1-.05,.03),(L1-.03,.03)],seg=28)
     for s in(-1,1): p.link(E0-unit(E0-B)*.05+n0*s*.024,E0+n0*s*.024,n0,.028,.028,.014,hb=.010)
     p.box(E0-unit(E0-B)*.115,unit(E0-B),n0,(.075,.05,.062),bev=.006); p.pin(E0,n0,.011,.072,'Steel')
     bu=attach(p.finish(coll,mir),mount); drive_quat(bu,root,'gear',G,[aim(E0-B,n0,e-B,nn) for e,nn in zip(El,Ns)],mir)
-    p=Part(n('BraceLower'),E0); p.pin(E0,n0,.027,.030); p.lathe(E0,W,[(.02,.018),(.05,.021),(L2-.07,.021),(L2-.05,.028),(L2-.03,.026)],seg=28); p.pin(W,D0,.024,.026,bolt=False)
+    p=Part(n('BraceLower'),E0).thick(1.25); p.pin(E0,n0,.027,.030); p.lathe(E0,W,[(.02,.018),(.05,.021),(L2-.07,.021),(L2-.05,.028),(L2-.03,.026)],seg=28); p.pin(W,D0,.024,.026,bolt=False)
     bl=attach(p.finish(coll,mir),mount); drive_quat(bl,root,'gear',G,[aim(W-E0,n0,w-e,nn) for w,e,nn in zip(Wt,El,Ns)],mir); drive_loc(bl,root,'gear',G,El,mir)
     # ---- planing link
     Qt=[T+R@(rot(D0,x)@(Q-T)) for R,x in zip(Rth,np.interp(PG,np.linspace(0,1,len(PHIS)),PHIS))]
@@ -103,15 +108,25 @@ def whl(name,c,R,hw,rim,holes,mir,parent,out):
     sec=[(.045,rim+.004),(.028,rim+.018),(.016,rim+.05),(.006,(rim+R)/2+.005),(.004,(rim+R)/2+.03),(.010,R-.045),(.024,R-.018),(.045,R-.0055)]
     gro=[]; w=2*hw; 
     for i,f in enumerate((.24,.37,.50,.63,.76)): gro+=[(w*f-.0055,R-.0004-.012*abs(f-.5)),(w*f-.004,R-.009),(w*f+.004,R-.009),(w*f+.0055,R-.0004-.012*abs(f-.5))]
+    if LOD>1: gro=[(w*.5,R)] if LOD==2 else []; sec=[sec[i] for i in((0,2,4,6,7) if LOD==2 else (0,4,7))]
     prof=sec+gro+[(w-a,b) for a,b in reversed(sec)]+[(w-.03,rim-.004),(.03,rim-.004)]
     p.lathe(O,O+y,prof,'Rubber',112,.0016,closed=True)
-    for s in(.0045,w-.0045): p.lathe(O+y*(s-.003),O+y*(s+.003),[(0,rim+.062),(.006,rim+.062),(.006,rim+.066),(0,rim+.066)],'Rubber',96,.001,closed=True)
-    p.lathe(O,O+y,[(.030,rim-.012),(.022,rim+.012),(.030,rim+.014),(.048,rim+.001),(w-.048,rim+.001),(w-.030,rim+.014),(w-.022,rim+.012),(w-.030,rim-.012),(w-.075,rim-.022),(.075,rim-.022)],'White',96,.002,closed=True)
+    for s in(() if LOD>1 else (.0045,w-.0045)): p.lathe(O+y*(s-.003),O+y*(s+.003),[(0,rim+.062),(.006,rim+.062),(.006,rim+.066),(0,rim+.066)],'Rubber',96,.001,closed=True)
+    RIM='Rim' if G7 else 'White'
+    if LOD==3: p.lathe(O,O+y,[(.028,rim*.55),(.022,rim+.012),(w-.022,rim+.012),(w-.028,rim*.55)],'Rim',96,0,closed=True)
+    else: p.lathe(O,O+y,[(.030,rim-.012),(.022,rim+.012),(.030,rim+.014),(.048,rim+.001),(w-.048,rim+.001),(w-.030,rim+.014),(w-.022,rim+.012),(w-.030,rim-.012),(w-.075,rim-.022),(.075,rim-.022)],RIM,96,.002,closed=True)
     dk=w-.088; wc=O+y*dk; k0=rim*.63
-    p.plate([circ(0,0,rim-.015,72),circ(0,0,.036,28)]+[circ(k0*math.cos(a),k0*math.sin(a),rim*(.125 if holes>6 else .165),22) for a in np.linspace(0,2*np.pi,holes,endpoint=False)],wc,X,Z,.022,'White',.004)
-    p.lathe(O,O+y,[(dk-.03,.030),(dk-.03,rim*.40),(dk+.012,rim*.40),(dk+.022,rim*.34),(dk+.045,rim*.33),(dk+.05,rim*.27),(dk+.052,.0)],'White',44,.002)
+    p.plate([circ(0,0,rim-.015,72),circ(0,0,.036,28)]+[circ(k0*math.cos(a),k0*math.sin(a),rim*(.125 if holes>6 else .165),22) for a in np.linspace(0,2*np.pi,holes,endpoint=False)],wc,X,Z,.022,RIM,.004)
+    p.lathe(O,O+y,[(dk-.03,.030),(dk-.03,rim*.40),(dk+.012,rim*.40),(dk+.022,rim*.34),(dk+.045,rim*.33),(dk+.05,rim*.27),(dk+.052,.0)],RIM,44,.002)
     p.lathe(O+y*(dk+.05),O+y,[(0,rim*.17),(.009,rim*.17)],'Steel',6,.001)
-    for a in np.linspace(0,2*np.pi,holes,endpoint=False)+np.pi/holes:
+    if G7:
+        p.lathe(O,O+y,[(dk-.055,.03),(dk-.055,rim-.03),(dk-.05,rim-.03),(dk-.05,.03)],'Dark',56,0,closed=True)      # brake disc behind the holes
+        p.lathe(O,O+y,[(dk+.052,rim*.20),(dk+.062,rim*.19),(dk+.066,rim*.10),(dk+.067,0)],'Steel',30,.001)      # hub cap
+        if LOD<2:
+            for a in np.linspace(0,2*np.pi,8,endpoint=False): q=wc+rim*.30*(math.cos(a)*X+math.sin(a)*Z)+y*.045; p.rod(q,q+y*.008,.006,'Steel',6,cham=0)
+            for a in(0,np.pi):      # red slip marks across tyre and rim
+                q=O+y*(w-.004)+(rim+.030)*(math.cos(a)*X+math.sin(a)*Z); p.box(q,math.cos(a)*X+math.sin(a)*Z,y,(.030,.007,.011),'Red',0)
+    for a in(() if LOD>1 else np.linspace(0,2*np.pi,holes,endpoint=False)+np.pi/holes):
         q=wc+rim*.80*(math.cos(a)*X+math.sin(a)*Z)+y*.010; p.rod(q,q+y*.010,.0085,'Steel',6,cham=.001)
     q=wc+rim*.55*Z+y*.005; q=wc+rim*.86*(math.cos(.2)*X+math.sin(.2)*Z); p.rod(q,q+y*.045,.004,'Brass',10)
     ob=attach(p.finish(coll,mir),parent); xs=np.array([-1000.,1000.]); ob.rotation_mode='XYZ'
@@ -129,6 +144,10 @@ def nose():
         p.rod(NT+Y*k*.115+X*.0,s(1.13)+Y*k*.05,.022); p.box(s(1.13)+Y*k*.055,u,X,(.09,.06,.05),bev=.01)
         p.link(s(.82)-X*.03+Y*k*.040,DL+Y*k*.040,Y,.075,.040,.022,hb=.016,waist=1.); p.link(s(1.00)-X*.03+Y*k*.036,DL+Y*k*.036,Y,.03,.03,.018,waist=.8)
     p.pin(DL,Y,.016,.12,'Steel')
+    if G7:
+        for k in(-1,1): c=s(.73)+Y*k*.095-X*.03; p.lathe(c-X*.012,c+X*.012,[(.008+.004*math.cos(q),.028+.004*math.sin(q)) for q in np.linspace(0,2*np.pi,7)[:-1]],'Steel',20,0,closed=True)      # tie-down rings
+        p.box(s(1.02)-X*.085,u,Y,(.12,.07,.04),'Dark',.004); p.box(s(1.18)-X*.082,u,Y,(.08,.05,.035),'White',.004)
+        for z_ in(.99,1.12,1.33): p.lathe(s(z_),s(z_+.012),[(0,.0785),(.010,.0785)],'Steel',40,0)
     c=s(1.27)+f*.13; p.lathe(c-f*.055,c+f*.06,[(0,.02),(.012,.05),(.045,.070),(.105,.076),(.115,.076),(.115,.066),(.10,.064)],'White',44); p.lathe(c+f*.02,c+f*.06,[(0,.012),(.012,.045),(.026,.064)],'Chrome',44,0); p.lathe(c+f*.045,c+f*.06,[(0,.066),(.004,.055),(.007,.03),(.008,0)],'Lens',40,0); p.link(s(1.27)+f*.05,c-f*.03,Y,.035,.03,.04)
     c=s(1.095)+f*.112+Y*.045; p.box(c,u,Y,(.155,.062,.075),bev=.008); p.box(c-f*.035-Y*.03,u,f,(.06,.04,.05),bev=.004)
     for i,m in enumerate(('Green','Amber','Red')): q=c+u*(.047-.047*i)+f*.036; p.lathe(q,q+f,[(0,.020),(.012,.020),(.014,.016)],'Dark',24,.001); p.lathe(q+f*.012,q+f*.02,[(0,.016),(.005,.010),(.007,0)],m,24,0)
@@ -164,7 +183,7 @@ def nose():
         out=[(-.024,-.027),(-.024,.027),(.05,.027),(La-.06,.021),(La-.03,.02),(La+.018,.018),(La+.018,-.018),(La-.03,-.02),(La-.06,-.021),(.05,-.027)]
         p.plate([out,[(.07,-.012),(La-.09,-.009),(La-.09,.009),(.07,.012)]],o0,d,Y,.030,'White',.004); p.pin(o0,Y,.022,.054,bolt=False); p.pin(E0,Y,.017,.04 if sg>0 else .02,bolt=sg>0); ob=fin(p,par)
         drive_quat(ob,root,'nose_compress',C,[aim(E0-o0,Y,(x-TU) if sg>0 else (x-t),Y) for x,t in Es])
-    for k in(1,-1): whl(n('Wheel_'+('L' if k>0 else 'R')),AX+Y*k*.210,.28,.084,.127,6,False,pi,k)
+    for k in(1,-1): whl(n('Wheel_'+('L' if k>0 else 'R')),AX+Y*k*(.214 if G7 else .210),.28,.087 if G7 else .084,.127,6,False,pi,k)
     DLt=[NT+R@(DL-NT) for R in Rn]; dist=[norm(q-DU) for q in DLt]; D0n=norm(DL-DU); print('drag brace',min(dist),max(dist)); Lc=1.10; Lr=1.12; global DRAGQ; an_=[math.atan2(x[2]-DU[2],x[0]-DU[0]) for x in DLt]; DRAGQ=[(a-an_[0])/(an_[-1]-an_[0]) for a in an_]
     p=Part(n('DragCylinder'),DU); p.pin(DU,Y,.045,.10); p.rod(DU-Y*.13,DU+Y*.13,.024)
     p.lathe(DU,DL,[(.03,.036),(.06,.046),(.10,.049),(.13,.049),(.135,.043),(.60,.043),(.605,.047),(.63,.047),(.635,.043),(1.04,.043),(1.045,.050),(1.085,.050),(Lc,.042)],seg=44)

@@ -19,6 +19,16 @@ The number, place and color of the lights follow the F/A-18E/F flight manual (NA
 | Day identification strobe, white | 1 | Below the approach light | In the air with the gear down and the master **off** |
 | Landing and taxi | 1 | Nose gear strut | Gear down. Not used for carrier landings |
 
+**Strength since G07.** In G06 all lights were equally strong and stood out too much. Two stay strong, the rest are dimmer. This is an artistic choice, not a measurement. `k` multiplies the brightness in the viewer and at sea:
+
+| Light | `k` |
+| --- | ---: |
+| Red and green wing tip | 1.00 |
+| Approach | 0.45 |
+| Strobe, taxi | 0.35 |
+| Formation strips, white identification strobe | 0.30 |
+| Other position lights | 0.22 |
+
 **Estimates:** brightness, the 0.32 s between strobe flashes, one flash per second for the white strobe, and the exact height of the white tail light.
 
 **Not included:** the refueling probe light, because the model has no probe, and the infrared modes.
@@ -85,9 +95,9 @@ These properties are on `F18F`, next to the older ones in [Rig.md](Rig.md).
 
 ## Web files
 
-`F18F-G06-web.glb` has the lenses as separate `F18F_Light_*` nodes. `F18F-rig.json` has two new sections:
+`F18F-G07-web.glb` has the lenses as separate `F18F_Light_*` nodes. `F18F-rig.json` has two new sections:
 
-- `lamps`: node, group, color, centre, outward direction, half length and area of each of the 38 lens patches
+- `lamps`: node, group, color, strength `k`, centre, outward direction, half length and area of each of the 38 lens patches
 - `nozzle`: exit position, radii and the names of the shape keys
 
 The viewer code is in [Viewer](../Viewer): `plume.js` is the jet, `post.js` the glow and heat shimmer, `main.js` everything else. `plume.js` and `post.js` do not depend on the aircraft, so the flight deck simulation can use them later. It still shows G05 with its simple flame.

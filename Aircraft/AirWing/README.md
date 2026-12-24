@@ -1,37 +1,60 @@
 # E-2D Hawkeye and MH-60 Seahawk
 
-Three parked types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-60S** of HSC-9. They stand on ship E02 in film round D21 and at sea in round S45. No moving parts.
+Three types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-60S** of HSC-9. Current round: **W02**, at sea since film round S46. The ship film round D21 still shows W01. The E-2D has a working wing fold. Nothing else moves.
 
-![E-2D and MH-60 on the bow, layout A](Previews/Layout-A-Bow.jpg)
+![Wing fold in four steps](Previews/E-2D-Wing-Fold.jpg)
 
 ## Files
 
 | File | Content |
 | --- | --- |
-| `Models/E2D.blend`, `MH60R.blend`, `MH60S.blend` | Full detail |
-| `Models/AirWing-W01.blend` | Near and light versions |
-| `Web/AirWing-W01-web.glb` | The same for Three.js, 3.3 MB, needs the meshopt decoder |
+| [E2D-Wing-Fold.html](E2D-Wing-Fold.html) | **Start here.** Fold and spread the wings with a slider. Works offline, 4.7 MB |
+| `Models/E2D-W02.blend`, `MH60R-W02.blend`, `MH60S-W02.blend` | Full detail |
+| `Models/AirWing-W02.blend` | Near and light versions |
+| `Web/AirWing-W02-web.glb` | The same for Three.js, 4.0 MB, needs the meshopt decoder |
+| `Web/E2D-W02-web.glb`, `Web/E2D-rig.json` | E-2D with moving wings and its pose table. 96,426 triangles, 24 draw calls |
 | `Source/build.sh` | Rebuilds everything from the source files |
+| `Models/E2D.blend`, `MH60R.blend`, `MH60S.blend`, `AirWing-W01.blend` | Round W01. `E2D.blend` is also the source of W02, because the original download is not stored here |
 
-| Triangles | Full | Near | Light |
-| --- | ---: | ---: | ---: |
-| E-2D, wings folded | 82,981 | 41,399 | 6,897 |
-| MH-60R, blades spread / folded | 216,794 / 217,992 | 36,000 | 4,580 |
-| MH-60S, blades spread / folded | 203,472 / 204,368 | 36,000 | 4,580 |
+| Triangles | Near | Light |
+| --- | ---: | ---: |
+| E-2D, wings folded | 41,399 | 8,664 |
+| MH-60R and MH-60S | 36,000 | about 4,580 |
 
-Near and light share the origin, pose and textures. The sea viewer swaps them by size on screen: near above 32 pixels per metre, light below 27. [Comparison at the swap size](Previews/Near-and-Light.jpg).
+Near and light share the origin, pose and textures. The sea viewer swaps them by size on screen: near above 32 pixels per metre, light below 27.
+
+## Wing fold
+
+Property `wing_fold` on the empty `E2D`: 0 is spread and locked, 1 is folded. The action `E2D_Fold_Demo` plays it in frames 1 to 370. `E2D-rig.json` has the same format as the [F/A-18F rig file](../F18F/Docs/Rig.md).
+
+| Share of travel | What moves |
+| --- | --- |
+| 0 to 0.12 | Door at the wing root opens |
+| 0.10 to 0.86 | The panel turns 125.7° about one fixed, skewed hinge at the rear spar. The cylinder extends from 0.85 to 1.46 m |
+| 0.84 to 1 | A door opens in the lower skin near the tip, and the jury strut swings out onto the outer fin |
+
+- **Why the wings looked detached:** W01 placed the folded panels by eye, 0.53 m away from any real hinge line. W02 unfolds them again exactly and turns them about one axis, so the root stays joined through the whole travel.
+- **Hinge:** the flight manual, read through search excerpts, describes a skewed hinge on the rear spar and jury struts from the lower wing surface to the outer fins. The axis was then solved from three Navy photos. Points agree within 1.3 pixels, except one at the front of the root with 5.8.
+- **Size:** 24.56 m spread. The folded panels are 9.20 m apart, against a published 8.94 m.
+- **Clearance:** the panel touches the root door early in the travel, and a corner of about 5 cm between 0.425 and 0.475. The hinge, cylinder and strut fittings were left out of this test.
+- **Estimates:** the root door, the shapes of ribs, cylinder and strut, and the timing of the steps.
+
+## Colors
+
+W02 adds color and wear in the style of the F/A-18F: navy and gold on the E-2D dome, fins and propeller hubs, red propeller tips, walkways, soot behind the exhausts, stains and panel lines. The MH-60R has a charcoal and red tail, the MH-60S navy and gold, both with yellow blade tips. **The scheme is invented.** It does not copy a real squadron.
 
 ## What changed from the downloaded models
 
-- **E-2D:** scaled to the published length of 17.60 m. The propellers were 10% too small and the span 3% too short, both corrected. Wings folded along the skewed hinge, landing gear settled on the deck. VAW-123 and USS Enterprise markings replaced by VAW-124, AJ and USS Gerald R. Ford.
+- **E-2D:** scaled to the published length of 17.60 m. The propellers were 10% too small and the span 3% too short, both corrected. Landing gear settled on the deck. VAW-123 and USS Enterprise markings replaced by VAW-124, AJ and USS Gerald R. Ford.
 - **MH-60R:** old markings replaced by HSM-70, AJ and NAVY. The folded version has all four blades aft on support poles and the tail turned to port.
 - **MH-60S:** made from the Army UH-60A of the same author. Navy gray, red crosses and Army lettering removed, infrared turret added under the nose, HSC-9 markings.
 
 ## Checks
 
-- [E-2D against photo 7694418](Previews/E-2D-Photo-Comparison.jpg): the points used to solve the position agree within 1.5 pixels, and the outline of the folded wings matches.
+- [E-2D against photo 7694418, round W01](Previews/E-2D-Photo-Comparison.jpg): the points used to solve the position agree within 1.5 pixels, and the outline of the folded wings matches.
 - [All positions against the overhead photo 7694421](Previews/Overhead-Photo-Comparison.jpg).
-- [Clearance test](../../Checks/D21/aircraft-clearance.txt): no contact with the ship, the tractors or other aircraft in both layouts. Wheels stand within 6 cm of the deck.
+- [Clearance test](../../Checks/S46/aircraft-clearance.txt): no contact with the ship, the tractors or other aircraft in both layouts. Wheels stand within 6 cm of the deck.
+- Moving parts in the web file keep their hinge positions: `pack.mjs` needs the word `rig` for models that move, otherwise compression shifts the pivots.
 - The GLB passes the Khronos validator without errors. The meshopt extension itself is outside its scope.
 
 ## Estimates

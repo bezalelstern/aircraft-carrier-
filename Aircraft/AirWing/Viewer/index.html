@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>E-2D Hawkeye wing fold</title>
+<meta name="claude:search" content="Interactive three.js view of an E-2D Hawkeye on a carrier deck. Drag a slider or press a button to fold and spread its wings along one skewed hinge, with the root door, hydraulic cylinder and jury strut moving in order. Also called: Hawkeye folding wing animation, STO-Wing viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0d2230;--panel:#f4f8f9;--mark:#f0a92c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#a9bfcd;color:var(--ink);font:16px/1.4 Overpass,"Segoe UI",sans-serif;overflow:hidden}
+button,select{font:600 16px/1 Overpass,"Segoe UI",sans-serif;height:44px;padding:3px 16px 0;border:0;border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+#go{background:var(--ink);color:#fff;min-width:104px}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#dock{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#bar{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-radius:4px;background:var(--panel);flex:0 1 420px}
+#bar span{font-weight:600;padding-top:3px;white-space:nowrap}
+#f{flex:1;width:100%;height:44px;margin:0;accent-color:var(--ink)}
+#step{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:10px 14px 7px;background:var(--panel);border-radius:4px;font-weight:600;text-align:center}
+#by{position:fixed;right:16px;bottom:max(72px,calc(env(safe-area-inset-bottom) + 56px));margin:0;padding:5px 10px 3px;border-radius:4px;background:var(--panel);font-size:13px}
+#by a{color:inherit}
+@media(max-width:760px){#dock{left:10px;right:10px;gap:6px}#bar{flex:1 1 100%}#go,#cam{flex:1}#by{right:10px;left:10px;bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px));text-align:center}}
+</style></head><body>
+<canvas id="c" aria-label="3D view of an E-2D Hawkeye. Drag to orbit, pinch or scroll to zoom."></canvas>
+<p id="step" role="status">Loading aircraft</p>
+<p id="by">Based on <a href="https://sketchfab.com/3d-models/grumman-e-2d-advanced-hawkeye-0082cf8f15044cfd80ebd4e11b96789d">Grumman E-2D Advanced Hawkeye</a> by Muhamad Mirza Arrafi, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed</p>
+<div id="dock">
+<div id="bar"><span id="s0">Spread</span><input id="f" type="range" min="0" max="1" step="0.001" value="0" aria-label="Wing fold"><span>Folded</span></div>
+<button id="go">Fold</button>
+<select id="cam" aria-label="View"><option value="front">Front</option><option value="above">Above</option><option value="hinge">Hinge</option><option value="strut">Jury strut</option><option value="rear">Rear</option></select>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>

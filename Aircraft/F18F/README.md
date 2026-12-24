@@ -1,15 +1,16 @@
 # F/A-18F Super Hornet
 
-A two-seat Super Hornet for the flight deck of CVN-78, with working landing gear, control surfaces, folding wings, canopy, arresting hook, exterior lights and afterburners. Current round: **G06**, painted as aircraft 202 of VFA-213, tail code AJ.
+A two-seat Super Hornet for the flight deck of CVN-78, with working landing gear, control surfaces, folding wings, canopy, arresting hook, exterior lights and afterburners. Current round: **G07**, painted as aircraft 202 of VFA-213, tail code AJ.
 
-![G06 by day and at night](Previews/F18F-G06-Day-Night.jpg)
+![G07 landing gear, intake and nozzles](Previews/F18F-G07-Gear-Engine.jpg)
 
 | File | Use | Size |
 | --- | --- | ---: |
 | [F18F-Lights-Afterburner.html](F18F-Lights-Afterburner.html) | **Start here.** Lights, afterburner and engine sound by day and at night. Works offline | 5.4 MB |
-| [Models/F18F-G06.blend](Models/F18F-G06.blend) | Current model, for editing. 279,000 triangles | 37.4 MB |
-| [Web/F18F-G06-web.glb](Web/F18F-G06-web.glb) | Three.js. 153,536 triangles, 196 draw calls or 182 with the lights off, 98 nodes | 3.2 MB |
-| [Web/F18F-rig.json](Web/F18F-rig.json) | Pose tables that move the web model. Same movements for G04 to G06 | 0.1 MB |
+| [Models/F18F-G07.blend](Models/F18F-G07.blend) | Current model, for editing | 38.1 MB |
+| [Web/F18F-G07-web.glb](Web/F18F-G07-web.glb) | Three.js. 169,696 triangles, 101 draw calls, 101 nodes | 3.2 MB |
+| [Models/F18F-G06.blend](Models/F18F-G06.blend), [web copy](Web/F18F-G06-web.glb) | Earlier round: lights, nozzles and afterburner | 37.4 MB |
+| [Web/F18F-rig.json](Web/F18F-rig.json) | Pose tables that move the web model. Same movements for G04 to G07 | 0.1 MB |
 | [Models/F18F-G05.blend](Models/F18F-G05.blend), [web copy](Web/F18F-G05-web.glb) | Earlier round: VFA-213 markings. Used by the flight deck simulation | 37.2 MB |
 | [Models/F18F-G04.blend](Models/F18F-G04.blend), [web copy](Web/F18F-G04-web.glb) | Earlier round: moving surfaces, no squadron markings | 33.7 MB |
 | [Models/F18F-G03.blend](Models/F18F-G03.blend) | Earlier round: landing gear | 33.6 MB |
@@ -28,14 +29,15 @@ A two-seat Super Hornet for the flight deck of CVN-78, with working landing gear
 | 3. Control surfaces, wing fold, canopy, arresting hook | Done, G04 |
 | 4. VFA-213 markings, tail code AJ | Done, G05 |
 | Lights, nozzles and afterburner | Done, G06. The flight deck simulation does not use them yet |
-| 5. Full, medium and light versions, placement on deck, Timelapse round | Next. [Plan](Docs/Versions.md) |
+| Heavier gear, intake with fan, dimmer lights | Done, G07 |
+| 5. Full, medium and light versions, placement on deck, Timelapse round | Medium and light are on deck. Full has 101 draw calls against a target of 80. [Plan](Docs/Versions.md) |
 | 6. Catapult launch and arrested landing | First version done: [Simulation](../../Simulation/README.md) |
 
-The aircraft is not part of the ship model yet. The ship models are unchanged, so no Timelapse round was recorded. Stage 5 places aircraft on the deck and is the first round to register.
+G07 is at sea since film round S46. The ship film round D21 still shows G06, and the next ship round picks up G07: see [Layout](../Layout/README.md).
 
 ## Open and move it
 
-Open `F18F-G06.blend` in Blender 4.3. Play the timeline to see both demos: the gear in frames 1 to 337 and the other parts in frames 345 to 765. To pose by hand, unlink the action on `F18F` or `F18_Gear` and change its custom properties. [Rig.md](Docs/Rig.md) lists them.
+Open `F18F-G07.blend` in Blender 4.3. Play the timeline to see both demos: the gear in frames 1 to 337 and the other parts in frames 345 to 765. To pose by hand, unlink the action on `F18F` or `F18_Gear` and change its custom properties. [Rig.md](Docs/Rig.md) lists them.
 
 Axes are the same as the ship: metres, +X forward, +Y port, +Z up. The origin is on the parked ground plane, midway between the main wheels.
 
@@ -50,9 +52,10 @@ python gear/build.py G03.blend                              # reads Models/F18F-
 python surfaces/g4.py G03.blend G04.blend
 python markings/build.py G05.blend 202                      # reads Models/F18F-G04.blend. Any three digits work
 python lights/build.py G06.blend                            # reads Models/F18F-G05.blend
+python engine/build.py G07.blend /tmp/gear                  # reads Models/F18F-G06.blend, writes the four gear versions to /tmp/gear
 cd web && npm install
-python export_f18.py ../../Models/F18F-G06.blend build      # writes build/rig.json and a raw GLB
-node pack.mjs build/f18raw.glb ../../Web/F18F-G06-web.glb
+python export_f18.py ../../Models/F18F-G07.blend build /tmp/gear   # writes build/rig.json and a raw GLB
+node pack.mjs build/f18raw.glb ../../Web/F18F-G07-web.glb
 cd ../../Viewer && python standalone.py ../F18F-Lights-Afterburner.html
 ```
 
@@ -64,6 +67,7 @@ On 23 December 2026 the chain up to G04 was run from the original download. All 
 | `gear` | Kinematics, solver results, model, doors, bays, clash checks |
 | `surfaces` | Cuts, hinges, wing fold, canopy, hook, clash checks |
 | `markings` | Camera solves from two photos, lettering, lion drawing, texture painting |
+| `engine` | Round G07: palette texture with wear, intake duct, fan, simple versions of nozzle and exhaust |
 | `lights` | Lens finder, nozzle and exhaust, Blender jet, render script |
 | `web` | GLB export, pose tables, compression |
 | `versions` | Measurements behind the version plan |

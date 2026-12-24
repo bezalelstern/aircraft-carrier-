@@ -1,5 +1,6 @@
 """Aircraft blend -> raw GLB and rig.json (pose tables for every moving node, glTF axes).
-Run: python export_f18.py ../../Models/F18F-G06.blend BUILD_DIR, then node pack.mjs BUILD_DIR/f18raw.glb ../../Web/F18F-G06-web.glb"""
+Run: python export_f18.py ../../Models/F18F-G06.blend BUILD_DIR, then node pack.mjs BUILD_DIR/f18raw.glb ../../Web/F18F-G07-web.glb.
+G07 and later: add GEAR_DIR, the folder with gear1.blend from engine/build.py, as the third argument"""
 import bpy,json,os,sys,numpy as np
 from mathutils import Quaternion,Vector
 SRC,D=(os.path.abspath(p) for p in sys.argv[1:3]); D+='/'; os.makedirs(D,exist_ok=True)
@@ -42,9 +43,11 @@ for n,(t,q) in P0.items(): rig['nodes'][n]=dict(t=yt(t),q=yq(q),p=O[n].parent.na
 if 'lamps' in R:
     rig['lamps']=[]; yv=lambda v:[round(float(x),4)+0. for x in (v[0],v[2],-v[1])]
     for l in json.loads(R['lamps']):
-        i=O[l['object']].matrix_world.inverted(); r3=i.to_3x3(); rig['lamps'].append(dict(node=l['object'],group=l['group'],color=l['color'],p=yv(i@Vector(l['p'])),n=yv(r3@Vector(l['n'])),a=yv(r3@Vector(l['axis'])),cm2=l['area_cm2']))
+        i=O[l['object']].matrix_world.inverted(); r3=i.to_3x3(); rig['lamps'].append(dict(node=l['object'],group=l['group'],color=l['color'],p=yv(i@Vector(l['p'])),n=yv(r3@Vector(l['n'])),a=yv(r3@Vector(l['axis'])),cm2=l['area_cm2'],k=l.get('k',1.)))
     rig['nozzle']=dict(json.loads(R['nozzle_exit']),mesh='F18F_Nozzle',open='nozzle_open',close='nozzle_close'); print('lamps',len(rig['lamps']))
 json.dump(rig,open(D+'rig.json','w'),separators=(',',':'))
+if len(sys.argv)>3:      # G07: gear drawn for the web, and one shared paint for all plain parts
+    sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../engine')); import lods; G['main_compress']=G['nose_compress']=.8; G.update_tag(); bpy.context.view_layer.update(); lods.swap(1,os.path.abspath(sys.argv[3]),O); lods.engine(1,O); print('plain parts on the palette',lods.flatten(O)); st()
 # freeze: drop drivers, keep rest transforms
 for o in tree:
     t,q=P0[o.name]
@@ -53,7 +56,7 @@ for o in tree:
 for o in O:
     if o.type=='MESH':
         n=sum(len(p.vertices)-2 for p in o.data.polygons); r=.33 if 'Wheel' in o.name else .55 if o.name.startswith('F18_') or 'Bay' in o.name else 1
-        if r<1 and n>900: m=o.modifiers.new('d','DECIMATE'); m.ratio=r
+        if r<1 and n>900 and not (len(sys.argv)>3 and o.name.startswith('F18_')): m=o.modifiers.new('d','DECIMATE'); m.ratio=r
 # shape keys and modifiers cannot be exported together, so modifiers are applied here
 dg=bpy.context.evaluated_depsgraph_get()
 for o in list(O):

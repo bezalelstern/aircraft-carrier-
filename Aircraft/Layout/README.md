@@ -1,6 +1,6 @@
 # Aircraft on deck
 
-Two layouts on the current ship, E02, with the F/A-18F and the [E-2D and MH-60](../AirWing/README.md). Film rounds: D19 is layout A and D20 is layout B, both with the F/A-18F only. D21 adds the E-2D and MH-60 to layout B. The [ocean simulation](../../Ocean/README.md), round S45, shows both layouts in full.
+Two layouts on the current ship, E02, with the F/A-18F and the [E-2D and MH-60](../AirWing/README.md). Film rounds: D19 is layout A and D20 is layout B, both with the F/A-18F only. D21 adds the E-2D and MH-60 to layout B. The [ocean simulation](../../Ocean/README.md), round S46, shows both layouts in full.
 
 ![Layout A and layout B at sea](../../Previews/D20/Layouts-A-B-Aerial.jpg)
 
@@ -9,7 +9,7 @@ Two layouts on the current ship, E02, with the F/A-18F and the [E-2D and MH-60](
 | A, parked | 34 F/A-18F, 3 E-2D, 2 MH-60R and 2 MH-60S | Positions from the March 2023 overhead photograph |
 | **B, flight operations (default)** | 24 F/A-18F: 22 parked, one on catapult 2, one waiting behind the deflector. 1 E-2D, 1 MH-60R and 1 MH-60S | Landing area and catapult 2 stay clear. A plausible arrangement, no photograph shows it |
 
-Positions are in [Placement.json](Placement.json). The F/A-18F come from **G06**, the current version. The E-2D and MH-60 are under `air_wing`. In layout A they stand where the overhead photo shows them. In layout B the two behind the island keep their place, and the MH-60R next to blast deflector 1 is an assumption.
+Positions are in [Placement.json](Placement.json). At sea the F/A-18F come from **G07** and the other types from **W02** since round S46. The ship film round D21 still holds G06 and W01. The E-2D and MH-60 are under `air_wing`. In layout A they stand where the overhead photo shows them. In layout B the two behind the island keep their place, and the MH-60R next to blast deflector 1 is an assumption.
 
 ## What changed since the plan
 
@@ -19,7 +19,7 @@ Positions are in [Placement.json](Placement.json). The F/A-18F come from **G06**
 
 ## Checks
 
-- [clearance.py](clearance.py) tests every aircraft against the ship, the nine tractors and the other aircraft. It found no contact except the launch bar on its shuttle. [Result](../../Checks/D21/aircraft-clearance.txt).
+- [clearance.py](clearance.py) tests every aircraft against the ship, the nine tractors and the other aircraft. It found no contact except the launch bar on its shuttle. [Result for G06 and W01](../../Checks/D21/aircraft-clearance.txt), [result for G07 and W02](../../Checks/S46/aircraft-clearance.txt). The second one prints `launch bar on the shuttle: False`: the script looks for the tip of the G06 bar, while the tip itself is in the same place within millimetres.
 - The same test reports contact when an aircraft is placed on a tractor, in the island or over the deck edge on purpose.
 - The closest aircraft are 0.83 m apart.
 - All wheels stand within 6 cm of deck level.
@@ -31,7 +31,7 @@ Positions are in [Placement.json](Placement.json). The F/A-18F come from **G06**
 The construction film needs the full model, so a ship round after D21 has to carry the aircraft too. Add them in one step before recording:
 
 ```sh
-python Aircraft/Layout/place.py NEW-SHIP.blend Aircraft/F18F/Models/F18F-G06-Parked.blend Aircraft/F18F/Models/F18F-G06-Catapult.blend Aircraft/AirWing/Models/AirWing-W01.blend B Ford-NEW.blend
+python Aircraft/Layout/place.py NEW-SHIP.blend Aircraft/F18F/Models/F18F-G07-Parked.blend Aircraft/F18F/Models/F18F-G07-Catapult.blend Aircraft/AirWing/Models/AirWing-W02.blend B Ford-NEW.blend
 ```
 
 NEW-SHIP is the tagged ship file. The script replaces aircraft that are already there and keeps their `tl_id`. The files in `Models` stay without aircraft.

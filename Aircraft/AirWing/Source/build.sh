@@ -1,10 +1,15 @@
 #!/bin/sh
-# Rebuild all models. usage: build.sh E2D-SOURCE.glb WORK_DIR   (the E-2D source file is not in the repository, see LICENSE.md)
-# Needs PYTHON with bpy 4.3, scipy, shapely and Pillow, a C compiler, and Node with @gltf-transform and meshoptimizer.
-set -e; H=$(cd "$(dirname "$0")" && pwd); P=${PYTHON:-python3}; E=$(realpath "$1"); mkdir -p "$2"; W=$(realpath "$2")
+# Rebuild all W02 models. usage: build.sh WORK_DIR
+# The unchanged E-2D download is not in the repository, so the E-2D starts from Models/E2D.blend of round W01 (made by build_e2d.py).
+# Needs PYTHON with bpy 4.3, numpy<2, scipy, opencv, shapely and Pillow, a C compiler, and Node with @gltf-transform and meshoptimizer.
+set -e; H=$(cd "$(dirname "$0")" && pwd); P=${PYTHON:-python3}; mkdir -p "$1"; W=$(realpath "$1")
 cc -O3 -march=native -shared -fPIC -o "$H/ras.so" "$H/ras.c" -lm
+"$P" "$H/spread_e2d.py" "$H/../Models/E2D.blend" "$W"
+"$P" "$H/paint_e2d.py" "$W/e2spread.npz" "$W/e2tex" "$W/e2paint"
+"$P" "$H/fold_e2d.py" "$W" "$W/e2paint" "$W/E2D-W02.blend"
 for k in mh60r uh60; do node "$H/decode.mjs" "$H/$k.glb" "$W/${k}_d.glb" "$W/$k"; done
-"$P" "$H/build_e2d.py" "$E" "$W/E2D.blend" "$W/tex_e2d"
-for k in R S; do "$P" "$H/build_h60.py" $k "$W/mh60r_d.glb" "$W/uh60_d.glb" "$W/tex_h60" "$W/MH60$k.blend"; done
-"$P" "$H/versions.py" "$W" "$W/tex_e2d" "$W/tex_h60" "$W/AirWing-W01.blend" "$W/AirWing.glb"
-node "$H/pack.mjs" "$W/AirWing.glb" "$W/AirWing-W01-web.glb"
+for k in R S; do "$P" "$H/build_h60.py" $k "$W/mh60r_d.glb" "$W/uh60_d.glb" "$W/tex_h60" "$W/MH60$k-W02.blend"; done
+"$P" "$H/versions.py" "$W" "$W/e2paint" "$W/tex_h60" "$W/AirWing-W02.blend" "$W/AirWing.glb"
+node "$H/pack.mjs" "$W/AirWing.glb" "$W/AirWing-W02-web.glb"
+"$P" "$H/export_e2d.py" "$W/E2D-W02.blend" "$W/E2D.glb" "$W/E2D-rig.json"
+node "$H/pack.mjs" "$W/E2D.glb" "$W/E2D-W02-web.glb" rig

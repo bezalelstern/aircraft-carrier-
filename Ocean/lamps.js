@@ -1,8 +1,9 @@
 import * as T from 'three'
 import patches from './lamps.json' with {type:'json'}
-// Exterior lights of the parked F/A-18F, from the lenses of model G06: red,
+// Exterior lights of the parked F/A-18F, from the lenses of model G07: red,
 // green and white position lights, green formation strips and red strobes. Two
-// draw calls for the whole deck: lit lenses and their glare.
+// draw calls for the whole deck: lit lenses and their glare. k in lamps.json is
+// the strength of each light. Only the two wing tip lights have the full value.
 const COLOR={form:[.30,1,.50],red:[1,.035,.02],green:[.03,1,.36],white:[1,.93,.80]}
 const KIND={position:0,formation:1,strobe:2}
 const common=`
@@ -49,7 +50,7 @@ export function lamps(){
    for(const l of patches[jet.spread?'spread':'folded']){
     const n=v(l.n).applyMatrix3(turn),a=v(l.a).applyMatrix3(turn),p=v(l.p).applyMatrix4(jet.matrix)
     const b=new T.Vector3().crossVectors(n,a).normalize().multiplyScalar(l.w)
-    const tint=COLOR[l.color],mode=[KIND[l.group],phase,jet.active?1:0],at=L.position.length/3
+    const tint=COLOR[l.color].map(x=>x*(l.k??1)),mode=[KIND[l.group],phase,jet.active?1:0],at=L.position.length/3
     for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
      L.position.push(...p.clone().addScaledVector(n,.025).addScaledVector(a,s).addScaledVector(b,t).toArray());L.tint.push(...tint);L.mode.push(...mode)
     }

@@ -1,6 +1,17 @@
 # Full, medium and light aircraft
 
-**Status:** medium and light were built from G06 on 23 December 2026 and are in use on deck. The full version with fewer draw calls is not built yet.
+**Status:** medium and light were rebuilt from G07 on 24 December 2026 and are in use at sea since round S46. The full version went from 196 to 101 draw calls. The target is 80.
+
+| G07 | Triangles | Budget |
+| --- | ---: | ---: |
+| Medium | 40,170 | 28,000 |
+| Light | 15,281 | 9,000 |
+
+**Both are over budget.** The extra triangles are the landing gear, the intake with its fan and the exhaust, which were missing or broken before. At sea the whole scene draws 1.56 to 1.61 million triangles. The effect on a real phone is not tested.
+
+Files: `Models/F18F-G07-Parked.blend`, `Models/F18F-G07-Catapult.blend`, `Web/F18F-G07-Layout-web.glb` (2.24 MB). Rebuild with `versions.py G07.blend OUT_DIR GEAR_DIR [catapult]`. GEAR_DIR holds `gear0.blend` to `gear3.blend`, see the [README](../README.md).
+
+## The G06 versions
 
 ![Full, medium and light, built from G06](../Previews/F18F-G06-Versions.jpg)
 

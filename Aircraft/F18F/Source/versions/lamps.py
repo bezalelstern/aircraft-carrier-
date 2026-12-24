@@ -8,5 +8,5 @@ for name,pose in(('folded',PARKED),('spread',dict(CATAPULT,flaps=0))):
  state(O,**pose);J[name]=[]
  for l in L:
   if l['group'] not in('position','formation','strobe'):continue
-  M=O[l['object']].matrix_world@rest[l['object']].inverted();r=M.to_3x3();a=Vector(l['axis']);J[name].append(dict(group=l['group'],color=l['color'],p=yv(M@Vector(l['p'])),n=yv(r@Vector(l['n'])),a=yv(r@a),w=round(l['area_cm2']/1e4/max(.02,2*a.length)/2,4)))
+  M=O[l['object']].matrix_world@rest[l['object']].inverted();r=M.to_3x3();a=Vector(l['axis']);J[name].append(dict(group=l['group'],color=l['color'],p=yv(M@Vector(l['p'])),n=yv(r@Vector(l['n'])),a=yv(r@a),w=round(l['area_cm2']/1e4/max(.02,2*a.length)/2,4),k=l.get('k',1.)))
 json.dump(dict(about='Lens patches of the F/A-18F in two poses. p centre, n outward direction, a half length, w half width, in metres and glTF axes. Origin on the deck, midway between the main wheels.',**J),open(out,'w'),separators=(',',':'));print({k:len(v) for k,v in J.items()},J['folded'][-6]['p'],J['spread'][-6]['p'])

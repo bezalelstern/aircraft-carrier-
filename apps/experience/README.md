@@ -2,7 +2,7 @@
 
 ![Approach at sunset](../../Timelapse/Frames/I02.jpg)
 
-One offline Three.js application shares the S45 ocean, ship E02, Q01 equipment, W01 air wing and a rigged G06 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S46 ocean, ship E02, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
 ## Build and run
 

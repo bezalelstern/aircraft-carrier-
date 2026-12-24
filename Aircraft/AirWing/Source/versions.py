@@ -13,7 +13,7 @@ def mat(name,tex=None,glass=None):
  w=bpy.data.materials.new(name);w.use_nodes=True;t=w.node_tree;p=t.nodes['Principled BSDF']
  if glass:p.inputs['Base Color'].default_value=(*glass,1);p.inputs['Roughness'].default_value=.06;p.inputs['Alpha'].default_value=.5;w.surface_render_method='BLENDED';return w
  def img(k,size,d):
-  i=bpy.data.images.load(f'{tex}_{k}.jpg');i.scale(*[min(size,z) for z in i.size]);i.name=f'{name}_{k}';i.pack()
+  i=bpy.data.images.load(f'{tex}_{k}.jpg');k=min(1,size/min(i.size));i.scale(*[int(z*k) for z in i.size]);i.name=f'{name}_{k}';i.pack()
   if d:i.colorspace_settings.name='Non-Color'
   x=t.nodes.new('ShaderNodeTexImage');x.image=i;return x.outputs[0]
  small='Cockpit' in name;t.links.new(img('BaseColor',512 if small else 2048,0),p.inputs['Base Color']);q=t.nodes.new('ShaderNodeSeparateColor');t.links.new(img('ORM',256 if small else 1024,1),q.inputs[0]);t.links.new(q.outputs[1],p.inputs['Roughness']);t.links.new(q.outputs[2],p.inputs['Metallic'])
@@ -38,11 +38,14 @@ for typ,pose,k,p,f in V:
  if k=='e2d':
   import re;g=m=='04___Default';dark=np.load(parts/'e2d_dark.npy');uv[g]=dark;m[g]='02___Default'
  else:g=m=='H60_Glass';uv[g]=np.load(parts/f'{k}_dark.npy');m[g]='H60'
- q,_=simple(Mesh(b.v,b.t,uv,m),int(LIGHT*(1.5 if k=='e2d' else 1)),.32,M[k],f'{typ}_{pose}_light',50);u=np.array([x.co[:] for x in q.data.vertices])
+ q,_=simple(Mesh(b.v,b.t,uv,m),int(LIGHT*(1.9 if k=='e2d' else 1)),.32,M[k],f'{typ}_{pose}_light',50);u=np.array([x.co[:] for x in q.data.vertices])
  print(typ,pose,'full',len(a.t),'near',len(o.data.polygons),'light',len(q.data.polygons),'box near-light',np.abs(v.min(0)-u.min(0)).round(2),np.abs(v.max(0)-u.max(0)).round(2),'materials',len(o.data.materials),len(q.data.materials))
 for k,typ in(('e2d','E2D'),('mh60r','MH60R'),('mh60s','MH60S')):
  for n in sorted({z.split('_')[0][1:] for z in Z[k].files if z[0]=='n' and z[1].isdigit()}):
-  me=to_blender(get(k,f'n{n}_'),f'{typ}_number_{n}',M[k]);s.collection.objects.link(bpy.data.objects.new(me.name,me));print(me.name,len(me.polygons))
+  q=get(k,f'n{n}_');e=q.v[q.t];nn=np.cross(e[:,1]-e[:,0],e[:,2]-e[:,0]);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-12;w=np.zeros_like(q.v)
+  for c in range(3):np.add.at(w,q.t[:,c],nn)
+  q.v=q.v+w/(np.linalg.norm(w,axis=1)[:,None]+1e-12)*.014      # clear of the light version, whose skin is less exact
+  me=to_blender(q,f'{typ}_number_{n}',M[k]);s.collection.objects.link(bpy.data.objects.new(me.name,me));print(me.name,len(me.polygons))
 s['license']='E-2D: "Grumman E-2D Advanced Hawkeye" by Muhamad Mirza Arrafi, CC BY 4.0, changed. MH-60R and MH-60S: based on CC0 models by mgg8.'
 bpy.ops.outliner.orphans_purge(do_recursive=True);bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)
 for o in s.objects:o.select_set(True)

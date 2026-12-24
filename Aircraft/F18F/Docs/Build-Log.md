@@ -95,8 +95,25 @@ To paint another number, run `python markings/build.py OUT.blend 212`.
 - The pose tables of all older controls are unchanged. The rig file only gained two sections.
 - The viewer was tested in headless Chromium at phone and desktop sizes. It was not tested on a real phone. It lowers its resolution when frames are slow.
 
+## G07: heavier landing gear, engine interior and calmer lights
+
+![Gear, intake and nozzles](../Previews/F18F-G07-Gear-Engine.jpg)
+
+**Landing gear.** The gear looked thin and white on deck for two reasons. The medium and light versions had been reduced automatically, which tore the thin parts, and the paint was one plain white.
+
+- Legs and braces are thicker and the tires wider: 0.30 m for the main wheels and 0.17 m for the nose wheels
+- Added tie-down rings, brake discs, hub caps, red slip marks between tire and rim, and junction boxes
+- Paint is a warm gray-white that gets darker in recesses, computed from how much sky each point sees
+- Medium and light gear are now drawn with fewer sides instead of being reduced
+- Joints agree with G06 within 0.1 mm in all poses. Small contacts remain: a strut barrel against the edge of the belly (about 3 cm), nose wheels against the doors when stowed, and a main wheel against the airframe near `gear` 0.6
+
+**Engine.** The intake used to end in a dark wall, and the versions on deck had nothing behind the nozzle. Now the duct bends in to guide vanes, a spinner and the first fan stage. Medium and light have the same parts with fewer sides, and the flame holder and turbine at the back. Duct shape behind the visible part and blade shapes are estimates.
+
+**Lights.** Every lamp has a strength `k`. The red and green wing tip lights keep 1.0. The others are 0.22 to 0.45: see [Lights-and-Afterburner.md](Lights-and-Afterburner.md).
+
 ## Web export
 
+
 - Textures are 2048 pixels for color and normals and 1024 for roughness and metalness, in WebP.
-- Gear parts are reduced to 55% of their triangles and wheels to 33%.
-- Every moving part stays a separate node, so the model needs 173 draw calls. [Versions.md](Versions.md) plans the reduction.
+- Since G07 the gear is drawn with fewer sides for the web, not reduced afterwards.
+- Plain materials share one small palette texture, so the model needs 101 draw calls. Every moving part is still a separate node.

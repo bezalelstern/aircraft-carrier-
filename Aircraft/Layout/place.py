@@ -1,7 +1,7 @@
 """Put a layout of parked aircraft on a ship file, for Timelapse rounds and renders.
 python place.py SHIP.blend PARKED.blend CATAPULT.blend AIRWING.blend A|B OUT.blend
 
-PARKED and CATAPULT hold the F/A-18F, AIRWING (AirWing-W01.blend) the E-2D, MH-60R and MH-60S.
+PARKED and CATAPULT hold the F/A-18F, AIRWING (AirWing-W02.blend) the E-2D, MH-60R and MH-60S.
 
 SHIP is a tagged snapshot. Aircraft already in it are replaced, so the script also moves from one layout to the other.
 Every spot keeps its tl_id between layouts. The result contains the CC BY-NC-SA airframe: non-commercial use only."""

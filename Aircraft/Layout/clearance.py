@@ -1,5 +1,5 @@
 """Both layouts against the current ship, its deck equipment and each other.
-python clearance.py SHIP.blend PARKED.blend CATAPULT.blend AIRWING.blend   (F/A-18F files from its versions.py, AIRWING is AirWing-W01.blend)
+python clearance.py SHIP.blend PARKED.blend CATAPULT.blend AIRWING.blend   (F/A-18F files from its versions.py, AIRWING is AirWing-W02.blend)
 Everything below 0.12 m counts as deck contact: tires, chocks, tie-downs."""
 import bpy,sys,json,math,numpy as np
 from pathlib import Path

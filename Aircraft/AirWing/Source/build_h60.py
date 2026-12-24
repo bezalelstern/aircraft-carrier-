@@ -1,6 +1,6 @@
-"""Parked MH-60R (HSM-70) or MH-60S (HSC-9). usage: build_h60.py R|S MH60R.glb UH60.glb TEXTURE_DIR OUT.blend  (textures of both files are read from their GLBs, decoded copies)"""
+"""Parked MH-60R (HSM-70) or MH-60S (HSC-9), round W02. usage: build_h60.py R|S MH60R.glb UH60.glb TEXTURE_DIR OUT.blend  (textures of both files are read from their GLBs, decoded copies)"""
 import sys,os;from pathlib import Path;H=Path(__file__).resolve().parent;sys.path.insert(0,str(H))
-from h60_geo import *;from wing_marks import *;from PIL import Image,ImageFilter
+from h60_geo import *;from wing_marks import *;import paint_h60 as PH;from PIL import Image,ImageFilter
 kd,srcR,srcS,tex,out=sys.argv[1:6];Path(tex).mkdir(parents=True,exist_ok=True);TD=Path(srcR).parent
 im=lambda k,s:Image.open(TD/f'{k}_{s}.webp').convert('RGB');A='H60';GL='H60_Glass';S=2048;NAME={'R':'MH-60R','S':'MH-60S'}[kd]
 NUM={'R':['701','704'],'S':['610','613']}[kd]
@@ -22,12 +22,11 @@ paint=(106,113,119)
 if kd=='R':pal[0]=paint;pal[15]=(62,68,76);pal[3]=(150,157,162);pal[2]=(70,76,84);pal[22]=(118,124,132);pal[10]=(128,134,140);pal[17]=(112,112,108)
 else:
  for i,c in{0:paint,3:(72,80,86),7:(39,46,48),10:(128,134,140),14:(93,95,96),16:(83,85,89),17:(118,124,132),27:(118,124,132),24:(60,64,54)}.items():pal[i]=c
-X_=dict(mark=(44,49,54),pole=(38,39,41),strap=(150,28,30),lid=(86,92,94),st15=(62,68,76),st3=(150,157,162),st2=(70,76,84),flir=(98,104,110),lens=(18,22,30),navy=(27,42,80),gold=(196,140,44))
+X_=dict(mark=(44,49,54),pole=(38,39,41),strap=(150,28,30),lid=(86,92,94),st15=(62,68,76),st3=(150,157,162),st2=(70,76,84),flir=(98,104,110),lens=(18,22,30),navy=(27,42,80),gold=(196,140,44),white=(206,208,206))
 cell=lambda i:((i%16)*64,SW+8+(i//16)*56);ctr=lambda i:((cell(i)[0]+28)/S,1-(cell(i)[1]+24)/S);sw={}
 for i,(c,r) in enumerate([*zip(pal,pm),*[(np.array(v),np.array([255,150,0])) for v in X_.values()]]):
  x,y=cell(i);atl[y-4:y+52,x-4 if x else 0:x+60]=c;orm[y-4:y+52,x-4 if x else 0:x+60]=(255,max(int(r[1]),45),int(r[2])*(int(r[2])>40)//2)
  if i>=len(pal):sw[list(X_)[i-len(pal)]]=ctr(i)
-for n,a in(('BaseColor',atl),('Normal',nrm),('ORM',orm)):Image.fromarray(a).save(Path(tex)/f'MH60{kd}_{n}.jpg',quality=94,subsampling=0)
 glass={'R':(8,23,24,25),'S':(6,19,20,21)}[kd]
 def remap(a):
  c=colour(a);uv=a.uv.copy();m=np.full(len(a.t),A,dtype=object)
@@ -46,6 +45,11 @@ if kd=='S':   # low contrast star and the infrared turret come from the MH-60R f
  for i in(15,3,2):uv[c==i]=sw[f'st{i}']
  L=[Mesh(s.v+[.74,0,0],s.t,uv,np.full(len(s.t),A,dtype=object))]
  g=(q.lo[:,0]>5.95)&(q.ce[:,1]>.15)&(q.ce[:,2]>.72)&(q.ce[:,2]<1.2)&(q.hi[:,0]<6.8)&(q.sz.max(1)<.75)&(q.hi[:,2]<1.25);s=q.ids(np.flatnonzero(g));c=colour(s);uv=np.zeros_like(s.uv)+np.array(sw['flir']);uv[c==11]=sw['lens'];uv[c==9]=sw['pole'];print('turret parts',g.sum(),s.v.min(0).round(2),s.v.max(0).round(2));L.append(Mesh(s.v+[.80,-.435,-.16],s.t,uv,np.full(len(s.t),A,dtype=object)));L.append(tube((6.75,0,.80),(7.25,0,.80),.13,sw['flir'],A,16));body_=join([body_]+L)
+TH=PH.charts(body_,blades,h.hub,kd);
+for b in blades:      # swept tips are loose parts
+ k=np.linalg.norm(b.v[b.t].mean(1)-h.hub,axis=1)>7.;b.uv[k&(np.ptp(b.uv,axis=1).max(1)<1e-6)]=sw['gold']
+MAPS=PH.paint(kd,dx,body_,blades,TH,h.hub,atl,nrm,orm,A,paint)
+for n,a in zip(('BaseColor','Normal','ORM'),MAPS):Image.fromarray(a).save(Path(tex)/f'MH60{kd}_{n}.jpg',quality=92,subsampling=0)
 bv=tree(h.ids(np.flatnonzero(np.isin(h.n,(67652,3780,21600)))));M={'':[],**{k:[] for k in NUM}}
 def tx(s,x,z,hh,key='',y=1.,up=(0,0,1),cell=.1):
  for sd in(1,-1):M[key].append(text(s,(x+dx,sd*y,z),(-sd,0,0),up,hh,bv,sw['mark'],A,cell=cell,off=.006,reach=.8))
@@ -62,17 +66,14 @@ def rotor(mode,az=0):
    q=m.v[abs(m.v[:,0]-(-3.35+dx))<.35];c=q.mean(0);P.append((sd,front,c,q[:,2].min()))
   L.append(m)
  return L,P
-def paint_tail(m):
- """the MH-60 at the bow of catapult 2 has a dark blue tail with yellow tips in the overhead photo 7694421"""
- if kd!='S':return m
- l,lo,hi,n=islands(m,3e-4);g=n[l]==2392;q=m.take(g);W=[m.take(~g)];sw_=np.array([[0,1,0],[1,0,0],[0,0,1.]]);q.v=q.v@sw_
- b1,b2,_=cut(q,1.86);b2,b3,_=cut(b2,-1.86);W2=[Mesh(p.v@sw_,p.t,p.uv,p.m) for p in(b1,b2,b3)];k0=len(W[0].t);st=np.r_[np.zeros(k0,bool),np.ones(sum(len(p.t) for p in W2),bool)];nn=np.r_[n[l][~g],np.full(st.sum(),2392)];m=join(W+W2);c=m.v[m.t].mean(1);x=c[:,0]-dx;fin=np.isin(nn,(3780,3920,2392));mk=(x<-7.2)&(nn<1500)&(abs(m.uv-np.array(sw['mark'])).max((1,2))<1e-6)
- uv=m.uv.copy();uv[fin]=sw['navy'];uv[st&(abs(c[:,1])>1.86)]=sw['gold'];uv[mk]=sw['gold'];return Mesh(m.v,m.t,uv,m.m)
+def bright_letters(m):
+ """the tail is dark on both types, so the tail code turns white there"""
+ c=m.v[m.t].mean(1);k=(c[:,0]-dx<-6.9)&(c[:,2]>2.3)&(abs(m.uv-np.array(sw['mark'])).max((1,2))<1e-6);uv=m.uv.copy();uv[k]=sw['white'];return Mesh(m.v,m.t,uv,m.m)
 X0=-5.97 if kd=='R' else -5.40
 def assemble(mode,az=0,nums=True):
  L,P=rotor(mode,az)
- if mode!='fold':return paint_tail(join([body_]+M['']+L))
- f,b,E=cut(join([body_]+M['']),X0);f=join([f,lid(E,sw['lid'],A,1)]);b=join([b,lid(E,sw['lid'],A,-1)])
+ if mode!='fold':return join([bright_letters(join([body_]+M['']))]+L)
+ f,b,E=cut(bright_letters(join([body_]+M[''])),X0);f=join([f,lid(E,sw['lid'],A,1)]);b=join([b,lid(E,sw['lid'],A,-1)])
  l,lo,hi,n=islands(b,3e-4);st=[np.isin(l,np.flatnonzero((n==2392)&(((lo+hi)/2)[:,1]*sd>0))) for sd in(1,-1)];W=[b.take(~(st[0]|st[1]))]
  for q,sd,ang in zip(st,(1,-1),(78,78)):W.append(turn(b.take(q),np.array([0,sd*.21,1.54]),rot((1,0,0),sd*ang)))
  hy=E[:,1].max()+.03;b=turn(join(W),np.array([X0,hy,0]),rot((0,0,1),-FOLD));G=[]
@@ -86,10 +87,11 @@ for k_,m in V.items():print(NAME,k_,len(m.t),'size',np.ptp(m.v,axis=0).round(2),
 # origin on the deck midway between the main wheels
 l,lo,hi,n=islands(h.a,3e-4);w=(n==2240)&(abs((lo+hi)/2)[:,1]>1);org=np.array([((lo+hi)/2)[w][:,0].mean(),0,0]);print('main wheels at',org.round(3))
 sv={}
+for k_ in V:V[k_]=PH.half(V[k_],A)
 for k_,m in V.items():m.v=m.v-org;sv.update({f'{k_}_{f}':getattr(m,f) for f in 'v t uv m'.split()})
 Nm={}
-for k_ in NUM:q=join(M[k_]);q.v=q.v-org;Nm[k_]=q;sv.update({f'n{k_}_{f}':getattr(q,f) for f in 'v t uv m'.split()})
-np.save(Path(out).resolve().parent/f'mh60{kd.lower()}_dark.npy',sw['lens']);np.savez(Path(out).resolve().parent/f'mh60{kd.lower()}_parts.npz',**{k:(v.astype(str) if v.dtype==object else v) for k,v in sv.items()})
+for k_ in NUM:q=PH.half(join(M[k_]),A);q.v=q.v-org;Nm[k_]=q;sv.update({f'n{k_}_{f}':getattr(q,f) for f in 'v t uv m'.split()})
+np.save(Path(out).resolve().parent/f'mh60{kd.lower()}_dark.npy',np.array(sw['lens'])*[.5,1]);np.savez(Path(out).resolve().parent/f'mh60{kd.lower()}_parts.npz',**{k:(v.astype(str) if v.dtype==object else v) for k,v in sv.items()})
 bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;w=bpy.data.materials.new(NAME+' paint and parts');w.use_nodes=True;t=w.node_tree;p=t.nodes['Principled BSDF'];mats={A:w}
 def img(f,d):
  i=bpy.data.images.load(str((Path(tex)/f).resolve()));i.pack()

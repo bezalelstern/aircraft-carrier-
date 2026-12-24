@@ -70,9 +70,9 @@ const Lw=[point(V(.15,2.05,-6.75),COLOR.red,.32,6),point(V(.15,2.05,6.75),COLOR.
 const Lj=[point(V(-7.9,2.35,0),col(1,1,1),1,30),point(V(-11,2.0,0),col(1,1,1),1,30)]
 const taxi=new THREE.SpotLight(COLOR.white,0,70,17*D,.6,2);taxi.position.set(6.2,1.27,0);taxi.target.position.set(24,-.2,0);root.add(taxi,taxi.target)
 function lampsUp(){
- rig.lamps.forEach(l=>{const o=jet.getObjectByName(l.node),m=o.material=new THREE.MeshBasicMaterial({color:0,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});o.castShadow=o.receiveShadow=false;LENS[l.node]={o,m,group:l.group,c:COLOR[l.color]}})
+ rig.lamps.forEach(l=>{const o=jet.getObjectByName(l.node),m=o.material=new THREE.MeshBasicMaterial({color:0,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});o.castShadow=o.receiveShadow=false;LENS[l.node]={o,m,group:l.group,c:COLOR[l.color],k:l.k??1}})
  // Glare: long strips get several points
- const pts=[];for(const l of rig.lamps){const a=V(...l.a),len=a.length(),k=l.group==='formation'?Math.max(1,Math.round(len/.045)):1;for(let i=0;i<k;i++)pts.push({o:jet.getObjectByName(l.node),p:V(...l.p).addScaledVector(a,k>1?(i+.5)/k*2-1:0).addScaledVector(V(...l.n),.03),n:V(...l.n),c:COLOR[l.color],g:l.group,w:1/k})}
+ const pts=[];for(const l of rig.lamps){const a=V(...l.a),len=a.length(),k=l.group==='formation'?Math.max(1,Math.round(len/.045)):1;for(let i=0;i<k;i++)pts.push({o:jet.getObjectByName(l.node),p:V(...l.p).addScaledVector(a,k>1?(i+.5)/k*2-1:0).addScaledVector(V(...l.n),.03),n:V(...l.n),c:COLOR[l.color],g:l.group,w:1/k,s:l.k??1})}
  const g=new THREE.BufferGeometry(),N=pts.length;for(const[k,s]of[['position',3],['nrm',3],['tint',3],['size',1]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(N*s),s).setUsage(THREE.DynamicDrawUsage))
  pts.forEach((q,i)=>g.attributes.size.array[i]={formation:.055,position:.16,strobe:.42,taxi:.40,id:.34}[q.g]??.13)
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending,uniforms:{px:{value:800}},vertexShader:'attribute vec3 nrm,tint;attribute float size;uniform float px;varying vec3 c;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vec3 e=normalize(cameraPosition-(modelMatrix*vec4(position,1.)).xyz);c=tint*smoothstep(-.12,.55,dot(e,nrm));float w=size*px/-v.z,q=max(w,3.);c*=min(1.,w/q*1.4);gl_PointSize=c.r+c.g+c.b<.002?0.:q;v.z+=.10;gl_Position=projectionMatrix*v;}',fragmentShader:'varying vec3 c;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(c*(exp(-r*r*22.)*1.6+exp(-r*3.8)*.30)*(1.-r),1.);}'})
@@ -86,10 +86,11 @@ function lamps(t){
  for(const k of['fast','onspeed','slow'])want[k]=air&&down&&S.aoa===k?1:0
  for(const k in level)level[k]=k==='strobe'||k==='id'?want[k]:mix(level[k],want[k],.25)
  const n=cur.n,look=mix(.85,1,n),strip=mix(.42,1,n)
- for(const k in LENS){const l=LENS[k],v=level[l.group];l.o.visible=v>.004;l.m.color.copy(l.c).multiplyScalar(GAIN[l.group]*v*(l.group==='formation'?strip:look));const w=mix(.25,.10,n)*GAIN[l.group]*v*.12;l.m.color.r+=w*l.c.r;if(l.group!=='formation'){l.m.color.g+=w*.35;l.m.color.b+=w*.25}}
+ for(const k in LENS){const l=LENS[k],v=level[l.group]*l.k;      // k: only the two wing tip lights have full strength
+  l.o.visible=v>.004;l.m.color.copy(l.c).multiplyScalar(GAIN[l.group]*v*(l.group==='formation'?strip:look));const w=mix(.25,.10,n)*GAIN[l.group]*v*.12;l.m.color.r+=w*l.c.r;if(l.group!=='formation'){l.m.color.g+=w*.35;l.m.color.b+=w*.25}}
  const G=glare.geometry.attributes,gn=mix(.10,1,n)
- glare.userData.pts.forEach((q,i)=>{tv.copy(q.p).applyMatrix4(q.o.matrixWorld).toArray(G.position.array,i*3);tv.copy(q.n).applyNormalMatrix(nm.setFromMatrix4(q.o.matrixWorld)).toArray(G.nrm.array,i*3);const v=GAIN[q.g]*level[q.g]*gn*(q.g==='formation'?.16:.5);G.tint.array[i*3]=q.c.r*v;G.tint.array[i*3+1]=q.c.g*v;G.tint.array[i*3+2]=q.c.b*v});for(const k of['position','nrm','tint'])G[k].needsUpdate=true
- for(const l of Lw)l.intensity=l.userData.k*level.position*mix(.35,1,n);for(const l of Ls)l.intensity=l.userData.k*level.strobe*mix(.5,1,n);taxi.intensity=level.taxi*mix(500,620,n)
+ glare.userData.pts.forEach((q,i)=>{tv.copy(q.p).applyMatrix4(q.o.matrixWorld).toArray(G.position.array,i*3);tv.copy(q.n).applyNormalMatrix(nm.setFromMatrix4(q.o.matrixWorld)).toArray(G.nrm.array,i*3);const v=q.s*GAIN[q.g]*level[q.g]*gn*(q.g==='formation'?.16:.5);G.tint.array[i*3]=q.c.r*v;G.tint.array[i*3+1]=q.c.g*v;G.tint.array[i*3+2]=q.c.b*v});for(const k of['position','nrm','tint'])G[k].needsUpdate=true
+ for(const l of Lw)l.intensity=l.userData.k*level.position*mix(.35,1,n);for(const l of Ls)l.intensity=l.userData.k*.35*level.strobe*mix(.5,1,n);taxi.intensity=level.taxi*.45*mix(500,620,n)
 }
 
 // ---------------------------------------------------------------- engines: military power first, then the afterburner lights
@@ -164,7 +165,7 @@ $('snd').onclick=()=>{if(ready)sound(!heard)};$('vol').oninput=()=>snd?.setVolum
 addEventListener('visibilitychange',()=>{if(ctx&&heard)document.hidden?ctx.suspend():ctx.resume()})
 let avg=16,cnt=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);avg=mix(avg,t-last,.05);last=t;step(dt);draw();if(snd&&heard&&t>nextS){nextS=t+30;snd.update(listen())}
  if(++cnt>70&&avg>30&&ratio>.75){ratio=Math.max(.75,ratio*.82);cnt=0;avg=16;size()}}
-const FILES=['../Web/F18F-G06-web.glb','../Web/F18F-rig.json','sound/idle.mp3','sound/turbine.mp3'],SIZE=3.5
+const FILES=['../Web/F18F-G07-web.glb','../Web/F18F-rig.json','sound/idle.mp3','sound/turbine.mp3'],SIZE=3.5
 let got=0;async function grab(u){if(self.SIM_FILES)return Uint8Array.from(atob(SIM_FILES[u]),c=>c.charCodeAt(0)).buffer;const r=await fetch(u);if(!r.ok)throw Error(u+' HTTP '+r.status);const q=[],d=r.body.getReader();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;$('bar').style.width=Math.min(100,got/1e4/SIZE)+'%'}return new Blob(q).arrayBuffer()}
 // Decode the packed images straight from the file. The loader's own way goes through blob: links, which some previews block, and the paint is lost.
 const inline=parser=>({name:'EXT_texture_webp',async loadTexture(i){
@@ -175,7 +176,8 @@ const gl=b=>new GLTFLoader().register(inline).setMeshoptDecoder(MeshoptDecoder).
 try{
  const [a,b,...mp3]=await Promise.all(FILES.map(grab));MP3=mp3;rig=JSON.parse(new TextDecoder().decode(b));jet=(await gl(a)).scene;root.add(jet)
  jet.traverse(o=>{if(rig.nodes[o.name])node[o.name]=o;if(!o.isMesh)return;const m=o.material;o.castShadow=o.receiveShadow=true;if(m.name==='Glass'||m.name==='HUD'){m.transparent=true;m.opacity=m.name==='Glass'?.32:.35;m.roughness=.06;m.metalness=0;m.depthWrite=false;o.castShadow=false}
-  if(m.name==='F18_Liner'){liner=m;m.emissive.set('#ff5a14')}if(m.name==='F18_Flameholder'){holder=m;m.emissive.set('#ff9440')}if(m.name==='F18_Turbine'){turbine=m;m.emissive.set('#ff3c0c')}for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=8})
+  if(m.name==='F18_Liner'){liner=m;m.emissive.set('#ff5a14')}if(m.name==='F18_Flameholder'){holder=m;m.emissive.set('#ff9440')}if(m.name==='F18_Turbine'){turbine=m;m.emissive.set('#ff3c0c')}if(m===liner||m===holder||m===turbine){m.color.multiplyScalar(m===liner?.3:.5);m.envMapIntensity=.45}      // inside a pipe: little sky reaches it
+  for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=8})
  // Two materials make the nozzle a group of two meshes; both follow the same shape keys
  const N=[];jet.getObjectByName('F18F_Nozzle').traverse(o=>{if(o.isMesh)N.push(o)});noz=N[0];for(const o of N.slice(1))o.morphTargetInfluences=noz.morphTargetInfluences;N.forEach(o=>o.frustumCulled=false)
  lampsUp();for(const e of engines){const m=makePlume(noise,mobile?22:34);m.position.set(rig.nozzle.x,rig.nozzle.z,e.z);jroot.add(m);ENG.push(m)}
