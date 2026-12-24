@@ -251,5 +251,7 @@ export async function createJet(model, badge, blockers) {
   for (const n of ['F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'])
     axle.add(root.worldToLocal(node[n].getWorldPosition(V())).multiplyScalar(0.5))
 
-  return { root, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  const wheels = ['F18_MLG_L_Wheel', 'F18_MLG_R_Wheel', 'F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'].map((n) => node[n])
+  if (wheels.some((w) => !w)) throw Error('Missing wheel binding on the active jet')
+  return { root, wheels, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

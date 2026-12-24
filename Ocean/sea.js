@@ -221,15 +221,15 @@ export function ocean(scene,ship,renderer,params){
  }
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
  scene.add(sea)
- let distance=0,lastSeek=-1
+ let distance=0,lastSeek=-1,lastStorm=-1,lastSpeed=-1
  const advance=(t,dt,speed,seek,storm)=>{
   fft.step(t)
   trail.step(speed,dt,seek)
   distance=seek?t*speed*.51444:distance+speed*.51444*dt
   uniforms.storm.value=storm
-  const jump=seek&&lastSeek!==t
+  const jump=seek&&(lastSeek!==t||storm!==lastStorm||speed!==lastSpeed)
   const short=follow(ship,fft.sample||fft.field,distance,seek?0:dt,t,storm,jump?Math.max(speed*.51444,.001):0)
-  lastSeek=t
+  lastSeek=t;lastStorm=storm;lastSpeed=speed
   impacts.step(t,distance,speed,storm,ship,short)
   past.step(t,impacts.field)
   ship.updateMatrixWorld(true)

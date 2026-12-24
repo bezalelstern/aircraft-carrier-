@@ -68,7 +68,7 @@ const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
  onresize=()=>{size();view(document.querySelector("#camera").value||"Golden")}
 let fps=0,sparkle=1,store=null
 try{store=params.has('qa')?null:localStorage}catch{}
-const sharp=sharpness(params.has('qa')?1:devicePixelRatio,r=>renderer.setPixelRatio(r))
+const sharp=sharpness(params.has('qa')?+params.get('ratio')||1:devicePixelRatio,r=>renderer.setPixelRatio(r))
 function frame(ms){
  sharp.frame(ms-last)
  if(ms>last&&ms-last<1000)fps+=(1000/(ms-last)-fps)*(fps?.06:1)
@@ -163,7 +163,7 @@ async function start(){
   time:()=>t,
   fleet,squad,stand,lights:lit,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,glow:glowing,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,glow:glowing,pixels:innerHeight*sharp.ratio})})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')

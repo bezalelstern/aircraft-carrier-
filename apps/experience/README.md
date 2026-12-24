@@ -1,6 +1,6 @@
-# Flight Deck · I11
+# Flight Deck · I13
 
-![An E-2D leaves catapult 2](../../Timelapse/Frames/I11.jpg)
+![Wheel spray on the wet deck](../../Timelapse/Frames/I13.jpg)
 
 One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W03 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
@@ -38,6 +38,10 @@ Sound starts muted and requires a user gesture. Pause stops playback. Performanc
 - **Sound** of propellers and rotors is computed. It has been measured for level only, not compared with recordings.
 - **Estimates:** thrust at low speed, drag, flap setting, hover path and pilot inputs. `takeoff.js` marks them. Neither type lands yet, and they have no part in the deck story.
 
+## Ship motion and wheels
+
+The ship also surges, sways and turns a little. Wheels stand on the deck to the millimetre, throw up spray when it is wet and leave rubber marks at touchdown: see [Motion](MOTION.md).
+
 ## Camera and replay
 
 Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 26 manual views, including Free orbit. The active shot appears above the menu.
@@ -55,8 +59,10 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 
 | File | Contents |
 | --- | --- |
-| index.js | Panel, transport, view storage and capture |
+| index.js | Puts the parts together, and one step of the scene |
+| panels/ | One file per part of the panel: view (camera, photo), flight, story, jet, airwing (parked E-2D and MH-60), deck (lifts, catapults, wires), crew, tow (tractors), dock (tabs), qa (test hooks) and ui (small helpers). They share one `app` object: `app.name` is a value that changes, or a function of a panel that starts later |
 | camera.js | Camera transforms, cockpit look and event-based cuts |
+| contact.js, runway.js | Wheels on the deck, spray, rubber marks |
 | lens.js | Optional screen effects after rendering |
 | ../../Landing/Web/wire.js | E04 flexible wire renderer shared with the landing viewer |
 | flight.js | Launch and landing playback and sound events. The launch comes from Simulation/Web/sim.js, the landing from Landing/Web/recovery.js |
@@ -115,23 +121,20 @@ Limits:
 - Replay tracks the flight, wires, cameras and ocean clock. Weather, light, independently driven tractors and manual deck actions have no recorded event history. Foam can differ after seeking.
 - A Hawkeye that has no room for its wings stands in the landing area until they are folded. It jumps there, nobody tows it.
 - The afterburner jet fades out at the raised blast deflector. It does not spread along it. Heat shimmer needs High or Cinema quality.
-- Weapons and sensors are not rigged.
+- The weapons, radars, antennas and searchlight of ship F02 can move, but this viewer has no controls for them. What moves and sounds where: [Mechanics and sounds](../../Docs/Mechanics-and-Sounds.md).
 
 ## Checks
 
 Install Python Playwright and its Chromium browser. Set CHROMIUM to an executable path to use an existing browser. Run from the root
 
 ```sh
-node --test tests/towing.test.mjs
-python3 tests/experience.py
-python3 tests/controls.py
-python3 tests/director.py
-python3 tests/crew.py
-python3 tests/lights.py
-node --test tests/lights.test.mjs
-node --test tests/story.test.mjs
-python3 tests/story.py
+node Ocean/experience.mjs
+node --test tests/*.test.mjs
+for f in Ocean/*.test.mjs; do node $f; done
+for t in $(node tools/affected.mjs origin/main); do python3 tests/$t.py; done
 ```
+
+The last line runs only the browser tests that your change needs. `--all` instead of `origin/main` runs them all. `TEST_RATIO=0.4` makes `tests/controls.py` draw fewer pixels, which halves its time. GitHub runs the same tests on every pull request and on main ([checks.yml](../../.github/workflows/checks.yml)).
 
 The Scene tab also has:
 
