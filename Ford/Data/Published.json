@@ -1,0 +1,27 @@
+{
+ "about": "Published sizes in metres, and how far the model may be from them. tests/dimensions.py measures the built viewer against this list. known: a difference that is understood and not corrected yet. The test fails if it grows.",
+ "rows": [
+  {"id": "ship.length", "name": "Ship, length overall", "published": 337.11, "tolerance": 0.3, "source": "1,106 ft, Navy (airlant.usff.navy.mil). Other Navy pages give 1,092 ft (332.8 m)"},
+  {"id": "ship.deck", "name": "Flight deck, greatest width", "published": 78.03, "tolerance": 0.3, "source": "256 ft, Navy"},
+  {"id": "ship.waterline", "name": "Hull, width at the waterline", "published": 40.84, "tolerance": 0.2, "source": "134 ft, Navy"},
+  {"id": "ship.draft", "name": "Hull, draft", "published": 11.89, "tolerance": 0.1, "source": "39 ft, globalsecurity.org"},
+  {"id": "ship.angle", "name": "Landing area, angle in degrees", "published": 9.1, "tolerance": 0.1, "source": "Measured in overhead photo DVIDS 7694421. No official value found"},
+  {"id": "f18.length", "name": "F/A-18F, length", "published": 18.31, "tolerance": 0.1, "source": "60 ft 1 in. Other lists give 18.38 m"},
+  {"id": "f18.span", "name": "F/A-18F, span without missiles", "published": 13.05, "tolerance": 0.05, "source": "Base model. 13.62 m with missiles on the wing tips"},
+  {"id": "f18.folded", "name": "F/A-18F, width folded", "published": 9.32, "tolerance": 0.1, "known": 0.32, "source": "30 ft 7 in. The model folds 16 cm wider on each side"},
+  {"id": "f18.height", "name": "F/A-18F, height parked", "published": 4.88, "tolerance": 0.2, "source": "16 ft. Depends on fuel and struts"},
+  {"id": "e2d.length", "name": "E-2D, length", "published": 17.6, "tolerance": 0.1, "source": "57 ft 8.75 in, midway.org. The Navy gives 57 ft 6 in"},
+  {"id": "e2d.span", "name": "E-2D, span", "published": 24.56, "tolerance": 0.05, "source": "80 ft 7 in, Navy"},
+  {"id": "e2d.folded", "name": "E-2D, width over the folded wings", "published": 8.94, "tolerance": 0.1, "known": 0.26, "source": "29 ft 4 in"},
+  {"id": "e2d.height", "name": "E-2D, height", "published": 5.58, "tolerance": 0.1, "source": "18 ft 3.75 in"},
+  {"id": "e2d.dome", "name": "E-2D, radar dome", "published": 7.32, "tolerance": 0.05, "source": "24 ft, Navy"},
+  {"id": "mh60r.rotor", "name": "MH-60R, main rotor", "published": 16.36, "tolerance": 0.05, "source": "53 ft 8 in, Navy"},
+  {"id": "mh60r.length", "name": "MH-60R, length with turning rotors", "published": 19.76, "tolerance": 0.1, "source": "64 ft 10 in, Navy"},
+  {"id": "mh60r.height", "name": "MH-60R, height over the tail rotor", "published": 5.18, "tolerance": 0.1, "source": "17 ft, Navy"},
+  {"id": "mh60r.folded", "name": "MH-60R, length folded", "published": 12.47, "tolerance": 0.1, "known": 0.58, "source": "40 ft 11 in, aerospaceweb.org. The fold angle of the tail is an estimate"},
+  {"id": "mh60s.rotor", "name": "MH-60S, main rotor", "published": 16.36, "tolerance": 0.05, "source": "53 ft 8 in, Navy"},
+  {"id": "mh60s.length", "name": "MH-60S, length with turning rotors", "published": 19.76, "tolerance": 0.1, "known": 0.34, "source": "64 ft 10 in, Navy. The tail rotor of the model is a fifth too small"},
+  {"id": "mh60s.height", "name": "MH-60S, height over the tail rotor", "published": 5.18, "tolerance": 0.1, "known": 0.4, "source": "17 ft, Navy. The same tail rotor"},
+  {"id": "tug.width", "name": "Tow tractor, width", "published": 1.86, "tolerance": 0.03, "source": "Docs/Ford-Q01.md"}
+ ]
+}

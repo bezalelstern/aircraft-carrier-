@@ -15,7 +15,7 @@ export const all = fs
 // What the viewer is built from. Nothing else can change it.
 const viewer =
   /^(apps\/experience\/|Ocean\/|Crew\/Web\/|Landing\/Web\/|Simulation\/Web\/|Ford\/Data\/|Web\/[^/]*-(web|light)\.glb$|Aircraft\/(F18F|AirWing)\/(Web|Viewer)\/|Aircraft\/Layout\/Placement|config\/versions\.json$)/
-const aside = /(\.md|\.test\.mjs|\.py|\.html)$|\/LICENSE|\/Source\/|^config\/rounds\.json$/
+const aside = /(\.md|\.test\.mjs|\.py|\.html)$|\/LICENSE|\/Source\/|^config\/rounds\.json$|^Ford\/Data\/Published\.json$/
 
 // Parts that only a few tests touch. The first match counts.
 const parts = [
@@ -35,6 +35,8 @@ export function affected(files) {
   for (const f of files) {
     // The deck map runs on the same code as the viewer, and must agree with it.
     if (/^(apps\/deck\/|tools\/deck-)/.test(f)) need.add('deckmap')
+    // A published size or an outline, and every model file, is measured again.
+    if (/^(Ford\/Data\/Published\.json|apps\/experience\/shapes\.js|Web\/|Aircraft\/|Ocean\/(wing|jet|carrier|layers)\.js)/.test(f) && !/\.md$/.test(f)) need.add('dimensions')
     const own = /^tests\/(\w+)\.py$/.exec(f)
     if (own) need.add(own[1])
     if (f === 'apps/experience/controls.html') return all

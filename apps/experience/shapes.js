@@ -7,6 +7,10 @@ const FUSELAGE = [
   [2, 3, 3.9],
   [3, 6, 1.8],
 ]
+const NOSE = [
+  [6, 7, 0.95],
+  [7, 11.4, 0.6],
+]
 const MH60 = {
   spread: {
     low: [
@@ -21,34 +25,34 @@ const MH60 = {
   },
   folded: {
     low: [
-      [-10, -6, 3.3],
+      [-10, -6, 3.35],
       [-6, 4, 2.1],
     ],
   },
 }
-const SHAPES = {
+export const SHAPES = {
   // low is what a tractor can hit. The nose of an F/A-18F is above it.
   F18F_folded: {
-    low: [...FUSELAGE, [-3, 2, 4.8]],
-    high: [...FUSELAGE, [-3, 2, 4.8], [6, 11.4, 0.8]],
+    low: [...FUSELAGE, [-3, 2, 4.85]],
+    high: [...FUSELAGE, [-3, 2, 4.85], ...NOSE],
   },
   F18F_spread: {
     low: [...FUSELAGE, [-3, 2, 6.6]],
-    high: [...FUSELAGE, [-3, 2, 6.6], [6, 11.4, 0.8]],
+    high: [...FUSELAGE, [-3, 2, 6.6], ...NOSE],
   },
   E2D_folded: {
     low: [
-      [-10, 3, 4.6],
-      [3, 4, 5.2],
+      [-10, 3, 4.65],
+      [3, 4, 5.25],
       [4, 5, 3.7],
       [5, 9, 1.1],
     ],
   },
   E2D_spread: {
     low: [
-      [-10, 3, 4.6],
+      [-10, 3, 4.65],
       [-2.5, 1.6, 12.4],
-      [3, 4, 5.2],
+      [3, 4, 5.25],
       [4, 5, 3.7],
       [5, 9, 1.1],
     ],
@@ -60,6 +64,8 @@ const SHAPES = {
 }
 for (const s of Object.values(SHAPES)) s.high ??= s.low
 
+// From the front face to the hook of a tractor is its own length, see tractors.js.
+export const TUG = { front: 1.95, half: 0.95 }
 // A rectangle: centre, unit vector along it, half length, half width.
 export function box(x, z, heading, from, to, half, grow = 0) {
   const c = Math.cos(heading),

@@ -1,7 +1,7 @@
 // Draws one moment of the deck from above. Ship coordinates in metres: x forward, z to
 // starboard. The camera turns and scales them, so everything here is in metres.
 import { ground } from './host.js'
-import { box, outline } from '../experience/shapes.js'
+import { box, outline, TUG } from '../experience/shapes.js'
 
 export const COLOR = { sea: '#14313f', deck: '#4a4f51', edge: '#6b7275', paint: '#c9cdca', island: '#8b9497', jet: '#c3cbd0', hero: '#ffd23f', prop: '#aeb9c2', rotor: '#97a7a0', tug: '#f4f5f2', raised: '#f2665c', shuttle: '#ffd23f', wire: '#e7e2cf' }
 
@@ -220,7 +220,7 @@ export function createDrawing(map) {
       g.lineWidth = 0.15
       const all = rows.flatMap((r) => outline(r.kind, 'high', r.x, r.z, r.heading, 0))
       if (high < 1) all.push(...outline(f.fold < 0.5 ? 'F18F_spread' : 'F18F_folded', 'high', f.at.x, f.at.z, f.at.heading, 0))
-      for (const [x, z, h] of f.tractors) all.push(box(x, z, h, -2.7, 1.85, 0.95))
+      for (const [x, z, h] of f.tractors) all.push(box(x, z, h, -2.7, TUG.front, TUG.half))
       for (const b of [...all, map.fixed.island]) {
         rect(g, b)
         g.stroke()

@@ -4,7 +4,7 @@
 // until they agree. All movements are planned once, before the first step.
 import { plan, trace, candidates, pace, read } from './path.js'
 import { haul, trailer, LENGTH, TOW_SPEED, TOW_REVERSE } from './haul.js'
-import { outline, box } from './shapes.js'
+import { outline, box, TUG } from './shapes.js'
 import { AIRCRAFT, TRACTOR, CATAPULT, LANDING_AREA, follow, reasons } from './rules.js'
 
 const D = Math.PI / 180,
@@ -38,7 +38,7 @@ export function createStory(host) {
 
   // ---------------------------------------------------------------- planning
   const parts = (p, kind = 'F18F_folded', grow = 0.3) => outline(kind, 'high', p.x, p.z, p.heading, grow),
-    tugParts = (x, z, h, grow = 0.2) => [box(x, z, h, tug.back, 1.85, 0.95, grow)]
+    tugParts = (x, z, h, grow = 0.2) => [box(x, z, h, tug.back, TUG.front, TUG.half, grow)]
   const gear = (p) => {
     const c = Math.cos(p.heading),
       q = Math.sin(p.heading)

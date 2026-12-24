@@ -8,6 +8,7 @@ import { assets } from '../../Ocean/assets.js'
 import { createCrew } from '../../Crew/Web/crew.js'
 import { planWalk } from '../../Crew/Web/gait.js'
 import { box, outline } from './obstacles.js'
+import { TUG } from './shapes.js'
 import { parseModel } from '../../Ocean/carrier.js'
 import body from '../../Crew/Web/Crew-C01-web.glb'
 import motion from '../../Crew/Web/Crew-Motion.bin'
@@ -395,7 +396,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
   const hull = []
   function movers() {
     hull.length = 0
-    for (const t of tractors.list) if (Math.hypot(t.x - t.home.x, t.z - t.home.z) > 0.3) hull.push(box(t.x, t.z, t.heading, t.back, 1.85, 0.95, 1))
+    for (const t of tractors.list) if (Math.hypot(t.x - t.home.x, t.z - t.home.z) > 0.3) hull.push(box(t.x, t.z, t.heading, t.back, TUG.front, TUG.half, 1))
     const load = links.tow?.load()
     if (load) hull.push(...outline('F18F_folded', 'high', load.x, load.z, load.heading, 1))
     return hull.length

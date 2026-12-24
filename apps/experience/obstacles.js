@@ -3,7 +3,7 @@
 // from the model. createObstacles() needs numbers only, so the deck map of apps/deck
 // uses it without a model.
 import * as THREE from 'three'
-import { box, outline, overlap } from './shapes.js'
+import { box, outline, overlap, TUG } from './shapes.js'
 
 export { box, outline, overlap }
 
@@ -87,7 +87,7 @@ export function createObstacles({ fixed, machinery, rows, tractors }) {
         add(r.label, outline(r.kind, part, r.x, r.z, r.heading), r.spot)
     for (const t of tractors())
       if (t !== tractor && Math.abs(t.dy - dy) < 1)
-        add('tractor ' + t.name, [box(t.x, t.z, t.heading, t.back, 1.85, 0.95)])
+        add('tractor ' + t.name, [box(t.x, t.z, t.heading, t.back, TUG.front, TUG.half)])
     return list
   }
   // Labels of everything that these rectangles touch.
