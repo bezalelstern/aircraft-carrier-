@@ -4,7 +4,7 @@
 
 The three arresting wires now pull out and wind back, the barricade rises out of the deck, and the landing aid shows the glideslope. A new page lands an F/A-18F on this gear, with a [flexible wire, a pilot and a moving deck](../Landing/Docs/Mechanics.md).
 
-![Approach, touchdown, stop and taxi](../Previews/E04/Ford-E04-Landing.jpg)
+![Approach, pull-out, the catch from above and a wave-off](../Previews/E04/Ford-E04-Landing.jpg)
 
 | File | Use | Size |
 | --- | --- | ---: |

@@ -4,8 +4,8 @@ An F/A-18F lands on the current ship, round [E04](../Docs/Ford-E04.md). The pilo
 
 | File | Use | Size |
 | --- | --- | ---: |
-| [Ford-F18F-Landing.html](Ford-F18F-Landing.html) | **Start here.** Download and open in a browser. Works offline | HTMLMB MB |
-| [Video/Ford-F18F-Landing.mp4](Video/Ford-F18F-Landing.mp4) | A landing, the same catch at 1/8 speed, and a wave-off. 32 seconds with sound | VIDMB MB |
+| [Ford-F18F-Landing.html](Ford-F18F-Landing.html) | **Start here.** Download and open in a browser. Works offline | 17.8 MB |
+| [Video/Ford-F18F-Landing.mp4](Video/Ford-F18F-Landing.mp4) | A landing, the same catch at 1/8 speed, and a wave-off. 32 seconds with sound | 20.3 MB |
 | [Docs/Mechanics.md](Docs/Mechanics.md) | How the pass, the wire and the stop are calculated | |
 | [Web](Web) | Readable source of the page | |
 | [Source](Source) | Tests, bundler and film script | |
