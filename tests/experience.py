@@ -11,6 +11,15 @@ with sync_playwright() as p:
  pg.set_default_timeout(int(os.getenv('TEST_TIMEOUT_MS', '90000')))
  pg.on('pageerror',lambda e:errors.append(str(e)[:320]))
  pg.on('console',lambda msg:errors.append(msg.text[:320]) if msg.type=='error' else None)
+ # Most Windows computers let a program read 16 textures. Software WebGL allows 32, so
+ # a program with more draws here and stays empty there. The sea vanished that way.
+ pg.add_init_script("""(()=>{const P=WebGL2RenderingContext.prototype,link=P.linkProgram,all=new Set()
+  P.linkProgram=function(p){all.add([this,p]);return link.call(this,p)}
+  const samplers=new Set([0x8B5E,0x8B5F,0x8B60,0x8B62,0x8DC1,0x8DC4,0x8DC5,0x8DCA,0x8DCB,0x8DCC,0x8DCF,0x8DD2,0x8DD3,0x8DD4,0x8DD7])
+  self.textureCounts=()=>[...all].filter(([g,p])=>g.isProgram(p)&&g.getProgramParameter(p,g.LINK_STATUS)).map(([g,p])=>{
+   const names=[];let n=0
+   for(let i=0;i<g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i++){const u=g.getActiveUniform(p,i);if(samplers.has(u.type)){n+=u.size;names.push(u.name)}}
+   return [n,names.join(' ')]}).sort((a,b)=>b[0]-a[0])})()""")
  pg.goto((dist/'Ford-Experience.html').as_uri()+'?qa')
  pg.wait_for_function('!!window.flightQA')
  pg.evaluate("document.querySelector('#toggle').click()")
@@ -44,6 +53,9 @@ with sync_playwright() as p:
  assert a['mode'] is None and a['slide']==0
  pg.evaluate("document.querySelector('[data-deck=parked]').click()")
  assert pg.evaluate('shot(null,5).jets.aircraft')==34
+ most=pg.evaluate("[...document.querySelectorAll('#sunset,#night')].flatMap(b=>{b.click();shot(null,6);return textureCounts()}).sort((a,b)=>b[0]-a[0])[0]")
+ print('most textures in one program',most,flush=True)
+ assert most[0]<=16,most
  assert not errors,errors
  b.close()
  print('PASS')

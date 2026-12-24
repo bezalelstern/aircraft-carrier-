@@ -31,21 +31,52 @@ with sync_playwright() as p:
     assert all(v > .9 for k, v in lit.items() if k != 'lens_waveoff') and lit['lens_waveoff'] == 0, lit
     pg.screenshot(path=str(dist / 'lights-deck.jpg'))
 
-    click('#floods'); draw(); r1, b1 = bright()                 # amber only
-    assert level()['flood_blue'] == 0 and level()['flood_amber'] > .9
-    click('#floods'); draw(); r2, b2 = bright()                 # blue only
+    # Each model has a switch of its own, and each circuit too.
+    mode = lambda model, m: (js("([k,m])=>[...document.querySelectorAll(`[data-model=${k}] .seg button`)].find(b=>b.textContent===m).click()", [model, m]), draw())
+    circuit = lambda model, name: (js("([k,n])=>[...document.querySelectorAll(`[data-model=${k}] .circuits button`)].find(b=>b.textContent===n).click()", [model, name]), draw())
+    lamps = lambda: js('flightQA.state().lamps')
+    text = lambda model: js("k=>document.querySelector(`[data-model=${k}] small`).textContent", model)
+    circuit('ship', 'Cyan floodlights'); r1, b1 = bright()
+    assert level()['flood_blue'] == 0 and level()['flood_amber'] > .9 and '1 circuit off' in text('ship')
+    circuit('ship', 'Cyan floodlights'); circuit('ship', 'Amber floodlights'); r2, b2 = bright()
     assert level()['flood_amber'] == 0 and r2 < r1 and level()['flood_blue'] > .9
-    click('#floods'); draw(); r3, b3 = bright()                 # off
+    circuit('ship', 'Cyan floodlights'); r3, b3 = bright()
     print('red', r0, r1, r2, r3)
     assert r3 < r0 * .97
-    click('#floods')
-    click('#runway'); draw()
-    assert level()['landing_center'] == level()['lens_datum'] == level()['drop_line'] == 0 and level()['deck_edge'] > .9
-    click('#runway')
-    click('#lamps'); click('#lamps'); draw()
-    assert max(level().values()) == 0, 'off button'
-    click('#lamps'); draw()
-    assert level()['masthead'] > .9
+    circuit('ship', 'Cyan floodlights'); circuit('ship', 'Amber floodlights')
+    for name, groups in {'Navigation': ['masthead', 'side_port', 'side_starboard', 'stern', 'mast_red'], 'Deck edge': ['deck_edge'],
+                         'Landing area': ['landing_center', 'landing_edge', 'landing_ramp', 'drop_line'],
+                         'Landing aid': ['lens_datum', 'lens_ball'], 'Foul line and island': ['deck_status', 'island_status']}.items():
+        circuit('ship', name)
+        dark = {k for k, v in level().items() if v == 0} - {'lens_waveoff'}
+        assert dark == set(groups), (name, dark)
+        circuit('ship', name)
+    mode('ship', 'Off')
+    assert max(level().values()) == 0 and text('ship') == 'Off'
+    assert lamps()['F18F']['level'] == 1, 'the ship switches the aircraft off'
+    mode('ship', 'Auto')
+    for model in ('F18F', 'E2D', 'MH60R', 'MH60S'):
+        mode(model, 'Off')
+        now = lamps()
+        assert now[model]['level'] == 0 and now['ship']['level'] == 1, now
+        mode(model, 'Auto')
+    # The lamps that were not in the scene before.
+    assert js('flightQA.state().deckLamps') == dict(tractors=0, searchlight=0)
+    mode('tractors', 'On')
+    js('flightQA.step(.05)')
+    assert js('flightQA.state().deckLamps')['tractors'] == 9
+    circuit('ship', 'Searchlight')
+    js('flightQA.step(.05)')
+    assert js('flightQA.state().deckLamps')['searchlight'] == 1
+    circuit('ship', 'Searchlight'); mode('tractors', 'Off')
+    # By day everything can be switched on at once, and goes back to automatic.
+    js('lightQA(0,0)')
+    whole = lambda m: (js("m=>[...document.querySelectorAll('#lightsAll button')].find(b=>b.textContent===m).click()", m), draw(), js('flightQA.step(.05)'))
+    whole('On')
+    assert all(s['level'] == 1 for s in lamps().values()) and level()['masthead'] > .3
+    whole('Auto')
+    assert all(s['level'] == 0 for s in lamps().values()) and max(level().values()) == 0
+    js('lightQA(2,0)'); draw()
 
     # A night landing. The controlled aircraft joins late and must be lit too.
     js("flightQA.start('landing');flightQA.choose('pilot')")

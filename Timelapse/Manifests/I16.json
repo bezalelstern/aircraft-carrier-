@@ -1,0 +1,24 @@
+{
+  "id": "I16",
+  "parent": "I15",
+  "track": "integration",
+  "date": "2026-12-24T16:52:11.745994+00:00",
+  "summary": "Landings of the E-2D and MH-60",
+  "camera": "Tail hook",
+  "source": "Snapshots/I16.html",
+  "image": "Frames/I16.jpg",
+  "frame_sha256": "2d3f11576fd98924015cb35ca2317fd1797a2074b31afbd4ce74a65add16b171",
+  "experience": "I16",
+  "ship": "F02",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W04",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 46446254,
+  "sha256": "b4525c569bd13504ff3f5fe05d752ef73d9cbb08fe6872c9fd092be1c5e1a242"
+}

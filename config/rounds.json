@@ -37,8 +37,15 @@
       "date": "2026-12-24"
     },
     {
-      "id": "I16",
+      "id": "I15",
       "parent": "I14",
+      "branch": "feature/lights-ui",
+      "title": "Lights for every model and a new panel layout",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "I16",
+      "parent": "I15",
       "branch": "feature/air-wing-landing",
       "title": "Landings of the E-2D and MH-60",
       "date": "2026-12-24"

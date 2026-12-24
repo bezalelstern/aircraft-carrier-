@@ -4,7 +4,7 @@ import { $, mark, make, button, slider, percent } from './ui.js'
 
 export function flightPanel(app) {
   const {
-    c, cameraView, shadows, getDeck, play, audio, flight, layout, moved, overrides, obstructions,
+    cam, c, cameraView, shadows, getDeck, play, audio, flight, layout, moved, overrides, obstructions,
     padClear, stripClear, same, director, chase, choose, scrub,
   } = app
 
@@ -234,6 +234,8 @@ export function flightPanel(app) {
     flight.aid.hand(false)
     flight.start(key, again)
     $('lso').hidden = !flight.trapping()
+    // An upright phone shows the controls or the player, not both.
+    if (cam.aspect < 0.8) app.fold(true)
     app.paintAll()
     conditions(key)
     choose(app.view === 'orbit' || (app.view === 'prop' && !flight.guest()) || (app.view === 'hook' && flight.vertical()) ? 'director' : app.view)

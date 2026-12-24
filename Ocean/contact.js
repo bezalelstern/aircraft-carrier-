@@ -1,5 +1,4 @@
 import profile from './profile.json' with {type:'json'}
-import * as T from 'three'
 export function widthAt(x){
  const i=profile.findIndex(v=>v[0]>=x)
  if(i<0)return .16
@@ -7,14 +6,11 @@ export function widthAt(x){
  const [a,b]=profile[i-1],[c,d]=profile[i]
  return b+(d-b)*(x-a)/(c-a)
 }
-export function widths(){
- const buf=Uint8Array.from({length:1024},(_,i)=>Math.round(widthAt(-162+317*i/1023)*10))
- const t=new T.DataTexture(buf,1024,1,T.RedFormat)
- t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true
- return t
-}
+// Half the width of the hull at the waterline, 1024 steps from stern to bow.
+export const widths=()=>Uint8Array.from({length:1024},(_,i)=>Math.round(widthAt(-162+317*i/1023)*10))
 export const hullGLSL=`
- uniform sampler2D beam,hullSlices;
+ // Rows 0 to 44: hull sections. Row 45: widths(). See sections.js.
+ uniform sampler2D hullSlices;
  uniform mat4 intoShip;
  uniform float contactMode;
  uniform sampler2D loadsMap;
@@ -22,7 +18,7 @@ export const hullGLSL=`
   return texture2D(loadsMap,vec2((x.x+162.5)/319.,x.y<0.?.25:.75));
  }
  float halfBeam(float x,float y){
-  vec2 uv=(vec2(x+168.,clamp(y,-10.,12.)+10.)*2.+.5)/vec2(677.,45.);
+  vec2 uv=(vec2(x+168.,clamp(y,-10.,12.)+10.)*2.+.5)/vec2(1024.,46.);
   return texture2D(hullSlices,uv).r*25.5;
  }
  float hullGap(vec3 point){
@@ -33,7 +29,7 @@ export const hullGLSL=`
   return abs(local.z)-w+endGap*(1.-smoothstep(.0,.25,w));
  }
  float sideGap(vec2 q){
-  float halfWidth=texture2D(beam,vec2((q.x+162.)/317.,.5)).r*25.5;
+  float halfWidth=texture2D(hullSlices,vec2((q.x+162.)/317.,45.5/46.)).r*25.5;
   return max(abs(q.y)-halfWidth,max(q.x-155.,-162.-q.x));
  }
  float bell(float x){return exp(-x*x);}

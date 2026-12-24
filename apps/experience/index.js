@@ -23,6 +23,7 @@ import { deckPanel } from './panels/deck.js'
 import { crewPanel } from './panels/crew.js'
 import { mastsPanel } from './panels/masts.js'
 import { towPanel } from './panels/tow.js'
+import { lightsPanel } from './panels/lights.js'
 import { dockPanel } from './panels/dock.js'
 import { qaPanel } from './panels/qa.js'
 
@@ -52,6 +53,7 @@ registerExperience(async (api) => {
     lights,
     gear,
     env,
+    lamps,
   } = api
   const jet = await createJet(
       model,
@@ -240,7 +242,7 @@ registerExperience(async (api) => {
   }
 
   Object.assign(app, {
-    model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
+    lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
     machinery, flight, layout, lifts, height, links, manual, moved, overrides, obstructions,
     padClear, stripClear, same, last, focus, follow, api,
   })
@@ -345,11 +347,12 @@ registerExperience(async (api) => {
   Object.assign(app, { tractors, tow, story, people })
   crewPanel(app)
   towPanel(app)
+  lightsPanel(app)
   dockPanel(app)
 
   const {
     director, grade, choosePlane, paintStory, paintFlight, chase, choose, stop, release, poseManual,
-    hearManual, listOthers, hearParked, stepMasts, crowd, job, listTow, dropTow, work, paintTug,
+    hearManual, listOthers, hearParked, stepMasts, stepLights, crowd, job, listTow, dropTow, work, paintTug,
   } = app
 
   machinery.set('deflector_2', getDeck() === 'flight' ? 50 : 0)
@@ -364,6 +367,7 @@ registerExperience(async (api) => {
   function tellStory(dt, paused) {
     app.clock += dt
     stepMasts(dt)
+    stepLights()
     story.step(dt)
     if (!dt) {
       // Follow the ship, which may still settle in the waves.
@@ -378,10 +382,11 @@ registerExperience(async (api) => {
     const s = story.state(),
       sky = env(),
       flying = flight.mode()
-    jet.light(sky.glow, s.v.wing_fold < 0.5, sky, cam.fov, app.clock, s.engines > 0)
-    jet.taxi(story.rolling(), dt, sky, cam)
+    const set = lamps.aircraft('F18F')
+    jet.light(set.on, s.v.wing_fold < 0.5, sky, cam.fov, app.clock, s.engines > 0 || set.every, set.groups)
+    jet.taxi(set.taxi && story.rolling(), dt, sky, cam)
     const slow = flying === 'circuit' && s.v.gear < 0.01 && (flight.shown().vair > 72 ? 'fast' : 'onspeed')
-    jet.indexer(slow || (flying ? flight.indexer() : null), dt, sky, cam)
+    jet.indexer(set.approach && (slow || (flying ? flight.indexer() : null)), dt, sky, cam)
     flight.aid.update()
     paintStory()
     crowd(dt)
@@ -402,6 +407,7 @@ registerExperience(async (api) => {
     if (story.on) return tellStory(dt, paused)
     machinery.step(dt)
     stepMasts(dt)
+    stepLights()
     if (tractors.step(dt)) shadows.redraw()
     if (work(dt)) shadows.redraw()
     const flap = dt ? app.parked.step(dt, height) : ''
@@ -446,19 +452,22 @@ registerExperience(async (api) => {
       : !!manual.spot && (manual.taxi || (job.state === 'hooked' && job.still < 1.5))
     const sky = env(),
       real = paused && !dt ? 0 : dt
+    const set = lamps.aircraft('F18F'),
+      other = flight.guest() && lamps.aircraft(flight.guest().type)
     if (flight.mode())
       // In flight the lights follow the evening, as on the parked aircraft.
       flight.guest()
-        ? flight.guest().light(sky.glow, sky, cam.fov, flight.time(), flight.running())
-        : jet.light(sky.glow, flight.spread(), sky, cam.fov, flight.time())
-    jet.taxi(jet.root.visible && rolls, real, sky, cam)
+        ? flight.guest().light(other.on, sky, cam.fov, flight.time(), flight.running() || other.every, other.groups)
+        : jet.light(set.on, flight.spread(), sky, cam.fov, flight.time(), true, set.groups)
+    jet.taxi(set.taxi && jet.root.visible && rolls, real, sky, cam)
     // One beam serves all: the aircraft that flies, or the one whose panel is open.
-    flight.guest()?.taxi(rolls || flight.landingLight(), real, sky, cam)
+    flight.guest()?.taxi(other.taxi && (rolls || flight.landingLight()), real, sky, cam)
     for (const h of app.parked.list()) {
-      h.craft.light(h.lights ? 1 : sky.glow, sky, cam.fov, app.clock, h.lights || h.spool > 0.05)
+      const own = lamps.aircraft(h.type)
+      h.craft.light(h.lights ? 1 : own.on, sky, cam.fov, app.clock, h.lights || h.spool > 0.05 || own.every, own.groups)
       if (h.open) h.craft.taxi(h.taxi, real, sky, cam)
     }
-    jet.indexer(jet.root.visible && (flight.mode() ? flight.indexer() : manual.indexer), real, sky, cam)
+    jet.indexer(jet.root.visible && (flight.mode() ? set.approach && flight.indexer() : manual.indexer), real, sky, cam)
     flight.aid.update()
     if (!flight.mode()) {
       if (!paused) app.clock += manual.spot ? 0 : dt

@@ -25,7 +25,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(dist / f'{name}.jpg'))
 
     js("document.querySelector('#toggle').click()")
-    js("[...document.querySelectorAll('#tabs button')].find(b=>b.textContent==='Masts').click()")
+    js("[...document.querySelectorAll('#tabs button')].find(b=>b.textContent==='Ship').click()")
     for k in ('radar_port', 'radar_starboard'):
         a = parts()[k]
         step(1)
@@ -69,9 +69,9 @@ with sync_playwright() as p:
     js('()=>{flightQA.stop();flightQA.story()}')
     a = parts()['radar_port']
     step(1)
-    assert parts()['radar_port'] != a and js("document.querySelector('[data-tab=Masts]').inert")
+    assert parts()['radar_port'] != a and js("document.querySelector('[data-tab=Ship]').inert")
     js('flightQA.stop()')
-    assert not js("document.querySelector('[data-tab=Masts]').inert")
+    assert not js("document.querySelector('[data-tab=Ship]').inert")
 
     # Six tabs fit on a small phone.
     pg.set_viewport_size({'width': 360, 'height': 780})

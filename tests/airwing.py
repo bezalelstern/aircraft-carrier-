@@ -154,7 +154,7 @@ with sync_playwright() as p:
     click('#explore')
 
     # On deck: engines, lights and surfaces by hand, then everything as it was.
-    press('#tabs', 'Jet')
+    press('#tabs', 'Aircraft')
     press('#others', 'Control')
     press('#others', 'Exterior lights')
     press('#others', 'Taxi light')
