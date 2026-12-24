@@ -55,7 +55,8 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 
 | File | Contents |
 | --- | --- |
-| index.js | Panel, transport, view storage and capture |
+| index.js | Puts the parts together, and one step of the scene |
+| panels/ | One file per part of the panel: view (camera, photo), flight, story, jet, airwing (parked E-2D and MH-60), deck (lifts, catapults, wires), crew, tow (tractors), dock (tabs), qa (test hooks) and ui (small helpers). They share one `app` object: `app.name` is a value that changes, or a function of a panel that starts later |
 | camera.js | Camera transforms, cockpit look and event-based cuts |
 | lens.js | Optional screen effects after rendering |
 | ../../Landing/Web/wire.js | E04 flexible wire renderer shared with the landing viewer |
