@@ -1,0 +1,65 @@
+# Project dashboard
+
+Private page: [Ford project dashboard](https://claude.ai/artifact/BwHwA2q5vrgzXKFhLuyFG2), artifact slug `588ffc67-8e9e-42b9-80ce-cacdc1774d3f`. Source: `apps/dashboard`. It shows the live flight deck, all tasks, every model with its versions, the reviews that wait for Bezalel and the merges.
+
+**Every merge into main waits for Bezalel's approval in the dashboard**, documents and tests included. Only the merge agent merges. A working chat never writes to `decisions` or `merges`.
+
+## What a working chat reports
+
+Use the claude-artifacts tools `db_get`, `db_list` and `db_write` with the slug above. A document that exists needs `ifVersion` from the latest read. Times are milliseconds since 1970. All text is short, plain English.
+
+| When | Write |
+| --- | --- |
+| Before the work | Read `tasks/<number>` and the open `notes` of the model. Stop if another chat runs the task, or if a running task lists the same files in `writes` |
+| Start | `tasks/<number>`: `state: "running"`, `seen`, `note`, `branch`, `round`, `writes` (folders or files), `progress` 0 to 100 |
+| At each step, at least every 20 minutes | `tasks/<number>`: `seen`, `note`, `progress`. After 30 minutes without a report the task shows no sign of life |
+| Stuck | `state: "blocked"` and the reason in `note` |
+| Finished | The branch is pushed, then a review as below, and `state: "review"`, `seen` |
+| Something worth telling | `events/<time in base 36>`: `{at, text}`, one sentence |
+
+Work without a task number gets a new document such as `tasks/r-s52` with `title`, `needed` (First story, Living ship or Extra), `who: "Claude"` and `waits: []`.
+
+A task waits as long as a task number in its `waits` is not done. The page works that out itself.
+
+## A review
+
+`reviews/<short id>`:
+
+```json
+{
+  "title": "Crash crane, round Q02",
+  "kind": "model",
+  "branch": "feature/crash-crane", "commit": "<all 40 characters>", "files": 12,
+  "at": 1798120000000, "status": "open", "tasks": ["401"],
+  "changes": ["What is new, one point each", "What to look at", "What is still missing"],
+  "checks": [{"name": "Tests on GitHub", "state": "passed", "detail": "optional"}],
+  "model": "crane", "now": "Q02", "old": "Q01"
+}
+```
+
+- `state` of a check is `passed`, `failed` or `open`. Say in `detail` what did not run on GitHub. A failed check blocks the approval.
+- Open a pull request first, so that the browser tests are done before the review.
+- A newer commit needs a new `commit` in the review, and a new approval.
+- `kind: "model"` compares two rounds of one document in `models`. Add the web GLB to the page under `models/` and the rig JSON under `rigs/` with `publish_files` in patch mode, then add the round to `models/<id>.rounds` with `state: "review"`.
+- `kind: "scene"` compares two builds of the viewer, for sea, sound and behaviour. `now` and `old` are `{name, url}`. Build with `node Ocean/experience.mjs`, split with `tools/split-page.mjs` and create a private artifact from the files.
+- `kind: "files"` is for documents and tools. `link` is the pull request.
+
+A round in `models`: `id`, `file`, `bytes`, `triangles`, `draws`, `summary`, `state` (`main`, `review` or `old`), and for aircraft `rig`. `paint` is a second GLB that holds the materials, as for the air wing. The model has `name`, `order`, `kind` (`ship`, `aircraft` or `tractors`) and `rounds`, newest first. A new kind of rig needs code in `apps/dashboard/rigs.js`.
+
+## If it was sent back
+
+`decisions` holds a document with `action: "return"` and the reason in `note`. Notes on parts are in `notes`, with model, round and part.
+
+## Merge agent
+
+A scheduled task without a schedule, "Ford merge agent". The page starts it after an approval. Its rules are in its own prompt: the approved commit only, one merge at a time, green tests, no force push, no conflict solved by itself. It then updates the flight deck page and the task.
+
+## Change the page
+
+Edit `apps/dashboard`, test, then publish the changed files to the same artifact in patch mode.
+
+```sh
+python3 apps/dashboard/test.py SEED.json SITE_DIR SHOTS_DIR
+```
+
+`SEED.json` is a copy of the collections, `SITE_DIR` holds `models/` and `rigs/`. The test uses a stand-in for the project data and software WebGL. The page is laid out for a computer. The phone layout only stacks the parts.

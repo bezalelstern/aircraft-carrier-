@@ -1,0 +1,93 @@
+"""Opens the dashboard with a stand-in for the project data and drives every screen.
+python3 apps/dashboard/test.py SEED.json SITE_DIR [SHOTS_DIR]
+SITE_DIR holds models/ and rigs/ as they are published. The page files come from apps/dashboard."""
+import json, os, sys, threading, http.server, functools
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[2]
+seed, site = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2])
+shots = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+TYPES = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json'}
+MOCK = """
+const seed=__SEED__, subs=[], calls=[];self.CALLS=calls;self.STORE=seed
+const snap=k=>({docs:Object.entries(seed[k]||{}).map(([id,d])=>({id,data:()=>JSON.parse(JSON.stringify(d))})),metadata:{fromCache:false}})
+const tell=k=>subs.filter(s=>s[0]===k).forEach(s=>s[1](snap(k)))
+const q=k=>({orderBy:()=>q(k),limit:()=>q(k),onSnapshot(f){subs.push([k,f]);setTimeout(()=>f(snap(k)))}})
+const merge=(a,b)=>{for(const k in b)a[k]=b[k];return a}
+const db={collection:q,doc:p=>{const [k,id]=p.split('/');return{set:async d=>{(seed[k]??={})[id]=d;tell(k)},update:async d=>{merge(seed[k][id],d);tell(k)}}}}
+self.claude={use:async n=>n==='db'?db:n==='mcp'?{callTool:async(...a)=>{calls.push(a);return{}}}:n==='embed'?{render:async(el,c)=>{calls.push(['embed',c.input.slug]);return{remove(){}}}}:null}
+"""
+errors = []
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-dev-shm-usage'])
+    pg = b.new_page(viewport={'width': 1440, 'height': 860})
+    pg.set_default_timeout(120000)
+    pg.on('pageerror', lambda e: errors.append(str(e)[:300]))
+    pg.on('console', lambda m: errors.append(m.text[:300]) if m.type == 'error' else None)
+
+    def serve(route):
+        u = route.request.url.split('?')[0]
+        if u.startswith('http://page.test/'):
+            name = u[17:] or 'index.html'
+            f = next((d / name for d in (root / 'apps/dashboard', site) if (d / name).is_file()), None)
+        elif '/npm/three@0.180.0/' in u:
+            f = root / 'Ocean/node_modules/three' / u.split('/npm/three@0.180.0/')[1]
+        else:
+            return route.fulfill(status=200, content_type='text/css', body='')
+        if not f:
+            return route.fulfill(status=404, body='')
+        route.fulfill(status=200, content_type=TYPES.get(f.suffix, 'application/octet-stream'), body=f.read_bytes())
+    pg.route('**/*', serve)
+    pg.add_init_script(MOCK.replace('__SEED__', json.dumps(seed)))
+    js = pg.evaluate
+    shot = lambda n: shots and pg.screenshot(path=str(shots / f'{n}.png'))
+    ready = lambda: pg.wait_for_function("document.querySelector('#loading').hidden&&document.querySelectorAll('#motions .row').length>0")
+
+    pg.goto('http://page.test/index.html?qa')
+    pg.wait_for_selector('.task')
+    n = js("[...document.querySelectorAll('#lists i')].reduce((s,e)=>s+ +e.textContent,0)")
+    assert n == len(seed['tasks']), n
+    shot('main')
+    pg.click('.task >> nth=0'); pg.wait_for_selector('dialog[open]'); shot('task'); pg.keyboard.press('Escape')
+
+    pg.goto('http://page.test/index.html?qa#models')
+    ready()
+    for card in range(js("document.querySelectorAll('#shelf .card').length")):
+        pg.click(f'#shelf .card >> nth={card}')
+        pg.wait_for_function("k=>document.querySelector('#facts h3')&&document.querySelectorAll('#shelf .card')[k].getAttribute('aria-pressed')==='true'", arg=card)
+        pg.wait_for_timeout(300); ready(); pg.wait_for_timeout(900)
+        name = js("document.querySelector('#facts h3').textContent")
+        print(name, js("document.querySelectorAll('#motions .row').length"), 'moving parts')
+        shot(f'model-{card}')
+        # Every part reaches both ends without a number that is not finite.
+        bad = js("""()=>{const s=dashboardQA.stage,out=[];for(const r of s.items())for(const v of [r.max,r.min,r.value]){s.set(r.id,v);s.qa.slots[0].root.updateMatrixWorld(true);
+          s.qa.slots[0].root.traverse(o=>{if(o.matrixWorld.elements.some(x=>!Number.isFinite(x)))out.push(r.id+' '+o.name)})}return out}""")
+        assert not bad, bad[:5]
+    if len(seed['models']['ship']['rounds']) > 1:
+        pg.click('#shelf .card >> nth=0'); pg.wait_for_timeout(300); ready()
+        pg.select_option('#round-old', seed['models']['ship']['rounds'][1]['id']); pg.wait_for_timeout(500); ready()
+        for m in ('side', 'slider', 'flicker'):
+            pg.click(f'[data-mode={m}]'); pg.wait_for_timeout(1200); shot('compare-' + m)
+    pg.click('#shelf .card >> nth=1'); pg.wait_for_timeout(300); ready()
+    pg.click("text=Move everything"); pg.wait_for_timeout(1500)
+    assert js("Object.values([...document.querySelectorAll('#motions output')].map(e=>e.textContent)).some(t=>!/^0/.test(t))")
+    pg.click("text=Back to rest")
+    pg.click('#canvas canvas', position={'x': 430, 'y': 380}); pg.wait_for_timeout(500)
+    if not js("document.querySelector('#part').hidden"):
+        pg.click("text=Add a note"); pg.fill('#note-text', '<b>Test</b> note'); pg.click('text=Save note'); pg.wait_for_timeout(500); shot('note')
+        assert js("document.querySelector('.note').textContent.includes('<b>Test</b>')")
+    else: print('no part under the pointer')
+
+    pg.click('nav a[href="#review"]'); pg.wait_for_selector('.verdict')
+    pg.wait_for_timeout(1000); shot('review')
+    pg.click('text=Approve merge'); pg.wait_for_selector('dialog[open]'); pg.click('dialog .go'); pg.wait_for_timeout(500)
+    d = js('Object.values(STORE.decisions||{})'); assert d and d[0]['action'] == 'approve' and len(d[0]['commit']) == 40, d
+    fired = [c for c in js('CALLS') if c[0] == 'Claude Code Remote']; assert fired and fired[0][1] == 'fire_trigger', fired
+    shot('merges')
+    pg.set_viewport_size({'width': 390, 'height': 800}); pg.goto('http://page.test/index.html?qa#main'); pg.wait_for_selector('.task')
+    assert js('document.documentElement.scrollWidth') <= 390, js('document.documentElement.scrollWidth')
+    shot('phone')
+    b.close()
+assert not errors, errors[:6]
+print('dashboard passes')

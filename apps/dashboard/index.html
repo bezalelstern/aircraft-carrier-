@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ford project dashboard</title>
+<meta name="claude:search" content="Project dashboard for a 3D aircraft carrier. The live flight deck runs beside a task board that shows what is running, waiting or ready for review. Open a finished model, move its parts, compare it with an earlier version side by side or with a slider, pin notes to a part, and approve or return a merge. Also called: mission control, model review board, merge queue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header id="bar">
+  <h1><span>78</span> Ford project</h1>
+  <nav aria-label="Screens">
+    <a href="#main">Deck</a>
+    <a href="#review">Review <b id="n-review" hidden></b></a>
+    <a href="#models">Models</a>
+    <a href="#merges">Merges <b id="n-merges" hidden></b></a>
+  </nav>
+  <p id="state" role="status">Connecting to the project data</p>
+</header>
+
+<main id="screen-main" class="screen">
+  <section id="deck" aria-label="Live flight deck">
+    <div id="env" title="Ford Flight Deck Control"><a href="https://claude.ai/artifact/TDHHJyy8bFzxCc9g7CBUoZ">Open the flight deck</a></div>
+    <p id="env-note"></p>
+  </section>
+  <aside id="board" aria-label="Tasks">
+    <div id="since" hidden></div>
+    <div class="tools">
+      <input id="find" type="search" placeholder="Find a task" aria-label="Find a task">
+      <select id="scope" aria-label="Needed for">
+        <option value="">All goals</option><option>First story</option><option>Living ship</option><option>Extra</option>
+      </select>
+      <button id="add" type="button">Add task</button>
+    </div>
+    <div id="lists"></div>
+  </aside>
+</main>
+
+<main id="screen-review" class="screen" hidden>
+  <aside id="queue" aria-label="Waiting for review"></aside>
+  <section id="review-body"></section>
+</main>
+
+<main id="screen-models" class="screen" hidden>
+  <aside id="shelf" aria-label="Models"></aside>
+  <section id="models-body"></section>
+</main>
+
+<main id="screen-merges" class="screen" hidden><div id="merge-body"></div></main>
+
+<!-- The model stage. It moves between the Review and Models screens. -->
+<div id="stage" hidden>
+  <div id="stage-top">
+    <div class="pick"><label for="round-new">Show</label><select id="round-new"></select></div>
+    <div class="pick"><label for="round-old">Compare with</label><select id="round-old"></select></div>
+    <div class="seg" id="modes" role="group" aria-label="Comparison">
+      <button type="button" data-mode="side">Side by side</button><button type="button" data-mode="slider">Slider</button><button type="button" data-mode="flicker">Flicker</button>
+    </div>
+  </div>
+  <div id="view">
+    <div id="canvas"></div>
+    <div id="handle" role="slider" tabindex="0" aria-label="Comparison slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></div>
+    <span id="tag-old" class="tag" hidden></span><span id="tag-new" class="tag" hidden></span>
+    <div id="loading" hidden><p></p><progress max="1" value="0"></progress></div>
+    <div id="part" hidden></div>
+    <div id="looks"></div>
+  </div>
+  <div id="controls">
+    <div id="facts"></div>
+    <div id="motions"></div>
+    <div id="notes"></div>
+  </div>
+</div>
+
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
