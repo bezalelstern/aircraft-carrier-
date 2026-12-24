@@ -20,6 +20,6 @@ meta=root/'Manifests'/f'{key}.json'
 if meta.exists() or frame.exists():raise FileExistsError(key)
 shutil.copyfile(dist/frame.name,frame)
 record=dict(id=key,parent=parent,track='integration',date=datetime.datetime.now(datetime.timezone.utc).isoformat(),
- summary=sys.argv[2],camera='Follow',source=f'Snapshots/{key}.html',image=f'Frames/{frame.name}',
+ summary=sys.argv[2],camera=sys.argv[3] if len(sys.argv)>3 else 'Follow',source=f'Snapshots/{key}.html',image=f'Frames/{frame.name}',
  frame_sha256=digest(frame),**build)
 with meta.open('x') as f:json.dump(record,f,indent=2)

@@ -1,0 +1,24 @@
+{
+  "id": "I03",
+  "parent": "I02",
+  "track": "integration",
+  "date": "2026-12-24T01:46:30.665691+00:00",
+  "summary": "Director, cockpit and replay on E04",
+  "camera": "Cockpit",
+  "source": "Snapshots/I03.html",
+  "image": "Frames/I03.jpg",
+  "frame_sha256": "ea695280cef80a404f7f451ce32fa33b92d03cf63d178763109db3a28d1791fe",
+  "experience": "I03",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 31286653,
+  "sha256": "a975235bb92306481016d8d1887955256f8b84041287db5b2c7548b8e30374ab"
+}
