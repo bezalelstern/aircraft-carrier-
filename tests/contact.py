@@ -7,7 +7,7 @@ with sync_playwright() as play:
     browser = play.chromium.launch(executable_path=os.getenv('CHROMIUM'),
         args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page = browser.new_page(viewport={'width':640,'height':360})
-    page.set_default_timeout(200000)
+    page.set_default_timeout(int(os.getenv('TEST_TIMEOUT_MS', '180000')))
     errors = []
     page.on('pageerror',lambda e: errors.append(str(e)[:250]))
     page.on('console',lambda e: errors.append(e.text[:250]) if e.type=='error' else None)
@@ -36,7 +36,25 @@ with sync_playwright() as play:
       return cases
     }""")
     print(summary,flush=True)
+    for wet in (100, 0):
+        samples = page.evaluate("""wet => {
+          const input=document.getElementById('mix')
+          input.value=wet; input.dispatchEvent(new Event('input'))
+          const qa=flightQA
+          qa.start('landing')
+          const aim=document.querySelector('[aria-label=Touchdown]')
+          aim.value=0;aim.oninput();aim.onchange()
+          qa.seek(13.76);shot(null,17.76)
+          return [13.76,10,13.76,21].map(t=>{
+            qa.seek(t)
+            const {spray,contact}=qa.state()
+            return [spray,contact]
+          })
+        }""",wet)
+        assert samples[0] == samples[2]
+        assert [s[0] for s in samples] == [bool(wet),False,bool(wet),False],samples
     assert not errors,errors
     for case in summary:
         assert case['samples'] > 0 and not case['missing'] and case['worst'] < .01,case
     browser.close()
+    print('PASS')

@@ -1,0 +1,24 @@
+{
+  "id": "I10",
+  "parent": "I09",
+  "track": "integration",
+  "date": "2026-12-24T02:32:27.846221+00:00",
+  "summary": "Touchdown tracks, smoke and exhaust shimmer",
+  "camera": "Close chase",
+  "source": "Snapshots/I10.html",
+  "image": "Frames/I10.jpg",
+  "frame_sha256": "d54a950c4aca156081c184d379100d1e447be37ef30d2d16db0b64c1561c28e5",
+  "experience": "I10",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 31317951,
+  "sha256": "1066a45c24b1338f59a4f37a5093b968dc2fdeee4531970baa31e4ffb531b55c"
+}

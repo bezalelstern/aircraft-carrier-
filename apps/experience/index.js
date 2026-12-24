@@ -74,7 +74,14 @@ registerExperience(async (api) => {
     shadows.redraw()
     paintDeck(id)
   })
-  flight = createFlight({ model, jet, machinery, audio, env, supported: onDeck })
+  flight = createFlight({
+    model,
+    jet,
+    machinery,
+    audio,
+    env,
+    supported: onDeck,
+  })
 
   // arrange() raises deflector 2 for flight operations; keep the panel in step.
   function layout(name, flying) {
@@ -203,7 +210,7 @@ registerExperience(async (api) => {
     jetRoot: jet.root,
     canvas: api.renderer.domElement,
   })
-  const grade = lens(api.renderer)
+  const grade = lens(api.renderer, cam, jet.root)
   let quality = innerWidth < 720 ? 'mobile' : 'cinema',
     capture = false,
     pending = false
@@ -529,25 +536,23 @@ registerExperience(async (api) => {
   )
   // Parked F/A-18F of the current deck layout. The catapult 2 position is always there.
   function spots() {
-    const rows = fleet
-      .rows()
-      .map((r) => ({
-        spot: r.spot,
-        modex: r.modex,
-        x: r.at.x,
-        z: r.at.z,
-        heading: r.heading * D,
-        spread: r.spread,
-      }))
+    const rows = fleet.rows().map((r) => ({
+      spot: r.spot,
+      modex: r.modex,
+      x: r.at.x,
+      z: r.at.z,
+      heading: r.heading * D,
+      spread: r.spread,
+    }))
     if (!rows.some((r) => r.spot === 'L1'))
       rows.push({
-      spot: 'L1',
-      modex: L1.modex,
-      x: L1.x,
-      z: -L1.y,
-      heading: L1.heading * D,
-      spread: true,
-    })
+        spot: 'L1',
+        modex: L1.modex,
+        x: L1.x,
+        z: -L1.y,
+        heading: L1.heading * D,
+        spread: true,
+      })
     return rows
   }
   const spotLabel = (s) =>
@@ -870,7 +875,9 @@ registerExperience(async (api) => {
           kind: r.spread ? 'F18F_spread' : 'F18F_folded',
           label: 'aircraft ' + r.modex,
         })),
-        ...squad.rows().map((r) => ({ r, kind: r.kind, label: r.type + ' ' + r.number })),
+        ...squad
+          .rows()
+          .map((r) => ({ r, kind: r.kind, label: r.type + ' ' + r.number })),
       ]
         .filter(({ r }) => !cleared.has(r.spot))
         .map(({ r, kind, label }) => ({
@@ -915,11 +922,17 @@ registerExperience(async (api) => {
   // The load, if this spot is the aircraft on the bar.
   function towed(spot) {
     const load = tow?.load()
-    return load && spot && load.spot === spot && job.state !== 'coming' ? load : null
+    return load && spot && load.spot === spot && job.state !== 'coming'
+      ? load
+      : null
   }
   const towPoint = () => {
     const a = tow.load()
-    return V(a.x + Math.cos(a.heading) * 5, 20 + a.dy, a.z - Math.sin(a.heading) * 5)
+    return V(
+      a.x + Math.cos(a.heading) * 5,
+      20 + a.dy,
+      a.z - Math.sin(a.heading) * 5,
+    )
   }
   function listTow() {
     const select = $('towSpot'),
@@ -936,7 +949,13 @@ registerExperience(async (api) => {
   function paintTow() {
     const { state } = job,
       free = state === 'idle'
-    $('towGo').textContent = { idle: 'Send tractor', coming: 'Cancel', hooking: 'Hooking up…', hooked: 'Unhook', unhooking: 'Unhooking…' }[state]
+    $('towGo').textContent = {
+      idle: 'Send tractor',
+      coming: 'Cancel',
+      hooking: 'Hooking up…',
+      hooked: 'Unhook',
+      unhooking: 'Unhooking…',
+    }[state]
     $('towGo').disabled = links.busy() || !$('towSpot').options.length
     $('towSpot').disabled = !free
     $('towSkip').hidden = state !== 'coming'
@@ -949,7 +968,8 @@ registerExperience(async (api) => {
           : 'No F/A-18F on deck in this layout.',
         coming: `Tractor ${job.tractor?.name} is on its way.`,
         hooking: 'The crew lifts the bar onto the hook.',
-        hooked: 'Drive with the arrows. In reverse, an arrow moves the tail to that side.',
+        hooked:
+          'Drive with the arrows. In reverse, an arrow moves the tail to that side.',
         unhooking: '',
       }[state]
     $('padNote').textContent =
@@ -1000,19 +1020,34 @@ registerExperience(async (api) => {
         heading: s.heading,
         dy: height(s.x, s.z),
       }
-    if (craft.dy) return towState('idle', 'Raise the lift under this aircraft first.')
+    if (craft.dy)
+      return towState('idle', 'Raise the lift under this aircraft first.')
     const mine = tractors.current(),
       free = tractors.list
         .filter((t) => !t.dy)
-        .sort((a, b) => (b === mine) - (a === mine) || Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))
+        .sort(
+          (a, b) =>
+            (b === mine) - (a === mine) ||
+            Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z),
+        )
     // Is there room for the bar, and for a tractor at its end?
     const line = [tow.footprint(craft)],
       end = tow.berth(craft, free[0]),
-      block = obstacleAt([...line, box(end.x, end.z, end.heading, free[0].back, 1.85, 0.95)], craft)
-    if (block) return towState('idle', `No room for a tractor: ${block} is in front of the nose.`)
+      block = obstacleAt(
+        [...line, box(end.x, end.z, end.heading, free[0].back, 1.85, 0.95)],
+        craft,
+      )
+    if (block)
+      return towState(
+        'idle',
+        `No room for a tractor: ${block} is in front of the nose.`,
+      )
     // Back up to the bar in a straight line, as long as there is room for it.
-    const run = (t, d) => [3, 1.5, 0].filter((k) => k <= d).map((k) => tow.berth(craft, t, k))
-    for (const [t, d] of [3, 1.5, 0].flatMap((d) => free.slice(0, 4).map((t) => [t, d])))
+    const run = (t, d) =>
+      [3, 1.5, 0].filter((k) => k <= d).map((k) => tow.berth(craft, t, k))
+    for (const [t, d] of [3, 1.5, 0].flatMap((d) =>
+      free.slice(0, 4).map((t) => [t, d]),
+    ))
       if (tractors.send(t, run(t, d), line, arrived)) {
         tractors.select(t.id)
         tow.attach(craft)
@@ -1021,10 +1056,19 @@ registerExperience(async (api) => {
         followTug()
         return
       }
-    towState('idle', 'No tractor finds a clear way to this aircraft. Move what stands around it first.')
+    towState(
+      'idle',
+      'No tractor finds a clear way to this aircraft. Move what stands around it first.',
+    )
   }
   const obstacleAt = (boxes, craft) =>
-    [...links.obstacles.hits(boxes, { part: 'low', dy: craft.dy, spot: craft.spot })].find((k) => !k.startsWith('tractor'))
+    [
+      ...links.obstacles.hits(boxes, {
+        part: 'low',
+        dy: craft.dy,
+        spot: craft.spot,
+      }),
+    ].find((k) => !k.startsWith('tractor'))
   function arrived() {
     const s = spots().find((q) => q.spot === tow.load().spot)
     towState('hooking')
@@ -1055,7 +1099,8 @@ registerExperience(async (api) => {
       if (job.t >= 1 && Math.abs(turn) < 1e-3) dropTow()
       return true
     }
-    if (job.state === 'hooked') Object.assign(manual.at, { x: load.x, z: load.z, heading: load.heading })
+    if (job.state === 'hooked')
+      Object.assign(manual.at, { x: load.x, z: load.z, heading: load.heading })
     job.still = Math.abs(load.speed) > 0.05 ? 0 : job.still + dt
     return false
   }
@@ -1242,8 +1287,13 @@ registerExperience(async (api) => {
         quality,
         nodes: jet.count,
         jet: jet.root.position.toArray(),
-        wet: env().wet, spray: flight.spraying(),
-        contact: flight.contact.wheels.map(w=>[w.loaded,w.gap,w.mesh.visible]),
+        wet: env().wet,
+        spray: flight.spraying(),
+        contact: flight.contact.wheels.map((w) => [
+          w.loaded,
+          w.gap,
+          w.mesh.visible,
+        ]),
         slide: machinery.parts['shuttle_' + flight.catapult()].value,
         audio: audio.ctx?.state,
         parts: Object.fromEntries(
@@ -1314,7 +1364,8 @@ registerExperience(async (api) => {
     // The taxi light is on while the wheels roll on deck, and a moment longer.
     const rolls = flight.mode()
       ? flight.rolling()
-      : !!manual.spot && (manual.taxi || (job.state === 'hooked' && job.still < 1.5))
+      : !!manual.spot &&
+        (manual.taxi || (job.state === 'hooked' && job.still < 1.5))
     jet.taxi(jet.root.visible && rolls, paused && !dt ? 0 : dt, env(), cam)
     if (watch && !flight.mode()) {
       // Keep the chosen orbit while the subject moves, in ship coordinates.
@@ -1340,9 +1391,9 @@ registerExperience(async (api) => {
       watch = null
       choose('orbit')
     },
-    finish(time, storm) {
+    finish(time, storm, mesh) {
       // Drops on the lens start with the rain, not with the gentle swell.
-      grade(quality, time, THREE.MathUtils.smoothstep(storm, 0.28, 1))
+      grade(quality, time, THREE.MathUtils.smoothstep(storm, 0.28, 1), mesh)
       if (capture) {
         capture = false
         api.renderer.domElement.toBlob((blob) => {

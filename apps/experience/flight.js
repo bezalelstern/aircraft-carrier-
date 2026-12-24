@@ -1,4 +1,4 @@
-import { runwaySpray } from './runway.js'
+import { runwaySpray, rubber } from './runway.js'
 import { wheelContact } from './contact.js'
 // The two flight sequences: catapult launch from any of the four catapults and an
 // arrested landing. Simulation/Web/sim.js computes both from the chosen weight,
@@ -118,8 +118,9 @@ export function createFlight({ model, jet, machinery, audio, env, supported }) {
     effects.add(s)
     puffs.push(s)
   }
-  const contact = wheelContact(model,jet,effects,supported,puffT)
-  const spray = runwaySpray(effects,contact.wheels,puffT)
+  const contact = wheelContact(model, jet, effects, supported, puffT)
+  const streaks = rubber(effects)
+  const spray = runwaySpray(effects, contact.wheels, puffT)
   effects.visible = false
   effects.traverse((o) => o.layers.set(deckLayer))
 
@@ -217,9 +218,19 @@ export function createFlight({ model, jet, machinery, audio, env, supported }) {
       wing_fold: val('fold'),
       roll_m,
     })
-    const free = airborne(t,S)
-    contact.update(TRACK[mode].a, val('mc'), val('nc'),free)
-    spray(t, TRACK[mode].a, val('vdeck'), env(), S.wind, L ? t-S.t0 : t-S.td)
+    const free = airborne(t, S)
+    contact.update(TRACK[mode].a, val('mc'), val('nc'), free)
+    const weather = env()
+    spray(
+      t,
+      TRACK[mode].a,
+      val('vdeck'),
+      weather,
+      S.wind,
+      L ? t - S.t0 : t - S.td,
+    )
+    const touchdown = L || t <= S.td ? null : at(mode, val('x', S.td), 0, 0)
+    streaks(touchdown, TRACK[mode].a, touchdown ? roll_m : 0, weather.wet)
     jet.engines(val('ab'), val('thr'), t)
     jet.petals(val('ab') > 0.01 ? 1 : 1 - 2 * val('thr'))
     updateWires(L ? null : S)
@@ -231,13 +242,18 @@ export function createFlight({ model, jet, machinery, audio, env, supported }) {
         p.position.copy(
           at(
             mode,
-            val('x', S.td) + Math.floor(i / 2) * 1.7 - k * 9,
-            sd * 1.6 + Math.sin(i * 7) * k * 0.5,
+            val('x', S.td) +
+              Math.floor(i / 2) * 1.7 -
+              k * (2.5 + 0.55 * S.wind),
+            sd * 1.55 + Math.sin(i * 7) * k * 0.5,
             0.25 + k * 1.1,
           ),
         )
         p.scale.setScalar(0.7 + k * 3.4)
-        p.material.opacity = 0.42 * (1 - k / 1.3)
+        p.material.opacity = 0.42 * (1 - k / 1.3) * (1 - 0.85 * weather.wet)
+        p.material.color
+          .setHex(0xcfd4d6)
+          .multiplyScalar(1 - 0.8 * weather.night + 0.2 * weather.flash)
       }
     })
     worldBlend(model, root, free)
@@ -422,7 +438,10 @@ export function createFlight({ model, jet, machinery, audio, env, supported }) {
     // Are the wheels rolling on the deck? The taxi light follows this.
     rolling() {
       const S = run.sum,
-        aboard = mode === 'launch' ? !(t >= S.off) : t >= S.td && !(S.off && t >= S.off)
+        aboard =
+          mode === 'launch'
+            ? !(t >= S.off)
+            : t >= S.td && !(S.off && t >= S.off)
       return aboard && !ended() && Math.abs(val('vdeck')) > 0.3
     },
     phase() {

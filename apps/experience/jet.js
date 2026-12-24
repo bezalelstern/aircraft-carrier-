@@ -106,7 +106,14 @@ export async function createJet(model, badge) {
     lens = node[lamp.node],
     lit = new THREE.MeshBasicMaterial({ color: '#fff3dc', toneMapped: false }),
     unlit = lens.material,
-    beam = new THREE.SpotLight('#fff0d6', 0, 75, 17 * (Math.PI / 180), 0.75, 1.7),
+    beam = new THREE.SpotLight(
+      '#fff0d6',
+      0,
+      75,
+      17 * (Math.PI / 180),
+      0.75,
+      1.7,
+    ),
     glare = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: halo(),
@@ -181,6 +188,7 @@ export async function createJet(model, badge) {
 
   // ab: afterburner 0..1. throttle: idle 0 to military power 1.
   function engines(ab, throttle, time) {
+    root.userData.heat = clamp(0.55 * throttle + 0.65 * ab, 0, 1)
     flameM.uniforms.p.value = ab
     flameM.uniforms.time.value = time
     for (const f of flames)
@@ -188,8 +196,7 @@ export async function createJet(model, badge) {
         c.visible = i < 2 ? ab > 0.01 : true
         if (i < 2) c.scale.x = 0.55 + 0.45 * ab + 0.03 * Math.sin(time * 61 + i)
       })
-    for (const d of glow)
-      d.material.opacity = 0.05 + 0.25 * throttle + 0.7 * ab
+    for (const d of glow) d.material.opacity = 0.05 + 0.25 * throttle + 0.7 * ab
   }
   // Nozzle petals: -1 closed (military power), 0 rest, 1 open (idle and burner).
   function petals(v) {
@@ -237,7 +244,11 @@ export async function createJet(model, badge) {
     if (!glare.visible) return
     // From the aircraft's frame at rest to the strut where it is now.
     root.updateWorldMatrix(true, true)
-    local.copy(root.matrixWorld).invert().multiply(lens.matrixWorld).multiply(back)
+    local
+      .copy(root.matrixWorld)
+      .invert()
+      .multiply(lens.matrixWorld)
+      .multiply(back)
     source.copy(p0).applyMatrix4(local)
     ahead.copy(n0).transformDirection(local)
     glare.position.copy(source).addScaledVector(ahead, 0.06)
@@ -245,21 +256,45 @@ export async function createJet(model, badge) {
     root.worldToLocal(eye).sub(source).normalize()
     const facing = Math.max(0, eye.dot(ahead))
     glare.scale.setScalar(0.35 + 1.5 * facing ** 6 * (0.55 + 0.45 * dark))
-    glare.material.opacity = burning * (0.12 + 0.88 * facing ** 3) * (0.5 + 0.5 * dark)
+    glare.material.opacity =
+      burning * (0.12 + 0.88 * facing ** 3) * (0.5 + 0.5 * dark)
     root.updateMatrix()
     beam.position.copy(source).applyMatrix4(root.matrix)
     // The lamp points a little down, so that it lights the deck.
     ahead.y -= 0.085
-    beam.target.position.copy(source).addScaledVector(ahead, 20).applyMatrix4(root.matrix)
+    beam.target.position
+      .copy(source)
+      .addScaledVector(ahead, 20)
+      .applyMatrix4(root.matrix)
   }
   // The nose axle in the aircraft's frame, in the parked pose.
   pose(PARKED)
   root.updateWorldMatrix(true, true)
   const axle = V()
   for (const n of ['F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'])
-    axle.add(root.worldToLocal(node[n].getWorldPosition(V())).multiplyScalar(0.5))
+    axle.add(
+      root.worldToLocal(node[n].getWorldPosition(V())).multiplyScalar(0.5),
+    )
 
-  const wheels = ['F18_MLG_L_Wheel','F18_MLG_R_Wheel','F18_NLG_Wheel_L','F18_NLG_Wheel_R'].map(n=>node[n])
-  if(wheels.some(w=>!w)) throw Error('Missing wheel binding on the active jet')
-  return { root, wheels, pose, engines, petals, light, taxi, lit: () => burning, number, axle, count: Object.keys(node).length }
+  const wheels = [
+    'F18_MLG_L_Wheel',
+    'F18_MLG_R_Wheel',
+    'F18_NLG_Wheel_L',
+    'F18_NLG_Wheel_R',
+  ].map((n) => node[n])
+  if (wheels.some((w) => !w))
+    throw Error('Missing wheel binding on the active jet')
+  return {
+    root,
+    wheels,
+    pose,
+    engines,
+    petals,
+    light,
+    taxi,
+    lit: () => burning,
+    number,
+    axle,
+    count: Object.keys(node).length,
+  }
 }

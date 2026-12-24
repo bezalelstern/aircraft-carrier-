@@ -17,6 +17,7 @@ export function wheelContact(model, jet, effects, supported, texture) {
         polygonOffsetFactor: -1,
       }),
     )
+    mesh.isShade = true // Exclude the contact plane from mesh inspection.
     mesh.rotation.x = -Math.PI / 2
     effects.add(mesh)
     return {

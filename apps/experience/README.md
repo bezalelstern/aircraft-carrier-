@@ -1,10 +1,10 @@
-# Flight Deck · I05
+# Flight Deck · I10
 
-![Cockpit on final approach](../../Timelapse/Frames/I03.jpg)
+![Rollout at sunset](../../Timelapse/Frames/I10.jpg)
 
 One offline Three.js application shares the S46 ocean, ship E04, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
-[Open improvements and verification steps](I03-Follow-up.md)
+[Motion, contact and verification results](I02-Motion.md) · [Camera improvements](I03-Follow-up.md)
 
 ## Build and run
 
@@ -76,7 +76,8 @@ Limits:
 Install Python Playwright and its Chromium browser. Set CHROMIUM to an executable path to use an existing browser. Run from the root
 
 ```sh
-node --test tests/towing.test.mjs
+node --test tests/*.test.mjs
+python3 tests/contact.py
 python3 tests/experience.py
 python3 tests/controls.py
 python3 tests/director.py

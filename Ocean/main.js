@@ -85,7 +85,7 @@ function frame(ms){
   shadows?.after()
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
- flight?.finish(t,mesh.on?0:storm)
+ flight?.finish(t,mesh.on?0:storm,mesh.on)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
