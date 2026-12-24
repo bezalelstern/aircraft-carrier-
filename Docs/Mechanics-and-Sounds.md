@@ -12,8 +12,8 @@
 | Deck crew clips | 24 | 18 | `idle`, `salute`, turn left and right (2 hands, 2 wands) |
 | Ship in the sea | 6 | 6 | |
 | **Total** | **107** | **75** | **32** |
-| Sounds on `main` | 24 | 22 | Computed landing blow and wire ping. Mixed clips replace them |
-| Sounds in I12, waiting for approval by ear | 13 | 0 | All 13 |
+| Sounds before I12 | 24 | 22 | Computed landing blow and wire ping. Mixed clips replace them |
+| Deck sounds of I12, approved by ear | 13 | 13 | |
 
 ## Ship machinery
 
@@ -71,9 +71,9 @@ The last five run in the ship viewer `Web/Ford-F02-Viewer.html`. The parts are a
 | Mixed landing clips: approach, touchdown, cable (3) | Yes |
 | Computed landing blow, wire ping (2) | No, only on the simulation page |
 
-## Sounds in I12, branch `feature/deck-sound`
+## Deck sounds of I12
 
-Wind for each ear, whistling antennas, water along the sides, bow wave, wake, island fans, two F/A-18F at idle, tractor diesels, start unit, chains and tools, shuttle in its slot, recorded steel under the hits, echo from island and sea. See `apps/experience/SOUND.md` on that branch.
+Wind for each ear, whistling antennas, water along the sides, bow wave, wake, island fans, two F/A-18F at idle, tractor diesels, start unit, chains and tools, shuttle in its slot, recorded steel under the hits, echo from island and sea. In the cockpit, a push in the back at both ends of the launch. See `apps/experience/SOUND.md`.
 
 ## Not built anywhere
 
