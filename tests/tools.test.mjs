@@ -8,7 +8,8 @@ test('documents and Blender files need no browser test', () => {
   assert.deepEqual(affected(['README.md', 'apps/experience/README.md', 'Models/Ford-F03.blend', 'Ocean/wake.test.mjs', 'Timelapse/Manifests/F03.json', 'config/rounds.json']), [])
 })
 test('a small part asks for its own tests and for the general one', () => {
-  assert.deepEqual(affected(['apps/experience/story.js']), ['crew', 'experience', 'story'])
+  assert.deepEqual(affected(['apps/experience/story.js']), ['crew', 'deckmap', 'experience', 'story'])
+  assert.deepEqual(affected(['apps/deck/draw.js']), ['deckmap'])
   assert.deepEqual(affected(['tests/lights.py']), ['lights'])
 })
 test('shared and unknown viewer files ask for everything', () => {

@@ -1,99 +1,13 @@
 // What stands on the flight deck, as rectangles in ship coordinates. Tractors and
-// towed aircraft test their own rectangles against it. The aircraft outlines were
-// measured on the parked models in one metre slices.
+// towed aircraft test their own rectangles against it. measure() reads the fixed parts
+// from the model. createObstacles() needs numbers only, so the deck map of apps/deck
+// uses it without a model.
 import * as THREE from 'three'
+import { box, outline, overlap } from './shapes.js'
 
-// [from, to, half width], metres along the aircraft from its origin.
-const FUSELAGE = [
-  [-7, -5, 3.7],
-  [-5, -3, 2],
-  [2, 3, 3.9],
-  [3, 6, 1.8],
-]
-const MH60 = {
-  spread: {
-    low: [
-      [-13, -9, 2.3],
-      [-9, -6, 0.6],
-      [-6, 4, 2.1],
-    ],
-    high: [
-      [-13, -9, 2.3],
-      [-9, 6, 6.8],
-    ],
-  },
-  folded: {
-    low: [
-      [-10, -6, 3.3],
-      [-6, 4, 2.1],
-    ],
-  },
-}
-const SHAPES = {
-  // low is what a tractor can hit. The nose of an F/A-18F is above it.
-  F18F_folded: {
-    low: [...FUSELAGE, [-3, 2, 4.8]],
-    high: [...FUSELAGE, [-3, 2, 4.8], [6, 11.4, 0.8]],
-  },
-  F18F_spread: {
-    low: [...FUSELAGE, [-3, 2, 6.6]],
-    high: [...FUSELAGE, [-3, 2, 6.6], [6, 11.4, 0.8]],
-  },
-  E2D_folded: {
-    low: [
-      [-10, 3, 4.6],
-      [3, 4, 5.2],
-      [4, 5, 3.7],
-      [5, 9, 1.1],
-    ],
-  },
-  E2D_spread: {
-    low: [
-      [-10, 3, 4.6],
-      [-2.5, 1.6, 12.4],
-      [3, 4, 5.2],
-      [4, 5, 3.7],
-      [5, 9, 1.1],
-    ],
-  },
-  MH60R_spread: MH60.spread,
-  MH60R_folded: MH60.folded,
-  MH60S_spread: MH60.spread,
-  MH60S_folded: MH60.folded,
-}
-for (const s of Object.values(SHAPES)) s.high ??= s.low
+export { box, outline, overlap }
 
-// A rectangle: centre, unit vector along it, half length, half width.
-export function box(x, z, heading, from, to, half, grow = 0) {
-  const c = Math.cos(heading),
-    s = -Math.sin(heading),
-    m = (from + to) / 2
-  return {
-    x: x + c * m,
-    z: z + s * m,
-    c,
-    s,
-    a: (to - from) / 2 + grow,
-    b: half + grow,
-  }
-}
-export const outline = (kind, part, x, z, heading, grow) =>
-  SHAPES[kind][part].map(([a, b, h]) => box(x, z, heading, a, b, h, grow))
-// Separating axis test for two rectangles.
-export function overlap(p, q) {
-  const dx = q.x - p.x,
-    dz = q.z - p.z,
-    c = Math.abs(p.c * q.c + p.s * q.s),
-    s = Math.abs(p.c * q.s - p.s * q.c)
-  return (
-    Math.abs(dx * p.c + dz * p.s) < p.a + q.a * c + q.b * s &&
-    Math.abs(dz * p.c - dx * p.s) < p.b + q.a * s + q.b * c &&
-    Math.abs(dx * q.c + dz * q.s) < q.a + p.a * c + p.b * s &&
-    Math.abs(dz * q.c - dx * q.s) < q.b + p.a * s + p.b * c
-  )
-}
-
-export function createObstacles({ model, machinery, tracks, rows, tractors }) {
+export function measure({ model, machinery, tracks }) {
   // The island and the blast deflectors, from their own geometry at rest.
   model.updateMatrixWorld(true)
   const inverse = model.matrixWorld.clone().invert(),
@@ -138,7 +52,7 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
       model.updateMatrixWorld(true)
       const flat = footprint(part.node, tracks[n].a, 0.3)
       machinery.set(part.id, value)
-      return { part, box: flat, label: 'blast deflector ' + n }
+      return flat
     })
 
   // The raised barricade: a wall between its two stanchions.
@@ -151,7 +65,13 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
         w = Math.hypot(b.x - a.x, b.z - a.z)
       return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, c: (b.x - a.x) / w, s: (b.z - a.z) / w, a: w / 2 + 0.6, b: 0.8 }
     })()
+  return { island, deflectors, wall }
+}
 
+export function createObstacles({ fixed, machinery, rows, tractors }) {
+  const { island, wall } = fixed,
+    net = machinery.parts.barricade,
+    deflectors = fixed.deflectors.map((flat, i) => ({ part: machinery.parts['deflector_' + (i + 1)], box: flat, label: 'blast deflector ' + (i + 1) }))
   // part: 'low' for a tractor, 'high' for an aircraft. dy: height above the deck.
   function around({ part, dy = 0, spot, tractor }) {
     const list = []

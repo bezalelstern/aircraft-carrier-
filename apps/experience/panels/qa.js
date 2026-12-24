@@ -18,6 +18,7 @@ export function qaPanel(app) {
       seek,
       story: playStory,
       tell: story,
+      app, // for tools/deck-map.py
       parts: machinery.parts,
       root: jet.root,
       people: () => people.state(),

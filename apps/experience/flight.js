@@ -9,17 +9,14 @@ import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { createAid } from './aid.js'
 import { runwaySpray, rubber } from './runway.js'
 import { wheelContact } from './contact.js'
-import { launch } from '../../Simulation/Web/sim.js'
-import { recover } from '../../Landing/Web/recovery.js'
-import { circuit } from './circuit.js'
-import { E2D, MH60, hawkeye, seahawk } from './takeoff.js'
-import { hawkeyeLanding, seahawkLanding, strutAt } from './touchdown.js'
+import { createPlans, sample, KT } from './flightplan.js'
+import { E2D, MH60 } from './takeoff.js'
+import { strutAt } from './touchdown.js'
 import placement from '../../Aircraft/Layout/Placement.json'
 
 const V = (...args) => new THREE.Vector3(...args)
 const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
   D = Math.PI / 180,
-  KT = 0.514444,
   DECK = 20.02
 
 export function createFlight({ model, jet, machinery, audio, supported, night, lights, crafts, env }) {
@@ -166,73 +163,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   effects.visible = false
   effects.traverse((o) => o.layers.set(deckLayer))
 
-  // Conditions the panel can change. Wind is over the deck, in knots.
-  const settings = {
-    catapult: 2,
-    launch: { mass: 26000, wind: 25 },
-    // rough: gusts and swell, 0..1. pass: another number is another set of gusts.
-    hawk: { mass: 23500, wind: 25 },
-    helo: { mass: 9500, wind: 25, type: 'MH60R' },
-    landing: { mass: 19500, wind: 25, aim: 0, off: 0, rough: 0.3, pass: 1, waveAt: null },
-    trap: { mass: 20000, wind: 25, aim: 0, off: 0, rough: 0.3, pass: 1, waveAt: null },
-    touch: { mass: 9000, wind: 25, rough: 0.3, pass: 1 },
-  }
-  const cache = new Map()
-  // The launch bar of the E-2D reaches this much farther ahead of its origin than the
-  // one of the F/A-18F, so it stands that much farther back on the same shuttle.
-  const REACH = E2D.bar - 6.62
-  function solve(mode, s = settings[mode]) {
-    const key = [mode, settings.catapult, ...Object.values(s)].join()
-    if (cache.size > 40) cache.clear()
-    if (!cache.has(key))
-      cache.set(
-        key,
-        mode === 'launch'
-          ? launch({
-              mass: s.mass,
-              wind: s.wind * KT,
-              deckEnd: catapults[settings.catapult].end,
-            })
-          : mode === 'hawk'
-            ? hawkeye({ mass: s.mass, wind: s.wind * KT, deckEnd: catapults[settings.catapult].end + REACH })
-            : mode === 'helo'
-              ? seahawk({ mass: s.mass, wind: s.wind * KT })
-              : mode === 'touch'
-                ? seahawkLanding({ mass: s.mass, wind: s.wind * KT, rough: s.rough, seed: s.pass })
-                : pass(s, mode),
-      )
-    return cache.get(key)
-  }
-  function pass(s, mode) {
-    const r = (mode === 'trap' ? hawkeyeLanding : recover)({
-        mass: s.mass,
-        wind: s.wind * KT,
-        aim: s.aim,
-        off: s.off,
-        rough: s.rough,
-        seed: s.pass,
-        waveAt: s.waveAt,
-        wires: WIRE,
-        half: first.m.half,
-        yc: YC,
-        xs: center.x,
-        lens: LENS,
-      }),
-      S = r.sum
-    // Without a touchdown every later event stays in the future.
-    S.td ??= Infinity
-    // When the wheels would have touched, so that a wave-off changes nothing before it.
-    S.due = Number.isFinite(S.td) ? S.td : s.waveAt == null ? 13.1 : solve(mode, { ...s, waveAt: null }).sum.due
-    if (S.hit != null) {
-      let i = r.hz.length - 1
-      while (i > 0 && !(r.hz[i] > 0)) i--
-      S.let = i / 60
-      S.left = r.run[i]
-      S.leftY = r.hy[i] - YC
-      S.up = r.hz[i]
-    }
-    return r
-  }
+  const gear = { wires: WIRE, half: first.m.half, yc: YC, xs: center.x, lens: LENS },
+    { settings, solve, spot, snapshot, pattern, REACH } = createPlans({ catapults, recovery: TRACK.landing, gear })
 
   // A launch on its own begins with the last metres of taxiing: the director beckons the
   // aircraft over the lowered deflector onto the shuttle. t is 0 when it stops there.
@@ -251,58 +183,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     cat = 2,
     prevT = 0,
     prevRun = null
-  const val = (k, s = t) => {
-    const a = run[k]
-    if (!a) return 0 // the landing has no gear or launch bar travel
-    const x = clamp((s - (run.sum.begin || 0)) * 60, 0, a.length - 1.001),
-      i = Math.floor(x)
-    return mix(a[i], a[i + 1], x - i)
-  }
+  const val = (k, s = t) => sample(run, k, s)
 
-  // Where a solved flight is at one moment, in ship coordinates.
-  function spot(key, s) {
-    const r = solve(key),
-      T = key === 'launch' ? catapults[settings.catapult] : TRACK.landing,
-      i = Math.round(s * 60),
-      x = r.x[i],
-      y = r.y?.[i] || 0 // to port
-    return {
-      x: T.p.x + Math.cos(T.a) * x - Math.sin(T.a) * y,
-      z: T.p.z - Math.sin(T.a) * x - Math.cos(T.a) * y,
-      heading: T.a + (r.yaw?.[i] || 0),
-    }
-  }
-  // The state of a solved flight at one moment, in ship coordinates, for the circuit.
-  function snapshot(key, s) {
-    const r = solve(key),
-      T = key === 'launch' ? catapults[settings.catapult] : TRACK.landing,
-      i = Math.round(s * 60),
-      a = Math.max(0, i - 3),
-      b = Math.min(r.x.length - 1, i + 3),
-      rate = (k) => ((r[k][b] - r[k][a]) * 60) / (b - a),
-      state = {
-        ...spot(key, i / 60),
-        heading: T.a,
-        yaw: r.yaw?.[i] || 0,
-        bank: r.ail ? -r.roll[i] : 0,
-        height: r.z[i],
-        climb: rate('z'),
-        speed: rate('x'),
-        air: r.vair[i],
-        accel: key === 'launch' ? rate('vair') : 0,
-      }
-    for (const k of ['th', 'al', 'thr', 'ab', 'gear', 'flaps', 'hook', 'pitch', 'rudder']) state[k] = r[k]?.[i] || 0
-    state.roll = (r.ail || r.roll)[i] // the ailerons
-    return state
-  }
-  // From this moment of the launch, or from the start of a broken off approach, to
-  // the start of the approach.
-  const pattern = (from, again) =>
-    circuit(again ? snapshot('landing', 0) : snapshot('launch', from), snapshot('landing', 0), {
-      wind: settings.landing.wind * KT,
-      mass: settings.landing.mass,
-      again,
-    })
   // Play a flight as a part of the deck story: nothing on deck is reset.
   function cue(key, own) {
     mode = key
@@ -796,6 +678,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     spraying: () => effects.visible && spray.visible,
     catapults,
     recovery: TRACK.landing,
+    gear,
     solve,
     spot,
     snapshot,

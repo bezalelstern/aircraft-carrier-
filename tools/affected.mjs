@@ -20,7 +20,7 @@ const aside = /(\.md|\.test\.mjs|\.py|\.html)$|\/LICENSE|\/Source\/|^config\/rou
 // Parts that only a few tests touch. The first match counts.
 const parts = [
   [/^apps\/experience\/sound\//, ['sound', 'director']],
-  [/^apps\/experience\/(story|rules|path|haul|circuit)\.js$/, ['story', 'crew']],
+  [/^apps\/experience\/(story|rules|path|haul|circuit)\.js$/, ['story', 'crew', 'deckmap']],
   [/^apps\/experience\/panels\/masts\.js$/, ['masts']],
   [/^(apps\/experience\/(decklamps|panels\/lights)|Ocean\/lightset)\.js$/, ['lights', 'layout']],
   [/^apps\/experience\/(contact|runway)\.js$/, ['contact', 'story']],
@@ -33,6 +33,8 @@ const parts = [
 export function affected(files) {
   const need = new Set()
   for (const f of files) {
+    // The deck map runs on the same code as the viewer, and must agree with it.
+    if (/^(apps\/deck\/|tools\/deck-)/.test(f)) need.add('deckmap')
     const own = /^tests\/(\w+)\.py$/.exec(f)
     if (own) need.add(own[1])
     if (f === 'apps/experience/controls.html') return all

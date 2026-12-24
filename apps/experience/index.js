@@ -7,7 +7,7 @@ import { createAudio } from './audio.js'
 import { createMachinery } from './machinery.js'
 import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
-import { box, createObstacles, overlap } from './obstacles.js'
+import { box, createObstacles, measure, overlap } from './obstacles.js'
 import { createTow } from './tow.js'
 import { createAirwing } from './airwing.js'
 import { createParked } from './parked.js'
@@ -272,10 +272,10 @@ registerExperience(async (api) => {
     supported,
     links,
   }))
+  const fixed = measure({ model, machinery, tracks: flight.catapults })
   links.obstacles = createObstacles({
-    model,
+    fixed,
     machinery,
-    tracks: flight.catapults,
     tractors: () => tractors.list,
     // Aircraft on deck, in ship coordinates.
     rows: () => {
@@ -344,7 +344,7 @@ registerExperience(async (api) => {
   const people = await createDeckCrew({ model, supported: onDeck, flight, machinery, tractors, links, lifts, deck: getDeck })
   links.people = people
 
-  Object.assign(app, { tractors, tow, story, people })
+  Object.assign(app, { tractors, tow, story, people, onDeck, fixed })
   crewPanel(app)
   towPanel(app)
   lightsPanel(app)

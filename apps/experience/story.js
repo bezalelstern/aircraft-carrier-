@@ -3,9 +3,8 @@
 // again. The coordinator below asks the rules in rules.js before every step and waits
 // until they agree. All movements are planned once, before the first step.
 import { plan, trace, candidates, pace, read } from './path.js'
-import { haul, trailer } from './haul.js'
-import { LENGTH, TOW_SPEED, TOW_REVERSE } from './tow.js'
-import { outline, box } from './obstacles.js'
+import { haul, trailer, LENGTH, TOW_SPEED, TOW_REVERSE } from './haul.js'
+import { outline, box } from './shapes.js'
 import { AIRCRAFT, TRACTOR, CATAPULT, LANDING_AREA, follow, reasons } from './rules.js'
 
 const D = Math.PI / 180,
