@@ -48,7 +48,7 @@ Limits:
 - This is a visualization. Ocean weather and ship speed do not change the flight path.
 - The jet sliders have no collision checks. The rigged model always carries number 202.
 - A launch from a catapult removes parked aircraft that stand on its track. On catapult 1 that is five.
-- Tractors avoid the island, aircraft footprints and each other. They do not tow, and the footprints are boxes.
+- Tractors avoid the island, aircraft footprints and each other, and tow F/A-18F: see [Towing](TOWING.md). The footprints are boxes.
 - Arresting wires in the landing are still overlays. Weapons and sensors are not rigged.
 - Cockpit and director views are not included.
 
