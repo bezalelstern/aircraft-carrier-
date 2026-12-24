@@ -9,6 +9,12 @@ export function suncast(renderer,sun,ship,sea,beforeDraw,afterDraw){
  let wanted=true,pending=false
  return {
   redraw(){wanted=true},
+  resize(size){
+   sun.shadow.mapSize.setScalar(Math.min(size,renderer.capabilities.maxTextureSize))
+   // The sea reads the old map until the next one is drawn.
+   sea.castOn.value=0;sea.castMap.value=null
+   sun.shadow.map?.dispose();sun.shadow.map=null;wanted=true
+  },
   // Direction in world space. Call after the ship has its pose for the frame.
   before(direction){
    if(wanted||direction.angleTo(drawnFor)>.004){

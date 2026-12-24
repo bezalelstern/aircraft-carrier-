@@ -1,6 +1,6 @@
-# Ford F02 • Sea trials / S49
+# Ford F02 • Sea trials / S51
 
-The current ship at sea: round F02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S49 are described at the end. Open [the S49 snapshot](../Timelapse/Snapshots/S49.html) in a browser to run it without a build.
+The current ship at sea: round F02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S51 are described at the end. Open [the S51 snapshot](../Timelapse/Snapshots/S51.html) in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
@@ -293,6 +293,40 @@ Sources are U.S. Navy images, public domain: photos [7107225](https://www.dvidsh
 - Whitecaps are drawn, not caused by the wave below them. Close up some look like patches
 - `quality=lite` has no foam memory, so the foam beside the ship trails less
 - Not tested on a real phone or graphics card
+
+## S50 • Sunset
+
+![Sunset before and after](../Previews/S50/Before-After.jpg)
+
+The S44 sky had one salmon tone in every direction, a brown band at the horizon, and a sun path that stopped halfway. Two Navy photographs from the deck of this ship, taken on 28 January 2021, set the colors: [6505640](https://www.dvidshub.net/image/6505640) and [6505642](https://www.dvidshub.net/image/6505642).
+
+- **Sky** (`clearEvening` in `dusk.js`): red at the horizon, then orange, peach and blue. Away from the sun lies a pink band over the grey blue shadow of the earth. The photographed panorama now only adds its thin high cloud
+- **Clouds** (`sky.js`): a few flat clouds, gold on the side of the sun and mauve in shade. They move slowly
+- **Sun:** 4.6° above the horizon, down from 6.1°, so shadows are longer. A soft gold disc, redder at its lower edge
+- **Sun path** (`sunsetSea` in `dusk.js`): each pixel counts the share of small wave slopes that point the sun at the eye, after Cox and Munk (1954). The path now reaches the horizon and narrows there
+- **Near water** (softened in S51) mirrors sky a little above the horizon, so the waves are gold and not red
+- **Far water** is darker and bluer than the sky, because a rough sea also mirrors the higher sky
+
+Limits: the colors are read by eye from the photographs. The water does not mirror the new clouds. The path has no color change through thin cloud.
+
+## S51 • Quality button
+
+`Quality` in the scene panel opens three rows: everything, models, scene. The choice is kept in the browser. `?models=light&scene=high` sets it from the address. Medium is the default and looks the same as before. The code is in `quality.js`.
+
+| | Light | Medium | High |
+| --- | --- | --- | --- |
+| Aircraft | Always the simple mesh | Detailed when close | Always detailed |
+| Tie-downs, nets, walkways | Hidden beyond 120 m | Hidden beyond 900 m | Always drawn |
+| Pixels per screen pixel | 0.5 to 1, follows the frame rate | 0.7 to 2, follows the frame rate | 2, or the screen's own |
+| Reflection of the ship | 320 × 180, hull and island only, every third frame | 640 × 360 | 1280 × 720 |
+| Shadow map | 1024 | 2048 | 4096 |
+| Water mesh | 330 × 184 | 500 × 280 | 500 × 280 |
+| Triangles, Golden view, 27 aircraft | 1.16 M | 1.73 M | 2.40 M |
+| Draw calls, same view | 275 | 451 | 459 |
+
+In the flight deck viewer the scene choice also sets the lens effect: Mobile, High or Cinema. The panel shows frames a second and triangles while it is open.
+
+Limits: the ship has one mesh for all levels, about 0.56 M triangles. Edge smoothing cannot change without a reload. The number of people on deck has its own buttons. The gain on a real phone or graphics card is not measured.
 
 ## Ship lights • I07
 

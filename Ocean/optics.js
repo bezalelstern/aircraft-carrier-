@@ -22,7 +22,7 @@ export const optics=`
   float sigma=.13+.12*storm;
   float rough=.02+.98*pow(1.-nv,5.*exp(-2.69*sigma))/(1.+22.7*pow(sigma,1.5));
   float mirrorShare=mix(f,rough*.82,blend);
-  R=normalize(vec3(R.x,max(R.y,.46*blend),R.z));
+  R=normalize(vec3(R.x,max(R.y,mix(.46,.15,dusk)*blend),R.z));
   vec3 sky=mix(vec3(.48,.683,.87),vec3(.056,.225,.49),smoothstep(.0,.67,R.y));
   sky=mix(sky,vec3(.194,.245,.286)*(.93-.48*max(R.y,0.)),storm);
   vec3 env=panoramaAt(vec3(R.x,abs(R.y),R.z),storm,mix(4.6,2.6,resolve));
@@ -42,7 +42,7 @@ export const optics=`
   col+=vec3(1.,.914,.803)*(glint+.042*pow(shine,47.))*(1.-storm)*occlusion*(1.-shadeHere);
   col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.)*mix(.00033,mix(.00007,.00033,smoothstep(.1,.7,storm)),contactMode)));
   if(dusk>0.){
-   vec3 gold=sunsetSea(p,V,N,R,f,storm,resolve,hullWeight,reflected,occlusion,through,shadeRaw,steep);
+   vec3 gold=sunsetSea(p,V,N,R,mirrorShare,storm,resolve,hullWeight,reflected,occlusion,through,shadeRaw,steep);
    col=mix(col,gold,dusk);
   }
 `

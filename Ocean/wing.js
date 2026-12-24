@@ -6,7 +6,7 @@ import patches from '../Aircraft/AirWing/Web/AirWing-Lamps.json' with {type:'jso
 import placement from './placement.json' with {type:'json'}
 // Parked E-2D, MH-60R and MH-60S. Every type has a detailed and a light mesh
 // with one origin. The choice follows pixels per metre, like the F/A-18F.
-const NEAR=32,FAR=27,D=Math.PI/180,sets={none:{},parked:placement.air_wing.A,flight:placement.air_wing.B}
+const GAP=27/32,D=Math.PI/180,sets={none:{},parked:placement.air_wing.A,flight:placement.air_wing.B}
 export async function wing(anisotropy){
  const scene=await parseModel(file);scene.updateMatrixWorld(true)
  const group=new T.Group(),kinds={},numbers={};group.name='AirWing'
@@ -28,6 +28,7 @@ export async function wing(anisotropy){
   if(version==='light'){const s=make(shade,k.shadow);s.castShadow=s.isShade=true;s.visible=false}
  })
  const shadow={get visible(){return shades()[0].visible},set visible(on){for(const s of shades())s.visible=on}},shades=()=>Object.values(kinds).flatMap(k=>k.shadow)
+ let sharpest=32 // pixels per metre
  let list=[],all=[],over=new Map(),stale=false
  const eye=new T.Vector3(),M=new T.Matrix4()
  function fill(meshes,rows){for(const mesh of meshes){rows.forEach((r,i)=>mesh.setMatrixAt(i,M.multiplyMatrices(r.matrix,mesh.userData.base)));mesh.count=rows.length;mesh.instanceMatrix.needsUpdate=true}}
@@ -56,10 +57,10 @@ export async function wing(anisotropy){
   if(!list.length&&!stale)return
   group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld))
   const k=pixels/(2*Math.tan(cam.fov*D/2))
-  for(const r of list){const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?FAR:NEAR);if(near!==r.near){r.near=near;stale=true}}
+  for(const r of list){const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?sharpest*GAP:sharpest);if(near!==r.near){r.near=near;stale=true}}
   if(!stale)return
   stale=false
   for(const kind in kinds){const all=list.filter(r=>r.kind===kind);fill(kinds[kind].near,all.filter(r=>r.near));fill(kinds[kind].light,all.filter(r=>!r.near))}
  }
- return {group,show,update,shadow,lights,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,update,detail(n){sharpest=n},shadow,lights,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }
