@@ -1,0 +1,13 @@
+{
+ "id": "S49",
+ "parent": "S48",
+ "track": "sea",
+ "summary": "Blue water to a clear horizon in calm and moderate weather, scattered whitecaps in light wind, and ship round F02",
+ "date": "2026-12-24T11:19:37.647246+00:00",
+ "source": "Snapshots/S49.html",
+ "sha256": "fd00109999bd59ed4506aad3b7aaf6cee2ba240977e9404c337beb8749841238",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S49Hero.jpg",
+ "frame_sha256": "bdcf630e4f9175b357b7b4919702ffd8514999213b477998316528c6d4d9e46f"
+}

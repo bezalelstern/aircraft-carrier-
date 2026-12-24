@@ -2,7 +2,7 @@
 
 ![The aircraft director brings the jet to the catapult](../../Timelapse/Frames/I10.jpg)
 
-One offline Three.js application shares the S46 ocean, ship F01, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S49 ocean, ship F02, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
 [Open improvements and verification steps](I03-Follow-up.md)
 

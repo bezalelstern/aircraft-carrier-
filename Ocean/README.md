@@ -1,6 +1,6 @@
-# Ford E02 • Sea trials / S46
+# Ford F02 • Sea trials / S49
 
-The current ship at sea: round E02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S46 are described at the end. Open [the S46 snapshot](../Timelapse/Snapshots/S46.html) in a browser to run it without a build.
+The current ship at sea: round F02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S49 are described at the end. Open [the S49 snapshot](../Timelapse/Snapshots/S49.html) in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
@@ -21,7 +21,7 @@ Open dist/Ford-Sea.html in a WebGL 2 browser. No network requests are required b
 
 `prepare.mjs` copies the ship and equipment exports and derives the waterline from them. In the viewer +X is forward, +Y is up and +Z is starboard. The water plane is Y=0.
 
-On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll follow a plane fitted to 48 water samples, as damped springs since S38. The wake assumes straight travel and stores track energy for 1,024 metres. S32 and later use a moving waterline mask. This is a visual approximation.
+On the GPU, two 128 × 128 inverse FFTs evolve directional bands on 173 m and 31 m tiles. The CPU fallback uses a 64 × 64 FFT on a 160 m tile. Mipmapped slope maps add the smaller scales. The camera sees a distorted planar reflection, procedural sky and a static shadow map. Contact foam samples the actual beam. The bow crests and spray react to speed and samples of the incident wave field. Heave, pitch and roll follow a plane fitted to 48 water samples, as damped springs since S38. The wake assumes straight travel and stores track energy for 2.5 km (1,024 m before S48). S32 and later use a moving waterline mask. This is a visual approximation.
 
 ## Validation
 
@@ -247,6 +247,52 @@ The deck uses F/A-18F **G07** and air wing **W02**, set in `config/versions.json
 - `lamps.js` multiplies each light by its strength `k`. Only the two wing tip lights are at full strength
 
 Tested in Chromium with software WebGL 2: Hero view by day, at sunset and in a storm, and both deck layouts, without page errors. 180 to 192 draw calls and 1.56 to 1.61 million triangles. The integrated viewer passes `tests/experience.py` and `tests/controls.py` with these models. **Not tested:** a real phone or graphics card. The E-2D and MH-60 still have no lights.
+
+## S47 to S49 • Water around the ship, seen in real footage
+
+![Before and after, calm and moderate sea](../Previews/S49/Before-After.jpg)
+
+| Round | Change | Files |
+| --- | --- | --- |
+| S47 | Waterline 1.1 m higher on the hull. The bow wave leaves the hull and breaks alongside, with smooth water behind it | `draft.js`, `contact.js`, `breaking.js`, `foam.js` |
+| S48 | Foam heaps up behind the stern. A beam-wide turquoise trail runs far aft. The V-shaped wave pattern of a moving ship | `wake.glsl.js`, `kelvin.js` |
+| S49 | Blue water to a clear horizon in calm and moderate weather. Small whitecaps. Ship round F02 | `whitecaps.js`, `optics.js`, `sea.js` |
+
+### Waterline
+
+The water was too low. The model shows 2.3 m of its black band in still water. Read against known hull heights, the loaded ship under way shows less:
+
+| Photograph | Date | Black band above water |
+| --- | --- | --- |
+| [Beam view](https://commons.wikimedia.org/wiki/File:CVN_78_alongside_CVN_75.jpg) | not dated here | 1.1 to 1.3 m amidships, about 2 m in the hollow of the hull wave |
+| [Port bow](https://commons.wikimedia.org/wiki/File:USS_Gerald_R._Ford_%28CVN-78%29_underway_in_the_Atlantic_Ocean_on_9_October_2022_%28221009-N-TL968-1248%29.JPG) | Oct 2022 | About 0.5 m near the bow |
+| [Starboard quarter](https://www.dvidshub.net/image/9251893) | Aug 2025 | About 0.3 m at the stern, 1 m further forward |
+
+`sink` in `draft.js` lowers the ship by 1.1 m, so 1.2 m of the band shows at rest. The paint line itself matches photographs and did not change. Expect an error of about 0.3 m. The real ship also rides higher or lower with fuel, aircraft and stores.
+
+### What the footage shows, and what the water now does
+
+Sources are U.S. Navy images, public domain: photos [7107225](https://www.dvidshub.net/image/7107225), [7456587](https://www.dvidshub.net/image/7456587), [5870109](https://www.dvidshub.net/image/5870109), [9251893](https://www.dvidshub.net/image/9251893), and [video 787854](https://www.dvidshub.net/video/787854).
+
+- **Bow:** a small cut at the stem. The crest breaks hardest 20 to 120 m aft and runs outboard, about 9 m from the hull at 100 m. Behind it lies a smooth hollow. `breaker()` in `contact.js` sets the path, the height and the foam
+- **Side:** further aft the crest falls apart into short pieces. `breaking.js` keeps the foam in the water, so it trails aft. The hull makes a long wave of her own, 82 m from crest to crest at 22 knots (2πv²/g)
+- **Stern:** white water heaps up about 20 m behind the transom, then thins to threads over pale turquoise water. Waves inside the trail are flatter. The parallel foam lines of S46 are gone, because no photo shows them
+- **Pattern behind the ship:** `kelvin.js` computes the linear wave pattern of a moving point once, in units of v²/g, and scales it with speed. It shows best in the sun's reflection from the air
+- **Open water:** about 5% of the cells break in a calm and 72% in a moderate sea, each for 2 to 3 seconds. Far water uses the average reflection of a rough sea, so it stays blue
+
+### Checks
+
+- Chromium with software WebGL 2: calm, moderate and storm, day, sunset and night, at 0, 10, 22 and 32 knots, 390 × 844, `quality=lite`, and the S26 and S31 comparison modes, without page errors
+- Frame time against S46 at 640 × 360, software rendering: 2,586 ms and 2,673 ms in the Golden view, 3,087 ms and 3,107 ms on deck. So the new water costs nothing measurable there
+- `node wake.test.mjs`: start, pause, coasting, fading and restart at 15, 30 and 60 frames a second
+
+### Known limits
+
+- Tuned by eye against photographs. Only the wave lengths follow from physics. Heights and foam are estimates
+- The ship sails straight. There is no wake from a turn
+- Whitecaps are drawn, not caused by the wave below them. Close up some look like patches
+- `quality=lite` has no foam memory, so the foam beside the ship trails less
+- Not tested on a real phone or graphics card
 
 ## Ship lights • I07
 
