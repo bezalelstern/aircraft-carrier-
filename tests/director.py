@@ -19,14 +19,14 @@ with sync_playwright() as play:
       const check = (ok, msg) => { if (!ok) throw Error(msg) }
       const at = t => { qa.seek(t); return qa.state() }
       qa.start('launch')
-      check(at(0).active === 'heli', 'opening shot')
+      check(at(-6).active === 'signal' && at(0).active === 'marshal' && at(8.8).active === 'officer', 'launch shots')
       $('take').click()
-      check(at(0).active === 'drone', 'alternate opening')
+      check(at(-6).active === 'marshal', 'alternate opening')
       $('take').click()
       qa.start('landing')
       check(at(8).active === 'pilot', 'approach')
       const manual = Array.from($('framing').options, o => o.value).filter(k => k !== 'director')
-      check(manual.length === 22, 'camera count')
+      check(manual.length === 25, 'camera count')
       for(const key of manual){
         qa.choose(key)
         const s = qa.state()

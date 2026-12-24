@@ -588,7 +588,7 @@ export function createStory(host) {
         case 'starting':
           return q < 14 ? 'quarter' : 'tail'
         case 'taxi_out':
-          return q < 9 ? 'high' : q < 18 ? 'pilot' : 'follow'
+          return q < 9 ? 'high' : q < 16 ? 'pilot' : 'signal'
         case 'spreading':
           return 'bow3'
         case 'launching':

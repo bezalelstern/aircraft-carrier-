@@ -25,6 +25,9 @@ export const lenses = {
   heli: 'Helicopter',
   long: 'Long lens',
   lift: 'Elevator',
+  signal: 'Behind the yellow shirt',
+  marshal: 'Yellow shirt',
+  officer: 'Launch officer',
 }
 // Shots that only the deck story uses.
 export const shots = {
@@ -35,7 +38,7 @@ export const shots = {
   tug: 'Tractor',
   ship: 'Ship behind',
 }
-export function cameras({ cam, c, model, jetRoot, canvas, tug }) {
+export function cameras({ cam, c, model, jetRoot, canvas, tug, person }) {
   const up = V(0, 1, 0),
     look = { yaw: 0, pitch: 0 },
     pan = { x: 0, y: 0 }
@@ -209,6 +212,36 @@ export function cameras({ cam, c, model, jetRoot, canvas, tug }) {
         fov = 50
         break
       }
+      case 'signal':
+      case 'marshal':
+      case 'officer': {
+        // People of the launch crew. Off to the far side of the jet where nobody is on deck.
+        const p = person(selected === 'officer' ? 'officer' : 'director')
+        if (!p) {
+          eye = J(19 * back, 5.2, -13 * back)
+          break
+        }
+        const at = (ahead, left, h) => {
+            const s = Math.sin(p.heading),
+              k = Math.cos(p.heading)
+            return M(p.at.x + s * ahead + k * left, p.at.y + h, p.at.z + k * ahead - s * left)
+          },
+          near = 1 + 0.35 * portrait
+        if (selected === 'signal') {
+          eye = at(-3.9 * near, 1.5 * p.side, 2.15)
+          target = J(6, 1.9, 0).lerp(at(0, 0, 1.3), 0.35)
+          fov = 46
+        } else if (selected === 'marshal') {
+          eye = at(4.6 * near, -1.5 * p.side, 1.65)
+          target = at(0, 0, 1.28)
+          fov = 40
+        } else {
+          eye = at(-3.3 * near, -3.4 * p.side * near, 1.35)
+          target = at(3.2, 0.7 * p.side, 1.0)
+          fov = 50
+        }
+        break
+      }
       case 'long':
         fixed([398, 49, 121], 2, 14)
         break
@@ -278,10 +311,12 @@ function edit(t, launch, s, take, portrait) {
     halt = s.stop ?? Infinity
   const shots = launch
     ? [
-        [0, take ? 'drone' : 'heli'],
-        [s.t0 * 0.29, take ? 'right' : 'left'],
-        [s.t0 * 0.56, 'pilot'],
-        [s.t0 - 0.95, portrait > 0.5 ? 'follow' : 'side'],
+        [-99, take ? 'marshal' : 'signal'],
+        [-2.6, take ? 'signal' : 'marshal'],
+        [s.t0 * 0.45, take ? 'right' : 'left'],
+        [s.t0 * 0.58, 'pilot'],
+        [s.t0 * 0.72, 'officer'],
+        [s.t0 - 0.12, portrait > 0.5 ? 'follow' : 'side'],
         [s.rel - 0.14, 'pass'],
         [s.off + 1.6, 'tight'],
         [s.off + 4.2, take ? 'tail' : 'right'],

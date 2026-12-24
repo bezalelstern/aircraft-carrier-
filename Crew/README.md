@@ -2,7 +2,7 @@
 
 ![Team of 12 in the viewer](Preview.jpg)
 
-One sailor in flight deck clothing, with 18 motions, seven jersey colours and three detail levels. The crew is not on the ship yet. Plan: `claude/deck-crew-plan.md` in the claude.ai project.
+One sailor in flight deck clothing, with 24 motion clips, seven jersey colours and three detail levels. The crew works on deck in the [integrated viewer](../apps/experience/README.md#people-on-deck) since I10. Plan: `claude/deck-crew-plan.md` in the claude.ai project.
 
 Build the viewer with `node Crew/build.mjs` (after `npm ci` in `Ocean`). It writes `Crew/dist/Deck-Crew.html`, one offline file.
 
@@ -13,7 +13,7 @@ Build the viewer with `node Crew/build.mjs` (after `npm ci` in `Ocean`). It writ
 | `Web/crew.js` | Draws any number of people, one draw call per detail level. Poses are read on the graphics card from a texture |
 | `Web/Crew-C01-web.glb` | Three detail levels: 9,495, 2,100 and 420 triangles. 53 bones |
 | `Web/Crew-C01-*.webp` | Colour, relief, surface and tint maps |
-| `Web/Crew-Motion.bin`, `.json` | Bone matrices of all motions at 30 frames per second, 3.9 MB |
+| `Web/Crew-Motion.bin`, `.json` | Bone matrices of all motions at 30 frames per second, 4.4 MB |
 | `Viewer/` | The test page |
 | `Source/` | The whole build, in the order below |
 
@@ -25,6 +25,8 @@ const p = crew.add({ x, y, z, heading, jersey: 'yellow' })
 p.clip = 'walk'; p.time = seconds; p.yaw = 0.4          // yaw and pitch turn the head
 crew.update(time, camera, drawnHeight)                  // once per frame
 ```
+
+`crew.cast(renderer, camera, sun, opacity)` draws flat shadows on y 0 with one more draw call. Call it after `update`.
 
 `clipB`, `timeB` and `mix` blend into a second motion. The caller sets the clip times, so rewinding or stepping shows the same picture. Walking pace is `info.clips.walk.speed` times the time rate and the size of the person. People face +Z and stand on y 0.
 
@@ -41,6 +43,7 @@ crew.update(time, camera, drawnHeight)                  // once per frame
 | `walk`, `jog` | Captures 07_01 and 16_35, one stride pair in place. `speed` is the measured pace: 1.45 and 2.84 m/s |
 | `come`, `turnL`, `turnR`, `stop`, `tension`, `launch` | Key poses in `Source/signals.py`, from the wording of Navy training text P-1211 |
 | `comeW`, `turnLW`, `turnRW` | The same with closed hands, for wands |
+| `tensionR`, `launchR` | Mirrored, for a crew on the other side of the catapult |
 | `thumb`, `salute`, `arms`, `hips` | Key poses, by eye |
 
 The arm positions follow the text of P-1211 ([director signals](https://navyflightmanuals.tpub.com/P-1211/Deck-Personnel-Signals-To-Pilot-51.htm), [catapult procedures](https://navyflightmanuals.tpub.com/P-1211/Catapult-Procedures-55.htm)). Speed and body movement are judged by eye. None was compared with video. `turnL` means the pilot turns left. In `launch` the bow is on the person's left, and the hand touches the deck about 3 s into the clip.
@@ -74,5 +77,5 @@ python3 motion.py OUT AnimationLibrary_Godot_Standard.gltf CMU_DIR
 - Trousers are black on most photos of the Ford used here, navy blue on some
 - Night light in the viewer is only for judging the wands. It is not the lighting of the ship
 - Checked in software WebGL on a desktop and a phone-sized window. **Not tested** on a real graphics card or phone
-- The motion texture is 3,053 rows high. Graphics cards with a limit of 2,048 cannot show it
+- The motion texture is 3,461 rows high. Graphics cards with a limit of 2,048 cannot show it
 - No Timelapse checkpoint: parts built alone are recorded when they join the ship

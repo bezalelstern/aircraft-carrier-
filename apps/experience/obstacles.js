@@ -188,5 +188,5 @@ export function createObstacles({ model, machinery, tracks, rows, tractors }) {
         part.value <= 2 && Math.abs(dx * b.c + dz * b.s) < b.a && Math.abs(dz * b.c - dx * b.s) < b.b
       )
     })
-  return { around, hits, entered, plate, wall }
+  return { around, hits, entered, plate, wall, parked: rows, plates: deflectors.map((d) => d.box) }
 }

@@ -14,6 +14,7 @@ import { box, createObstacles, overlap } from './obstacles.js'
 import { createTow } from './tow.js'
 import { createHawkeyes } from './hawkeye.js'
 import { createStory, SPOT, TRACTOR_ID } from './story.js'
+import { createDeckCrew } from './crew.js'
 
 const $ = (id) => document.getElementById(id),
   V = (...args) => new THREE.Vector3(...args),
@@ -220,6 +221,7 @@ registerExperience(async (api) => {
     jetRoot: jet.root,
     canvas: api.renderer.domElement,
     tug: () => tractors.list.find((t) => t.id === TRACTOR_ID),
+    person: (id) => links.people?.spot(id),
   })
   const grade = lens(api.renderer)
   let quality = innerWidth < 720 ? 'mobile' : 'cinema',
@@ -375,7 +377,7 @@ registerExperience(async (api) => {
       r = flight.readings()
     $('phase').textContent = flight.phase()
     $('stamp').textContent =
-      t.toFixed(1) + ' / ' + flight.duration().toFixed(1) + ' s'
+      (t - flight.begin()).toFixed(1) + ' / ' + (flight.duration() - flight.begin()).toFixed(1) + ' s'
     $('seek').value = t
     gauges[0].textContent = r.speed.toFixed(0)
     const tenth = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)
@@ -632,6 +634,7 @@ registerExperience(async (api) => {
     conditions(key)
     choose(view === 'orbit' ? 'director' : view)
     mark(modeButtons(), $(key))
+    $('seek').min = flight.begin()
     $('seek').max = flight.duration()
     $('ops').querySelector('footer').hidden = false
     $('result').textContent = summary()
@@ -1267,6 +1270,44 @@ registerExperience(async (api) => {
     new Option('Select a tractor…', ''),
     ...tractors.list.map((t) => new Option('Tractor ' + t.name, t.id)),
   )
+  const people = await createDeckCrew({ model, supported: onDeck, flight, machinery, tractors, links, lifts, deck: getDeck })
+  links.people = people
+  // Where the launch crew is in its script: seconds of the launch, or null when it waits.
+  function script() {
+    if (!story.on) return flight.mode() === 'launch' ? flight.time() : null
+    const s = story.state(),
+      p = story.plans()
+    if (s.state === 'taxi_out') return Math.min(-0.5, s.t - p.pace.taxiOut.seconds)
+    if (s.state === 'spreading') return -0.01
+    if (s.state === 'launching') return flight.time()
+    return s.state === 'circuit' && s.t < 12 ? p.off + s.t : null
+  }
+  function crowd(dt) {
+    const time = script(),
+      on = flight.mode() || story.on
+    // The deck story always uses catapult 3, whatever the launch panel says.
+    people.catapult(story.on || time == null ? 2 : flight.catapult())
+    people.update({
+      clock: on && !story.on ? api.time() : story.on ? sea : clock,
+      dt,
+      script: time,
+      watch: on && (flight.mode() || story.rolling()) ? jet.root : null,
+      plans: story.on ? story.plans() : null,
+      ...env(),
+    })
+  }
+  for (const b of $('crewCount').children)
+    b.onclick = () => {
+      people.count(+b.dataset.n)
+      mark($('crewCount').children, b)
+      crowd(0)
+    }
+  $('crewLook').onclick = () => {
+    if (flight.mode() || story.on) return choose('marshal')
+    if (!people.count()) $('crewCount').children[0].click()
+    const p = people.spot('director')
+    if (p) follow(() => people.spot('director').at.clone().setY(innerWidth < innerHeight ? 19.2 : 21.2), -p.heading + 125 * D, 9)
+  }
   const tugPoint = () => {
     const t = tractors.current()
     return V(t.x, 20 + t.dy, t.z)
@@ -1623,6 +1664,9 @@ registerExperience(async (api) => {
       tell: story,
       parts: machinery.parts,
       root: jet.root,
+      people: () => people.state(),
+      refresh: () => tick(0, false),
+      crowd: (n) => (people.count(n), crowd(0), people.state()),
       state: () => ({
         mode: flight.mode(),
         t: flight.time(),
@@ -1702,6 +1746,7 @@ registerExperience(async (api) => {
     jet.indexer(slow || (flying ? flight.indexer() : null), dt, sky, cam)
     flight.aid.update()
     paintStory()
+    crowd(dt)
     chase()
     if (audio.on && audio.engine) {
       const quiet = paused || !!s.fault
@@ -1742,6 +1787,7 @@ registerExperience(async (api) => {
         flight.apply()
         paintFlight()
       } else flight.apply()
+      crowd(paused ? 0 : dt)
       chase()
       if (audio.on && audio.engine) {
         if (paused || ended) audio.reset()
@@ -1764,6 +1810,10 @@ registerExperience(async (api) => {
     jet.taxi(jet.root.visible && rolls, real, sky, cam)
     jet.indexer(jet.root.visible && (flight.mode() ? flight.indexer() : manual.indexer), real, sky, cam)
     flight.aid.update()
+    if (!flight.mode()) {
+      if (!paused) clock += manual.spot ? 0 : dt
+      crowd(paused ? 0 : dt)
+    }
     if (watch && !flight.mode()) {
       // Keep the chosen orbit while the subject moves, in ship coordinates.
       const now = watch(),
@@ -1789,7 +1839,10 @@ registerExperience(async (api) => {
       choose('orbit')
     },
     // The camera is final now, and the picture not drawn yet.
-    before: (scene) => jet.burner.before(api.renderer, scene, cam),
+    before: (scene) => {
+      people.draw(api.renderer, cam, env().pixels, env())
+      jet.burner.before(api.renderer, scene, cam)
+    },
     finish(time, storm) {
       // Drops on the lens start with the rain, not with the gentle swell.
       grade(
@@ -1839,7 +1892,7 @@ registerExperience(async (api) => {
         paintFlight()
       }
       if (jump || delta) shadows.redraw()
-      return { dt: delta, time: 4 + flight.time(), jump }
+      return { dt: delta, time: 4 + flight.time() - flight.begin(), jump }
     },
     // Close views need a near plane close to the camera.
     tracking: () =>

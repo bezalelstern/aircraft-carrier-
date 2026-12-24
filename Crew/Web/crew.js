@@ -99,6 +99,29 @@ export function createCrew(files, max = 64) {
     const m = new T.MeshBasicMaterial(); m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, { glow: uniforms.glow }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lit; varying float vLit;\n' + HEAD).replace('#include <begin_vertex>', 'mat4 poseM = pose(); vLit = lit; vec3 transformed = (poseM * vec4(position, 1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit; uniform float glow;').replace('#include <color_fragment>', 'diffuseColor.rgb = vLit > .5 ? mix(vec3(.75, .42, .10), vec3(2.6, .82, .07), glow) : vec3(.02);') }
     const w = new T.InstancedMesh(g, m, max); w.name = 'Crew_Wands'; w.frustumCulled = false; w.count = 0; w.instanceMatrix.setUsage(T.DynamicDrawUsage); Object.assign(w.userData, { poseA: attr('poseA'), poseB: attr('poseB'), look: attr('look'), wear: attr('wear'), kind: attr('kind') }); group.add(w); return w
   })()
+  // Shadows of people, laid flat on the deck along the sun. One draw call. The shadow map of a
+  // whole ship is too coarse for a person and would have to be drawn again in every frame.
+  const ground = { sunDir: { value: new T.Vector3(0, 1, 0) }, plane: { value: new T.Vector3() } }, LIFT = .014
+  const shade = (() => {
+    const g = levels[2].geometry.clone(), m = new T.ShadowMaterial({ opacity: .5, side: T.DoubleSide, transparent: true, depthWrite: true, depthFunc: T.LessDepth }), attr = n => { const b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b }
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, ground)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 sunDir;\n' + HEAD).replace('#include <beginnormal_vertex>', 'mat4 poseM = pose(); vWear = wear; vKind = kind; vRest = position; vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', POSITION)
+        .replace('#include <project_vertex>', `vec4 flatP = instanceMatrix * vec4(transformed, 1.); flatP.xyz -= sunDir * ((flatP.y - ${LIFT}) / sunDir.y); vec4 mvPosition = modelViewMatrix * flatP; gl_Position = projectionMatrix * mvPosition;`).replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * flatP;')
+      // Every triangle gets the same depth in a pixel, so overlaps are not darkened twice.
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 plane;').replace('void main() {', 'void main() {\n gl_FragDepth = dot(plane, vec3(gl_FragCoord.xy, 1.));').replace('( 1.0 - getShadowMask() )', 'getShadowMask()') }
+    const o = new T.InstancedMesh(g, m, max); o.name = 'Crew_Shade'; o.frustumCulled = false; o.count = 0; o.receiveShadow = true; o.renderOrder = 1; o.visible = false; o.instanceMatrix.setUsage(T.DynamicDrawUsage); Object.assign(o.userData, { poseA: attr('poseA'), poseB: attr('poseB'), look: attr('look'), wear: attr('wear'), kind: attr('kind') }); group.add(o); return o
+  })()
+  const nv = new T.Vector3(), pv = new T.Vector3(), vp = new T.Vector4(), vp2 = new T.Vector2()
+  /** sun: direction to the light in the frame of the group. Call after the camera has its final place. */
+  function cast(renderer, camera, sun, opacity) {
+    shade.visible = opacity > .01 && shade.count > 0; if (!shade.visible) return
+    shade.material.opacity = opacity; ground.sunDir.value.copy(sun); ground.sunDir.value.y = Math.max(.14, sun.y)
+    nv.set(0, 1, 0).transformDirection(group.matrixWorld).transformDirection(camera.matrixWorldInverse); pv.set(0, LIFT, 0).applyMatrix4(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+    const P = camera.projectionMatrix.elements, d = -nv.dot(pv); renderer.getDrawingBufferSize(vp2); vp.set(0, 0, vp2.x, vp2.y)
+    // Depth of the deck plane as a linear function of the pixel: a x + b y + c
+    const ax = nv.x / P[0], ay = nv.y / P[5], a = -P[14] * ax / d / 2, b = -P[14] * ay / d / 2, c = (-P[10] - P[14] * (ax * P[8] + ay * P[9] - nv.z) / d) / 2 + .5
+    ground.plane.value.set(a * 2 / vp.z, b * 2 / vp.w, c - a * (1 + 2 * vp.x / vp.z) - b * (1 + 2 * vp.y / vp.w))
+  }
   const people = [], M = new T.Matrix4(), Q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), S = new T.Vector3(), eye = new T.Vector3()
   const frame = (clip, t) => { const c = info.clips[clip], f = ((t * info.fps) % c.frames + c.frames) % c.frames, i = Math.floor(f); return [c.start + i, c.start + (i + 1) % c.frames, f - i] }
   /** Add a person. Everything that varies between people comes from the seed. */
@@ -111,7 +134,7 @@ export function createCrew(files, max = 64) {
   }
   /** Fill the draw lists. pixels is the drawn height of the picture. */
   function update(time, camera, pixels, force) {
-    uniforms.time.value = time; levels.forEach(l => (l.count = 0)); wand.count = 0; group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))
+    uniforms.time.value = time; levels.forEach(l => (l.count = 0)); wand.count = shade.count = 0; group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))
     const k = pixels / (2 * Math.tan(T.MathUtils.degToRad(camera.fov) / 2))
     for (const p of people) {
       const size = 1.8 * k / Math.max(.4, eye.distanceTo(p.at)), n = force ?? (size > 260 ? 0 : size > 95 ? 1 : 2), l = levels[n], i = l.count++, u = l.userData; p.level = n; p.slot = i
@@ -120,7 +143,9 @@ export function createCrew(files, max = 64) {
       u.poseA.setXYZW(i, ...a, p.clipB ? p.mix : 0); u.poseB.setXYZW(i, ...b, p.r(6)); u.look.setXYZW(i, clamp(p.yaw, -1.25, 1.25), clamp(p.pitch, -.6, .6), p.dirt, 0); u.wear.setXYZW(i, ...p.colors); u.kind.setXYZW(i, p.kind[0], p.kind[1], p.kind[2], p.kind[3])
     }
     for (const p of people) if (p.wands) { const l = levels[p.level], i = p.slot, j = wand.count++; l.getMatrixAt(i, M); wand.setMatrixAt(j, M); for (const a of ['poseA', 'poseB']) wand.userData[a].array.set(l.userData[a].array.subarray(i * 4, i * 4 + 4), j * 4) }
+    for (const p of people) { const l = levels[p.level], i = p.slot, j = shade.count++; l.getMatrixAt(i, M); shade.setMatrixAt(j, M); for (const a of ['poseA', 'poseB', 'look', 'kind']) shade.userData[a].array.set(l.userData[a].array.subarray(i * 4, i * 4 + 4), j * 4) }
+    shade.instanceMatrix.needsUpdate = true; for (const a of ['poseA', 'poseB', 'look', 'kind']) shade.userData[a].needsUpdate = true
     for (const l of [...levels, wand]) { l.visible = l.count > 0; if (!l.count) continue; l.instanceMatrix.needsUpdate = true; for (const a of ['poseA', 'poseB', 'look', 'wear', 'kind']) l.userData[a].needsUpdate = true }
   }
-  return { group, people, add, clear: () => (people.length = 0), update, levels, info, wind: uniforms.wind, glow: uniforms.glow, material }
+  return { group, people, add, clear: () => (people.length = 0), update, levels, info, wind: uniforms.wind, glow: uniforms.glow, cast, wand, shade, material }
 }

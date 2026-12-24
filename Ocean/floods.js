@@ -71,7 +71,7 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
  const seen=new WeakSet()
  function adopt(root){
   root.traverse(o=>{
-   if(!o.isMesh||o.isShade)return
+   if(!o.isMesh||o.isShade&&!o.isPerson)return
    for(const m of [o.material].flat()){
     if(seen.has(m)||!m.isMeshStandardMaterial)continue
     seen.add(m)

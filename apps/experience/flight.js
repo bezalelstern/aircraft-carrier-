@@ -209,6 +209,16 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     return r
   }
 
+  // A launch on its own begins with the last metres of taxiing: the director beckons the
+  // aircraft over the lowered deflector onto the shuttle. t is 0 when it stops there.
+  const TAXI = { speed: 1.7, brake: 2.4, seconds: 6.5 }
+  const short = (s) => {
+    const k = Math.max(0, -s),
+      { speed: v, brake: b } = TAXI
+    return k < b ? (v * k * k) / (2 * b) : (v * b) / 2 + v * (k - b)
+  }
+  const rolls = (s) => (s < 0 ? TAXI.speed * Math.min(1, -s / TAXI.brake) : 0)
+  let begin = 0
   let mode = null,
     run = null,
     t = 0,
@@ -273,7 +283,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     mode = key
     if (key === 'launch') TRACK.launch = catapults[(cat = settings.catapult)]
     run = own ? { ...own, sum: {} } : solve(key)
-    t = 0
+    t = begin = 0
     prevRun = null
     duration = own ? own.seconds : run.x.length / 60
     effects.visible = jet.root.visible = true
@@ -295,7 +305,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     if (!again) settings.landing.waveAt = null
     TRACK.launch = catapults[(cat = settings.catapult)]
     run = solve(key)
-    t = 0
+    t = begin = key === 'launch' ? -TAXI.seconds : 0
     prevRun = null
     duration = run.x.length / 60
     if (mode === 'launch') machinery.halt(cat)
@@ -358,9 +368,9 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
 
   function apply() {
     if (mode === 'circuit') return fly()
-    const x = val('x'),
-      S = run.sum,
-      L = mode === 'launch'
+    const S = run.sum,
+      L = mode === 'launch',
+      x = val('x') - (L ? short(t) : 0)
     const root = jet.root
     root.position.copy(at(mode, x, val('y'), val('z')))
     root.rotation.set(L ? 0 : val('roll'), TRACK[mode].a + val('yaw'), val('th'))
@@ -506,8 +516,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     jetOld.copy(j)
     const inside = view === 'pilot',
       dv = (k) =>
-        (val(k, t + 0.02) - val(k, Math.max(0, t - 0.02))) /
-        (t < 0.02 ? t + 0.02 : 0.04)
+        (val(k, Math.max(0, t) + 0.02) - val(k, Math.max(0, t - 0.02))) /
+        (t < 0.02 ? Math.max(t, 0) + 0.02 : 0.04)
     const E = {
       dry: Math.max(clamp(val('thr'), 0, 1) ** 0.55, L || t > S.td ? 0 : 0.64),
       ab: val('ab'),
@@ -620,10 +630,11 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     catapult: () => cat,
     time: () => t,
     duration: () => duration,
+    begin: () => begin,
     heading: () => TRACK[mode].a,
     value: (k) => val(k),
     seek(x) {
-      t = clamp(x, 0, duration)
+      t = clamp(x, begin, duration)
       apply()
     },
     advance(dt) {
@@ -634,7 +645,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       if (mode === 'circuit') return false
       const S = run.sum,
         aboard = mode === 'launch' ? !(t >= S.off) : t >= S.td && !(S.off && t >= S.off)
-      return aboard && !ended() && Math.abs(val('vdeck')) > 0.3
+      return aboard && !ended() && (Math.abs(val('vdeck')) > 0.3 || (mode === 'launch' && rolls(t) > 0.1))
     },
     spread: () => val('fold') < 0.5,
     aid,
@@ -666,7 +677,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       if (mode === 'circuit') return 'Landing pattern'
       if (ended()) return 'Complete'
       if (mode === 'launch')
-        return t < S.t0 ? 'On deck' : t < S.off ? 'Launching' : 'Climb'
+        return t < 0 ? 'Taxi to the catapult' : t < S.t0 ? 'On deck' : t < S.off ? 'Launching' : 'Climb'
       if (S.wave != null && t >= S.wave) return t < S.wave + 6 ? 'Wave-off' : 'Climb'
       if (S.bolter && t > S.td) return 'Bolter'
       return t < S.td ? 'Approach' : t < S.stop ? 'Touchdown' : 'On deck'

@@ -4,7 +4,7 @@
 
 **Flight tab → Play the deck story.** One F/A-18F is towed out, starts, taxis, launches, flies a circuit, lands, clears the landing area and is pushed back to its spot. Then it starts again. One round takes a little over six minutes at 1×. The speed buttons go up to 4×. The viewer only watches. The Jet, Deck and Tractors tabs rest while the story runs, and all cameras stay available.
 
-This closes steps 1 to 5 of the plan for the first full loop. Step 6, people on deck, is not in it yet.
+This closes steps 1 to 5 of the plan for the first full loop. Step 6, people on deck, came with I10: a director leads the taxi to the catapult and the launch crew works there.
 
 ## Plan and result
 
@@ -65,7 +65,7 @@ Background: the project document *Flight deck operations research*.
 ## Limits
 
 - One aircraft, one tractor, catapult 2, day layout B. The two aircraft at catapult 2 are taken off during the story.
-- No people yet: no driver, director, checkers or pilot. The bar goes on and off by itself.
+- Nobody drives the tractor or sits in the jet, and only the launch has directors and checkers. The bar goes on and off by itself.
 - No tie-down chains.
 - Every round uses the same approach (pass 1).
 - The timeline cannot be scrubbed in the story. Pause and speed work.

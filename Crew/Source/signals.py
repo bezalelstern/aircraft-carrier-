@@ -9,7 +9,7 @@ def ease(t): return t * t * t * (10 - 15 * t + 6 * t * t)
 
 class Author:
     def __init__(self, BONES, REST, PARENT, tdir, idle, fps):
-        self.B, self.R, self.P, self.tdir, self.idle, self.fps = BONES, REST, PARENT, tdir, idle, fps; self.once = {'launch', 'salute'}
+        self.B, self.R, self.P, self.tdir, self.idle, self.fps = BONES, REST, PARENT, tdir, idle, fps; self.once = {'launch', 'launchR', 'salute'}
         self.H = {b: REST[b].translation.copy() for b in BONES}; self.Q = {b: REST[b].to_quaternion() for b in BONES}
         q, p = idle[0]; W = self.solve(q, p); self.q0, self.p0, self.stance = q, p, {s: (W['foot_' + s].translation.copy(), q['foot_' + s].copy(), q['ball_' + s].copy()) for s in 'lr'}
         self.palm = {}
@@ -127,6 +127,7 @@ class Author:
         rest = h((.24, -.18, .98), (.8, .8, .2), (-.3, -.7, -.6), (-.4, .2, -.9), .3)
         # the right hand is mirrored in X, so its negative X reaches towards the bow
         out['launch'] = self.play([(0, dict(hl=down, hr=down, look=(0, 0))), (.30, dict(hr=half)), (.6, dict(hr=sal)), (1.25, dict(hr=sal)), (1.7, dict(hr=over, look=(.55, 0), lean=(-.03, .1, -.05))), (2.1, dict(hr=over, look=(-.5, 0))), (2.45, dict(hr=over, look=(.7, .05), fl=(.36, -.03, .09, -.1), hip=(.08, -.01, -.10), lean=(.02, .2, .15))), (2.85, dict(hr=touch, hl=rest, look=(.9, .10), **lunge)), (3.12, dict(hr=touch)), (3.45, dict(hr=level, look=(1.05, -.02), hip=(.27, -.02, -.52), lean=(.02, .55, .30))), (5.3, dict(hr=level)), (5.9, dict(hr=half, hl=down, fl=(.30, -.03, .07, 0), fr=(-.05, .02, .03, .3), hip=(.08, 0, -.12), lean=(.02, .1, .1), look=(.8, 0))), (6.5, dict(hr=down, hl=down, fl=(0, 0, 0, 0), fr=(0, 0, 0, 0), hip=(0, 0, 0), lean=(0, 0, 0), look=(.6, 0)))], 7.4, 1, 10)
+        for k in ('tension', 'launch'): out[k + 'R'] = [self.flip(q, p) for q, p in out[k]]
         fold = lambda z, y: h((-.085, y, z), (.75, .15, -.75), (-.95, -.22, .12), (.1, .95, -.2), .35)
         cl, cr = h((-.10, -.235, 1.17), (.8, .1, -.7), (-.93, .22, .22), (.15, .9, .1), .3), h((-.10, -.265, 1.215), (.8, .1, -.7), (-.92, .28, -.12), (.1, .9, .2), .3)
         out['arms'] = self.play([(0, dict(hl=cl, hr=cr, lean=(-.035, 0, 0), hip=(.025, .01, -.004), look=(.1, .02))), (2.6, dict(look=(-.45, .0))), (4.4, dict(look=(-.4, .03), hip=(-.028, .01, -.006), lean=(-.03, -.04, -.02))), (7.6, dict(look=(.35, .0))), (9.2, dict(look=(.3, .05)))], 11, 1, 11, 1.4)
