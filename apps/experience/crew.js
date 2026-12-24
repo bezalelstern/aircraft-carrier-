@@ -152,7 +152,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     }
     if (story) solid.push(...story)
     // Nobody stands under the rotor of an MH-60 that starts, nor on its way out.
-    if (flight.mode() === 'helo') {
+    if (flight.mode() === 'helo' || flight.mode() === 'touch') {
       const { p, a } = flight.pad()
       solid.push(box(p.x, p.z, a, -15, 11, 11.5), box(p.x - Math.sin(a) * 14, p.z - Math.cos(a) * 14, a, -14, 60, 9.5))
     }
@@ -316,10 +316,12 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     b.clipB = b.over = b.steps = null
     b.mix = b.overMix = 0
   }
-  function launchPose(p, s, clock, night) {
+  // Yellow shirts signal with lit wands in the dark, or when the panel says so.
+  let wandsUp = false
+  function launchPose(p, s, clock) {
     const { rows, list } = plot(p),
       b = p.body,
-      mirror = (clip) => (side < 0 && ['tension', 'launch'].includes(clip) ? clip + 'R' : night > 0.4 && info.clips[clip + 'W'] ? clip + 'W' : clip)
+      mirror = (clip) => (side < 0 && ['tension', 'launch'].includes(clip) ? clip + 'R' : wandsUp && info.clips[clip + 'W'] ? clip + 'W' : clip)
     let i = 0
     while (i + 1 < rows.length && rows[i + 1][0] <= s) i++
     clear(b)
@@ -449,10 +451,11 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     light = new THREE.Vector3(),
     Q = new THREE.Quaternion()
   /** clock: seconds on deck. script: second of the launch, or null. jet: its root while something happens. */
-  function update({ clock, dt, script, watch, plans, night, storm }) {
+  function update({ clock, dt, script, watch, plans, night, storm, wands: lit = night > 0.4 }) {
+    wandsUp = lit
     group.visible = wanted > 0
     if (!wanted) return
-    const mark = [wanted, cat, deck(), !!plans, flight.mode() === 'helo' && flight.settings.helo.type, links.obstacles.parked().map((r) => (r.spot === links.tow?.load()?.spot ? r.spot : `${r.spot}${r.x.toFixed(1)},${r.z.toFixed(1)},${r.dy.toFixed(0)}`)).join()].join('|')
+    const mark = [wanted, cat, deck(), !!plans, (flight.mode() === 'helo' || flight.mode() === 'touch') && flight.settings.helo.type, links.obstacles.parked().map((r) => (r.spot === links.tow?.load()?.spot ? r.spot : `${r.spot}${r.x.toFixed(1)},${r.z.toFixed(1)},${r.dy.toFixed(0)}`)).join()].join('|')
     if (dirty || mark !== signature) {
       dirty = false
       signature = mark
@@ -463,7 +466,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     for (const p of people) {
       const b = p.body
       b.wands = p.jersey === 'yellow' && night > 0.4
-      if (p.role && script != null) launchPose(p, script, clock, night)
+      if (p.role && script != null) launchPose(p, script, clock)
       else if (p.errand) errand(p, clock)
       else rest(p, clock)
       if (busy || p.push.walk > 0.01 || p.push.x || p.push.z || p.push.vx || p.push.vz) dodge(p, dt)
@@ -489,7 +492,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       b.pitch = pitch
     }
     crew.wind.value = 0.55 + 0.75 * storm
-    crew.glow.value = night
+    crew.glow.value = lit ? Math.max(0.6, night) : 0
     was = clock
   }
   // The camera is final now, and the picture not drawn yet.

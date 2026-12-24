@@ -39,7 +39,8 @@ export function createMachinery(model, move, changed) {
     else move(id, d.value)
     // A net that would cut through the deck gear stays hidden until it is up.
     d.net?.scale.setScalar(d.value >= d.reveal_from ? 1 : 0.001)
-    changed(id, d)
+    // A radar turns without end, so it does not ask for new shadows.
+    if (!d.loop) changed(id, d)
   }
   function cancel(id) {
     const d = parts[id],

@@ -10,7 +10,9 @@ const GAP=27/32,D=Math.PI/180,sets={none:{},parked:placement.air_wing.A,flight:p
 export async function wing(anisotropy){
  const scene=await parseModel(file);scene.updateMatrixWorld(true)
  const group=new T.Group(),kinds={},numbers={};group.name='AirWing'
- const lights=lamps();lights.group.traverse(o=>o.layers.set(DECK));group.add(lights.group)
+ // One set of lamps for each type, so that each can be switched by itself.
+ const lights=Object.fromEntries(['E2D','MH60R','MH60S'].map(k=>[k,lamps()]))
+ for(const l of Object.values(lights)){l.group.traverse(o=>o.layers.set(DECK));group.add(l.group)}
  const shade=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),done=new Set()
  scene.traverse(o=>{
   if(!o.isMesh)return
@@ -50,7 +52,8 @@ export async function wing(anisotropy){
   }
   for(const kind in kinds)fill(kinds[kind].shadow,list.filter(r=>r.kind===kind))
   // Position and formation lights. The beacons only flash on running aircraft.
-  lights.show(list.map(r=>({matrix:r.matrix,patches:patches[r.kind],active:false})));stale=true
+  for(const type in lights)lights[type].show(list.filter(r=>r.type===type).map(r=>({matrix:r.matrix,patches:patches[r.kind],active:false})))
+  stale=true
  }
  // Called once per frame, before rendering. pixels is the drawn height.
  function update(cam,pixels){

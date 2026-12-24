@@ -1,5 +1,5 @@
-"""Rigged aircraft for the web, round W03: geometry without images, and one JSON with rest pose, pose tables, turning parts, lamps and blade discs in glTF axes.
-usage: export_rig.py AIRCRAFT-W03.blend ROOT OUT.glb OUT.json.  The page takes the textures from the parked models of AirWing-W02-web.glb, by material name."""
+"""Rigged aircraft for the web, round W04: geometry without images, and one JSON with rest pose, pose tables, turning parts, lamps and blade discs in glTF axes.
+usage: export_rig.py AIRCRAFT-W04.blend ROOT OUT.glb OUT.json.  The page takes the textures from the parked models of AirWing-W02-web.glb, by material name."""
 import bpy,json,sys,os,numpy as np;from mathutils import Quaternion
 src,RN,out,js=os.path.abspath(sys.argv[1]),sys.argv[2],*[os.path.abspath(p) for p in sys.argv[3:5]];bpy.context.preferences.filepaths.use_scripts_auto_execute=True;bpy.ops.wm.open_mainfile(filepath=src,use_scripts=True);O=bpy.data.objects;R=O[RN]
 if R.animation_data:R.animation_data.action=None

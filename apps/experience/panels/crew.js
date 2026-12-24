@@ -28,6 +28,7 @@ export function crewPanel(app) {
       watch: on && (flight.mode() || story.rolling()) ? flight.subject().root : null,
       plans: story.on ? story.plans() : null,
       ...env(),
+      wands: app.lamps.state.crew.circuits.wands && { auto: env().night > 0.4, on: true, off: false }[app.lamps.state.crew.mode],
     })
   }
   for (const b of $('crewCount').children)

@@ -110,7 +110,7 @@ with sync_playwright() as p:
     click('#explore')
 
     # Lifts carry what stands on them.
-    tab('Deck')
+    tab('Ship')
     click('#liftsDown')
     step(16)
     s = state()
@@ -148,7 +148,7 @@ with sync_playwright() as p:
     click('#explore')
 
     # A Hawkeye spreads its wings where there is room and parks again after folding.
-    tab('Jet')
+    tab('Aircraft')
     planes = draw()['wing']['aircraft']
     press('#others', 'Spread wings')
     step(15)
@@ -161,7 +161,7 @@ with sync_playwright() as p:
     assert not state()['hawkeyes'] and draw()['wing']['aircraft'] == planes
 
     # The detailed jet takes a parked aircraft's place.
-    tab('Jet')
+    tab('Aircraft')
     before = draw()['jets']['aircraft']
     click('#jetTake')
     assert draw()['jets']['aircraft'] == before - 1
@@ -246,7 +246,7 @@ with sync_playwright() as p:
     assert abs(now['x'] - at['x']) + abs(now['z'] - at['z']) > 10 and abs(now['heading'] - at['heading']) > 10
     assert state()['taxi'] == 0
     # The sliders work on the towed aircraft too.
-    tab('Jet')
+    tab('Aircraft')
     js("const s=document.querySelector('#jetSpot');s.value='C2'")
     click('#jetTake')
     assert state()['tow']['state'] == 'hooked' and state()['manual']
@@ -307,13 +307,13 @@ with sync_playwright() as p:
 
     pg.set_viewport_size(dict(width=390, height=844))
     pg.wait_for_function(f'Math.abs(document.querySelector("canvas").height-{844 * ratio})<=1')
-    tab('Flight')
+    tab('Fly')
     shot('ui-phone-flight')
     click('#launch')
     js('flightQA.seek(10)')
     shot('ui-phone-launch')
     click('#explore')
-    tab('Jet')
+    tab('Aircraft')
     click('#jetTake')
     shot('ui-phone-jet')
     click('#jetTake')
@@ -331,7 +331,7 @@ with sync_playwright() as p:
     click('#tugAll')
     pg.set_viewport_size(dict(width=844, height=390))
     pg.wait_for_function(f'Math.abs(document.querySelector("canvas").height-{390 * ratio})<=1')
-    tab('Deck')
+    tab('Ship')
     shot('ui-landscape')
     assert not errors, errors
     b.close()

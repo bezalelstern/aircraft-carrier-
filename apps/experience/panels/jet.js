@@ -216,16 +216,17 @@ export function jetPanel(app) {
     manual.kick = v.ab > 0.004 ? (manual.kick ?? 1) * Math.exp(-dt / 0.2) : undefined
     const engine = { ab: v.ab, throttle: v.throttle, kick: manual.kick || 0 }
     jet.engines([engine, engine], app.clock, flameNight())
-    // A towed aircraft keeps the lights that it had while parked.
-    const sky = env()
+    // Without its own switch it shows what the Lights tab says for every F/A-18F.
+    const sky = env(),
+      set = app.lamps.aircraft('F18F')
     jet.light(
-      manual.lights ? 1 : load ? sky.glow : 0,
+      manual.lights ? 1 : set.on,
       v.wing_fold < 0.5,
       sky,
       cam.fov,
       app.clock,
-      manual.lights,
-      manual.lights ? manual.groups : undefined,
+      manual.lights || set.every,
+      manual.lights ? manual.groups : set.groups,
     )
     jet.root.updateWorldMatrix(true, true)
     if (moving) shadows.redraw()
