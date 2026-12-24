@@ -28,6 +28,13 @@
       "branch": "sunset-quality",
       "title": "Quality button for models and environment",
       "date": "2026-12-24"
+    },
+    {
+      "id": "F03",
+      "parent": "F02",
+      "branch": "feature/island-wear",
+      "title": "Island paint, plating and wear",
+      "date": "2026-12-24"
     }
   ]
 }
