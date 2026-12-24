@@ -116,8 +116,10 @@ export function dockPanel(app) {
     since = performance.now()
   function measure() {
     const now = performance.now(),
-      n = api.drawn(),
-      fps = ((n - count) * 1000) / (now - since)
+      n = api.drawn()
+    // On a very slow computer a frame takes longer than the half second. Wait for it, instead of showing 0.
+    if (n === count && now - since < 5000 && !document.hidden) return
+    const fps = ((n - count) * 1000) / (now - since)
     count = n
     since = now
     // A hidden page draws nothing, which says nothing about the speed.
