@@ -1,6 +1,6 @@
-# Flight Deck · I06
+# Flight Deck · I08
 
-![Cockpit on final approach](../../Timelapse/Frames/I03.jpg)
+![Launch at dusk with both afterburners lit](../../Timelapse/Frames/I08.jpg)
 
 One offline Three.js application shares the S46 ocean, ship E04, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
@@ -21,9 +21,9 @@ All controls live in one panel: a side dock on wide screens, a bottom sheet on u
 
 | Tab | Controls |
 | --- | --- |
-| Flight | Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind and touchdown point, which decides the wire or a bolter. Replay, 0.1× to 2×, Director, 22 manual camera choices, airspeed, height, g and pitch |
-| Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner and exterior lights, with four presets. An E-2D Hawkeye folds and spreads its wings. The MH-60 are parked models only |
-| Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade and the three arresting wires by hand |
+| Flight | Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the jet around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 2×, Director, 22 manual camera choices, airspeed, height, g and pitch |
+| Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner, exterior lights by circuit, taxi light and approach light, with four presets. An E-2D Hawkeye folds and spreads its wings. The MH-60 are parked models only |
+| Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade, the three arresting wires and the red wave-off lights by hand |
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
 | Scene | Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
@@ -33,7 +33,7 @@ Sound starts muted and requires a user gesture. Pause stops playback. Performanc
 
 Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 22 manual views, including Free orbit. The active shot appears above the menu.
 
-- **Director** follows event times from the flight solver. **Cut A** switches to a second edit. Portrait layouts use closer longitudinal framing at key points. The bolter sequence follows the departing jet.
+- **Director** follows event times from the flight solver. **Cut A** switches to a second edit. Portrait layouts use closer longitudinal framing at key points. The bolter and wave-off sequences follow the departing jet.
 - **Cockpit** supports pointer drag to look around and double-click to center. The instrument panels are part of the model. The view has no live avionics.
 - Drag the timeline to freeze the scene. The two outer buttons move by one frame on a 30 fps grid. Play resumes at the selected rate. Replay starts over.
 - **Photo** downloads the current canvas as a PNG without controls. Fold the dock first for centered framing. **Scene → Save view** stores one camera selection or orbit pose. **Recall** restores it. Storage lasts for the session when the browser blocks local storage.
@@ -50,7 +50,9 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | camera.js | Camera transforms, cockpit look and event-based cuts |
 | lens.js | Optional screen effects after rendering |
 | ../../Landing/Web/wire.js | E04 flexible wire renderer shared with the landing viewer |
-| flight.js | Launch and landing playback and sound events, from Simulation/Web/sim.js and deck.js |
+| flight.js | Launch and landing playback and sound events. The launch comes from Simulation/Web/sim.js, the landing from Landing/Web/recovery.js |
+| aid.js | Lights of the landing aid: green datum lights, amber ball, red wave-off lights |
+| burner.js | Afterburner of the F/A-18F light viewer (`plume.js`, unchanged) in this scene: ray-marched jet, hot engine parts, light on the deck, heat shimmer |
 | jet.js | The rigged F/A-18F: pose tables, engines, lights |
 | machinery.js | Lifts, deflectors and shuttles from the motion rows in the ship file |
 | tractors.js, route.js, obstacles.js | Driving by hand or along a route, and what is in the way |
@@ -67,11 +69,11 @@ Limits:
 - The jet sliders have no collision checks. The rigged model shows the number of the aircraft it stands in for.
 - A launch from a catapult removes parked aircraft that stand on its track. On catapult 1 that is five.
 - Tractors avoid the island, aircraft footprints and each other, and tow F/A-18F: see [Towing](TOWING.md). The footprints are boxes.
-- I03 reuses the E04 wire meshes and renderer with the integrated flight solver. Payout and rewind follow playback time. The [dedicated landing viewer](../../Landing/README.md) retains the separate pilot, gusts, wave-off and full recovery model. The barricade is lowered when a flight starts.
+- Landings use the same [recovery model](../../Landing/Docs/Mechanics.md) as the dedicated landing page. Its deck motion is its own: the visible ship moves with the sea. After the stop the jet does not taxi clear. The barricade is lowered when a flight starts.
 - The director uses timed cuts. There is no visibility scoring, depth-of-field simulation or motion blur. Manual viewpoints can intersect geometry.
 - Replay tracks the flight, wires, cameras and ocean clock. Weather, light, independently driven tractors and manual deck actions have no recorded event history. Foam can differ after seeking.
 - A Hawkeye that has no room for its wings stands in the landing area until they are folded. It jumps there, nobody tows it.
-- The ball of the landing aid moves with the touchdown setting. The red wave-off lights do not work here.
+- The afterburner jet fades out at the raised blast deflector. It does not spread along it. Heat shimmer needs High or Cinema quality.
 - Weapons and sensors are not rigged.
 
 ## Checks

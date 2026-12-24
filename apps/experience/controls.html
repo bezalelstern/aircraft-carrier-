@@ -66,6 +66,15 @@ nav{display:none}
 #ops .cine{padding:8px;background:#02121d55;border-radius:10px;margin:6px 0}
 #ops .cine h2{margin:0 0 6px}
 #ops #seek{height:21px}
+/* The landing aid as the pilot sees it: green datum lights and the ball. */
+#lso{margin:6px 0}
+#meatball{position:relative;flex:0 0 92px;height:40px;border-radius:9px;background:#02090f}
+#meatball i{position:absolute;top:17px;width:7px;height:7px;border-radius:50%;background:#23ff80;box-shadow:0 0 6px #23ff80}
+#meatball i:nth-child(1){left:9px}#meatball i:nth-child(2){left:22px}#meatball i:nth-child(3){right:22px}#meatball i:nth-child(4){right:9px}
+#meatball b{position:absolute;left:41px;top:15px;width:11px;height:11px;border-radius:50%;background:#ffb02a;box-shadow:0 0 8px #ffb02a}
+#meatball.low b{background:#ff2a10;box-shadow:0 0 8px #ff2a10}
+#meatball.off i{background:#28343c;box-shadow:none}#meatball.off.red{background:#c3140c}
+#meatball.gone b{visibility:hidden}
 #ops details{margin-top:8px}
 #ops summary{cursor:pointer;color:#b5d8ed;letter-spacing:.08em}
 #ops #status{padding:5px 0 0;color:#a7ded1}
@@ -77,6 +86,7 @@ nav{display:none}
 <section data-tab="Flight">
  <div class="row"><button id="explore" aria-pressed="true">Explore</button><button id="launch">Launch</button><button id="landing">Landing</button></div>
  <footer hidden>
+  <div class="row" id="lso" hidden><div id="meatball" role="img" aria-label="Landing aid"><i></i><i></i><i></i><i></i><b></b></div><button id="waveOff">Wave off</button><button id="nextPass">Next pass</button></div>
   <div class="cine">
   <h2>Camera &nbsp; / &nbsp; <span id="now">Chase</span></h2>
   <div class="row"><button id="director">Director</button><select id="framing" aria-label="Flight camera"></select><button id="take">Cut A</button></div>
@@ -103,6 +113,8 @@ nav{display:none}
   <h2>Presets</h2><div class="row" id="presets"></div>
   <div id="jetSliders"></div>
   <div class="row"><button id="jetLights" aria-pressed="false">Exterior lights</button><button id="jetTaxi" aria-pressed="false">Taxi light</button></div>
+  <div class="row" id="jetGroups"></div>
+  <div class="row"><select id="jetIndexer" aria-label="Approach light"><option value="">Approach light off</option><option value="slow">Approach light: slow</option><option value="onspeed">Approach light: on speed</option><option value="fast">Approach light: fast</option></select></div>
  </div>
  <h2>Hawkeyes and Seahawks</h2><div id="others"></div>
  <p id="otherNote" role="status"></p>

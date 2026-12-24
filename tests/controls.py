@@ -71,6 +71,40 @@ with sync_playwright() as p:
     shot('ui-bolter')
     click('#explore')
 
+    # A wave-off turns the lamps red, takes the jet around and can be rewound.
+    click('#landing')
+    js("v=>{const i=document.querySelector('[aria-label=Touchdown]');i.value=v;i.oninput();i.onchange()}", 0)
+    js('flightQA.seek(10)')
+    shot('ui-ball')
+    before = state()
+    click('#waveOff')
+    assert max(abs(a - b) for a, b in zip(state()['jet'], before['jet'])) < 1e-6, 'the jet jumps'
+    js('flightQA.seek(10.62)')
+    s = state()
+    assert s['aid']['wave'] and s['aid']['red'], s['aid']
+    assert 'waved off' in js("document.querySelector('#result').textContent")
+    shot('ui-waveoff')
+    js('flightQA.seek(20)')
+    s = state()
+    assert all(s['parts'][f'wire_{k}'] == 0 for k in (1, 2, 3)) and s['jet'][1] > 60, s
+    js('flightQA.seek(9)')
+    assert not state()['aid']['wave']
+    click('#nextPass')
+    js('flightQA.seek(15)')
+    assert sum(state()['parts'][f'wire_{k}'] > 0 for k in (1, 2, 3)) == 1
+    click('#explore')
+
+    # The approach light is amber in the air and off on deck. The burner is lit off the catapult.
+    click('#landing')
+    js("v=>{const i=document.querySelector('[aria-label=Touchdown]');i.value=v;i.oninput();i.onchange()}", 0)
+    js('flightQA.seek(6)')
+    step(.5)
+    assert state()['signal'] == 'onspeed', state()['signal']
+    js('flightQA.seek(16)')
+    step(.5)
+    assert state()['signal'] is None
+    click('#explore')
+
     # Lifts carry what stands on them.
     tab('Deck')
     click('#liftsDown')
@@ -137,7 +171,14 @@ with sync_playwright() as p:
     shot('ui-jet')
     js("const i=document.querySelector('[aria-label=Afterburner]');i.value=1;i.oninput()")
     step(2)
+    assert state()['burner'] == dict(lit=1, plumes=2), state()['burner']
     shot('ui-jet-burner')
+    # Light circuits and the approach light by hand.
+    click('#jetLights')
+    press('#jetGroups', 'Strobe')
+    js("const i=document.querySelector('#jetIndexer');i.value='slow';i.onchange({target:i})")
+    step(.5)
+    assert state()['signal'] == 'slow'
     click('#jetTake')
     assert draw()['jets']['aircraft'] == before and state()['manual'] is None
 

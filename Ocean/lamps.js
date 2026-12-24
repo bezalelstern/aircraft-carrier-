@@ -69,9 +69,10 @@ export function lamps(){
   lens.geometry.setIndex(index);group.visible=list.length>0
  }
  // darkness 0 is full daylight. Lenses stay faintly lit by day, as in photos.
- function update(on,darkness,time,pixels,storm){
+ // groups: position, formation and strobe lights, each 0..1.
+ function update(on,darkness,time,pixels,storm,groups=[1,1,1]){
   const k=on*(.30+.70*darkness)
-  uniforms.level.value.set(k,k*(.4+.6*darkness),k);uniforms.time.value=time;uniforms.px.value=pixels;uniforms.storm.value=storm
+  uniforms.level.value.set(k*groups[0],k*(.4+.6*darkness)*groups[1],k*groups[2]);uniforms.time.value=time;uniforms.px.value=pixels;uniforms.storm.value=storm
  }
  return {group,show,update}
 }

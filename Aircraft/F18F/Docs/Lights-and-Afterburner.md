@@ -100,7 +100,7 @@ These properties are on `F18F`, next to the older ones in [Rig.md](Rig.md).
 - `lamps`: node, group, color, strength `k`, centre, outward direction, half length and area of each of the 38 lens patches
 - `nozzle`: exit position, radii and the names of the shape keys
 
-The viewer code is in [Viewer](../Viewer): `plume.js` is the jet, `post.js` the glow and heat shimmer, `main.js` everything else. `plume.js` and `post.js` do not depend on the aircraft, so the flight deck simulation can use them later. It still shows G05 with its simple flame.
+The viewer code is in [Viewer](../Viewer): `plume.js` is the jet, `post.js` the glow and heat shimmer, `main.js` everything else. `plume.js` and `post.js` do not depend on the aircraft. The [integrated viewer](../../../apps/experience/README.md) uses `plume.js` since I08. The separate flight deck simulation still shows G05 with its simple flame.
 
 ## Sources
 

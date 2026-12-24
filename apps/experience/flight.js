@@ -1,10 +1,13 @@
 // The two flight sequences: catapult launch from any of the four catapults and an
-// arrested landing. Simulation/Web/sim.js computes both from the chosen weight,
-// wind and touchdown point.
+// arrested landing. Simulation/Web/sim.js computes the launch. Landing/Web/recovery.js
+// computes the landing: a pilot in gusts, the hook, the wire and the landing officer.
 import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
-import { launch, landing } from '../../Simulation/Web/sim.js'
+import { createAid } from './aid.js'
+import { halo } from './jet.js'
+import { launch } from '../../Simulation/Web/sim.js'
+import { recover } from '../../Landing/Web/recovery.js'
 import placement from '../../Aircraft/Layout/Placement.json'
 
 const V = (...args) => new THREE.Vector3(...args)
@@ -13,7 +16,7 @@ const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
   KT = 0.514444,
   DECK = 20.02
 
-export function createFlight({ model, jet, machinery, audio, supported }) {
+export function createFlight({ model, jet, machinery, audio, supported, night }) {
   const L1 = placement.active_in_B.L1,
     shuttle2 = machinery.parts.shuttle_2
   // Distance from the aircraft origin to the shuttle at rest, as parked on catapult 2.
@@ -50,7 +53,9 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     throw Error('Flight Deck I03 requires three E04 recovery wires')
   const first = wires[0]
   const WIRE = wires.map((w) => w.mid.clone().sub(first.mid).dot(first.U))
-  const center = first.mid.clone().setY(0).addScaledVector(first.port, 0.58)
+  // The wires' middle lies this far to port of the painted center line.
+  const YC = -0.58
+  const center = first.mid.clone().setY(0).addScaledVector(first.port, -YC)
   const TRACK = {
     launch: catapults[2],
     landing: { p: center, a: Math.atan2(-first.U.z, first.U.x) },
@@ -69,23 +74,29 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
       if (!S || S.hit == null || i !== S.wire || t < S.hit) w.set()
       else {
         const k = t - S.hit
-        const release = S.stop + 2.3
-        const rewind = smoothstep(t, release, release + w.m.back)
-        const hook = at(
-          'landing',
-          val('hx', Math.min(t, release - 0.02)),
-          0,
-          0,
-        ).sub(w.mid)
-        w.set({
-          run: Math.max(0, hook.dot(w.U)) * (1 - rewind),
-          side: hook.dot(w.port) * (1 - rewind),
-          up: t < release ? Math.max(0.06, val('hz')) : 0.13,
-          k,
-          t,
-          phase: k * 12,
-          tension: S.tension,
-        })
+        if (t < S.let)
+          w.set({
+            run: val('run'),
+            side: val('hy') - YC,
+            up: val('hz'),
+            kink: val('kink'),
+            phase: val('since'),
+            k,
+            tension: val('tension'),
+          })
+        else {
+          // The hook has let go: the engine winds the slack wire back.
+          const q = t - S.let,
+            left = 1 - smoothstep(q, 0, w.m.back)
+          w.set({
+            run: S.left * left,
+            side: S.leftY * left,
+            up: mix(S.up, 0.05, smoothstep(q, 0, 0.35)) + 0.08 * smoothstep(q, w.m.back - 1, w.m.back),
+            tension: 1.2e4,
+            loose: Math.exp(-q / 2.2) * (1 - smoothstep(q, 14, 19)),
+            t: q,
+          })
+        }
       }
       machinery.parts[w.m.id].value = w.run
     }
@@ -94,18 +105,27 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
   // By hand, from the deck panel: a pull straight along the landing line.
   for (const w of wires)
     machinery.parts[w.m.id].pull = (run) => w.set({ run, up: 0.13 })
-  // The ball of the landing aid shows how far the jet is off its glide path. The
-  // path of these landings is straight, so the error comes from the touchdown point.
+  // The ball of the landing aid shows how far the jet is off its glide path.
   const ball = machinery.parts.landing_ball
+  const aid = createAid({ model, ball, astern: first.U.clone().negate(), map: halo() })
   function updateBall(S) {
-    if (!ball) return
-    let v = 0
-    if (S && t < S.td) {
-      const range = ball.rest.clone().sub(TRACK.landing.p).setY(0).dot(first.U) - val('x')
-      if (range > 14)
-        v = clamp(Math.atan((settings.landing.aim * Math.tan(3.5 * D)) / range) / D / (ball.degrees / 2), -1, 1)
-    }
+    const deg = S ? onBall() : null,
+      v = deg == null ? 0 : clamp(deg / (ball.degrees / 2), -1, 1)
     if (Math.abs(ball.value - v * ball.max) > 1e-4) machinery.set('landing_ball', v * ball.max)
+    const on = !!S && S.wave != null && t > S.wave && t < S.wave + 5
+    aid.signal(on, on && Math.floor((t - S.wave) * 3.4) % 2 === 0)
+  }
+  // Where the lens stands: metres forward along the landing line and to port of it.
+  const LENS = (() => {
+    const p = ball.rest.clone().sub(at('landing', 0, 0, 0))
+    return [p.dot(first.U), p.dot(first.port)]
+  })()
+  // What the pilot sees, in degrees above the 3.5 degree path. Null once past the lens.
+  const onBall = () => {
+    const S = run.sum
+    return mode !== 'landing' || t > Math.min(S.td, S.off ?? S.td) || val('x') > LENS[0] - 14
+      ? null
+      : val('ball')
   }
   const puffT = (() => {
     const c = document.createElement('canvas')
@@ -138,12 +158,13 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
   const settings = {
     catapult: 2,
     launch: { mass: 26000, wind: 25 },
-    landing: { mass: 19500, wind: 25, aim: 0 },
+    // rough: gusts and swell, 0..1. pass: another number is another set of gusts.
+    landing: { mass: 19500, wind: 25, aim: 0, off: 0, rough: 0.3, pass: 1, waveAt: null },
   }
   const cache = new Map()
-  function solve(mode) {
-    const s = settings[mode],
-      key = [mode, settings.catapult, ...Object.values(s)].join()
+  function solve(mode, s = settings[mode]) {
+    const key = [mode, settings.catapult, ...Object.values(s)].join()
+    if (cache.size > 40) cache.clear()
     if (!cache.has(key))
       cache.set(
         key,
@@ -153,15 +174,39 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
               wind: s.wind * KT,
               deckEnd: catapults[settings.catapult].end,
             })
-          : landing({
-              mass: s.mass,
-              wind: s.wind * KT,
-              aim: s.aim,
-              wires: WIRE,
-              half: first.m.half,
-            }),
+          : pass(s),
       )
     return cache.get(key)
+  }
+  function pass(s) {
+    const r = recover({
+        mass: s.mass,
+        wind: s.wind * KT,
+        aim: s.aim,
+        off: s.off,
+        rough: s.rough,
+        seed: s.pass,
+        waveAt: s.waveAt,
+        wires: WIRE,
+        half: first.m.half,
+        yc: YC,
+        xs: center.x,
+        lens: LENS,
+      }),
+      S = r.sum
+    // Without a touchdown every later event stays in the future.
+    S.td ??= Infinity
+    // When the wheels would have touched, so that a wave-off changes nothing before it.
+    S.due = Number.isFinite(S.td) ? S.td : s.waveAt == null ? 13.1 : solve('landing', { ...s, waveAt: null }).sum.due
+    if (S.hit != null) {
+      let i = r.hz.length - 1
+      while (i > 0 && !(r.hz[i] > 0)) i--
+      S.let = i / 60
+      S.left = r.run[i]
+      S.leftY = r.hy[i] - YC
+      S.up = r.hz[i]
+    }
+    return r
   }
 
   let mode = null,
@@ -172,15 +217,17 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     prevT = 0,
     prevRun = null
   const val = (k, s = t) => {
-    const a = run[k],
-      x = clamp(s * 60, 0, a.length - 1.001),
+    const a = run[k]
+    if (!a) return 0 // the landing has no gear or launch bar travel
+    const x = clamp(s * 60, 0, a.length - 1.001),
       i = Math.floor(x)
     return mix(a[i], a[i + 1], x - i)
   }
 
-  function start(key) {
+  function start(key, again) {
     if (mode === 'launch') release()
     mode = key
+    if (!again) settings.landing.waveAt = null
     TRACK.launch = catapults[(cat = settings.catapult)]
     run = solve(key)
     t = 0
@@ -217,8 +264,8 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
       S = run.sum,
       L = mode === 'launch'
     const root = jet.root
-    root.position.copy(at(mode, x, 0, val('z')))
-    root.rotation.set(0, TRACK[mode].a, val('th'))
+    root.position.copy(at(mode, x, val('y'), val('z')))
+    root.rotation.set(L ? 0 : val('roll'), TRACK[mode].a + val('yaw'), val('th'))
     const roll_m = L
       ? Math.min(x, S.offX ?? x)
       : Math.max(0, x - val('x', S.td))
@@ -230,13 +277,23 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
       hook: val('hook'),
       flaps: val('flaps'),
       pitch: val('pitch'),
-      roll: val('roll'),
+      roll: val(L ? 'roll' : 'ail'),
       rudder: val('rudder'),
       wing_fold: val('fold'),
       roll_m,
     })
-    jet.engines(val('ab'), val('thr'), t)
-    jet.petals(val('ab') > 0.01 ? 1 : 1 - 2 * val('thr'))
+    // The starboard burner lights 0.16 s after the port one. The flash comes from how
+    // fast it grows, so that seeking back and forth shows the same picture.
+    jet.engines(
+      [0, 0.16].map((lag) => {
+        const at = Math.max(0, t - lag),
+          ab = val('ab', at),
+          rise = (ab - val('ab', Math.max(0, at - 0.12))) / 0.12
+        return { ab, throttle: val('thr'), kick: clamp(rise * 0.35 * (1 - ab), 0, 1) }
+      }),
+      t,
+      night(),
+    )
     updateWires(L ? null : S)
     updateBall(L ? null : S)
     puffs.forEach((p, i) => {
@@ -248,7 +305,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
           at(
             mode,
             val('x', S.td) + Math.floor(i / 2) * 1.7 - k * 9,
-            sd * 1.6 + Math.sin(i * 7) * k * 0.5,
+            val('y', S.td) + sd * 1.6 + Math.sin(i * 7) * k * 0.5,
             0.25 + k * 1.1,
           ),
         )
@@ -260,9 +317,11 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     // Fade out deck motion as the aircraft leaves the immediate vicinity.
     const free = L
       ? smoothstep(t, S.off, S.off + 3)
-      : S.td == null
-        ? 1
-        : 1 - smoothstep(t, S.td - 4, S.td - 0.1)
+      : Math.max(
+          1 - smoothstep(t, S.due - 4, S.due - 0.1),
+          S.off ? smoothstep(t, S.off, S.off + 3) : 0,
+          S.wave != null ? smoothstep(t, S.wave + 0.5, S.wave + 5) : 0,
+        )
     if (free > 0) {
       const world = root.position.clone().add(model.position)
       root.position.lerp(model.worldToLocal(world), free)
@@ -452,11 +511,37 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
         aboard = mode === 'launch' ? !(t >= S.off) : t >= S.td && !(S.off && t >= S.off)
       return aboard && !ended() && Math.abs(val('vdeck')) > 0.3
     },
+    spread: () => val('fold') < 0.5,
+    aid,
+    ball: () => (mode === 'landing' ? onBall() : null),
+    // The landing officer can send the jet around until it is over the stern.
+    canWave: () =>
+      mode === 'landing' && t < Math.min(run.sum.td, run.sum.wave ?? Infinity) && val('x') < -60,
+    waveOff() {
+      settings.landing.waveAt = t
+      run = solve('landing')
+      duration = run.x.length / 60
+      apply()
+    },
+    // The approach light works in the air with the gear down. It follows the angle of
+    // attack over the last half second: 8.1 degrees is on speed.
+    indexer() {
+      const S = run.sum,
+        air = mode === 'landing' && (t < S.td || (S.off && t >= S.off))
+      if (!air) return null
+      let a = 0
+      for (let i = 0; i < 6; i++) {
+        const s = Math.max(0, t - i * 0.1)
+        a += (val('th', s) + val('dpitch', s) + Math.atan2(val('sink', s), val('vair', s))) / D / 6
+      }
+      return a > 8.8 ? 'slow' : a < 7.4 ? 'fast' : 'onspeed'
+    },
     phase() {
       const S = run.sum
       if (ended()) return 'Complete'
       if (mode === 'launch')
         return t < S.t0 ? 'On deck' : t < S.off ? 'Launching' : 'Climb'
+      if (S.wave != null && t >= S.wave) return t < S.wave + 6 ? 'Wave-off' : 'Climb'
       if (S.bolter && t > S.td) return 'Bolter'
       return t < S.td ? 'Approach' : t < S.stop ? 'Touchdown' : 'On deck'
     },

@@ -225,6 +225,12 @@ export function cameras({ cam, c, model, jetRoot, canvas }) {
 function edit(t, launch, s, take, portrait) {
   if (!launch && s.bolter && t >= s.td - 2.2)
     return t < s.td + 1 ? 'follow' : t < s.td + 4 ? 'side' : 'tail'
+  if (!launch && s.wave != null && t >= s.wave)
+    return t < s.wave + 1.8 ? 'follow' : t < s.wave + 6 ? 'pass' : t < s.wave + 10 ? 'side' : 'tail'
+  // A pass without a touchdown keeps the cuts of a normal one until it breaks off.
+  const down = s.due,
+    hit = s.hit ?? Infinity,
+    halt = s.stop ?? Infinity
   const shots = launch
     ? [
         [0, take ? 'drone' : 'heli'],
@@ -239,15 +245,15 @@ function edit(t, launch, s, take, portrait) {
       ]
     : [
         [0, take ? 'drone' : 'follow'],
-        [s.td * 0.23, take ? 'left' : 'right'],
-        [s.td * 0.42, 'pilot'],
-        [s.td - 4.6, 'tail'],
-        [s.td - 2.2, 'follow'],
-        [s.hit + 0.37, portrait > 0.5 ? 'tight' : 'tower'],
-        [s.stop + 0.12, 'side'],
-        [s.stop + 3.1, take ? 'tight' : 'left'],
-        [s.stop + 6, take ? 'heli' : 'drone'],
-        [s.stop + 9, 'water'],
+        [down * 0.23, take ? 'left' : 'right'],
+        [down * 0.42, 'pilot'],
+        [down - 4.6, 'tail'],
+        [down - 2.2, 'follow'],
+        [hit + 0.37, portrait > 0.5 ? 'tight' : 'tower'],
+        [halt + 0.12, 'side'],
+        [halt + 3.1, take ? 'tight' : 'left'],
+        [halt + 6, take ? 'heli' : 'drone'],
+        [halt + 9, 'water'],
       ]
   return shots.findLast(([start]) => t >= start)?.[1] || 'follow'
 }
