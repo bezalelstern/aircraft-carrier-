@@ -175,6 +175,14 @@ export function ocean(scene,ship,renderer,params){
   if(night>0.){
    float toMoon=max(0.,dot(R,solar));
    vec3 late=moonlit(col)+vec3(.50,.62,.86)*(.42*pow(toMoon,420.)+.035*pow(toMoon,45.))*(1.-cover(storm))*(1.-shadeRaw);
+   // Lamps of the ship, drawn out into streaks by the waves.
+   vec3 lamps=vec3(0.);
+   vec2 base=mirror.xy/mirror.w+vec2(N.x*.05,0.);
+   for(int i=0;i<7;i++){
+    vec2 at=base+vec2(0.,N.z*.16+(float(i)-3.)*.016*(1.+2.*abs(N.z)));
+    if(min(at.x,at.y)>.002&&max(at.x,at.y)<.998)lamps+=max(texture2D(tDiffuse,at).rgb-.16,0.);
+   }
+   late+=min(lamps*.34,vec3(1.2))*(.25+.75*f)*(1.-.6*storm);
    late=mix(late,nightHorizon(storm),farFade);
    col=mix(col,late,night);
   }

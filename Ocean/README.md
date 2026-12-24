@@ -227,7 +227,6 @@ It was built as S36 to S41 on the branches `ocean-s36-s39` and `ocean-s40-s41`, 
 
 - Aircraft lights do not light the deck or show in the water.
 - Aircraft lights are brighter than real ones, so that they can be seen from a distance.
-- The ship itself has no lights yet.
 
 ## S45 • E-2D and MH-60 on deck
 
@@ -248,3 +247,10 @@ The deck uses F/A-18F **G07** and air wing **W02**, set in `config/versions.json
 - `lamps.js` multiplies each light by its strength `k`. Only the two wing tip lights are at full strength
 
 Tested in Chromium with software WebGL 2: Hero view by day, at sunset and in a storm, and both deck layouts, without page errors. 180 to 192 draw calls and 1.56 to 1.61 million triangles. The integrated viewer passes `tests/experience.py` and `tests/controls.py` with these models. **Not tested:** a real phone or graphics card. The E-2D and MH-60 still have no lights.
+
+## Ship lights • I07
+
+![The ship at night](../Previews/I07/Ship-Lights.jpg)
+
+`shiplights.js` and `floods.js` replace `nightlights.js`. Positions, colors and sources are in [Ship lights](../Docs/Ford-Lights.md). After a change to the island or the deck paint, run `python Source/D/ship_lights.py Models/Ford-ROUND.blend` from the repository root and build again.
+

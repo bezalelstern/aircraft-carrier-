@@ -1,0 +1,24 @@
+{
+  "id": "I07",
+  "parent": "I06",
+  "track": "integration",
+  "date": "2026-12-24T03:19:17.236649+00:00",
+  "summary": "Ship lights from photos, video and navigation rules",
+  "camera": "Deck",
+  "source": "Snapshots/I07.html",
+  "image": "Frames/I07.jpg",
+  "frame_sha256": "5f84fe32ed9064d355336f2c34100796bdec1a3a5c423d5307812c82dd311433",
+  "experience": "I07",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 33481208,
+  "sha256": "76ee15f032388706db26b88ecd747f06468a08a0aa22ff5f8aab8ac0ef8b781b"
+}

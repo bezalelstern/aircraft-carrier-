@@ -10,7 +10,7 @@ import {wing} from './wing.js'
 import {daylight} from './daylight.js'
 import {sunclock} from './sunclock.js'
 import {suncast} from './suncast.js'
-import {nightLights} from './nightlights.js'
+import {shipLights} from './shiplights.js'
 import {meshView} from './meshview.js'
 import {wetness} from './wet.js'
 import {sharpness} from './sharpness.js'
@@ -32,7 +32,7 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.095
 scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
 const mesh=meshView(renderer,scene)
-let lit=()=>{}
+let lit=null,lamps='auto',lampsOn=0
 let soak=()=>{},fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
@@ -112,8 +112,11 @@ function update(t,dt,elapsed,jump=false){
  const want=beacons==='auto'?Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)):+beacons
  glowing=params.has('qa')?want:glowing+(want-glowing)*(1-Math.exp(-elapsed/.5))
  fleet?.lights.update(glowing,Math.max(d,.75*storm),t,innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm)
- lit(n,innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm)
- sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)}
+ sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
+ // Navigation rules ask for lights from sunset to sunrise and in poor visibility.
+ const need=lamps==='auto'?Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)):+lamps
+ lampsOn=params.has('qa')?need:lampsOn+(need-lampsOn)*(1-Math.exp(-elapsed/.4))
+ lit?.({on:lampsOn,dark:Math.max(n,.32*d,.3*storm),time:t,pixels:innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm})}
 let arrange
 async function start(){
  const model=await carrier(renderer)
@@ -133,7 +136,9 @@ async function start(){
  shadows=suncast(renderer,sun,ship,sea.uniforms,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
  arrange(deck)
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
- lit=nightLights(model)
+ const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
+ lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
+ const again=shadows.redraw;shadows.redraw=()=>{again();lit.redraw()}
  if(extension)flight=await extension({renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
@@ -144,7 +149,7 @@ async function start(){
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
  if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
- if(params.has("qa"))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
+ if(params.has("qa"))window.lampQA=lit;window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)
 }
 ready.then(start).catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
@@ -158,6 +163,10 @@ function compare(stage){
 $('#home').onclick=()=>{flight?.stop();look(false);lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
 $('#more').onclick=()=>{const open=$('#extras').hidden;$('#extras').hidden=!open;$('#more').setAttribute('aria-expanded',open);$('#more').textContent=open?'Less −':'More +'}
 $('#beacons').onclick=()=>{beacons=glowing>.5?0:1;$('#beacons').setAttribute('aria-pressed',!!beacons);$('#beacons').textContent='Jet lights '+(beacons?'on':'off')}
+const cycle=(id,values,text,set)=>{let i=0;$(id).onclick=()=>{i=(i+1)%values.length;set(values[i]);$(id).textContent=text[i];$(id).setAttribute('aria-pressed',i>0)}}
+cycle('#lamps',['auto',1,0],['Ship lights auto','Ship lights on','Ship lights off'],v=>lamps=v)
+cycle('#floods',['both','amber','blue','off'],['Floods amber + blue','Floods amber','Floods blue','Floods off'],v=>{if(lit)lit.state.floods=v})
+cycle('#runway',[true,false],['Landing lights on','Landing lights off'],v=>{if(lit)lit.state.landing=v})
 $('#old').onclick=()=>compare(26)
 $('#maps').onclick=()=>compare(31)
 $('#new').onclick=()=>compare(35)

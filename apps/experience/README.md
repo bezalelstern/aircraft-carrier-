@@ -1,4 +1,4 @@
-# Flight Deck · I06
+# Flight Deck · I07
 
 ![Cockpit on final approach](../../Timelapse/Frames/I03.jpg)
 
@@ -83,11 +83,13 @@ node --test tests/towing.test.mjs
 python3 tests/experience.py
 python3 tests/controls.py
 python3 tests/director.py
+python3 tests/lights.py
+node --test tests/lights.test.mjs
 ```
 
 The Scene tab also has:
 
-- **Night**: a moonlit sky with stars, a dark sea, flight-deck edge and landing-area lamps and lit island windows. The lamp positions are a visual layout, not the ship's real lighting plan.
+- **Night**: a moonlit sky with stars and a dark sea. The ship lights follow photos, a video and the navigation rules for CVN-78: see [Ship lights](../../Docs/Ford-Lights.md). **More** has buttons for ship lights, floodlights and landing lights.
 - **Mesh** and **See-through**: draw only the triangle edges of the models, with hidden lines removed or shown. These are the triangles of the web exports, not the Blender quads. Sea, sky, particles and lamps are hidden.
 
 Both are also in the standalone sea viewer. They have only been checked in software WebGL, not on a real GPU or phone.

@@ -1,0 +1,144 @@
+import * as T from 'three'
+// Light that the ship's lamps throw on the ship, her aircraft and tractors.
+// It is worked out in ship coordinates, so it stays put while she moves. Every
+// lit material gets the same few beams through its own shading model. Two depth
+// maps, forward and to port, give the long shadows of parked aircraft. They are
+// drawn again only when the deck changes.
+const SIZE=2048,FAR=400
+export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
+ const rows=table.floods,N=rows.length,v=a=>new T.Vector3(...a)
+ const eyes=[{at:[89.2,41.6,29],to:[150,2,24]},{at:[82.4,38.4,18.6],to:[84,6,-26]}].map(e=>{
+  const cam=new T.PerspectiveCamera(122,1,1.6,FAR);cam.matrixAutoUpdate=false
+  const local=new T.Matrix4().lookAt(v(e.at),v(e.to),new T.Vector3(0,1,0)).setPosition(...e.at)
+  cam.layers.enableAll()
+  const map=new T.WebGLRenderTarget(SIZE,SIZE,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false})
+  return {at:v(e.at),cam,local,map,view:new T.Matrix4().multiplyMatrices(cam.projectionMatrix,local.clone().invert())}
+ })
+ const strength=rows.map(()=>0)
+ const uniforms={
+  beamOn:{value:0},beamAt:{value:rows.map(r=>new T.Vector4(...r.at,r.reach))},
+  beamAim:{value:rows.map(r=>{const d=v(r.aim).sub(v(r.at)).normalize();return new T.Vector4(d.x,d.y,d.z,r.shadow??-1)})},
+  beamCone:{value:rows.map(r=>new T.Vector2(...r.cone))},beamColor:{value:rows.map(()=>new T.Vector3())},
+  beamMap0:{value:eyes[0].map.texture},beamMap1:{value:eyes[1].map.texture},
+  beamView:{value:eyes.map(e=>e.view)},beamEye:{value:eyes.map(e=>e.at)},
+  intoModel:{value:new T.Matrix4()},outOfModel:{value:new T.Matrix4()},
+  roomGlow:{value:new T.Vector3()},lampGlow:{value:new T.Vector4()}
+ }
+ const head=`varying vec3 beamSpot;uniform float beamOn;uniform vec4 beamAt[${N}],beamAim[${N}];uniform vec2 beamCone[${N}];uniform vec3 beamColor[${N}],beamEye[2],roomGlow;
+  uniform mat4 beamView[2],outOfModel;uniform sampler2D beamMap0,beamMap1;uniform vec4 lampGlow;
+  float beamHit(sampler2D map,mat4 look,vec3 eye,vec3 p,float slope){
+   vec4 q=look*vec4(p,1.);
+   if(q.w<1.6)return 1.;
+   vec2 uv=q.xy/q.w*.5+.5;
+   if(min(uv.x,uv.y)<.002||max(uv.x,uv.y)>.998)return 1.;
+   float far=length(p-eye),bias=.22+far*.0026/max(slope,.13),lit=0.;
+   for(int i=0;i<4;i++){
+    vec2 o=vec2(float(i%2)-.5,float(i/2)-.5)*1.5/${SIZE}.;
+    lit+=step(far-bias,unpackRGBAToDepth(texture2D(map,uv+o))*${FAR}.);
+   }
+   return lit*.25;
+  }`
+ const body=`
+  if(beamOn>0.){
+   mat3 beamTurn=mat3(viewMatrix)*mat3(outOfModel);
+   IncidentLight beam;beam.visible=true;
+   vec3 upright=normalize(geometryNormal*beamTurn);
+   vec2 open=vec2(
+    beamHit(beamMap0,beamView[0],beamEye[0],beamSpot,dot(upright,normalize(beamEye[0]-beamSpot))),
+    beamHit(beamMap1,beamView[1],beamEye[1],beamSpot,dot(upright,normalize(beamEye[1]-beamSpot))));
+   for(int i=0;i<${N};i++){
+    vec3 d=beamAt[i].xyz-beamSpot;float far=length(d),reach=beamAt[i].w;
+    if(far>=reach)continue;
+    d/=far;
+    float k=smoothstep(beamCone[i].x,beamCone[i].y,-dot(d,beamAim[i].xyz)),e=far/reach;
+    k*=(1.-e*e*e*e)/(1.+13.*e*e);
+    if(beamAim[i].w>-.5)k*=beamAim[i].w<.5?open.x:open.y;
+    if(k<.0005)continue;
+    beam.color=beamColor[i]*k;beam.direction=normalize(beamTurn*d);
+    RE_Direct(beam,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+   }
+  }`
+ // Lit glass, found by its place on the ship. x: 1 inside the box, else 0.
+ const inside='float within(vec3 a,vec3 b){vec3 s=step(a,beamSpot)*step(beamSpot,b);return s.x*s.y*s.z;}'
+ const glow={
+  Glass:`totalEmissiveRadiance+=roomGlow*within(vec3(77.,36.2,19.2),vec3(87.7,38.2,28.2))*(.55+.45*sin(beamSpot.x*2.3+beamSpot.z*1.7))*1.2;`,
+  Lamp_Glass:`totalEmissiveRadiance+=lampGlow.x*vec3(${COLOR.sodium})*6.*within(vec3(82.,40.6,24.),vec3(85.2,41.7,36.))+lampGlow.y*vec3(${COLOR.cyan})*5.*max(within(vec3(85.2,41.9,27.),vec3(86.,42.6,33.2)),max(within(vec3(86.6,38.,21.),vec3(88.,39.,27.2)),within(vec3(77.6,47.6,23.),vec3(78.6,48.5,35.2))));`,
+  Lens_Green:`totalEmissiveRadiance+=lampGlow.z*vec3(${COLOR.green})*2.2*step(beamSpot.y,19.6);`,
+  Lens_Amber:`totalEmissiveRadiance+=lampGlow.z*vec3(${COLOR.amber})*3.;`,
+  Lens_Red:`totalEmissiveRadiance+=lampGlow.w*vec3(${COLOR.red})*3.;`
+ }
+ for(const k in glow)glow[k]=glow[k].replace(/vec3\(([\d.]+),([\d.]+),([\d.]+)\)/g,(_,...a)=>`vec3(${a.slice(0,3).map(x=>x.includes('.')?x:x+'.')})`)
+ const seen=new WeakSet()
+ function adopt(root){
+  root.traverse(o=>{
+   if(!o.isMesh||o.isShade)return
+   for(const m of [o.material].flat()){
+    if(seen.has(m)||!m.isMeshStandardMaterial)continue
+    seen.add(m)
+    const lit=glow[m.name]||'',edit=Object.hasOwn(m,'onBeforeCompile')?m.onBeforeCompile:null,key=Object.hasOwn(m,'customProgramCacheKey')?m.customProgramCacheKey:null
+    m.onBeforeCompile=(shader,gl)=>{
+     edit?.call(m,shader,gl);Object.assign(shader.uniforms,uniforms)
+     shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+      varying vec3 beamSpot;uniform mat4 intoModel;`).replace('#include <project_vertex>',`#include <project_vertex>
+      vec4 beamPlace=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+       beamPlace=instanceMatrix*beamPlace;
+      #endif
+      beamSpot=(intoModel*modelMatrix*beamPlace).xyz;`)
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+      ${shader.fragmentShader.includes('#include <packing>')?'#include <packing>':''}${head}${inside}`)
+      .replace(/(#include <common>[\s\S]*)#include <packing>([\s\S]*)#include <packing>/,'$1#include <packing>$2')
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      ${lit}`)
+      .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>${body}`)
+    }
+    m.customProgramCacheKey=()=>'beams '+m.name.replace(/^(?!Glass|Lamp_Glass|Lens_).*/,'')+' '+(key?key.call(m):edit?edit.toString():'')
+    m.needsUpdate=true
+   }
+  })
+ }
+ // ---- depth maps
+ const depth=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{eye:{value:new T.Vector3()},far:{value:FAR}},
+  vertexShader:`varying vec3 at;void main(){vec4 p=vec4(position,1.);
+   #ifdef USE_INSTANCING
+    p=instanceMatrix*p;
+   #endif
+   p=modelMatrix*p;at=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  fragmentShader:`#include <packing>
+   varying vec3 at;uniform vec3 eye;uniform float far;void main(){gl_FragColor=packDepthToRGBA(min(.9999,length(at-eye)/far));}`})
+ const skip=o=>o.isPoints||o.isLine||o.isSprite||o.isMesh&&(o.isShade||[o.material].flat().some(m=>m.isShaderMaterial||m.transparent||m.blending===T.AdditiveBlending))
+ let wanted=true
+ const clear=new T.Color()
+ function draw(){
+  wanted=false
+  ship.updateMatrixWorld(true);before?.()
+  const hidden=[],{background,fog,overrideMaterial}=scene,target=renderer.getRenderTarget(),auto=renderer.autoClear,alpha=renderer.getClearAlpha()
+  renderer.getClearColor(clear)
+  for(const o of scene.children)if(o!==ship&&o.visible){o.visible=false;hidden.push(o)}
+  ship.traverseVisible(o=>{if(skip(o))hidden.push(o)})
+  for(const o of hidden)o.visible=false
+  scene.background=null;scene.fog=null;scene.overrideMaterial=depth;renderer.autoClear=true;renderer.setClearColor(0xffffff,1)
+  for(const e of eyes){
+   e.cam.matrix.multiplyMatrices(model.matrixWorld,e.local);e.cam.updateMatrixWorld(true)
+   depth.uniforms.eye.value.setFromMatrixPosition(e.cam.matrixWorld);depth.uniformsNeedUpdate=true
+   renderer.setRenderTarget(e.map);renderer.render(scene,e.cam)
+  }
+  renderer.setRenderTarget(target);renderer.setClearColor(clear,alpha);renderer.autoClear=auto
+  Object.assign(scene,{background,fog,overrideMaterial})
+  for(const o of hidden)o.visible=true
+  after?.()
+ }
+ let count=0
+ function update({amber,blue,rest,landing,waveoff}){
+  const on=Math.max(amber,blue,rest)>.004
+  uniforms.beamOn.value=+on
+  uniforms.lampGlow.value.set(amber,blue,rest*landing*(waveoff?0:1),waveoff);uniforms.roomGlow.value.set(.10,.06,1).multiplyScalar(.9*rest)
+  if(!on)return
+  // Models that joined later, such as an aircraft that is taken over.
+  if(count++%20===0)adopt(model)
+  rows.forEach((r,i)=>uniforms.beamColor.value[i].fromArray(COLOR[r.color]).multiplyScalar(r.power*(r.color==='sodium'?amber:r.color==='cyan'?blue:rest)))
+  uniforms.outOfModel.value.copy(model.matrixWorld);uniforms.intoModel.value.copy(model.matrixWorld).invert()
+  if(wanted)draw()
+ }
+ return {adopt,update,redraw(){wanted=true}}
+}
