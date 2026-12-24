@@ -1,6 +1,6 @@
-# Flight Deck · I01
+# Flight Deck · I02
 
-![Approach at sunset](../../Timelapse/Frames/I01.jpg)
+![Approach at sunset](../../Timelapse/Frames/I02.jpg)
 
 One offline Three.js application shares the S45 ocean, ship E02, Q01 equipment, W01 air wing and a rigged G06 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
@@ -15,16 +15,42 @@ node Ocean/experience.mjs
 
 Open Ocean/dist/Ford-Experience.html in a WebGL 2 browser. The bundle includes textures, models and audio. Ocean/dist/experience.json lists the versions, size and SHA-256 digest. The standalone ocean viewer still uses node build.mjs inside Ocean after preparation.
 
-- **Explore** restores the previous deck arrangement and sea camera.
-- **Launch** and **Landing** play the two default sequences. Each replaces the spread-wing static jet with the rigged model. Replay restarts the sequence. The timeline scrubs flight time while ocean time continues independently.
-- **Follow**, **Side** and **Free** change the flight camera. Picking a ship camera also leaves tracking mode.
-- **Sea & lighting** exposes the original environment controls. Changing deck layout ends an active sequence. Sound starts muted and requires a user gesture. Pause stops playback. H hides controls.
+All controls live in one panel: a side dock on wide screens, a bottom sheet on upright phones. Tap the open tab, or the arrow, to fold it. H hides it.
+
+| Tab | Controls |
+| --- | --- |
+| Flight | Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind and touchdown point, which decides the wire or a bolter. Timeline, 0.25× to 2×, Follow, Side and Free cameras, airspeed, height, g and pitch |
+| Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner and exterior lights, with four presets. E-2D and MH-60 can be looked at. They are parked models only |
+| Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult |
+| Tractors | Drive any of the nine tow tractors with the on-screen pad or W A S D / arrow keys |
+| Scene | Camera, ship speed, light, sea, deck layout and rendering comparisons |
+
+Sound starts muted and requires a user gesture. Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
 
 ## Integration boundaries
 
-Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs the existing preparation step, resolves the active aircraft from config/versions.json and bundles the integration entry point using Ocean's dependencies. The single renderer updates the moving ship before the flight controller. The jet follows the deck near contact and transitions to independent world motion away from the ship. E02 supplies the actual deflector and shuttle. The flight controller uses Simulation/Web/sim.js, Simulation/Web/deck.js, the aircraft viewer audio and the pose tables. I01 adapts pose interpolation and sound scheduling from Simulation/Web/main.js. These adapters still need shared interfaces.
+Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs the existing preparation step, resolves the active aircraft from config/versions.json and bundles index.js with Ocean's dependencies.
 
-The flight model runs its default scenarios. Ocean weather and ship speed change the visual scene but do not recalculate the flight trajectory. Landing cables are visual overlays above the original deck geometry. Cockpit and director views, adjustable flight conditions and manual lift controls remain outside this build. This is a visualization.
+| File | Contents |
+| --- | --- |
+| index.js | Panel, camera and the links between the parts |
+| flight.js | Launch and landing playback and sound events, from Simulation/Web/sim.js and deck.js |
+| jet.js | The rigged F/A-18F: pose tables, engines, lights |
+| machinery.js | Lifts, deflectors and shuttles from the motion rows in the ship file |
+| tractors.js | Driving |
+| ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
+| audio.js | Sound setup |
+
+For these controls the shared renderer gained small additions: `override` on the parked aircraft groups (hide or lower one), `release` and `restore` for single tractors, and `stand` to hold a camera aboard. The standalone ocean viewer behaves as before.
+
+Limits:
+
+- This is a visualization. Ocean weather and ship speed do not change the flight path.
+- The jet sliders have no collision checks. The rigged model always carries number 202.
+- A launch from a catapult removes parked aircraft that stand on its track. On catapult 1 that is five.
+- Tractors avoid the island, aircraft footprints and each other. They do not tow, and the footprints are boxes.
+- Arresting wires in the landing are still overlays. Weapons and sensors are not rigged.
+- Cockpit and director views are not included.
 
 ## Checks
 
@@ -33,6 +59,8 @@ Install Python Playwright and its Chromium browser. Set CHROMIUM to an executabl
 ```sh
 python3 tests/experience.py
 ```
+
+`tests/controls.py` exercises every control group on a desktop, an upright phone and a landscape phone viewport and saves screenshots to Ocean/dist.
 
 The smoke test samples both sequences in software WebGL, checks the audio context, rig, moving shuttle, replay and deck counts, and captures a phone-sized viewport. This does not establish performance on an actual phone. Capture a new integration checkpoint following Timelapse/README.md after a visual change.
 

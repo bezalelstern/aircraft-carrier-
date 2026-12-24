@@ -46,8 +46,8 @@ document.getElementById('sunset').onclick=()=>lighting(1)
 // Aircraft lights come on by themselves in the evening and in bad weather.
 let beacons='auto',glowing=late?1:0
 let t=0,last=0,paused=params.has('qa'),speed=22
-const {view,ride,c}=cameras(cam,renderer.domElement,ship)
- onresize=()=>{size();view(document.querySelector("select").value||"Golden")}
+const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
+ onresize=()=>{size();view(document.querySelector("#camera").value||"Golden")}
 const sharp=sharpness(params.has('qa')?1:devicePixelRatio,r=>renderer.setPixelRatio(r))
 function frame(ms){
  sharp.frame(ms-last)
@@ -107,7 +107,10 @@ async function start(){
  arrange(deck)
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  if(extension)flight=await extension({model,cam,c,move,arrange,view,shadows,deck:()=>deck,
-  play(){paused=false;document.getElementById('pause').textContent='Pause'}})
+  play(){paused=false;document.getElementById('pause').textContent='Pause'},
+  fleet,squad,stand,cameraTaken:()=>flight?.free(),
+  gear:model.getObjectByName('Equipment').tractors,
+  env:()=>({dusk:clock.value,storm,glow:glowing,pixels:innerHeight*sharp.ratio})})
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
@@ -123,17 +126,17 @@ function compare(stage){
  sea.uniforms.contactMode.value=Number(stage>31)
  for(const key of ['old','maps','new'])$('#'+key).setAttribute('aria-pressed',key===(stage===26?'old':stage===31?'maps':'new'))
 }
-$('#home').onclick=()=>{flight?.stop();lighting(1);$('#swell').click();$('select').value='Golden';view('Golden')}
+$('#home').onclick=()=>{flight?.stop();lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
 $('#more').onclick=()=>{const open=$('#extras').hidden;$('#extras').hidden=!open;$('#more').setAttribute('aria-expanded',open);$('#more').textContent=open?'Less −':'More +'}
 $('#beacons').onclick=()=>{beacons=glowing>.5?0:1;$('#beacons').setAttribute('aria-pressed',!!beacons);$('#beacons').textContent='Jet lights '+(beacons?'on':'off')}
 $('#old').onclick=()=>compare(26)
 $('#maps').onclick=()=>compare(31)
 $('#new').onclick=()=>compare(35)
 compare(params.get('assets')==='off'?26:params.get('contact')==='off'?31:35)
-for(const v of Object.keys(views))$('select').add(new Option(v,v))
-$('select').value=params.get('view')||'Golden'
-$('select').onchange=e=>{flight?.free();view(e.target.value)}
-$('nav input').oninput=e=>{speed=+e.target.value;$('output').value=speed+' kn'}
+for(const v of Object.keys(views))$('#camera').add(new Option(v,v))
+$('#camera').value=params.get('view')||'Golden'
+$('#camera').onchange=e=>{flight?.free();view(e.target.value)}
+$('#speed').oninput=e=>{speed=+e.target.value;$('#speedOut').value=speed+' kn'}
 for(const b of document.querySelectorAll('[data-deck]'))b.onclick=()=>{flight?.stop();arrange?.(b.dataset.deck)}
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Play':'Pause'}
 $('#toggle').onclick=()=>{$("#weather").hidden=$("nav").hidden=!$('nav').hidden;$('#toggle').textContent=$('nav').hidden?'Show':'Hide'}

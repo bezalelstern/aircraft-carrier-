@@ -29,7 +29,7 @@ with sync_playwright() as p:
  a=sample('landing',9,23)
  assert a['slide']==0
  data=pg.evaluate("document.querySelector('canvas').toDataURL('image/jpeg',0.94).split(',')[1]")
- (dist/'I01.jpg').write_bytes(base64.b64decode(data))
+ (dist/(json.loads((dist/'experience.json').read_text())['experience']+'.jpg')).write_bytes(base64.b64decode(data))
  pg.set_viewport_size(dict(width=390,height=844))
  pg.wait_for_function('document.querySelector("canvas").height===844')
  sample('landing',13.6,23)

@@ -1,31 +1,113 @@
 <style>
-#ops{position:fixed;right:16px;top:max(16px,env(safe-area-inset-top));width:310px;background:#071b2bef;border:1px solid #c3dded44;border-radius:15px;padding:13px;box-shadow:0 8px 28px #06162626;backdrop-filter:blur(14px)}
-#ops header,#ops .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#ops header{font:700 11px system-ui;letter-spacing:1.8px;color:#b5d8ed;margin-bottom:10px}
-#ops button{flex:1;min-height:35px}#ops header button{flex:0 0 auto;min-height:27px;padding:4px 10px}
+/* One dock for every control. A side panel on wide screens, a bottom sheet on phones. */
+#ops{position:fixed;z-index:2;right:14px;top:max(14px,env(safe-area-inset-top));width:336px;max-height:calc(100dvh - 28px);display:flex;flex-direction:column;background:#071b2bf0;border:1px solid #c3dded38;border-radius:18px;box-shadow:0 14px 44px #03101c66;backdrop-filter:blur(16px);color:#eef7ff;font:500 12px system-ui}
+#ops[hidden],#ops [hidden]{display:none!important}
+#ops header{display:flex;align-items:center;gap:6px;padding:11px 12px 9px}
+#ops header h1{flex:1;margin:0;font:700 11px system-ui;letter-spacing:.14em;white-space:nowrap;color:#b5d8ed}
+#ops button,#ops select{font:600 12px system-ui;color:#f4faff;background:#ffffff12;border:1px solid #ffffff0d;border-radius:9px;min-height:34px;padding:6px 9px;cursor:pointer;touch-action:manipulation}
+#ops select{background:#17344a;min-width:0;width:100%}
+#ops button:hover{border-color:#cbeaff66}
+#ops button:focus-visible,#ops select:focus-visible,#ops input:focus-visible{outline:2px solid #ffce95;outline-offset:1px}
+#ops button:disabled{opacity:.4;cursor:default}
 #ops button[aria-pressed=true]{background:#ffce95;color:#281b10}
-#ops button:hover{outline:1px solid #d9f1ff88}
-#ops footer{margin-top:12px}#seek{margin:8px 0;width:100%;accent-color:#ffce95}
-#phase{font:600 13px system-ui}#stamp{font:12px monospace;color:#a6dbed}#ops .muted{color:#adc6d7}
-#weather{max-height:calc(100dvh - 125px);overflow:auto}
-@media(max-width:750px){#ops{left:8px;top:max(8px,env(safe-area-inset-top));width:auto;right:8px;padding:10px}#weather{top:118px;left:8px;max-height:calc(100dvh - 220px);width:min(318px,calc(100vw - 46px))}body:has(#ops footer:not([hidden])) #weather{top:205px;max-height:calc(100dvh - 310px)}#ops header{margin-bottom:6px}}
-@media(max-height:490px){#ops{left:auto;right:8px;width:min(42vw,295px);top:6px;padding:9px;max-height:calc(100dvh - 90px);overflow:auto}#weather,body:has(#ops footer:not([hidden])) #weather{top:6px;width:42vw;max-height:calc(100dvh - 94px)}}
-#weather.compact{width:auto;padding:7px}
-#weather.compact>:not(#sceneButton){display:none}
-#weather #sceneButton{padding:7px 12px}
-#weather:not(.compact) #sceneButton{width:100%;margin-bottom:7px}
-#weather:not(.compact){max-height:calc(100dvh - 145px)}
-@media(max-width:750px) and (min-height:491px){#weather:not(.compact){max-height:calc(100dvh - 311px)}}
-@media(max-height:460px){
- #ops{padding:6px 8px}#ops header{margin-bottom:4px}
- #ops button{min-height:26px;padding:6px 3px}
- #ops footer{margin-top:5px}#seek{margin:3px 0}
+#ops button.go{background:#ffce9526;border-color:#ffce9573;color:#ffe2bd}
+#ops header button{min-height:28px;padding:3px 9px}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:0 8px;padding:3px;background:#00000040;border-radius:12px}
+#tabs button{padding:6px 2px;background:none;color:#a9c6da}
+#ops #tabs button[aria-selected=true]{background:#2b5572;color:#fff}
+#panels{overflow:auto;overscroll-behavior:contain;padding:10px 12px 13px}
+#ops.min #tabs{margin-bottom:8px}#ops.min #panels{display:none}
+#ops h2{margin:13px 0 6px;font:700 10px system-ui;letter-spacing:.16em;color:#8fc4e4;text-transform:uppercase}
+#ops section[data-tab]>h2:first-child{margin-top:0}
+#ops .row{display:flex;align-items:center;gap:5px}#ops .row+.row{margin-top:5px}
+#ops .row>button,#ops .row>select{flex:1}
+#ops .card{padding:8px 9px;background:#ffffff0a;border-radius:11px}#ops .card+.card{margin-top:5px}
+#ops .card .row>span{flex:1;font-weight:650}#ops .card .row>button{flex:0 0 auto;min-width:68px}
+#ops small{display:block;color:#9fbdd1;font:500 11px system-ui}
+#ops label.slide{display:grid;grid-template-columns:86px 1fr 62px;align-items:center;gap:8px;min-height:27px;color:#cfe3f1}
+#ops label.slide output{width:auto;text-align:right;font:600 11px monospace;color:#a6dbed}
+#ops input[type=range]{width:100%;min-width:0;margin:0;accent-color:#ffce95}
+#ops meter{width:100%;height:5px;display:block;margin-top:5px}
+#phase{flex:1;font:700 14px system-ui}#stamp{font:12px monospace;color:#a6dbed}
+#gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
+#gauges div{padding:5px 2px;text-align:center;background:#00000038;border-radius:8px}
+#gauges b{display:block;font:700 15px monospace;letter-spacing:0;color:#fff}
+#result,#jetNote,#deckNote,#tugNote,#catNote{margin:7px 0 0;color:#ffd9ae;font:500 11px/1.45 system-ui}
+#ops p.muted{margin:7px 0 0;color:#8fabc0;font:500 11px/1.45 system-ui}
+#pad{display:grid;grid-template-columns:repeat(3,58px);gap:5px;justify-content:center;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+#ops #pad button{min-height:46px;font-size:17px;touch-action:none}
+/* The scene controls keep their own ids from the sea viewer. */
+#ops #weather{position:static;width:auto;padding:0;background:none;border:0;border-radius:0;backdrop-filter:none;max-height:none;overflow:visible}
+#ops #weather small{display:inline;width:62px;flex:none}
+#ops #weather button{min-height:32px}
+#ops #weather #sunset[aria-pressed=true]{background:#ffc586;color:#362119}
+#ops #weather button[aria-pressed=true]{background:#ade8fa;color:#0b2c40}
+#ops #weather #light[aria-pressed=true]{background:#244557;color:#c9f2fe}
+nav{display:none}
+#toggle{left:12px;right:auto;bottom:max(12px,env(safe-area-inset-bottom))}
+@media(max-width:700px) and (orientation:portrait){
+ #ops{left:0;right:0;top:auto;bottom:0;width:auto;max-height:47dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ #ops header{padding:7px 10px 6px}
+ #toggle{bottom:auto;top:max(10px,env(safe-area-inset-top))}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #ops{right:6px;top:6px;width:min(300px,46vw);max-height:calc(100dvh - 12px)}
+ #ops header{padding:6px 9px 4px}#ops button{min-height:28px;padding:3px 7px}
 }
 </style>
-<section id="ops" aria-label="Flight sequences">
-<header>CVN 78 &nbsp; / &nbsp; FLIGHT DECK<button id="audio" aria-pressed="false">Sound off</button></header>
-<div class="row"><button id="explore" aria-pressed="true">Explore</button><button id="launch">Launch</button><button id="landing">Landing</button></div>
-<footer hidden><div class="row"><span id="phase"></span><span id="stamp"></span></div>
-<input type="range" min="0" step="0.01" value="0" id="seek" aria-label="Flight time">
-<div class="row"><button id="follow">Follow</button><button id="side">Side</button><button id="orbit">Free</button><button id="again">Replay</button></div></footer>
+<section id="ops" aria-label="Flight deck controls">
+<header><h1>FLIGHT DECK</h1><button id="audio" aria-pressed="false">Sound off</button><span id="pauseSlot"></span><button id="fold" aria-label="Collapse panel" aria-expanded="true">▾</button></header>
+<div id="tabs" role="tablist"></div>
+<div id="panels">
+<section data-tab="Flight">
+ <div class="row"><button id="explore" aria-pressed="true">Explore</button><button id="launch">Launch</button><button id="landing">Landing</button></div>
+ <div id="launchSetup"><h2>Catapult</h2><div class="row" id="catPick"></div><p id="catNote" hidden></p></div>
+ <h2 id="condTitle">Launch conditions</h2><div id="conditions"></div>
+ <footer hidden>
+  <h2>Flight</h2>
+  <div class="row"><span id="phase"></span><span id="stamp"></span></div>
+  <input type="range" min="0" step="0.01" value="0" id="seek" aria-label="Flight time">
+  <div id="gauges"></div>
+  <div class="row" id="rates"></div>
+  <div class="row"><button id="follow">Follow</button><button id="side">Side</button><button id="orbit">Free</button><button id="again">Replay</button></div>
+  <p id="result"></p>
+ </footer>
+</section>
+<section data-tab="Jet">
+ <h2>F/A-18F on deck</h2>
+ <div class="row"><select id="jetSpot" aria-label="Parked aircraft"></select></div>
+ <div class="row"><button id="jetTake" class="go">Take control</button><button id="jetLook">Look</button></div>
+ <p id="jetNote" hidden></p>
+ <div id="jetControls" hidden>
+  <h2>Presets</h2><div class="row" id="presets"></div>
+  <div id="jetSliders"></div>
+  <div class="row"><button id="jetLights" aria-pressed="false">Exterior lights</button></div>
+ </div>
+ <h2>Other aircraft · parked only</h2><div id="others"></div>
+</section>
+<section data-tab="Deck">
+ <h2>Aircraft lifts</h2><div id="lifts"></div>
+ <div class="row" style="margin-top:5px"><button id="liftsDown">Lower all</button><button id="liftsUp">Raise all</button></div>
+ <h2>Catapults and blast deflectors</h2><div id="cats"></div>
+ <p id="deckNote" hidden></p>
+</section>
+<section data-tab="Tractors">
+ <h2>Tow tractor A/S32A-49</h2>
+ <div class="row"><select id="tug" aria-label="Tractor"></select></div>
+ <div class="row"><button id="tugFollow" aria-pressed="true">Follow camera</button><button id="tugReset">Park it</button><button id="tugAll">Park all</button></div>
+ <div id="pad">
+  <span></span><button data-drive="1" aria-label="Drive forward">▲</button><span></span>
+  <button data-steer="1" aria-label="Steer left">◀</button><button data-drive="-1" aria-label="Reverse">▼</button><button data-steer="-1" aria-label="Steer right">▶</button>
+ </div>
+ <p class="muted">Hold the arrows, or use W A S D / arrow keys.</p>
+ <p id="tugNote" hidden></p>
+</section>
+<section data-tab="Scene">
+ <h2>Camera and ship</h2>
+ <div class="row" id="cameraSlot"></div>
+ <div id="speedSlot"></div>
+ <h2>Sea and light</h2>
+ <div id="weatherSlot"></div>
+</section>
+</div>
 </section>

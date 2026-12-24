@@ -1,623 +1,947 @@
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
-import { parseModel, DECK as deckLayer } from '../../Ocean/carrier.js'
-import { launch, landing } from '../../Simulation/Web/sim.js'
-import { jetSound, wake } from '../../Aircraft/F18F/Viewer/sound.js'
-import { deckSound } from '../../Simulation/Web/deck.js'
-import idle from '../../Aircraft/F18F/Viewer/sound/idle.mp3'
-import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
-import active from 'active-jet'
-import rig from '../../Aircraft/F18F/Web/F18F-rig.json'
+import { layouts } from '../../Ocean/jets.js'
 import placement from '../../Aircraft/Layout/Placement.json'
+import { createJet, PARKED } from './jet.js'
+import { createGround } from './ground.js'
+import { createAudio } from './audio.js'
+import { createMachinery } from './machinery.js'
+import { createFlight } from './flight.js'
+import { createTractors } from './tractors.js'
 
 const $ = (id) => document.getElementById(id),
-  V = (...args) => new THREE.Vector3(...args)
-const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
+  V = (...args) => new THREE.Vector3(...args),
   D = Math.PI / 180,
-  KT = 0.514444
-const L1 = placement.active_in_B.L1,
-  DECK = 20.02
-const TRACK = {
-  launch: { p: V(L1.x, 0, -L1.y), a: L1.heading * D },
-  landing: { p: V(60.83, 0, -1.83), a: 9.09 * D },
+  { clamp } = THREE.MathUtils
+const L1 = placement.active_in_B.L1
+const mark = (buttons, on) => {
+  for (const b of buttons) b.setAttribute('aria-pressed', b === on)
 }
-const WIRE = [0, 12.39, 25.3]
-const at = (m, s, off, h) =>
-  V(s, h + DECK, -off)
-    .applyAxisAngle(V(0, 1, 0), TRACK[m].a)
-    .add(TRACK[m].p)
-const mark = (ids, id) =>
-  ids.forEach((x) => $(x).setAttribute('aria-pressed', x === id))
-registerExperience(
-  async ({
+const make = (tag, attributes = {}, ...children) => {
+  const e = Object.assign(document.createElement(tag), attributes)
+  e.append(...children)
+  return e
+}
+const button = (text, onclick, attributes = {}) =>
+  make('button', { textContent: text, onclick, ...attributes })
+// A labelled slider. format turns the value into the readout.
+function slider(parent, label, { min, max, step, value, format }, input) {
+  const range = make('input', { type: 'range', min, max, step, value }),
+    out = make('output', { textContent: format(value) })
+  range.setAttribute('aria-label', label)
+  range.oninput = () => {
+    out.textContent = format(+range.value)
+    input(+range.value)
+  }
+  parent.append(make('label', { className: 'slide' }, label, range, out))
+  return (v) => {
+    range.value = v
+    out.textContent = format(v)
+  }
+}
+const percent = (v) => Math.round(v * 100) + '%'
+
+registerExperience(async (api) => {
+  const {
     model,
     cam,
     c,
     move,
     arrange,
     view: cameraView,
+    stand,
+    cameraTaken,
     shadows,
     deck: getDeck,
     play,
-  }) => {
-    const weather = $('weather'),
-      sceneButton = document.createElement('button')
-    sceneButton.id = 'sceneButton'
-    weather.prepend(sceneButton)
-    function compact(flag) {
-      weather.classList.toggle('compact', flag)
-      sceneButton.setAttribute('aria-expanded', !flag)
-      sceneButton.textContent = flag ? 'Sea & lighting  +' : 'Sea & lighting  −'
-    }
-    sceneButton.onclick = () => compact(!weather.classList.contains('compact'))
-    compact(innerWidth < 1000 || innerHeight < 690)
-    const jet = await parseModel(active),
-      jetRoot = new THREE.Group(),
-      node = {},
-      flames = [],
-      glow = []
-    jetRoot.add(jet)
-    model.add(jetRoot)
-    jetRoot.visible = false
-    jetRoot.rotation.order = 'YZX'
-    jet.traverse((o) => {
-      if (rig.nodes[o.name]) node[o.name] = o
-      if (!o.isMesh) return
-      o.castShadow = o.receiveShadow = true
-      const m = o.material
-      if (m.name === 'Glass' || m.name === 'HUD') {
-        m.transparent = true
-        m.opacity = 0.26
-        m.depthWrite = false
-        o.castShadow = false
-      }
-    })
-    const motion = model
-      .getObjectByName('CVN78_Ford')
-      .userData.motions.find((x) => x.id === 'shuttle_2')
-    const shuttle = model.getObjectByName(motion.node),
-      rest = shuttle.position.clone(),
-      axis = V().fromArray(motion.axis)
-    const effects = new THREE.Group()
-    model.add(effects)
-    const HALF = 16.67,
-      cables = [],
-      puffs = []
-    const scene = effects
-    const puffT = (() => {
-      const c = document.createElement('canvas')
-      c.width = c.height = 64
-      const x = c.getContext('2d'),
-        g = x.createRadialGradient(32, 32, 2, 32, 32, 31)
-      g.addColorStop(0, 'rgba(255,255,255,.8)')
-      g.addColorStop(1, 'rgba(255,255,255,0)')
-      x.fillStyle = g
-      x.fillRect(0, 0, 64, 64)
-      return new THREE.CanvasTexture(c)
-    })()
-    for (let i = 0; i < 14; i++) {
-      const s = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: puffT,
-          color: '#cfd4d6',
-          transparent: true,
-          depthWrite: false,
-        }),
-      )
-      s.visible = false
-      scene.add(s)
-      puffs.push(s)
-    }
-    for (let i = 0; i < 2; i++) {
-      const cable = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.045, 1, 10),
-        new THREE.MeshStandardMaterial({ color: 0xc4c8c6 }),
-      )
-      effects.add(cable)
-      cables.push(cable)
-    }
-    effects.visible = false
-    effects.traverse((o) => o.layers.set(deckLayer))
-    function span(m, a, b) {
-      m.position.copy(a).add(b).multiplyScalar(0.5)
-      m.scale.set(1, a.distanceTo(b), 1)
-      m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize())
-    }
-    const runs = { launch: launch(), landing: landing() }
-    let mode,
-      run,
-      t = 0,
-      duration = 0,
-      view = 'follow',
-      original = getDeck(),
-      ended = false
-    const MP3 = [idle.buffer, turbine.buffer]
-    // Adapted from the standalone viewer. Use the same pose tables and 60 Hz samples.
-    // Afterburner: nested additive cones with standing shock diamonds
-    const flameM = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      uniforms: { time: { value: 0 }, p: { value: 0 } },
-      vertexShader:
-        'varying vec2 u;varying vec3 n,e;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-m.xyz);gl_Position=projectionMatrix*m;}',
-      fragmentShader:
-        'varying vec2 u;varying vec3 n,e;uniform float time,p;void main(){float x=1.-u.y;float f=pow(abs(dot(n,e)),2.2);float d=pow(.5+.5*cos(x*30.+.6),3.);float fl=.9+.1*sin(time*70.+x*20.);vec3 c=mix(vec3(1.,.62,.28),vec3(.45,.42,1.),smoothstep(0.,.55,x));c=mix(c,vec3(1.,.8,.55),d*.6*(1.-x));gl_FragColor=vec4(c*1.25+d*.5,clamp(f*fl*p*pow(1.-x,1.4)*(.10+d*.55),0.,.8));}',
-    })
-    function flame(y, z) {
-      const g = new THREE.Group()
-      for (const [r, l] of [
-        [0.36, 4.6],
-        [0.2, 3.2],
-      ]) {
-        const c = new THREE.CylinderGeometry(r, r * 0.25, l, 28, 24, true)
-        c.rotateZ(-Math.PI / 2)
-        c.translate(-l / 2, 0, 0)
-        g.add(new THREE.Mesh(c, flameM))
-      }
-      const disc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.33, 28).rotateY(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({
-          color: '#ffb066',
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      )
-      disc.position.x = 0.75
-      g.add(disc)
-      glow.push(disc)
-      g.position.set(-5.95, y, z)
-      jet.add(g)
-      flames.push(g)
-    }
-    flame(2.12, 0.445)
-    flame(2.12, -0.445)
-    jetRoot.traverse((o) => o.layers.set(deckLayer))
-    // Pose tables: each control adds its own small rotation and shift to the nodes that it moves
-    const qa = new THREE.Quaternion(),
-      qb = new THREE.Quaternion()
-    function pose(p) {
-      for (const n in node) {
-        const o = node[n],
-          r = rig.nodes[n]
-        o.quaternion.fromArray(r.q)
-        o.position.fromArray(r.t)
-      }
-      for (const k in rig.props) {
-        const P = rig.props[k],
-          x = clamp(((p[k] ?? 0) - P.min) / (P.max - P.min), 0, 1) * (P.n - 1),
-          i = Math.min(P.n - 2, Math.floor(x)),
-          f = x - i
-        for (const n in P.nodes) {
-          const o = node[n],
-            d = P.nodes[n]
-          if (!o) continue
-          if (d.q) {
-            qa.fromArray(d.q, i * 4)
-            qb.fromArray(d.q, i * 4 + 4)
-            qa.set(
-              mix(qa.x, qb.x, f),
-              mix(qa.y, qb.y, f),
-              mix(qa.z, qb.z, f),
-              mix(qa.w, qb.w, f),
-            ).normalize()
-            o.quaternion.multiply(qa)
-          }
-          if (d.t) {
-            o.position.x += mix(d.t[i * 3], d.t[i * 3 + 3], f)
-            o.position.y += mix(d.t[i * 3 + 1], d.t[i * 3 + 4], f)
-            o.position.z += mix(d.t[i * 3 + 2], d.t[i * 3 + 5], f)
-          }
-        }
-      }
-      for (const n in node)
-        if (/Wheel/.test(n))
-          node[n].quaternion.multiply(
-            qa.setFromAxisAngle(
-              V(0, 0, 1),
-              -(p.roll_m || 0) / (/NLG/.test(n) ? 0.28 : 0.396),
-            ),
-          )
-    }
-    const val = (k, s = t) => {
-      const a = run[k],
-        x = clamp(s * 60, 0, a.length - 1.001),
-        i = Math.floor(x)
-      return mix(a[i], a[i + 1], x - i)
-    }
-    const jetAt = (s) => at(mode, val('x', s), 0, val('z', s))
-    // ---------------------------------------------------------------- sound: starts after a tap, silent while paused
-    let ctx,
-      eng,
-      deck,
-      heard = false,
-      prevT = 0,
-      prevRun,
-      nextS = 0
-    const camOld = V(),
-      jetOld = V(),
-      nz = V(),
-      off_ = V(),
-      rt = V(),
-      fw = V()
-    const spot = (p) => {
-      off_.copy(p).sub(cam.position)
-      const dist = off_.length()
-      return {
-        dist,
-        pan:
-          off_.dot(rt.set(1, 0, 0).applyQuaternion(cam.quaternion)) /
-          Math.max(dist, 4),
-      }
-    }
-    function events() {
-      // [time, sound, place, level, pitch]
-      const S = run.sum,
-        g = (a, ...b) => (a == null ? [] : [[a, ...b]])
-      if (mode === 'launch')
-        return [
-          [2.78, 'clank', 'jbd', 0.35, 0.8],
-          [3.0, 'latch', 'jet', 0.35, 1],
-          [S.t0, 'clank', 'jet', 0.65, 1.1],
-          [S.t0 + 0.01, 'thump', 'cat', 0.7, 1.2],
-          [S.rel, 'brake', 'cat', 1.5, 1],
-          ...g(S.off && S.off + 1.6, 'latch', 'jet', 0.3, 0.9),
-          ...g(S.off && S.off + 7.1, 'thump', 'jet', 0.35, 1.5),
-          [S.t0 + 5.7, 'clank', 'jbd', 0.4, 0.75],
-        ]
-      let n = null
-      for (let i = Math.ceil(S.td * 60); i < run.nc.length; i++)
-        if (run.nc[i] > 0.08) {
-          n = i / 60
-          break
-        }
-      return [
-        [S.td, 'chirp', 'jet', 1.0, 1],
-        [S.td + 0.035, 'chirp', 'jet', 0.8, 1.12],
-        [S.td, 'slam', 'jet', 1, 1],
-        [S.td + 0.032, 'slam', 'jet', 0.55, 1.12],
-        ...g(n, 'slam', 'jet', 0.5, 1.3),
-        ...g(n && n + 0.01, 'chirp', 'jet', 0.4, 1.3),
-        ...g(S.hit, 'wire', 'wire', 1.7, 1),
-        ...g(S.hit && S.hit + 0.02, 'clank', 'jet', 0.6, 0.8),
-        ...g(S.stop && S.stop + 0.25, 'clank', 'wire', 0.45, 0.7),
-        ...g(S.stop && S.stop + 4.0, 'latch', 'jet', 0.4, 0.8),
-        ...g(S.stop && S.stop + 11.0, 'clank', 'jet', 0.3, 1.5),
-      ]
-    }
-    function hear(at, playNow = true) {
-      const S = run.sum,
-        L = mode === 'launch',
-        j = nz.set(-6, 2.1, 0).applyMatrix4(jetRoot.matrixWorld),
-        e = spot(j)
-      off_.multiplyScalar(-1)
-      const angle =
-        Math.acos(
-          clamp(
-            off_.dot(fw.set(-1, 0, 0).transformDirection(jetRoot.matrixWorld)) /
-              Math.max(e.dist, 0.01),
-            -1,
-            1,
-          ),
-        ) / D
-      const gap = t - prevT,
-        jump = prevRun !== run || gap < -0.001 || gap > 0.4,
-        cut = jump || cam.position.distanceTo(camOld) - j.distanceTo(jetOld) > 5
-      camOld.copy(cam.position)
-      jetOld.copy(j)
-      const inside = view === 'pilot',
-        slo = false,
-        dv = (k) =>
-          (val(k, t + 0.02) - val(k, Math.max(0, t - 0.02))) /
-          (t < 0.02 ? t + 0.02 : 0.04),
-        x = val('x')
-      const E = {
-        dry: Math.max(
-          clamp(val('thr'), 0, 1) ** 0.55,
-          L || t > S.td ? 0 : 0.64,
-        ),
-        ab: val('ab'),
-      }
-      eng.update(
-        {
-          engines: [E, E],
-          dist: e.dist,
-          angle,
-          pan: e.pan,
-          air: false,
-          slow: slo,
-          inside,
-          cut,
-          quiet: jump,
-          front: 0.42,
-        },
-        at,
-      )
-      const w = S.wire >= 0 ? WIRE[S.wire] : 0,
-        on = t >= S.hit && !(t >= S.stop),
-        deckRoll = L
-          ? S.off && t > S.off
-            ? 0
-            : val('vdeck')
-          : t > S.td && !(S.off && t > S.off)
-            ? val('vdeck')
-            : 0
-      deck.update(
-        {
-          places: {
-            cat: spot(at_('launch', 6.62 + (L ? val('shut') : 0))),
-            jbd: spot(model.localToWorld(V(204, 21, -3.3))),
-            jet: spot(jetRoot.getWorldPosition(V())),
-            wire: spot(at_('landing', w)),
-          },
-          speeds: {
-            shuttle: L && t >= S.t0 ? Math.max(0, dv('shut')) : 0,
-            jbd: L ? dv('jbd') : 0,
-            gear: dv('gear'),
-            flaps: dv('flaps'),
-            fold: dv('fold'),
-            hook: L || t < S.stop ? 0 : dv('hook'),
-            pay: !L && on ? val('vdeck') : 0,
-          },
-          roll: deckRoll,
-          scrape:
-            !L &&
-            t > S.td &&
-            val('hook') > 0.3 &&
-            (S.hit == null || t < S.hit + 0.05)
-              ? 1
-              : 0,
-          wind: S.wind,
-          inside,
-          slow: slo,
-          cut,
-        },
-        at,
-      )
-      if (playNow && !jump)
-        for (const [a, n, p, g, r] of events())
-          if (a > prevT && a <= t)
-            n === 'slam'
-              ? deck.slam(g, at + 0.004, r, inside)
-              : deck.hit(n, p, g * (inside ? 0.6 : 1), at + 0.004, r)
-      prevT = t
-      prevRun = run
-    }
-    const at_ = (m, s) => model.localToWorld(at(m, s, 0, 0.3))
-    async function build(c) {
-      const [i, j] = await Promise.all(
-        MP3.map((b) => c.decodeAudioData(b.slice(0))),
-      ) // last stage: linear up to 0.7, then a soft knee that never passes 0.95
-      const pre = c.createGain(),
-        end = c.createWaveShaper(),
-        k = new Float32Array(4097)
-      for (let n = 0; n < 4097; n++) {
-        const x = (n / 2048 - 1) * 2.5,
-          a = Math.abs(x)
-        k[n] =
-          Math.sign(x) *
-          (a < 0.7 ? a : 0.7 + 0.25 * Math.tanh((a - 0.7) / 0.25))
-      }
-      pre.gain.value = 0.4
-      end.curve = k
-      pre.connect(end).connect(c.destination)
-      eng = jetSound(c, pre, { idle: i, turbine: j })
-      deck = deckSound(c, eng.bus, eng.noise, eng)
-    }
-    $('audio').onclick = async () => {
-      const btn = $('audio')
-      btn.disabled = true
-      try {
-        if (!ctx) {
-          wake()
-          ctx = new AudioContext()
-          await ctx.resume()
-          await build(ctx)
-        }
-        heard = !heard
-        if (heard) await ctx.resume()
-        else await ctx.suspend()
-        btn.setAttribute('aria-pressed', heard)
-        btn.textContent = heard ? 'Sound on' : 'Sound off'
-      } catch (e) {
-        btn.textContent = 'Audio unavailable'
-        console.warn(e)
-        heard = false
-      } finally {
-        btn.disabled = false
-      }
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (heard) document.hidden ? ctx.suspend() : ctx.resume()
-    })
-    function apply() {
-      const x = val('x'),
-        S = run.sum,
-        L = mode === 'launch'
-      jetRoot.position.copy(jetAt(t))
-      jetRoot.rotation.set(0, TRACK[mode].a, val('th'))
-      const roll_m = L
-        ? Math.min(x, S.offX ?? x)
-        : Math.max(0, x - val('x', S.td))
-      pose({
-        gear: val('gear'),
-        main_compress: val('mc'),
-        nose_compress: val('nc'),
-        launch_bar: val('bar'),
-        hook: val('hook'),
-        flaps: val('flaps'),
-        pitch: val('pitch'),
-        roll: val('roll'),
-        rudder: val('rudder'),
-        wing_fold: val('fold'),
-        roll_m,
+    fleet,
+    squad,
+    gear,
+    env,
+  } = api
+  const jet = await createJet(model),
+    audio = createAudio($('audio'))
+  const onDeck = createGround(model)
+  let dirtyRiders = true,
+    machinery,
+    flight
+  machinery = createMachinery(model, move, (id) => {
+    if (id.startsWith('lift_')) dirtyRiders = true
+    shadows.redraw()
+    paintDeck(id)
+  })
+  flight = createFlight({ model, jet, machinery, audio, supported: onDeck })
+
+  // arrange() raises deflector 2 for flight operations; keep the panel in step.
+  function layout(name, flying) {
+    arrange(name, flying)
+    machinery.set('deflector_2', name === 'flight' ? 50 : 0)
+    dirtyRiders = true
+  }
+
+  // ------------------------------------------------------------ lift footprints
+  model.updateMatrixWorld(true)
+  const inverse = model.matrixWorld.clone().invert()
+  const lifts = Object.values(machinery.parts)
+    .filter((p) => p.group === 'lifts')
+    .map((p) => {
+      const box = new THREE.Box3()
+      p.node.traverse((o) => {
+        if (!o.isMesh) return
+        o.geometry.computeBoundingBox()
+        box.union(
+          o.geometry.boundingBox
+            .clone()
+            .applyMatrix4(inverse.clone().multiply(o.matrixWorld)),
+        )
       })
-      const ab = val('ab')
-      flameM.uniforms.p.value = ab
-      flameM.uniforms.time.value = t
-      for (const f of flames)
-        f.children.forEach((c, i) => {
-          c.visible = i < 2 ? ab > 0.01 : true
-          if (i < 2) c.scale.x = 0.55 + 0.45 * ab + 0.03 * Math.sin(t * 61 + i)
+      box.expandByScalar(-1)
+      return { part: p, box }
+    })
+  // Height change of whatever stands at this point of the deck.
+  const height = (x, z) => {
+    for (const { part, box } of lifts)
+      if (x > box.min.x && x < box.max.x && z > box.min.z && z < box.max.z)
+        return -part.value
+    return 0
+  }
+
+  // Ground for tractors: the deck, and any lift that is up.
+  const supported = (x, z) =>
+    onDeck(x, z) ||
+    lifts.some(
+      ({ part, box }) =>
+        part.value < 0.02 &&
+        x > box.min.x - 1.2 &&
+        x < box.max.x + 1.2 &&
+        z > box.min.z - 1.2 &&
+        z < box.max.z + 1.2,
+    )
+
+  // ------------------------------------------------------------ parked aircraft
+  // The rigged jet stands in for one parked F/A-18F while it is under control.
+  const manual = { spot: null, at: null, values: {}, target: {}, lights: false }
+  let cleared = new Set()
+  function overrides() {
+    const jets = new Map(),
+      wing = new Map()
+    for (const [map, rows] of [
+      [jets, fleet.rows()],
+      [wing, squad.rows()],
+    ])
+      for (const r of rows)
+        map.set(r.spot, {
+          hidden: cleared.has(r.spot) || (map === jets && r.spot === manual.spot),
+          dy: height(r.at.x, r.at.z),
         })
-      for (const d of glow)
-        d.material.opacity = 0.05 + 0.25 * val('thr') + 0.7 * ab
-      const hz = L ? 0 : val('hz'),
-        w = S.wire
-      for (const cable of cables) cable.visible = hz > 0
-      if (hz > 0) {
-        const hook = at(mode, val('hx'), 0, hz)
-        span(cables[0], at(mode, WIRE[w], HALF, 0.06), hook)
-        span(cables[1], at(mode, WIRE[w], -HALF, 0.06), hook)
-      }
-      puffs.forEach((p, i) => {
-        const k = L || S.td == null ? -1 : t - S.td - Math.floor(i / 2) * 0.035,
-          sd = i % 2 ? 1 : -1
-        p.visible = k > 0 && k < 1.3
-        if (p.visible) {
-          const q = at(
-            mode,
-            val('x', S.td) + Math.floor(i / 2) * 1.7 - k * 9,
-            sd * 1.6 + Math.sin(i * 7) * k * 0.5,
-            0.25 + k * 1.1,
-          )
-          p.position.copy(q)
-          p.scale.setScalar(0.7 + k * 3.4)
-          p.material.opacity = 0.42 * (1 - k / 1.3)
-        }
-      })
-      // The ship is offset from the ocean origin and moves with the waves.
-      // Fade out deck motion as the aircraft leaves the immediate vicinity.
-      const free = L
-        ? smoothstep(t, S.off, S.off + 3)
-        : 1 - smoothstep(t, S.td - 4, S.td - 0.1)
-      if (free > 0) {
-        const world = jetRoot.position.clone().add(model.position)
-        jetRoot.position.lerp(model.worldToLocal(world), free)
-        const inv = model.getWorldQuaternion(new THREE.Quaternion()).invert()
-        jetRoot.quaternion.premultiply(new THREE.Quaternion().slerp(inv, free))
-      }
-      move('deflector_2', L ? 50 * val('jbd') : 50)
-      shuttle.position
-        .copy(rest)
-        .addScaledVector(axis, L ? clamp(val('shut'), 0, motion.max) : 0)
-      jetRoot.updateWorldMatrix(true, true)
-      if (view !== 'orbit') {
-        const w = jetRoot.getWorldPosition(V()),
-          wide = clamp(1.2 / cam.aspect, 1, 1.65)
-        const offset = view === 'side' ? V(6, 6, 31) : V(-29, 8, L ? 12 : 4)
-        offset.multiplyScalar(wide).applyAxisAngle(V(0, 1, 0), TRACK[mode].a)
-        cam.position.copy(w).add(offset)
-        c.target.copy(w).y += 3.4
-        cam.fov = cam.aspect < 1 ? 58 : 40
-        cam.updateProjectionMatrix()
-        cam.lookAt(c.target)
-      }
-      $('phase').textContent = ended
-        ? 'Complete'
-        : L
-          ? t < S.t0
-            ? 'On deck'
-            : t < S.off
-              ? 'Launching'
-              : 'Climb'
-          : t < S.td
-            ? 'Approach'
-            : t < S.stop
-              ? 'Touchdown'
-              : 'On deck'
-      $('stamp').textContent = t.toFixed(1) + ' / ' + duration.toFixed(1) + ' s'
-      $('seek').value = t
+    fleet.override(jets)
+    squad.override(wing)
+    shadows.redraw()
+  }
+  // Parked aircraft that stand in the way of a launch from catapult n.
+  function obstructions(n) {
+    const track = flight.catapults[n],
+      end = track.end + 8,
+      c0 = Math.cos(track.a),
+      s0 = Math.sin(track.a),
+      found = new Set()
+    for (const r of [...fleet.rows(), ...squad.rows()]) {
+      const dx = r.at.x - track.p.x,
+        dz = r.at.z - track.p.z,
+        along = dx * c0 - dz * s0,
+        across = dx * s0 + dz * c0
+      if (along > -12 && along < end && Math.abs(across) < 12) found.add(r.spot)
     }
-    function choose(key) {
-      view = key
-      c.enabled = !mode || view === 'orbit'
-      mark(['follow', 'side', 'orbit'], key)
-    }
-    function stop() {
-      if (!mode) return
-      mode = null
-      effects.visible = jetRoot.visible = false
-      shuttle.position.copy(rest)
-      eng?.setVolume(0)
-      arrange(original)
-      c.enabled = true
-      $('ops').querySelector('footer').hidden = true
-      mark(['explore', 'launch', 'landing'], 'explore')
-      cameraView(document.querySelector('nav select').value)
-    }
-    function start(key) {
-      if (!mode) original = getDeck()
-      compact(true)
-      mode = key
-      run = runs[key]
-      t = 0
-      ended = false
-      prevRun = null
-      duration = run.x.length / 60
-      $('seek').max = duration
-      effects.visible = jetRoot.visible = true
-      arrange('flight', true)
-      choose('follow')
-      mark(['explore', 'launch', 'landing'], key)
-      $('ops').querySelector('footer').hidden = false
-      play()
-      apply()
-      shadows.redraw()
-    }
-    function seek(x) {
-      if (mode) {
-        t = clamp(x, 0, duration)
-        ended = t >= duration
-        apply()
-        shadows.redraw()
+    return found
+  }
+
+  // ------------------------------------------------------------ camera
+  let watch = null // () => ship position that the free camera keeps in view
+  const last = V()
+  function lookAt(point, heading, distance, lift = 0.32) {
+    const narrow = clamp(1.25 / cam.aspect, 1, 1.9),
+      d = distance * narrow,
+      a = heading + 38 * D,
+      // Points are given in the model's coordinates; the camera stands in the ship's.
+      target = point.clone().add(model.position)
+    target.y += 1.6
+    // On an upright phone the panel covers the lower half, so aim below the subject.
+    if (cam.aspect < 0.8) target.y -= d * 0.13
+    stand(
+      target.clone().add(V(Math.cos(a) * d, d * lift, -Math.sin(a) * d)),
+      target,
+      40,
+    )
+  }
+  function focus(point, heading, distance, lift) {
+    watch = null
+    cameraTaken()
+    lookAt(point(), heading, distance, lift)
+  }
+  function follow(point, heading, distance) {
+    focus(point, heading, distance, 0.5)
+    watch = point
+    last.copy(point())
+  }
+
+  // ------------------------------------------------------------ flight panel
+  let view = 'follow',
+    original = getDeck(),
+    rate = 1,
+    ended = false
+  const setup = {
+    launch: [
+      ['mass', 'Gross weight', 20000, 29900, 100, (v) => (v / 1000).toFixed(1) + ' t'],
+      ['wind', 'Wind on deck', 0, 35, 1, (v) => v + ' kn'],
+    ],
+    landing: [
+      ['mass', 'Landing weight', 17000, 22000, 100, (v) => (v / 1000).toFixed(1) + ' t'],
+      ['wind', 'Wind on deck', 0, 35, 1, (v) => v + ' kn'],
+      ['aim', 'Touchdown', -15, 25, 1, (v) => (v > 0 ? '+' : '') + v + ' m'],
+    ],
+  }
+  let shown = 'launch'
+  function conditions(key) {
+    shown = key
+    const box = $('conditions')
+    box.textContent = ''
+    $('condTitle').textContent =
+      key === 'launch' ? 'Launch conditions' : 'Landing conditions'
+    $('launchSetup').hidden = key !== 'launch'
+    for (const [name, label, min, max, step, format] of setup[key]) {
+      slider(
+        box,
+        label,
+        { min, max, step, value: flight.settings[key][name], format },
+        (v) => (flight.settings[key][name] = v),
+      )
+      box.querySelector('label:last-child input').onchange = () => {
+        if (flight.mode() === key) start(key)
       }
     }
-    for (const key of Object.keys(runs)) $(key).onclick = () => start(key)
-    for (const key of ['orbit', 'side', 'follow'])
-      $(key).onclick = () => choose(key)
-    $('explore').onclick = stop
-    $('again').onclick = () => start(mode)
-    $('seek').oninput = (e) => seek(+e.target.value)
-    const nav = document.querySelector('nav')
-    new MutationObserver(() => ($('ops').hidden = nav.hidden)).observe(nav, {
-      attributes: true,
-      attributeFilter: ['hidden'],
+  }
+  const catButtons = [1, 2, 3, 4].map((n) =>
+    button(String(n), () => {
+      flight.settings.catapult = n
+      mark(catButtons, catButtons[n - 1])
+      if (flight.mode() === 'launch') start('launch')
+    }),
+  )
+  $('catPick').append(...catButtons)
+  mark(catButtons, catButtons[1])
+  const rateButtons = [0.25, 0.5, 1, 2].map((r) =>
+    button(r + '×', () => {
+      rate = r
+      mark(rateButtons, rateButtons[[0.25, 0.5, 1, 2].indexOf(r)])
+    }),
+  )
+  $('rates').append(...rateButtons)
+  mark(rateButtons, rateButtons[2])
+  const gauges = ['airspeed kn', 'height m', 'g', 'pitch °'].map((name) => {
+    const value = make('b', { textContent: '0' })
+    $('gauges').append(make('div', {}, value, make('small', { textContent: name })))
+    return value
+  })
+  function summary() {
+    const s = flight.solve(flight.mode()).sum
+    if (flight.mode() === 'launch')
+      return `Catapult ${flight.catapult()}: ${(s.endAir / 0.514444).toFixed(0)} kn airspeed needed at the end, ${s.peak.toFixed(1)} g peak, settles ${Math.max(0, -s.minZ).toFixed(1)} m below deck level off the edge.`
+    if (s.bolter)
+      return `Bolter: the hook passes all three wires and the jet goes around. Touch down earlier to trap.`
+    return `Catches wire ${s.wire + 1}. The arresting gear is tuned to stop it in ${s.stopRun.toFixed(0)} m, ${s.peak.toFixed(1)} g peak.`
+  }
+  function paintFlight() {
+    const t = flight.time(),
+      r = flight.readings()
+    $('phase').textContent = flight.phase()
+    $('stamp').textContent =
+      t.toFixed(1) + ' / ' + flight.duration().toFixed(1) + ' s'
+    $('seek').value = t
+    gauges[0].textContent = r.speed.toFixed(0)
+    const tenth = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)
+    gauges[1].textContent = tenth(r.height)
+    gauges[2].textContent = tenth(r.g)
+    gauges[3].textContent = tenth(r.pitch)
+  }
+  function chase() {
+    if (view !== 'orbit') {
+      const w = jet.root.getWorldPosition(V()),
+        wide = clamp(1.2 / cam.aspect, 1, 1.65),
+        L = flight.mode() === 'launch'
+      const offset = view === 'side' ? V(6, 6, 31) : V(-29, 8, L ? 12 : 4)
+      offset.multiplyScalar(wide).applyAxisAngle(V(0, 1, 0), flight.heading())
+      cam.position.copy(w).add(offset)
+      c.target.copy(w).y += 3.4
+      if (cam.aspect < 0.8 && !$('ops').classList.contains('min'))
+        c.target.y -= offset.length() * 0.12
+      cam.fov = cam.aspect < 1 ? 58 : 40
+      cam.updateProjectionMatrix()
+      cam.lookAt(c.target)
+    }
+  }
+  function choose(key) {
+    view = key
+    c.enabled = !flight.mode() || view === 'orbit'
+    mark([$('follow'), $('side'), $('orbit')], $(key))
+  }
+  const modeButtons = () => [$('explore'), $('launch'), $('landing')]
+  function stop() {
+    if (!flight.mode()) return
+    flight.stop()
+    cleared = new Set()
+    $('catNote').hidden = true
+    layout(original)
+    c.enabled = true
+    $('ops').querySelector('footer').hidden = true
+    mark(modeButtons(), $('explore'))
+    cameraView($('camera').value)
+    paintAll()
+  }
+  function start(key) {
+    release()
+    watch = null
+    if (!flight.mode()) original = getDeck()
+    tractors.reset(true)
+    layout('flight', true)
+    cleared = key === 'launch' ? obstructions(flight.settings.catapult) : new Set()
+    overrides()
+    const count = cleared.size
+    $('catNote').hidden = key !== 'launch' || !count
+    $('catNote').textContent = `${count} parked aircraft removed to clear this catapult.`
+    ended = false
+    play()
+    flight.start(key)
+    paintAll()
+    conditions(key)
+    choose(view === 'orbit' ? 'follow' : view)
+    mark(modeButtons(), $(key))
+    $('seek').max = flight.duration()
+    $('ops').querySelector('footer').hidden = false
+    $('result').textContent = summary()
+    chase()
+    paintFlight()
+    shadows.redraw()
+  }
+  function seek(x) {
+    if (!flight.mode()) return
+    flight.seek(x)
+    ended = flight.ended()
+    chase()
+    paintFlight()
+    shadows.redraw()
+  }
+  for (const key of ['launch', 'landing']) $(key).onclick = () => start(key)
+  for (const key of ['orbit', 'side', 'follow']) $(key).onclick = () => choose(key)
+  $('explore').onclick = stop
+  $('again').onclick = () => start(flight.mode())
+  $('seek').oninput = (e) => seek(+e.target.value)
+
+  // ------------------------------------------------------------ jet panel
+  // name, label, limits, seconds for the full travel
+  const CONTROLS = [
+    ['Airframe'],
+    ['wing_fold', 'Wing fold', 0, 1, 8],
+    ['canopy', 'Canopy', 0, 1, 4],
+    ['hook', 'Tail hook', 0, 1, 2],
+    ['launch_bar', 'Launch bar', 0, 1, 1],
+    ['gear', 'Gear retract', 0, 1, 6],
+    ['Flight controls'],
+    ['flaps', 'Flaps', 0, 1, 3],
+    ['pitch', 'Pitch', -1, 1, 0.5],
+    ['roll', 'Roll', -1, 1, 0.5],
+    ['rudder', 'Rudder', -1, 1, 0.5],
+    ['steer', 'Nose wheel', -1, 1, 0.8],
+    ['Struts and engines'],
+    ['main_compress', 'Main struts', 0, 1, 1.5],
+    ['nose_compress', 'Nose strut', 0, 1, 1.5],
+    ['throttle', 'Throttle', 0, 1, 1.5],
+    ['ab', 'Afterburner', 0, 1, 0.8],
+  ]
+  const rest = Object.fromEntries(
+    CONTROLS.filter((x) => x[1]).map((x) => [x[0], PARKED[x[0]] || 0]),
+  )
+  const dials = {}
+  for (const [name, label, min, max] of CONTROLS) {
+    if (!label) {
+      $('jetSliders').append(make('h2', { textContent: name }))
+      continue
+    }
+    dials[name] = slider(
+      $('jetSliders'),
+      label,
+      {
+        min,
+        max,
+        step: 0.01,
+        value: rest[name],
+        format: min < 0 ? (v) => (v > 0 ? '+' : '') + v.toFixed(2) : percent,
+      },
+      (v) => {
+        manual.target[name] = v
+        // The afterburner lights only at full military power.
+        if (name === 'ab' && v > 0) target({ throttle: 1 })
+        if (name === 'throttle' && v < 1) target({ ab: 0 })
+      },
+    )
+  }
+  function target(values) {
+    Object.assign(manual.target, values)
+    for (const k in values) dials[k](values[k])
+  }
+  const presets = {
+    Parked: rest,
+    'Ready to launch': {
+      ...rest,
+      wing_fold: 0,
+      flaps: 0.62,
+      launch_bar: 1,
+    },
+    'Recovery': { ...rest, wing_fold: 0, flaps: 1, hook: 1 },
+    'Pilot boarding': { ...rest, canopy: 1 },
+  }
+  $('presets').append(
+    ...Object.entries(presets).map(([name, p]) => button(name, () => target(p))),
+  )
+  // Parked F/A-18F of the current deck layout, plus the catapult 2 position.
+  function spots() {
+    const rows = fleet
+      .rows()
+      .map((r) => ({
+        spot: r.spot,
+        modex: r.modex,
+        x: r.at.x,
+        z: r.at.z,
+        heading: r.heading * D,
+        spread: r.spread,
+      }))
+      .filter((r) => r.spot !== 'L1')
+    rows.push({
+      spot: 'L1',
+      modex: L1.modex,
+      x: L1.x,
+      z: -L1.y,
+      heading: L1.heading * D,
+      spread: true,
     })
-    $('ops').hidden = nav.hidden
-    if (location.search.includes('qa'))
-      window.flightQA = {
-        start,
-        stop,
-        seek,
-        state: () => ({
-          mode,
-          t,
-          view,
-          nodes: Object.keys(node).length,
-          jet: jetRoot.position.toArray(),
-          slide: shuttle.position.distanceTo(rest),
-          audio: ctx?.state,
-        }),
-      }
-    return {
+    return rows
+  }
+  const spotLabel = (s) =>
+    s.spot === 'L1' ? 'Catapult 2 position' : `Aircraft ${s.modex} · spot ${s.spot}`
+  function listSpots() {
+    const select = $('jetSpot'),
+      keep = select.value
+    select.replaceChildren(
+      ...spots().map((s) => new Option(spotLabel(s), s.spot)),
+    )
+    if ([...select.options].some((o) => o.value === keep)) select.value = keep
+  }
+  const chosen = () => spots().find((s) => s.spot === $('jetSpot').value)
+  const deckPoint = (x, z) => () => V(x, 20 + height(x, z), z)
+  function take() {
+    stop()
+    const s = chosen()
+    Object.assign(manual, { spot: s.spot, at: s })
+    manual.values = { ...rest, wing_fold: s.spread ? 0 : 1 }
+    manual.target = {}
+    target(manual.values)
+    jet.root.visible = true
+    jet.root.quaternion.identity()
+    jet.root.rotation.set(0, s.heading, 0)
+    overrides()
+    poseManual(0)
+    $('jetControls').hidden = false
+    $('jetTake').textContent = 'Release'
+    $('jetNote').hidden = false
+    $('jetNote').textContent =
+      'The detailed model stands in for this aircraft. It always carries number 202. Sliders move it without collision checks.'
+    focus(deckPoint(s.x, s.z), s.heading, 27)
+  }
+  function release() {
+    if (!manual.spot) return
+    manual.spot = null
+    jet.root.visible = false
+    manual.lights = false
+    $('jetLights').setAttribute('aria-pressed', false)
+    $('jetControls').hidden = $('jetNote').hidden = true
+    $('jetTake').textContent = 'Take control'
+    audio.engine?.setVolume(0)
+    overrides()
+  }
+  $('jetTake').onclick = () => (manual.spot ? release() : take())
+  $('jetSpot').onchange = () => {
+    if (manual.spot) {
+      release()
+      take()
+    }
+  }
+  $('jetLook').onclick = () => {
+    const s = chosen()
+    focus(deckPoint(s.x, s.z), s.heading, 27)
+  }
+  $('jetLights').onclick = () => {
+    manual.lights = !manual.lights
+    $('jetLights').setAttribute('aria-pressed', manual.lights)
+  }
+  let clock = 0
+  function poseManual(dt) {
+    const v = manual.values,
+      s = manual.at
+    let moving = false
+    for (const [name, label, min, max, seconds] of CONTROLS) {
+      if (!label || !(name in manual.target)) continue
+      const step = ((max - min) / seconds) * dt,
+        next = v[name] + clamp(manual.target[name] - v[name], -step, step)
+      if (next !== v[name]) moving = true
+      v[name] = next
+    }
+    clock += dt
+    jet.root.position.set(s.x, 20.02 + height(s.x, s.z), s.z)
+    jet.pose(v)
+    jet.engines(v.ab, v.throttle, clock)
+    jet.petals(v.ab > 0.01 ? 1 : 1 - 2 * v.throttle)
+    jet.light(manual.lights ? 1 : 0, v.wing_fold < 0.5, env(), cam.fov, clock)
+    jet.root.updateWorldMatrix(true, true)
+    if (moving) shadows.redraw()
+    return moving
+  }
+  function hearManual(paused) {
+    if (!audio.on || !audio.engine) return
+    const v = manual.values,
+      running = v.throttle > 0.01 || v.ab > 0.01
+    audio.engine.setVolume(running && !paused ? 0.52 : 0)
+    const p = V(-6, 2.1, 0).applyMatrix4(jet.root.matrixWorld).sub(cam.position),
+      dist = p.length(),
+      E = { dry: Math.max(v.throttle ** 0.55, 0.3), ab: v.ab }
+    audio.engine.update(
+      {
+        engines: [E, E],
+        dist,
+        angle:
+          Math.acos(
+            clamp(
+              -p.dot(V(-1, 0, 0).transformDirection(jet.root.matrixWorld)) /
+                Math.max(dist, 0.01),
+              -1,
+              1,
+            ),
+          ) / D,
+        pan:
+          p.dot(V(1, 0, 0).applyQuaternion(cam.quaternion)) / Math.max(dist, 4),
+        air: false,
+        front: 0.42,
+      },
+      audio.ctx.currentTime,
+    )
+  }
+  // E-2D and Seahawks have parked models only.
+  function listOthers() {
+    $('others').replaceChildren(
+      ...squad.rows().map((r) =>
+        make(
+          'div',
+          { className: 'card' },
+          make(
+            'div',
+            { className: 'row' },
+            make('span', {
+              textContent: `${r.type === 'E2D' ? 'E-2D Hawkeye' : 'MH-60' + r.type.at(-1) + ' Seahawk'} ${r.number}`,
+            }),
+            button('Look', () =>
+              focus(
+                deckPoint(r.at.x, r.at.z),
+                r.heading * D,
+                r.type === 'E2D' ? 34 : 25,
+              ),
+            ),
+          ),
+        ),
+      ),
+    )
+    if (!$('others').children.length)
+      $('others').append(make('small', { textContent: 'None on deck in this layout.' }))
+  }
+
+  // ------------------------------------------------------------ deck panel
+  const rows = {}
+  const title = (s) => s.replace(/^./, (x) => x.toUpperCase())
+  for (const { part } of lifts) {
+    const name = title(part.id.replace('lift_', '').replace('_', ' ')),
+      status = make('small'),
+      meter = make('meter', { min: 0, max: part.max }),
+      act = button('Lower', () => {
+        const down = part.run ? part.run.to > part.run.from : part.value > part.max / 2
+        show()
+        machinery.go(part.id, down ? 0 : part.max)
+      }),
+      show = () =>
+        focus(
+          () => V(part.rest.x, 18, part.rest.z),
+          part.rest.z > 0 ? -Math.PI / 2 : Math.PI / 2,
+          52,
+          0.75,
+        )
+    $('lifts').append(
+      make(
+        'div',
+        { className: 'card' },
+        make('div', { className: 'row' }, make('span', {}, name, status), button('Look', show), act),
+        meter,
+      ),
+    )
+    rows[part.id] = () => {
+      meter.value = part.value
+      status.textContent =
+        part.value < 0.01
+          ? 'At flight deck'
+          : part.value > part.max - 0.01
+            ? 'At hangar deck'
+            : part.value.toFixed(1) + ' m down'
+      const down = part.run ? part.run.to > part.run.from : part.value > part.max / 2
+      act.textContent = down ? 'Raise' : 'Lower'
+    }
+  }
+  $('liftsDown').onclick = () => {
+    for (const { part } of lifts) machinery.go(part.id, part.max)
+  }
+  $('liftsUp').onclick = () => {
+    for (const { part } of lifts) machinery.go(part.id, 0)
+  }
+  for (const n of [1, 2, 3, 4]) {
+    const deflector = machinery.parts['deflector_' + n],
+      shuttle = machinery.parts['shuttle_' + n],
+      status = make('small'),
+      look = () => {
+        const t = flight.catapults[n]
+        focus(
+          () => V(20, 20, 0).applyAxisAngle(V(0, 1, 0), t.a).add(t.p).setY(20),
+          t.a,
+          48,
+          0.55,
+        )
+      },
+      raise = button('Raise JBD', () => {
+        look()
+        machinery.go(deflector.id, deflector.value > 25 ? 0 : deflector.max)
+      }),
+      fire = button(
+        'Shoot',
+        () => {
+          look()
+          machinery.shoot(n)
+          paintDeck(shuttle.id)
+        },
+        { className: 'go' },
+      )
+    $('cats').append(
+      make(
+        'div',
+        { className: 'card' },
+        make('div', { className: 'row' }, make('span', {}, 'Catapult ' + n, status), raise, fire),
+      ),
+    )
+    rows[deflector.id] = rows[shuttle.id] = () => {
+      const flying = flight?.mode() === 'launch' && flight.catapult() === n,
+        busy = machinery.shooting(n)
+      raise.disabled = fire.disabled = flying || busy
+      raise.textContent = deflector.value > 25 ? 'Lower JBD' : 'Raise JBD'
+      status.textContent = flying
+        ? 'In use by the launch'
+        : shuttle.value > 0.1
+          ? `Shuttle at ${shuttle.value.toFixed(0)} m`
+          : deflector.value < 0.5
+            ? 'Deflector down'
+            : `Deflector ${deflector.value.toFixed(0)}°`
+    }
+  }
+  function paintDeck(id) {
+    rows[id]?.()
+  }
+  const paintAll = () => Object.values(rows).forEach((f) => f())
+
+  // ------------------------------------------------------------ tractors
+  const tractors = createTractors({
+    gear,
+    model,
+    supported,
+    // Footprints of the aircraft on deck, in ship coordinates.
+    aircraft: () => {
+      const boxes = [
+        ...fleet.rows().map((r) => ({
+          a: r,
+          nose: 10,
+          tail: -8,
+          half: r.spread ? 7 : 4.8,
+          label: 'aircraft ' + r.modex,
+        })),
+        ...squad.rows().map((r) => ({
+          a: r,
+          nose: r.type === 'E2D' ? 8 : 7,
+          tail: r.type === 'E2D' ? -10 : -9,
+          half: r.type === 'E2D' ? 4.6 : 2.4,
+          label: r.type + ' ' + r.number,
+        })),
+      ]
+      return boxes
+        .filter((b) => !cleared.has(b.a.spot))
+        .map((b) => ({
+          ...b,
+          x: b.a.at.x,
+          z: b.a.at.z,
+          dy: b.a.at.y - 20,
+          heading: b.a.heading * D,
+        }))
+    },
+    changed: () => {
+      shadows.redraw()
+      paintTug()
+    },
+  })
+  $('tug').append(
+    new Option('Select a tractor…', ''),
+    ...tractors.list.map((t) => new Option('Tractor ' + t.name, t.id)),
+  )
+  const tugPoint = () => {
+    const t = tractors.current()
+    return V(t.x, 20 + t.dy, t.z)
+  }
+  let tugFollows = true
+  function followTug() {
+    const t = tractors.current()
+    if (!t) return
+    if (tugFollows) follow(tugPoint, t.heading + Math.PI - 38 * D, 17)
+    else watch = null
+  }
+  function drive(id) {
+    stop()
+    tractors.select(id)
+    followTug()
+  }
+  function paintTug() {
+    const t = tractors.current()
+    $('tug').value = t?.id || ''
+    $('tugReset').disabled = !t
+    for (const b of $('pad').querySelectorAll('button')) b.disabled = !t
+  }
+  $('tug').onchange = (e) => drive(e.target.value)
+  $('tugFollow').onclick = () => {
+    tugFollows = !tugFollows
+    $('tugFollow').setAttribute('aria-pressed', tugFollows)
+    followTug()
+  }
+  $('tugReset').onclick = () => {
+    tractors.reset(false)
+    followTug()
+  }
+  $('tugAll').onclick = () => {
+    watch = null
+    tractors.reset(true)
+    dirtyRiders = true
+  }
+  // Held buttons and keys add up to one drive and one steer value.
+  const held = new Map()
+  function input() {
+    for (const axis of ['drive', 'steer'])
+      tractors.input[axis] = clamp(
+        [...held.values()]
+          .filter((h) => h.axis === axis)
+          .reduce((s, h) => s + h.value, 0),
+        -1,
+        1,
+      )
+  }
+  const hold = (key, axis, value) => {
+    held.set(key, { axis, value })
+    input()
+  }
+  const let_go = (key) => {
+    held.delete(key)
+    input()
+  }
+  for (const b of $('pad').querySelectorAll('button')) {
+    const axis = b.dataset.drive ? 'drive' : 'steer',
+      value = +(b.dataset.drive || b.dataset.steer)
+    b.onpointerdown = (e) => {
+      b.setPointerCapture(e.pointerId)
+      hold(b, axis, value)
+    }
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => let_go(b)
+    b.oncontextmenu = (e) => e.preventDefault()
+  }
+  const KEYS = {
+    w: ['drive', 1],
+    arrowup: ['drive', 1],
+    s: ['drive', -1],
+    arrowdown: ['drive', -1],
+    a: ['steer', 1],
+    arrowleft: ['steer', 1],
+    d: ['steer', -1],
+    arrowright: ['steer', -1],
+  }
+  addEventListener('keydown', (e) => {
+    const k = KEYS[e.key.toLowerCase()]
+    if (!k || !tractors.current() || /INPUT|SELECT/.test(e.target.tagName)) return
+    e.preventDefault()
+    hold(e.key.toLowerCase(), ...k)
+  })
+  addEventListener('keyup', (e) => let_go(e.key.toLowerCase()))
+  addEventListener('blur', () => {
+    held.clear()
+    input()
+  })
+
+  // ------------------------------------------------------------ dock and tabs
+  $('pauseSlot').replaceWith($('pause'))
+  $('cameraSlot').append($('camera'))
+  const speed = $('speed').parentElement
+  speed.className = 'slide'
+  speed.prepend('Ship speed')
+  $('speedSlot').append(speed)
+  $('weatherSlot').append($('weather'))
+  const sections = [...$('panels').querySelectorAll('[data-tab]')]
+  const tabs = sections.map((s) =>
+    button(s.dataset.tab, () => tab(s.dataset.tab), { role: 'tab' }),
+  )
+  $('tabs').append(...tabs)
+  let active = 'Flight'
+  function fold(min) {
+    $('ops').classList.toggle('min', min)
+    $('fold').textContent = min ? '▴' : '▾'
+    $('fold').setAttribute('aria-expanded', !min)
+  }
+  function tab(name) {
+    if (name === active && !$('ops').classList.contains('min')) return fold(true)
+    fold(false)
+    active = name
+    sections.forEach((s, i) => {
+      s.hidden = s.dataset.tab !== name
+      tabs[i].setAttribute('aria-selected', s.dataset.tab === name)
+    })
+    if (name === 'Jet') {
+      listSpots()
+      listOthers()
+    }
+  }
+  $('fold').onclick = () => fold(!$('ops').classList.contains('min'))
+  sections.forEach((s, i) => {
+    s.hidden = i > 0
+    tabs[i].setAttribute('aria-selected', i === 0)
+  })
+  // The deck layout buttons of the sea viewer change what can be controlled.
+  for (const b of document.querySelectorAll('[data-deck]')) {
+    const original = b.onclick
+    b.onclick = () => {
+      stop()
+      release()
+      original()
+      machinery.set('deflector_2', b.dataset.deck === 'flight' ? 50 : 0)
+      dirtyRiders = true
+      cleared = new Set()
+      overrides()
+      listSpots()
+      listOthers()
+    }
+  }
+  $('camera').addEventListener('change', () => (watch = null))
+  const nav = document.querySelector('nav')
+  new MutationObserver(() => ($('ops').hidden = nav.hidden)).observe(nav, {
+    attributes: true,
+    attributeFilter: ['hidden'],
+  })
+  $('ops').hidden = nav.hidden
+  machinery.set('deflector_2', getDeck() === 'flight' ? 50 : 0)
+  conditions('launch')
+  paintAll()
+  paintTug()
+
+  if (location.search.includes('qa'))
+    window.flightQA = {
+      start,
       stop,
-      free: () => choose('orbit'),
-      tracking: () => mode && view !== 'orbit',
-      tick(dt, paused) {
-        if (!mode) return
-        if (!ended && dt) {
-          t = Math.min(duration, t + dt)
-          ended = t >= duration
-          shadows.redraw()
-        }
-        apply()
-        if (heard && eng && deck) {
-          eng.setVolume(paused || ended ? 0 : 0.52)
-          if (!paused && !ended) hear(ctx.currentTime, true)
-        }
+      seek,
+      state: () => ({
+        mode: flight.mode(),
+        t: flight.time(),
+        view,
+        nodes: jet.count,
+        jet: jet.root.position.toArray(),
+        slide: machinery.parts['shuttle_' + flight.catapult()].value,
+        audio: audio.ctx?.state,
+        parts: Object.fromEntries(
+          Object.values(machinery.parts).map((p) => [p.id, p.value]),
+        ),
+        manual: manual.spot && { ...manual.values },
+        tug: tractors.current() && {
+          x: tractors.current().x,
+          z: tractors.current().z,
+          dy: tractors.current().dy,
+          note: tractors.note(),
+        },
+      }),
+      // Where the controlled subject is drawn, -1..1 on both axes.
+      screen: () => {
+        const p = manual.spot
+          ? jet.root.getWorldPosition(V())
+          : model.localToWorld(tugPoint())
+        p.project(cam)
+        return [p.x, p.y]
+      },
+      step: (dt) => {
+        for (let t = 0; t < dt - 1e-9; t += 0.05) tick(Math.min(0.05, dt - t), false)
       },
     }
-  },
-)
+
+  function tick(dt, paused) {
+    machinery.step(dt)
+    if (tractors.step(dt)) shadows.redraw()
+    if (dirtyRiders) {
+      dirtyRiders = false
+      tractors.ride(height)
+      overrides()
+    }
+    const note = tractors.note()
+    $('tugNote').hidden = !note
+    $('tugNote').textContent = note
+    if (flight.mode()) {
+      if (!ended && dt) {
+        flight.advance(dt * rate)
+        ended = flight.ended()
+        shadows.redraw()
+        flight.apply()
+        paintFlight()
+      } else flight.apply()
+      chase()
+      if (audio.on && audio.engine) {
+        audio.engine.setVolume(paused || ended ? 0 : 0.52)
+        if (!paused && !ended) flight.hear(cam, view, rate < 1)
+      }
+    } else if (manual.spot) {
+      poseManual(dt)
+      hearManual(paused)
+    }
+    if (watch && !flight.mode()) {
+      // Keep the chosen orbit while the subject moves, in ship coordinates.
+      const now = watch(),
+        shift = now.clone().sub(last).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()))
+      last.copy(now)
+      cam.position.add(shift)
+      c.target.add(shift)
+      cam.lookAt(c.target)
+    }
+  }
+
+  return {
+    stop: () => {
+      stop()
+      release()
+    },
+    free: () => {
+      watch = null
+      choose('orbit')
+    },
+    // Close views need a near plane close to the camera.
+    tracking: () =>
+      (flight.mode() && view !== 'orbit') ||
+      cam.position.distanceTo(c.target) < 60,
+    tick,
+  }
+})

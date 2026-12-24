@@ -25,17 +25,25 @@ export async function wing(anisotropy){
   if(version==='light'){const s=make(shade,k.shadow);s.castShadow=s.isShade=true;s.visible=false}
  })
  const shadow={get visible(){return shades()[0].visible},set visible(on){for(const s of shades())s.visible=on}},shades=()=>Object.values(kinds).flatMap(k=>k.shadow)
- let list=[],stale=false
+ let list=[],all=[],over=new Map(),stale=false
  const eye=new T.Vector3(),M=new T.Matrix4()
  function fill(meshes,rows){for(const mesh of meshes){rows.forEach((r,i)=>mesh.setMatrixAt(i,M.multiplyMatrices(r.matrix,mesh.userData.base)));mesh.count=rows.length;mesh.instanceMatrix.needsUpdate=true}}
  function show(name){
-  for(const n of Object.values(numbers))n.visible=false
-  list=Object.entries(sets[name]).map(([spot,p])=>{
+  all=Object.entries(sets[name]).map(([spot,p])=>{
    const kind=p.type+'_'+p.pose,at=new T.Vector3(p.x,20,-p.y),matrix=new T.Matrix4().makeRotationY(p.heading*D).setPosition(at),n=numbers[p.type+'_'+p.number]
    if(!kinds[kind]||!n)throw Error('No model for '+spot)
-   n.matrix.multiplyMatrices(matrix,n.userData.base);n.visible=true
-   return {spot,kind,at,matrix,near:false}
+   return {spot,kind,at,matrix,plate:n,type:p.type,number:p.number,heading:p.heading,near:false}
   })
+  build()
+ }
+ // Same contract as jets.override: spot -> {hidden,dy}.
+ function build(){
+  for(const n of Object.values(numbers))n.visible=false
+  list=all.filter(r=>!over.get(r.spot)?.hidden)
+  for(const r of list){
+   r.at.y=20+(over.get(r.spot)?.dy||0);r.matrix.elements[13]=r.at.y
+   r.plate.matrix.multiplyMatrices(r.matrix,r.plate.userData.base);r.plate.visible=true
+  }
   for(const kind in kinds)fill(kinds[kind].shadow,list.filter(r=>r.kind===kind))
   stale=true
  }
@@ -49,5 +57,5 @@ export async function wing(anisotropy){
   stale=false
   for(const kind in kinds){const all=list.filter(r=>r.kind===kind);fill(kinds[kind].near,all.filter(r=>r.near));fill(kinds[kind].light,all.filter(r=>!r.near))}
  }
- return {group,show,update,shadow,state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,update,shadow,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

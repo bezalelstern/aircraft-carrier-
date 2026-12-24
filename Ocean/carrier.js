@@ -31,22 +31,55 @@ export async function carrier(renderer){
  root.add(equipment(await parseModel(gear),anisotropy))
  return root
 }
-// Parked tractors never move here. Draw repeated shapes as instances and
-// merge the rest per material.
+// Parked tractors are drawn as instances and merged meshes. One that has to move
+// (driven by the user, or standing on a lift) is taken out and drawn on its own.
 function equipment(scene,anisotropy){
  scene.updateMatrixWorld(true)
- const group=new T.Group(),shapes=new Map(),single=new Map()
- group.name='Equipment'
- scene.traverse(o=>{if(o.isMesh)shapes.set(o.geometry,[...shapes.get(o.geometry)||[],o])})
- for(const [geometry,list] of shapes){
-  if(list.length<2){const m=list[0].material;single.set(m,[...single.get(m)||[],list[0]]);continue}
-  const mesh=new T.InstancedMesh(geometry,list[0].material,list.length)
-  list.forEach((o,i)=>mesh.setMatrixAt(i,o.matrixWorld))
-  mesh.computeBoundingSphere();group.add(mesh)
+ const group=new T.Group(),parked=new T.Group(),loose=new Map()
+ group.name='Equipment';group.add(parked)
+ const all=scene.getObjectByName('CVN78_Equipment').children
+ const dress=o=>{finish(o,anisotropy);o.castShadow=true;o.layers.set(DECK)}
+ // Shared instance geometry stays; merged meshes and shade patches are freed.
+ function drop(o){
+  if(o.isInstancedMesh)o.dispose()
+  if(!o.userData.shared)o.geometry.dispose()
+  if(o.isShade){o.material.map.dispose();o.material.dispose()}
  }
- for(const [material,list] of single)group.add(new T.Mesh(mergeGeometries(list.map(plain)),material))
- group.add(contact(scene))
- for(const o of group.children){if(o.isShade)continue;finish(o,anisotropy);o.castShadow=true;o.layers.set(DECK)}
+ function rebuild(){
+  for(const o of parked.children)drop(o)
+  parked.clear()
+  const list=all.filter(t=>!loose.has(t.name)),shapes=new Map(),single=new Map()
+  for(const t of list)t.traverse(o=>{if(o.isMesh)shapes.set(o.geometry,[...shapes.get(o.geometry)||[],o])})
+  for(const [geometry,meshes] of shapes){
+   if(meshes.length<2){const m=meshes[0].material;single.set(m,[...single.get(m)||[],meshes[0]]);continue}
+   const mesh=new T.InstancedMesh(geometry,meshes[0].material,meshes.length)
+   meshes.forEach((o,i)=>mesh.setMatrixAt(i,o.matrixWorld))
+   mesh.computeBoundingSphere();mesh.userData.shared=true;parked.add(mesh)
+  }
+  for(const [material,meshes] of single)parked.add(new T.Mesh(mergeGeometries(meshes.map(plain)),material))
+  for(const o of parked.children)dress(o)
+  if(list.length)parked.add(contact(list))
+ }
+ rebuild()
+ group.tractors={
+  list:all.map(t=>({id:t.name,position:t.position.clone(),quaternion:t.quaternion.clone()})),
+  loose,
+  release(id){
+   if(loose.has(id))return loose.get(id)
+   const source=all.find(t=>t.name===id),free=source.clone(),shade=contact([source])
+   free.traverse(o=>{if(o.isMesh)dress(o)})
+   const local=new T.Matrix4();shade.getMatrixAt(0,local)
+   local.premultiply(source.matrixWorld.clone().invert());shade.setMatrixAt(0,local);shade.computeBoundingSphere()
+   free.add(shade);loose.set(id,free);group.add(free);rebuild()
+   return free
+  },
+  restore(id){
+   const free=loose.get(id)
+   if(!free)return
+   for(const o of free.children)if(o.isShade)drop(o)
+   group.remove(free);loose.delete(id);rebuild()
+  }
+ }
  return group
 }
 // Undo integer quantization before baking a world transform into positions.
@@ -62,11 +95,10 @@ function plain(o){
 }
 // A soft dark patch under each tractor. The ship-wide shadow map is too coarse
 // to close the gap between tires and deck.
-function contact(scene){
+function contact(list){
  const n=64,data=new Uint8Array(n*n*4),edge=v=>T.MathUtils.smoothstep(1-Math.abs(v*2-1),0,.36)
  for(let i=0;i<n*n;i++)data[i*4+3]=200*edge((i%n+.5)/n)*edge(((i/n|0)+.5)/n)
  const map=new T.DataTexture(data,n,n);map.magFilter=T.LinearFilter;map.needsUpdate=true
- const list=scene.getObjectByName('CVN78_Equipment').children
  const patch=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),list.length)
  const box=new T.Box3(),back=new T.Matrix4(),size=new T.Vector3(),mid=new T.Vector3()
  list.forEach((t,i)=>{
@@ -75,7 +107,7 @@ function contact(scene){
   box.getSize(size);box.getCenter(mid).setY(.03).applyMatrix4(t.matrixWorld)
   patch.setMatrixAt(i,new T.Matrix4().compose(mid,t.getWorldQuaternion(new T.Quaternion()),new T.Vector3(size.x*1.12,1,size.z*1.3)))
  })
- patch.computeBoundingSphere();patch.isShade=true;patch.layers.set(DECK);patch.renderOrder=1
+ patch.computeBoundingSphere();patch.isShade=true;patch.userData.shared=false;patch.layers.set(DECK);patch.renderOrder=1
  return patch
 }
 // Moving parts. The ship file lists every degree of freedom with its node,

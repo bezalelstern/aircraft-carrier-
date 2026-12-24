@@ -1,0 +1,24 @@
+{
+  "id": "I02",
+  "parent": "I01",
+  "track": "integration",
+  "date": "2026-12-24T00:39:09.831059+00:00",
+  "summary": "Control panel for flights from four catapults, jet controls, lifts carrying aircraft, deflectors and driveable tractors",
+  "camera": "Free",
+  "source": "Snapshots/I02.html",
+  "image": "Frames/I02.jpg",
+  "frame_sha256": "17b29967e9292558d63063958ac6cc0102a57a5cfe333a6ce86ca7ac1f3469ec",
+  "experience": "I02",
+  "ship": "E02",
+  "equipment": "Q01",
+  "aircraft": "G06",
+  "airwing": "W01",
+  "layout": "D21",
+  "seaBaseline": "S45",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 27326275,
+  "sha256": "0a4bf373105452aec4aa165de6256b7a6a5c4e93558868f980051cdec08fffeb"
+}

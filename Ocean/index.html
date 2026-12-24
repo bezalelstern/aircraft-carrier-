@@ -14,7 +14,7 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 #toggle{right:12px;padding:10px} [hidden]{display:none}
 @media(max-width:640px){nav{gap:6px;padding:6px;left:8px;transform:none}b{display:none}input{width:15vw}select{width:96px}}
 </style>
-<nav><b>CVN 78</b><select aria-label="Camera"></select><label><input type=range min=0 max=32 value=22 aria-label="Ship speed"><output>22 kn</output></label><button id=pause>Pause</button></nav>
+<nav><b>CVN 78</b><select id=camera aria-label="Camera"></select><label><input id=speed type=range min=0 max=32 value=22 aria-label="Ship speed"><output id=speedOut>22 kn</output></label><button id=pause>Pause</button></nav>
 <button id=toggle aria-label="Toggle controls">Hide</button>
 <style>
 #weather{position:fixed;left:16px;top:max(16px,env(safe-area-inset-top));padding:12px 14px;width:min(318px,calc(100vw - 58px));background:#081c2cd9;border:1px solid #dbf0ff40;border-radius:15px;backdrop-filter:blur(14px)}

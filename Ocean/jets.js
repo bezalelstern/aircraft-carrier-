@@ -75,7 +75,7 @@ export async function jets(anisotropy){
   }
  })
  for(const m of sets.catapult)m.castShadow=true
- let list=[],stale=true
+ let list=[],all=[],over=new Map(),stale=true
  const eye=new T.Vector3(),M=new T.Matrix4()
  function fill(meshes,rows){
   for(const mesh of meshes){
@@ -85,13 +85,20 @@ export async function jets(anisotropy){
   }
  }
  function show(name,flying=false){
-  list=Object.entries(layouts[name]).filter(([,p])=>!flying||p.wings!=='spread').map(([spot,p])=>{
+  all=Object.entries(layouts[name]).filter(([,p])=>!flying||p.wings!=='spread').map(([spot,p])=>{
    const i=numbers.numbers.indexOf(p.modex)
    if(i<0)throw Error('No painted number '+p.modex)
    const at=new T.Vector3(p.x,20,-p.y)
-   return {spot,at,near:false,spread:p.wings==='spread',active:spot in placement.active_in_B,offset:[i%numbers.columns*numbers.step[0],Math.floor(i/numbers.columns)*numbers.step[1]],
+   return {spot,at,near:false,heading:p.heading,modex:p.modex,spread:p.wings==='spread',active:spot in placement.active_in_B,offset:[i%numbers.columns*numbers.step[0],Math.floor(i/numbers.columns)*numbers.step[1]],
     matrix:new T.Matrix4().makeRotationY(p.heading*D).setPosition(at)}
   })
+  build()
+ }
+ // The integrated viewer hides an aircraft (it is replaced by the rigged model,
+ // or it blocks a catapult) or lowers it with a lift. spot -> {hidden,dy}.
+ function build(){
+  list=all.filter(r=>!over.get(r.spot)?.hidden)
+  for(const r of list){r.at.y=20+(over.get(r.spot)?.dy||0);r.matrix.elements[13]=r.at.y}
   shadow.count=0;list.filter(r=>!r.spread).forEach((r,i)=>{shadow.setMatrixAt(i,M.multiplyMatrices(r.matrix,shadow.userData.base));shadow.count=i+1})
   shadow.instanceMatrix.needsUpdate=true
   fill(sets.catapult,list.filter(r=>r.spread));lights.show(list);stale=true
@@ -110,5 +117,5 @@ export async function jets(anisotropy){
   const parked=list.filter(r=>!r.spread)
   fill(sets.medium,parked.filter(r=>r.near));fill(sets.light,parked.filter(r=>!r.near))
  }
- return {group,show,update,shadow,lights,state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,update,shadow,lights,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }
