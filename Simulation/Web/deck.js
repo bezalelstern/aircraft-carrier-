@@ -1,7 +1,7 @@
 // Carrier sounds for the launch and the landing: catapult, deflector, tires, arresting wire, aircraft mechanisms, wind and sea.
 // Everything is computed. Pitch and level follow speeds from the flight model. Independent of three.js.
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),SPEED=343
-export function deckSound(ctx,bus,noise,eng){                 // bus: node after the engine sound's own filter. noise(sec,f0,seed): seamless noise buffer
+export function deckSound(ctx,bus,noise,eng,sampled=false){                 // bus: node after the engine sound's own filter. noise(sec,f0,seed): seamless noise buffer
  const R=ctx.sampleRate,G=(v=0)=>{const g=ctx.createGain();g.gain.value=v;return g},F=(t,f,q=.7)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b}
  const loop=b=>{const s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.start(0,Math.random()*0+1);return s},osc=(t,f)=>{const o=ctx.createOscillator();o.type=t;o.frequency.value=f;o.start();return o}
  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/1073741823.5-1
@@ -31,7 +31,7 @@ export function deckSound(ctx,bus,noise,eng){                 // bus: node after
  layer('pay',P.wire.i,loop(N.mid),F('bandpass',300,2.2));layer('groan',P.wire.i,osc('sawtooth',34),F('lowpass',240))
  layer('wind',bus,loop(N.mid),F('bandpass',420,.45));layer('sea',bus,loop(N.low),F('lowpass',700));layer('cabin',bus,loop(N.hi),F('bandpass',1100,.6))
  const to=(p,v,at,k=.05)=>p.setTargetAtTime(v,at,k),L=(k,v,at,t)=>to(C[k].g.gain,v,at,t)
- return{
+ return{trapInput:P.jet.i,
   // the blow bypasses the limiter and pushes the other sounds down for a moment
   slam(gain,at,rate=1,inside=false){eng.duck(at,.30,.16);const s=ctx.createBufferSource(),g=G(gain);s.buffer=HIT.slam;s.playbackRate.value=rate;slamP.l.frequency.setValueAtTime(inside?700:Math.max(2500,slamP.f||9000),at);s.connect(g).connect(slamP.i);s.start(at)},
   hit(name,where,gain=1,at=ctx.currentTime,rate=1){const s=ctx.createBufferSource(),g=G(gain);s.buffer=HIT[name];s.playbackRate.value=rate;s.connect(g).connect(P[where].i);s.start(at)},
@@ -44,7 +44,7 @@ export function deckSound(ctx,bus,noise,eng){                 // bus: node after
    const j=Math.min(1,Math.abs(v.jbd)*2.6);L('hyd',.085*j,at,.08);L('hydn',.10*j,at,.08)
    const mo=Math.min(1,Math.abs(v.gear)*4+Math.abs(v.fold)*4+Math.abs(v.flaps)*2.2+Math.abs(v.hook)*.8);L('motor',.11*mo,at,.07);to(C.motor.src.frequency,235+90*mo,at,.15)
    L('roll',h*1.5*clamp(s.roll/70,0,1),at);L('scrape',h*.35*s.scrape,at,.03)
-   const p=clamp(v.pay/65,0,1.1);to(C.pay.fx[0].frequency,170+1500*p,at,.05);L('pay',h*1.7*Math.sqrt(p)*(p>.01),at);to(C.groan.src.frequency,28+62*p,at,.05);L('groan',h*.30*p,at)
+   const p=clamp(v.pay/65,0,1.1);to(C.pay.fx[0].frequency,170+1500*p,at,.05);L('pay',h*(sampled?.58:1.7)*Math.sqrt(p)*(p>.01),at);to(C.groan.src.frequency,28+62*p,at,.05);L('groan',h*(sampled?.08:.30)*p,at)
    const w=clamp(s.wind/20,0,1.2);L('wind',s.inside?.02:.035+.10*w*w,at,.3);L('sea',s.inside?0:.11,at,.4);L('cabin',s.inside?.11:0,at,.08)}
  }
 }

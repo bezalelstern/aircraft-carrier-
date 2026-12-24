@@ -52,17 +52,18 @@ const sharp=sharpness(params.has('qa')?1:devicePixelRatio,r=>renderer.setPixelRa
 function frame(ms){
  sharp.frame(ms-last)
  const elapsed=Math.max(0,(ms-last)*.001),dt=Math.min(.24,elapsed);last=ms
- if(!paused)t+=dt
- update(t,dt,elapsed)
- ride();c.update()
- flight?.tick(paused?0:dt,paused)
+ const step=flight?.advance(dt,paused)
+ if(step){t=step.time;update(t,step.dt,step.dt,step.jump)}
+ else{if(!paused)t+=dt;update(t,dt,elapsed)}
+ if(!flight?.locked()){ride();c.update()}
+ flight?.tick(paused?0:(step?.dt??dt),paused,!!step)
  cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
- const near=flight?.tracking()?0.18:T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
+ const near=flight?.tracking()?flight.near():T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  fleet?.update(cam,innerHeight*sharp.ratio);squad?.update(cam,innerHeight*sharp.ratio)
  shadows?.before(clock.direction)
  renderer.render(scene,cam)
- shadows?.after()
+ shadows?.after();flight?.finish(t,storm)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
@@ -70,7 +71,7 @@ let shadows,extension,flight
 export function registerExperience(factory){extension=factory}
 const weather=panel(storm,!matchMedia("(prefers-reduced-motion: reduce)").matches)
 const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0xdfe8ee),haze=new T.Color(0x85959f),mist=new T.Color(0xb37d73),murk=new T.Color(0x806d80)
-function update(t,dt,elapsed){
+function update(t,dt,elapsed,jump=false){
  storm=weather.advance(dt)
  const d=clock.advance(elapsed),veil=T.MathUtils.smoothstep(storm,.08,.96)
  assets.dusk.value=d;assets.solar.value.copy(clock.direction)
@@ -86,7 +87,7 @@ function update(t,dt,elapsed){
  const want=beacons==='auto'?Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)):+beacons
  glowing=params.has('qa')?want:glowing+(want-glowing)*(1-Math.exp(-elapsed/.5))
  fleet?.lights.update(glowing,Math.max(d,.75*storm),t,innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm)
- sea(t,paused?0:dt,speed,params.has("qa"),storm)}
+ sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)}
 let arrange
 async function start(){
  const model=await carrier(renderer)
@@ -106,7 +107,8 @@ async function start(){
  shadows=suncast(renderer,sun,ship,sea.uniforms,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
  arrange(deck)
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
- if(extension)flight=await extension({model,cam,c,move,arrange,view,shadows,deck:()=>deck,
+ if(extension)flight=await extension({renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
+  pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   fleet,squad,stand,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,

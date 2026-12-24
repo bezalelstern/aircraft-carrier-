@@ -1,6 +1,7 @@
 // The two flight sequences: catapult launch from any of the four catapults and an
 // arrested landing. Simulation/Web/sim.js computes both from the chosen weight,
 // wind and touchdown point.
+import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { launch, landing } from '../../Simulation/Web/sim.js'
@@ -10,9 +11,7 @@ const V = (...args) => new THREE.Vector3(...args)
 const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
   D = Math.PI / 180,
   KT = 0.514444,
-  DECK = 20.02,
-  WIRE = [0, 12.39, 25.3],
-  HALF = 16.67
+  DECK = 20.02
 
 export function createFlight({ model, jet, machinery, audio, supported }) {
   const L1 = placement.active_in_B.L1,
@@ -25,10 +24,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
   const catapults = {}
   for (const n of [1, 2, 3, 4]) {
     const s = machinery.parts['shuttle_' + n]
-    const p = s.rest
-      .clone()
-      .addScaledVector(s.dir, -lead)
-      .setY(0)
+    const p = s.rest.clone().addScaledVector(s.dir, -lead).setY(0)
     catapults[n] = { p, a: Math.atan2(-s.dir.z, s.dir.x) }
   }
   // How far the deck continues ahead of each start, measured on the model.
@@ -37,15 +33,27 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     const q = V()
     while (
       s < 200 &&
-      (q.set(s, 0, 0).applyAxisAngle(V(0, 1, 0), c.a).add(c.p),
+      (q
+        .set(s, 0, 0)
+        .applyAxisAngle(V(0, 1, 0), c.a)
+        .add(c.p),
       supported(q.x, q.z))
     )
       s += 0.5
     c.end = s
   }
+  // Share the E04 renderer and deck coordinates with the Landing viewer.
+  const wires = Object.values(machinery.parts)
+    .filter((row) => row.type === 'wire')
+    .map((row) => wire(THREE, model, { ...row, node: row.node.name }))
+  if (wires.length !== 3)
+    throw Error('Flight Deck I03 requires three E04 recovery wires')
+  const first = wires[0]
+  const WIRE = wires.map((w) => w.mid.clone().sub(first.mid).dot(first.U))
+  const center = first.mid.clone().setY(0).addScaledVector(first.port, 0.58)
   const TRACK = {
     launch: catapults[2],
-    landing: { p: V(60.83, 0, -1.83), a: 9.09 * D },
+    landing: { p: center, a: Math.atan2(-first.U.z, first.U.x) },
   }
   const at = (m, s, off, h) =>
     V(s, h + DECK, -off)
@@ -53,9 +61,36 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
       .add(TRACK[m].p)
 
   const effects = new THREE.Group(),
-    cables = [],
     puffs = []
   model.add(effects)
+  // Evaluate from absolute playback time so rewind never carries a previous pull.
+  function updateWires(S) {
+    for (const [i, w] of wires.entries()) {
+      if (!S || S.hit == null || i !== S.wire || t < S.hit) w.set()
+      else {
+        const k = t - S.hit
+        const release = S.stop + 2.3
+        const rewind = smoothstep(t, release, release + w.m.back)
+        const hook = at(
+          'landing',
+          val('hx', Math.min(t, release - 0.02)),
+          0,
+          0,
+        ).sub(w.mid)
+        w.set({
+          run: Math.max(0, hook.dot(w.U)) * (1 - rewind),
+          side: hook.dot(w.port) * (1 - rewind),
+          up: t < release ? Math.max(0.06, val('hz')) : 0.13,
+          k,
+          t,
+          phase: k * 12,
+          tension: S.tension,
+        })
+      }
+      machinery.parts[w.m.id].value = w.run
+    }
+  }
+  updateWires(null)
   const puffT = (() => {
     const c = document.createElement('canvas')
     c.width = c.height = 64
@@ -80,21 +115,8 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     effects.add(s)
     puffs.push(s)
   }
-  for (let i = 0; i < 2; i++) {
-    const cable = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.045, 0.045, 1, 10),
-      new THREE.MeshStandardMaterial({ color: 0xc4c8c6 }),
-    )
-    effects.add(cable)
-    cables.push(cable)
-  }
   effects.visible = false
   effects.traverse((o) => o.layers.set(deckLayer))
-  function span(m, a, b) {
-    m.position.copy(a).add(b).multiplyScalar(0.5)
-    m.scale.set(1, a.distanceTo(b), 1)
-    m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize())
-  }
 
   // Conditions the panel can change. Wind is over the deck, in knots.
   const settings = {
@@ -115,7 +137,13 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
               wind: s.wind * KT,
               deckEnd: catapults[settings.catapult].end,
             })
-          : landing({ mass: s.mass, wind: s.wind * KT, aim: s.aim }),
+          : landing({
+              mass: s.mass,
+              wind: s.wind * KT,
+              aim: s.aim,
+              wires: WIRE,
+              half: first.m.half,
+            }),
       )
     return cache.get(key)
   }
@@ -154,6 +182,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
   function stop() {
     if (!mode) return
     if (mode === 'launch') release()
+    updateWires(null)
     mode = null
     effects.visible = jet.root.visible = false
     audio.engine?.setVolume(0)
@@ -184,14 +213,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     })
     jet.engines(val('ab'), val('thr'), t)
     jet.petals(val('ab') > 0.01 ? 1 : 1 - 2 * val('thr'))
-    const hz = L ? 0 : val('hz'),
-      w = S.wire
-    for (const cable of cables) cable.visible = hz > 0
-    if (hz > 0) {
-      const hook = at(mode, val('hx'), 0, hz)
-      span(cables[0], at(mode, WIRE[w], HALF, 0.06), hook)
-      span(cables[1], at(mode, WIRE[w], -HALF, 0.06), hook)
-    }
+    updateWires(L ? null : S)
     puffs.forEach((p, i) => {
       const k = L || S.td == null ? -1 : t - S.td - Math.floor(i / 2) * 0.035,
         sd = i % 2 ? 1 : -1
@@ -258,21 +280,15 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
         break
       }
     return [
-      [S.td, 'chirp', 'jet', 1.0, 1],
-      [S.td + 0.035, 'chirp', 'jet', 0.8, 1.12],
-      [S.td, 'slam', 'jet', 1, 1],
-      [S.td + 0.032, 'slam', 'jet', 0.55, 1.12],
-      ...g(n, 'slam', 'jet', 0.5, 1.3),
-      ...g(n && n + 0.01, 'chirp', 'jet', 0.4, 1.3),
-      ...g(S.hit, 'wire', 'wire', 1.7, 1),
-      ...g(S.hit && S.hit + 0.02, 'clank', 'jet', 0.6, 0.8),
-      ...g(S.stop && S.stop + 0.25, 'clank', 'wire', 0.45, 0.7),
+      [S.td, 'chirp', 'jet', 0.16, 0.86],
+      ...g(n, 'thump', 'jet', 0.25, 1.25),
       ...g(S.stop && S.stop + 4.0, 'latch', 'jet', 0.4, 0.8),
       ...g(S.stop && S.stop + 11.0, 'clank', 'jet', 0.3, 1.5),
     ]
   }
   const place = (m, s) => model.localToWorld(at(m, s, 0, 0.3))
-  function hear(cam, view, slow) {
+  function hear(cam, view, rate) {
+    const slow = rate < 1
     const { engine, deck, ctx } = audio,
       when = ctx.currentTime,
       root = jet.root
@@ -303,6 +319,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
     const gap = t - prevT,
       jump = prevRun !== run || gap < -0.001 || gap > 0.4,
       cut = jump || cam.position.distanceTo(camOld) - j.distanceTo(jetOld) > 5
+    if (!L) audio.sync(S, t, prevT, jump, rate)
     camOld.copy(cam.position)
     jetOld.copy(j)
     const inside = view === 'pilot',
@@ -310,10 +327,7 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
         (val(k, t + 0.02) - val(k, Math.max(0, t - 0.02))) /
         (t < 0.02 ? t + 0.02 : 0.04)
     const E = {
-      dry: Math.max(
-        clamp(val('thr'), 0, 1) ** 0.55,
-        L || t > S.td ? 0 : 0.64,
-      ),
+      dry: Math.max(clamp(val('thr'), 0, 1) ** 0.55, L || t > S.td ? 0 : 0.64),
       ab: val('ab'),
     }
     engine.update(
@@ -422,6 +436,6 @@ export function createFlight({ model, jet, machinery, audio, supported }) {
         g: val('g'),
         pitch: val('th') / D,
       }
-    }
+    },
   }
 }

@@ -54,6 +54,16 @@ nav{display:none}
  #ops{right:6px;top:6px;width:min(300px,46vw);max-height:calc(100dvh - 12px)}
  #ops header{padding:6px 9px 4px}#ops button{min-height:28px;padding:3px 7px}
 }
+#ops #framing{flex:1.65;min-width:110px}
+#ops #director[aria-pressed=true]{background:#95e1d8;color:#102635}
+#ops #rates button,#ops .transport button{padding-inline:4px}
+#ops #now{color:#91e6db;letter-spacing:.06em}
+#ops .cine{padding:8px;background:#02121d55;border-radius:10px;margin:6px 0}
+#ops .cine h2{margin:0 0 6px}
+#ops #seek{height:21px}
+#ops details{margin-top:8px}
+#ops summary{cursor:pointer;color:#b5d8ed;letter-spacing:.08em}
+#ops #status{padding:5px 0 0;color:#a7ded1}
 </style>
 <section id="ops" aria-label="Flight deck controls">
 <header><h1>FLIGHT DECK</h1><button id="audio" aria-pressed="false">Sound off</button><span id="pauseSlot"></span><button id="fold" aria-label="Collapse panel" aria-expanded="true">▾</button></header>
@@ -61,17 +71,23 @@ nav{display:none}
 <div id="panels">
 <section data-tab="Flight">
  <div class="row"><button id="explore" aria-pressed="true">Explore</button><button id="launch">Launch</button><button id="landing">Landing</button></div>
- <div id="launchSetup"><h2>Catapult</h2><div class="row" id="catPick"></div><p id="catNote" hidden></p></div>
- <h2 id="condTitle">Launch conditions</h2><div id="conditions"></div>
  <footer hidden>
-  <h2>Flight</h2>
+  <div class="cine">
+  <h2>Camera &nbsp; / &nbsp; <span id="now">Chase</span></h2>
+  <div class="row"><button id="director">Director</button><select id="framing" aria-label="Flight camera"></select><button id="take">Cut A</button></div>
+  <div class="row transport"><button id="follow">Chase</button><button id="pilot">Cockpit</button><button id="side">Side</button><button id="orbit">Free</button></div>
+  </div>
   <div class="row"><span id="phase"></span><span id="stamp"></span></div>
-  <input type="range" min="0" step="0.01" value="0" id="seek" aria-label="Flight time">
-  <div id="gauges"></div>
+  <input type="range" min="0" step="any" value="0" id="seek" aria-label="Flight time">
+
   <div class="row" id="rates"></div>
-  <div class="row"><button id="follow">Follow</button><button id="side">Side</button><button id="orbit">Free</button><button id="again">Replay</button></div>
+  <div class="row transport"><button id="backFrame" aria-label="Previous frame">|‹</button><button id="again">Replay</button><button id="photo">Photo</button><button id="nextFrame" aria-label="Next frame">›|</button></div>
+  <div id="gauges"></div>
   <p id="result"></p>
  </footer>
+ <div id="launchSetup"><h2>Catapult</h2><div class="row" id="catPick"></div><p id="catNote" hidden></p></div>
+ <h2 id="condTitle">Launch conditions</h2><div id="conditions"></div>
+
 </section>
 <section data-tab="Jet">
  <h2>F/A-18F on deck</h2>
@@ -104,6 +120,9 @@ nav{display:none}
 </section>
 <section data-tab="Scene">
  <h2>Camera and ship</h2>
+ <div class="row"><select aria-label="Lens effects" id="quality"><option value="mobile">Mobile</option><option value="high">High</option><option value="cinema">Cinema</option></select><button id="still">Photo</button></div>
+ <div class="row"><button id="saveLens">Save view</button><button id="recall">Recall</button></div>
+ <small id="status" role="status"></small>
  <div class="row" id="cameraSlot"></div>
  <div id="speedSlot"></div>
  <h2>Sea and light</h2>

@@ -1,8 +1,10 @@
-# Flight Deck · I02
+# Flight Deck · I03
 
-![Approach at sunset](../../Timelapse/Frames/I02.jpg)
+![Cockpit on final approach](../../Timelapse/Frames/I03.jpg)
 
-One offline Three.js application shares the S46 ocean, ship E02, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+One offline Three.js application shares the S46 ocean, ship E04, Q01 equipment, W02 air wing and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
+
+[Open improvements and verification steps](I03-Follow-up.md)
 
 ## Build and run
 
@@ -19,13 +21,24 @@ All controls live in one panel: a side dock on wide screens, a bottom sheet on u
 
 | Tab | Controls |
 | --- | --- |
-| Flight | Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind and touchdown point, which decides the wire or a bolter. Timeline, 0.25× to 2×, Follow, Side and Free cameras, airspeed, height, g and pitch |
+| Flight | Launch from catapult 1 to 4 with gross weight and wind over the deck. Arrested landing with weight, wind and touchdown point, which decides the wire or a bolter. Replay, 0.1× to 2×, Director, 22 manual camera choices, airspeed, height, g and pitch |
 | Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner and exterior lights, with four presets. E-2D and MH-60 can be looked at. They are parked models only |
 | Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult |
 | Tractors | Drive any of the nine tow tractors with the on-screen pad or W A S D / arrow keys |
-| Scene | Camera, ship speed, light, sea, deck layout and rendering comparisons |
+| Scene | Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
 Sound starts muted and requires a user gesture. Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
+
+## Camera and replay
+
+Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 22 manual views, including Free orbit. The active shot appears above the menu.
+
+- **Director** follows event times from the flight solver. **Cut A** switches to a second edit. Portrait layouts use closer longitudinal framing at key points. The bolter sequence follows the departing jet.
+- **Cockpit** supports pointer drag to look around and double-click to center. The instrument panels are part of the model. The view has no live avionics.
+- Drag the timeline to freeze the scene. The two outer buttons move by one frame on a 30 fps grid. Play resumes at the selected rate. Replay starts over.
+- **Photo** downloads the current canvas as a PNG without controls. Fold the dock first for centered framing. **Scene → Save view** stores one camera selection or orbit pose. **Recall** restores it. Storage lasts for the session when the browser blocks local storage.
+- **Scene → Mobile** bypasses the screen effects. **High** adds edge shading and storm droplets. **Cinema** adds highlight glow and grain. Mobile and reduced-motion preferences disable cockpit shake.
+- With focus outside the controls use D for Director, C for Cockpit, P for Photo, Space for pause and the comma and period keys for frame steps.
 
 ## Integration boundaries
 
@@ -33,13 +46,16 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 
 | File | Contents |
 | --- | --- |
-| index.js | Panel, camera and the links between the parts |
+| index.js | Panel, transport, view storage and capture |
+| camera.js | Camera transforms, cockpit look and event-based cuts |
+| lens.js | Optional screen effects after rendering |
+| ../../Landing/Web/wire.js | E04 flexible wire renderer shared with the landing viewer |
 | flight.js | Launch and landing playback and sound events, from Simulation/Web/sim.js and deck.js |
 | jet.js | The rigged F/A-18F: pose tables, engines, lights |
 | machinery.js | Lifts, deflectors and shuttles from the motion rows in the ship file |
 | tractors.js | Driving |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
-| audio.js | Sound setup |
+| audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
 
 For these controls the shared renderer gained small additions: `override` on the parked aircraft groups (hide or lower one), `release` and `restore` for single tractors, and `stand` to hold a camera aboard. The standalone ocean viewer behaves as before.
 
@@ -49,8 +65,10 @@ Limits:
 - The jet sliders have no collision checks. The rigged model always carries number 202.
 - A launch from a catapult removes parked aircraft that stand on its track. On catapult 1 that is five.
 - Tractors avoid the island, aircraft footprints and each other. They do not tow, and the footprints are boxes.
-- Arresting wires in the landing are still overlays. Weapons and sensors are not rigged.
-- Cockpit and director views are not included.
+- I03 reuses the E04 wire meshes and renderer with the integrated flight solver. Payout and rewind follow playback time. The [dedicated landing viewer](../../Landing/README.md) retains the separate pilot, gusts, wave-off and full recovery model. The barricade stays stowed here.
+- The director uses timed cuts. There is no visibility scoring, depth-of-field simulation or motion blur. Manual viewpoints can intersect geometry.
+- Replay tracks the flight, wires, cameras and ocean clock. Weather, light, independently driven tractors and manual deck actions have no recorded event history. Foam can differ after seeking.
+- Weapons and sensors are not rigged.
 
 ## Checks
 
@@ -58,9 +76,13 @@ Install Python Playwright and its Chromium browser. Set CHROMIUM to an executabl
 
 ```sh
 python3 tests/experience.py
+python3 tests/controls.py
+python3 tests/director.py
 ```
 
 `tests/controls.py` exercises every control group on a desktop, an upright phone and a landscape phone viewport and saves screenshots to Ocean/dist.
+
+The director test checks both edits, all camera selections, frame stepping, slow playback, view recall, a PNG export and rewind on each of the three wires and a bolter.
 
 The smoke test samples both sequences in software WebGL, checks the audio context, rig, moving shuttle, replay and deck counts, and captures a phone-sized viewport. This does not establish performance on an actual phone. Capture a new integration checkpoint following Timelapse/README.md after a visual change.
 
