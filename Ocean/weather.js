@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {assets} from './assets.js'
 // A camera-centred volume, with a wind vector in ship coordinates.
 // Keep the drops out of the planar reflection pass.
 export function rain(scene,cam){
@@ -13,7 +14,7 @@ export function rain(scene,cam){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('tip',new T.Float32BufferAttribute(new Float32Array(tip),1))
- const uniforms={t:{value:0},amount:{value:0},wind:{value:0}}
+ const uniforms={t:{value:0},amount:{value:0},wind:{value:0},night:assets.night}
  const m=new T.ShaderMaterial({
   uniforms,transparent:true,depthWrite:false,
   vertexShader:`
@@ -28,8 +29,8 @@ export function rain(scene,cam){
     gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.);
    }`,
   fragmentShader:`
-   varying float opacity;
-   void main(){gl_FragColor=vec4(.83,.9,.97,opacity);}`
+   varying float opacity;uniform float night;
+   void main(){gl_FragColor=vec4(vec3(.83,.9,.97)*(1.-.75*night),opacity);}`
  })
  const drops=new T.LineSegments(g,m)
  drops.frustumCulled=false;drops.layers.set(1);cam.layers.enable(1)

@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Ford • Sea Trials</title>
-<meta name="claude:search" content="Real-time 3D ocean simulation with the USS Gerald R. Ford aircraft carrier, CVN-78. Switch between daylight and a golden sunset, and between a calm sea, a gentle swell and a storm with rain and lightning, set the storm intensity and the ship's speed, park up to 34 F/A-18F with working lights, E-2D Hawkeyes and MH-60 Seahawks on deck, and choose from seventeen cameras, including views from the flight deck. The ship heaves, pitches and rolls on the waves. Also called: sea trials viewer, WebGL ocean and ship simulator.">
+<meta name="claude:search" content="Real-time 3D ocean simulation with the USS Gerald R. Ford aircraft carrier, CVN-78. Switch between daylight, a golden sunset and a moonlit night, show the models as a wire mesh, switch between a calm sea, a gentle swell and a storm with rain and lightning, set the storm intensity and the ship's speed, park up to 34 F/A-18F with working lights, E-2D Hawkeyes and MH-60 Seahawks on deck, and choose from seventeen cameras, including views from the flight deck. The ship heaves, pitches and rolls on the waves. Also called: sea trials viewer, WebGL ocean and ship simulator.">
 <style>
 body{margin:0;background:#132330;color:white;font:14px system-ui}canvas{display:block}#load{position:fixed;top:48%;width:100%;text-align:center;letter-spacing:.2em}
 </style>
@@ -21,6 +21,7 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 #weather div{display:flex;align-items:center;gap:6px}
 #weather div+div,#extras{margin-top:8px}#weather #home{color:#ffdbb6}#weather #more{flex:.55}
 #weather #sunset[aria-pressed=true]{background:#ffc586;color:#362119}
+#weather #night[aria-pressed=true]{background:#b9c8ff;color:#141c3d}
 #weather button{flex:1;padding:8px 4px;font:600 12px system-ui}
 #weather button[aria-pressed=true]{background:#ade8fa;color:#0b2c40}
 #weather #light[aria-pressed=true]{background:#244557;color:#c9f2fe}
@@ -33,9 +34,10 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 @media(max-height:460px){#weather{top:6px;left:8px;padding:6px 9px}#weather div+div{margin-top:2px}nav,#toggle{bottom:6px}}
 </style>
 <section id="weather" aria-label="Scene">
-<div role="group" aria-label="Time of day"><small>LIGHT</small><button id="day">Day</button><button id="sunset">Sunset</button><button id="home" title="Restore the sunset view and swell">↺ Home</button></div>
+<div role="group" aria-label="Time of day"><small>LIGHT</small><button id="day">Day</button><button id="sunset">Sunset</button><button id="night">Night</button><button id="home" title="Restore the sunset view and swell">↺ Home</button></div>
 <div role="group" aria-label="Sea state"><small>SEA</small><button id="calm">Calm</button><button id="swell">Swell</button><button id="gale">Storm</button></div>
 <div role="group" aria-label="Aircraft on deck"><small>AIRCRAFT</small><button data-deck="none">None</button><button data-deck="parked">Parked</button><button data-deck="flight">Flight ops</button></div>
+<div role="group" aria-label="View"><small>VIEW</small><button id="solid" aria-pressed="true">Solid</button><button id="mesh" aria-pressed="false">Mesh</button><button id="through" aria-pressed="false">See-through</button></div>
 <div><input type="range" id="mix" aria-label="Sea intensity" min="0" max="100"><span id="pc">100%</span><button id="more" aria-controls="extras" aria-expanded="false">More +</button></div>
 <aside id="extras" hidden><div><button id="ramp">Clear • 30s</button><button id="light">Lightning on</button><button id="beacons">Jet lights auto</button></div>
 <div role="group" aria-label="Compare ocean rendering"><small>COMPARE</small><button id="old" aria-pressed="false">S26</button><button id="maps" aria-pressed="false">S31</button><button id="new" aria-pressed="true">Now</button></div></aside>

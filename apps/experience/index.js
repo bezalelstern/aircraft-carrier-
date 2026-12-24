@@ -1092,7 +1092,8 @@ registerExperience(async (api) => {
       choose('orbit')
     },
     finish(time, storm) {
-      grade(quality, time, storm)
+      // Drops on the lens start with the rain, not with the gentle swell.
+      grade(quality, time, THREE.MathUtils.smoothstep(storm, 0.28, 1))
       if (capture) {
         capture = false
         api.renderer.domElement.toBlob((blob) => {

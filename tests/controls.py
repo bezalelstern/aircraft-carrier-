@@ -144,6 +144,22 @@ with sync_playwright() as p:
     assert draw()['jets']['aircraft'] == 24
     shot('ui-scene')
 
+    # Night and the mesh view switch on from the panel and switch back.
+    pressed = lambda sel: js('s=>document.querySelector(s).getAttribute("aria-pressed")', sel) == 'true'
+    click('#night')
+    assert pressed('#night') and not pressed('#sunset')
+    js('lightQA(2,0)')
+    shot('ui-night')
+    click('#mesh')
+    assert pressed('#mesh') and draw()['mesh']
+    shot('ui-mesh')
+    click('#through')
+    assert pressed('#through') and draw()['mesh']
+    click('#solid')
+    assert pressed('#solid') and not draw()['mesh']
+    click('#sunset')
+    js('lightQA(1,0)')
+
     pg.set_viewport_size(dict(width=390, height=844))
     pg.wait_for_function('document.querySelector("canvas").height===844')
     tab('Flight')

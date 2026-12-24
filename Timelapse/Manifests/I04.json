@@ -1,0 +1,24 @@
+{
+  "id": "I04",
+  "parent": "I03",
+  "track": "integration",
+  "date": "2026-12-24T02:19:25.192984+00:00",
+  "summary": "Moonlit night with deck lamps, and a mesh view",
+  "camera": "Follow",
+  "source": "Snapshots/I04.html",
+  "image": "Frames/I04.jpg",
+  "frame_sha256": "57416ce83c67c7f4eb59e323888ffdf8a26ea5543e8d84dda9bc6c9e5ab04a99",
+  "experience": "I04",
+  "ship": "E04",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W02",
+  "layout": "D21",
+  "seaBaseline": "S46",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 31293505,
+  "sha256": "ef97ceb5aedf796e415c2216e2ecbaf17770bec943e7fc17a66f4871b543a521"
+}

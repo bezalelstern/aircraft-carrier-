@@ -2,8 +2,11 @@
 // 0.599853515625 - (-147/360), wrapped to one turn.
 export const duskGLSL=`
  uniform sampler2D sunsetMap;
- uniform float dusk;
+ uniform float dusk,night;
  uniform vec3 solar;
+ // At night solar is the moon.
+ vec3 nightHorizon(float k){return mix(vec3(.010,.019,.038),vec3(.011,.015,.022),k);}
+ vec3 moonlit(vec3 c){return mix(vec3(dot(c,vec3(.3,.55,.15))),c,.22)*vec3(.11,.19,.36);}
  // Keep open sky over the gentle swell. A storm closes in later.
  float cover(float k){return mix(k,smoothstep(.19,.81,k),.72);}
  float sunVisible(float k){return 1.-smoothstep(.08,.96,k);}
