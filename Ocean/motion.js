@@ -5,7 +5,12 @@ import {sink} from './draft.js'
 // pitch swing toward it as damped springs. Periods are typical for a large
 // carrier: slow roll, faster pitch and heave. Visual model, not a ship solver.
 // [natural period in seconds, damping ratio, gain on the fitted plane, limit]
-const modes={heave:[10.5,.34,1.2,4],roll:[24,.075,1.5,.11],pitch:[11,.32,1.2,.045]}
+// Surge, sway and yaw are the small oscillation about the moving reference
+// frame. Forward travel is already in the ocean phase.
+export const modes={
+ heave:[10.5,.34,1.2,4],roll:[24,.075,1.5,.11],pitch:[11,.32,1.2,.045],
+ surge:[15,.51,-30,.48],sway:[17,.46,15,.40],yaw:[20,.52,-.10,.0026]
+}
 const names=Object.keys(modes),STEP=.05
 export function follow(ship,field,distance,dt,t,storm,seek=0){
  const h=(i,j)=>field[4*((i&63)+64*(j&63))]
@@ -16,14 +21,16 @@ export function follow(ship,field,distance,dt,t,storm,seek=0){
   return (1-v)*((1-u)*h(i,j)+u*h(i+1,j))+v*((1-u)*h(i,j+1)+u*h(i+1,j+1))
  }
  function plane(time,travel){
-  let y=0,xx=0,zz=0,xy=0,zy=0
+  let y=0,xx=0,zz=0,xy=0,zy=0,xzy=0,xzz=0
   for(let i=0;i<24;i++)for(const side of [-1,1]){
    const x=(i-11.5)*12.5,z=widthAt(x)*side,v=sample(x,z,time,travel)*(1+storm*2)+storm*height(x+travel,z,time)
-   y+=v;xx+=x*x;zz+=z*z;xy+=x*v;zy+=z*v
+   y+=v;xx+=x*x;zz+=z*z;xy+=x*v;zy+=z*v;xzy+=x*z*v;xzz+=Math.abs(x)*z*z
   }
-  return {heave:y/48,roll:-zy/zz,pitch:xy/xx}
+  // Mean slopes push the ship along and sideways. Opposite side slopes at bow
+  // and stern turn her.
+  return {heave:y/48,roll:-zy/zz,pitch:xy/xx,surge:xy/xx,sway:-zy/zz,yaw:xzy/xzz}
  }
- const state=ship.userData.motion??={heave:[0,0],roll:[0,0],pitch:[0,0]}
+ const state=ship.userData.motion??=Object.fromEntries(names.map(k=>[k,[0,0]]))
  function swing(target,step){
   for(const k of names){
    const [period,damping,gain,limit]=modes[k],w=2*Math.PI/period,s=state[k]
@@ -42,6 +49,7 @@ export function follow(ship,field,distance,dt,t,storm,seek=0){
   const target=plane(t,distance),n=Math.ceil(dt/STEP)
   for(let i=0;i<n;i++)swing(target,dt/n)
  }
- ship.position.y=state.heave[0]-sink;ship.rotation.x=state.roll[0];ship.rotation.z=state.pitch[0]
+ ship.position.set(state.surge[0],state.heave[0]-sink,state.sway[0])
+ ship.rotation.set(state.roll[0],state.yaw[0],state.pitch[0],'YXZ')
  return sample
 }

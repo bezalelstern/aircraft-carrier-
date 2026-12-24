@@ -4,14 +4,14 @@ import {DataUtils} from 'three'
 import {loads,launchHistory,count} from './impact.js'
 import {widthAt} from './contact.js'
 import {sink} from './draft.js'
-const sections=readFileSync('sections.bin')
+const sections=readFileSync(new URL('sections.bin',import.meta.url))
 assert.equal(sections.length,45*677)
 // The sections start 10 m below the drawn waterline, two rows a metre.
 // At rest the ship sits `sink` lower, so compare at that height.
 const row=20+2*sink,low=Math.floor(row),part=row-low
 const half=x=>[low,low+1].map(r=>sections[r*677+336+x*2]*.1).reduce((a,b)=>a+(b-a)*part)
 for(let x=-158;x<=153;x++)assert.ok(Math.abs(half(x)-widthAt(x))<.23,'section '+x)
-const ship={position:{y:-sink},rotation:{x:0,z:0}}
+const ship={position:{x:0,y:-sink,z:0},rotation:{x:0,y:0,z:0}}
 const state=loads()
 state.step(0,0,0,0,ship,()=>0)
 assert.ok(state.field.every(x=>x===0))
