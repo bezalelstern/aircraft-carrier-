@@ -1,4 +1,4 @@
-"""Run after node Ocean/experience.mjs. The E-2D and MH-60: both take-offs, their
+"""Run after node Ocean/experience.mjs. The E-2D and MH-60: take-offs and landings, their
 propellers, rotors and lights, and the same aircraft under control on deck."""
 import os
 from pathlib import Path
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     # Both Seahawks: unfold, start, lift off straight up and leave to port.
     for name, kind in (('MH-60R', 'MH60R'), ('MH-60S', 'MH60S')):
         press('#plane', name)
-        assert text('#launch') == 'Take off' and js("document.querySelector('#landing').disabled")
+        assert text('#launch') == 'Take off'
         click('#launch')
         at = {}
         for t in (-34, -10, 4, 10, 40):
@@ -87,6 +87,63 @@ with sync_playwright() as p:
         press('#rates', '1×')
         click('#explore')
 
+    # The E-2D lands: the hook takes a wire, the aircraft stops, the hook goes up, the wings fold.
+    press('#plane', 'E-2D')
+    click('#landing')
+    s = state()
+    assert s['mode'] == 'trap' and s['guest']['type'] == 'E2D' and 'W1' in s['cleared'], s
+    assert not js("document.querySelector('#lso').hidden")
+    js('flightQA.seek(12.5)')
+    p = state()['guest']['pose']
+    assert p['hook'] == 1 and p['strut'] == 1 and p['flaps'] == 1 and p['gear'] == 0, p
+    js('flightQA.seek(14)')
+    s = state()
+    assert max(s['parts'][f'wire_{k}'] for k in (1, 2, 3)) > 20, s['parts']
+    shot('air-hawkeye-trap')
+    js('flightQA.seek(36)')
+    s = state()
+    p = s['guest']['pose']
+    assert p['hook'] == 0 and p['wing_fold'] > .99 and abs(p['strut']) < .1 and s['guest']['at'][0] < 60, p
+    print('E-2D', text('#result'))
+    # Touch down late: it bolters and climbs away. A wave-off never touches the deck.
+    js("()=>{const i=document.querySelector(`#conditions [aria-label='Touchdown']`);i.value=25;i.oninput();i.onchange()}")
+    assert 'Bolter' in text('#result')
+    js('flightQA.seek(28)')
+    assert state()['guest']['at'][1] > 60
+    js("()=>{const i=document.querySelector(`#conditions [aria-label='Touchdown']`);i.value=0;i.oninput();i.onchange()}")
+    js('flightQA.seek(6)')
+    click('#waveOff')
+    assert 'waved off, your signal' in text('#result')
+    low = 99
+    for k in range(20):
+        js('t=>flightQA.seek(t)', 6 + k)
+        low = min(low, state()['guest']['at'][1])
+    assert low > 24, low
+    click('#explore')
+    assert draw()['wing']['aircraft'] == parked
+
+    # Both Seahawks land on their spots, stop the rotor and fold. The port antennas make way.
+    up = {k: state()['parts'][k] for k in ('whip_aft', 'whip_forward')}
+    for name, kind in (('MH-60R', 'MH60R'), ('MH-60S', 'MH60S')):
+        press('#plane', name)
+        click('#landing')
+        at = {}
+        for t in (-57, -20, -9, 1, 37):
+            js('t=>flightQA.seek(t)', t)
+            at[t] = state()['guest']
+        assert state()['mode'] == 'touch' and state()['parts']['whip_aft'] > 80
+        assert at[-57]['at'][1] > 45 and at[-57]['at'][0] < at[1]['at'][0] - 400, at
+        assert at[-20]['at'][2] < at[1]['at'][2] - 10 and at[-9]['at'][1] - at[1]['at'][1] > 3
+        assert at[-9]['blurred'] and at[-57]['pose']['stabilator'] < .3 < at[-9]['pose']['stabilator']
+        assert not at[37]['blurred'] and at[37]['pose']['rotor_fold'] == 1
+        assert max(abs(a - b) for a, b in zip(at[37]['at'], at[1]['at'])) < 1.5
+        js('flightQA.seek(-14)')
+        shot('air-' + kind.lower() + '-landing')
+        click('#explore')
+        s = state()
+        assert all(s['parts'][k] == up[k] for k in up)
+        assert draw()['wing']['aircraft'] == parked
+
     # The F/A-18F still launches and lands.
     press('#plane', 'F/A-18F')
     click('#launch')
@@ -97,15 +154,16 @@ with sync_playwright() as p:
     click('#explore')
 
     # On deck: engines, lights and surfaces by hand, then everything as it was.
-    press('#tabs', 'Jet')
+    press('#tabs', 'Aircraft')
     press('#others', 'Control')
     press('#others', 'Exterior lights')
     press('#others', 'Taxi light')
     press('#others', 'Start engines')
-    js("()=>{for(const [n,v] of [['Rudders',1],['Gear retract',0],['Launch bar',1]]){const i=document.querySelector(`#others [aria-label='${n}']`);i.value=v;i.oninput()}}")
+    js("()=>{for(const [n,v] of [['Rudders',1],['Elevators',1],['Tail hook',1],['Gear retract',0],['Launch bar',1]]){const i=document.querySelector(`#others [aria-label='${n}']`);i.value=v;i.oninput()}}")
     step(12)
     h, = state()['hawkeyes']
     assert h['spool'] == 1 and h['blurred'] and h['lights'] and h['fold'] == 1, h
+    assert h['pose']['hook'] == 1 and h['pose']['pitch'] == 1, h
     assert draw()['wing']['aircraft'] == parked - 1
     shot('air-panel')
     press('#others', 'Release')

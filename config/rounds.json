@@ -10,7 +10,7 @@
     },
     {
       "id": "I12",
-      "parent": "I13",
+      "parent": "I17",
       "branch": "feature/deck-sound",
       "title": "Living deck and launch sound",
       "date": "2026-12-24"
@@ -27,6 +27,34 @@
       "parent": "S50",
       "branch": "sunset-quality",
       "title": "Quality button for models and environment",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "I14",
+      "parent": "I13",
+      "branch": "feature/masts-panel",
+      "title": "Radars, antennas and searchlight in the panel",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "I15",
+      "parent": "I14",
+      "branch": "feature/lights-ui",
+      "title": "Lights for every model and a new panel layout",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "I16",
+      "parent": "I15",
+      "branch": "feature/air-wing-landing",
+      "title": "Landings of the E-2D and MH-60",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "I17",
+      "parent": "I16",
+      "branch": "feature/crew-polish",
+      "title": "Smoother and more detailed people on deck",
       "date": "2026-12-24"
     },
     {

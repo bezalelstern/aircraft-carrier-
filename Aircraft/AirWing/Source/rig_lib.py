@@ -1,4 +1,4 @@
-"""Shared helpers for the rigs of round W03: split parts out of a finished aircraft, drive them from custom properties, two-link braces, lamps."""
+"""Shared helpers for the rigs of rounds W03 and W04: split parts out of a finished aircraft, drive them from custom properties, two-link braces, lamps."""
 import sys;from pathlib import Path;H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H/'../../F18F/Source/gear')]
 import bpy,json,math,numpy as np
 from wing_lib import *

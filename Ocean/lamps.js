@@ -7,14 +7,14 @@ import patches from './lamps.json' with {type:'json'}
 const COLOR={form:[.30,1,.50],red:[1,.035,.02],green:[.03,1,.36],white:[1,.93,.80]}
 const KIND={position:0,formation:1,strobe:2,beacon:3}
 const common=`
- attribute vec3 tint;attribute vec3 mode;uniform vec3 level;uniform float time;
+ attribute vec3 tint;attribute vec3 mode;uniform vec3 level;uniform float time,every;
  // Three flashes, then a pause of 2.44 s.
  float flash(float t){float a=mod(t,3.14),s=0.;for(int i=0;i<3;i++){float d=a-.32*float(i);if(d>=0.&&d<.16)s+=exp(-d/.030)*min(1.,d/.004+.25);}return s;}
  // Beacon: one flash in 1.2 s, for the E-2D and MH-60.
  float beacon(float t){float a=mod(t,1.2);return exp(-a/.055)*min(1.,a/.006+.25);}
- float power(){return mode.x<.5?level.x:mode.x<1.5?level.y:level.z*mode.z*(mode.x<2.5?flash(time+mode.y):beacon(time+mode.y));}`
+ float power(){return mode.x<.5?level.x:mode.x<1.5?level.y:level.z*max(mode.z,every)*(mode.x<2.5?flash(time+mode.y):beacon(time+mode.y));}`
 export function lamps(){
- const uniforms={level:{value:new T.Vector3()},time:{value:0},px:{value:800},storm:{value:0}}
+ const uniforms={level:{value:new T.Vector3()},time:{value:0},every:{value:0},px:{value:800},storm:{value:0}}
  const lens=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,
   vertexShader:`${common} varying vec3 c;
   void main(){
@@ -72,10 +72,11 @@ export function lamps(){
   lens.geometry.setIndex(index);group.visible=list.length>0
  }
  // darkness 0 is full daylight. Lenses stay faintly lit by day, as in photos.
- // groups: position, formation and strobe lights, each 0..1.
- function update(on,darkness,time,pixels,storm,groups=[1,1,1]){
+ // groups: position, formation and strobe lights, each 0..1. every: strobes flash on
+ // every aircraft, not only on those with running engines.
+ function update(on,darkness,time,pixels,storm,groups=[1,1,1],every=false){
   const k=on*(.30+.70*darkness)
-  uniforms.level.value.set(k*groups[0],k*(.4+.6*darkness)*groups[1],k*groups[2]);uniforms.time.value=time;uniforms.px.value=pixels;uniforms.storm.value=storm
+  uniforms.level.value.set(k*groups[0],k*(.4+.6*darkness)*groups[1],k*groups[2]);uniforms.time.value=time;uniforms.every.value=+every;uniforms.px.value=pixels;uniforms.storm.value=storm
  }
  return {group,show,update}
 }

@@ -26,13 +26,15 @@ export function createAudio(button) {
     playing = []
     restart = true
   }
-  audio.sync = (s, t, prev, jump, rate) => {
+  // jet: also the recorded approach of a jet, before the touchdown.
+  audio.sync = (s, t, prev, jump, rate, jet = true) => {
     if (jump) audio.reset()
     const starts = [s.td - 3, s.td, s.hit]
     clips.forEach((clip, i) => {
       const begin = starts[i],
         offset = t - begin
       if (
+        (!jet && i === 0) ||
         begin == null ||
         offset < 0 ||
         offset >= clip.duration ||

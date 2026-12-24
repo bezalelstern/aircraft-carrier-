@@ -1,17 +1,17 @@
 # Mechanics, motions and sounds
 
-24 December 2026, integrated viewer I13, ship F03, F/A-18F G07, air wing W03, tractors Q01, crew C02. "In the viewer" means that it moves or is heard in [apps/experience](../apps/experience/README.md). One row counts each independent moving part of a type. The three MH-60 variants and all copies of an aircraft count once.
+24 December 2026, integrated viewer I17, ship F03, F/A-18F G07, air wing W04, tractors Q01, crew C02. "In the viewer" means that it moves or is heard in [apps/experience](../apps/experience/README.md). One row counts each independent moving part of a type. The three MH-60 variants and all copies of an aircraft count once.
 
 | Group | Exists | In the viewer | Missing there |
 | --- | ---: | ---: | --- |
-| Ship machinery | 42 | 16 | 9 weapon mounts, 3 barrel sets, 2 radars, 2 antennas, searchlight |
+| Ship machinery | 42 | 21 | 9 weapon mounts, 3 barrel sets |
 | F/A-18F | 15 | 15 | |
-| E-2D | 10 | 10 | |
-| MH-60R and MH-60S | 5 | 5 | |
+| E-2D | 13 | 13 | |
+| MH-60R and MH-60S | 6 | 6 | |
 | Tractor and tow bar | 5 | 5 | |
 | Deck crew clips | 24 | 18 | `idle`, `salute`, turn left and right (2 hands, 2 wands) |
 | Ship in the sea | 6 | 6 | |
-| **Total** | **107** | **75** | **32** |
+| **Total** | **111** | **84** | **27** |
 | Sounds on `main` | 24 | 22 | Computed landing blow and wire ping. Mixed clips replace them |
 | Sounds in I12, waiting for approval by ear | 13 | 0 | All 13 |
 
@@ -27,17 +27,17 @@
 | Ball of the landing aid | 1 | Yes |
 | Weapon mounts, train and elevation: Phalanx 3, RAM 2, ESSM 2, Mk 38 2 | 18 | No |
 | Phalanx barrels | 3 | No |
-| Navigation radars | 2 | No |
-| Folding antennas | 2 | No |
-| Searchlight | 1 | No |
+| Navigation radars | 2 | Yes |
+| Folding antennas | 2 | Yes |
+| Searchlight | 1 | Yes |
 
-The last five run in the ship viewer `Web/Ford-F03-Viewer.html`. The parts are already in the ship file that the integrated viewer loads. Only controls are missing.
+The weapon mounts stay at rest in the integrated viewer. They move in the ship viewer `Web/Ford-F03-Viewer.html`.
 
 ## Aircraft
 
 - **F/A-18F, 15:** wing fold, canopy, hook, launch bar, landing gear, flaps, stabilators, ailerons, rudders, nose wheel steering, main struts, nose strut, rolling wheels, engine nozzles, afterburner.
-- **E-2D, 10:** wing fold, landing gear, launch bar, flaps, ailerons, rudders, port propeller, starboard propeller, radar dome, rolling wheels.
-- **MH-60, 5:** rotor and tail fold, blade flex, main rotor, tail rotor, tilt of the rotor disc.
+- **E-2D, 13:** wing fold, landing gear, launch bar, flaps, ailerons, rudders, elevators, tail hook, main struts, port propeller, starboard propeller, radar dome, rolling wheels.
+- **MH-60, 6:** rotor and tail fold, tailplane, blade flex, main rotor, tail rotor, tilt of the rotor disc.
 
 ## Tractor, crew and ship
 
@@ -49,8 +49,8 @@ The last five run in the ship viewer `Web/Ford-F03-Viewer.html`. The parts are a
 
 1. F/A-18F catapult launch with a crew of 12
 2. E-2D catapult launch
-3. MH-60 take-off
-4. Arrested landing
+3. MH-60 take-off and landing
+4. Arrested landing of the F/A-18F and the E-2D
 5. Missed wires (bolter)
 6. Wave-off
 7. Circuit from launch to approach
@@ -77,5 +77,5 @@ Wind for each ear, whistling antennas, water along the sides, bow wave, wake, is
 
 ## Not built anywhere
 
-- **Motion:** hangar and its doors, weapons lifts, anchors, propellers and rudders of the ship, landing of the E-2D and MH-60, a catch in the barricade.
+- **Motion:** hangar and its doors, weapons lifts, anchors, propellers and rudders of the ship, a catch in the barricade.
 - **Sound:** lifts, barricade, deflectors moved by hand, announcements, voices, weapons.

@@ -1,0 +1,24 @@
+{
+  "id": "I15",
+  "parent": "I14",
+  "track": "integration",
+  "date": "2026-12-24T16:26:18.449838+00:00",
+  "summary": "Lights for every model, new panel",
+  "camera": "Island",
+  "source": "Snapshots/I15.html",
+  "image": "Frames/I15.jpg",
+  "frame_sha256": "5e87fed8165849f76ef56b426b49af82bb4115d3e50f1ce11f4bb946026a25da",
+  "experience": "I15",
+  "ship": "F02",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W03",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 46413264,
+  "sha256": "a70194f30e7f21b942a0371b344263196f321153fa7985f56740210229a41fba"
+}

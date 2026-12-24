@@ -18,11 +18,11 @@ const { clamp, lerp: mix } = THREE.MathUtils,
 export const TYPES = {
   E2D: {
     name: 'E-2D Hawkeye', file: e2dFile, rig: e2dRig, fold: 'wing_fold', seconds: 14, spool: 9,
-    sight: { pilot: [6.36, 2.71, -0.42], nose: [9.2, 1.7, 0], gear: [4.6, 0.75, 1.5], gearAt: [-0.6, 1.2, 2.6], belly: [-4.5, 0.62, 1.2], tail: [-10.5, 6.6, 2.2], wing: [-3.2, 4.4, 10.4], chase: 1.35, look: 2.6, prop: [6.9, 3.3, 5.6], propAt: [3.4, 2.7, 2.4] },
+    sight: { pilot: [6.36, 2.71, -0.42], nose: [9.2, 1.7, 0], gear: [4.6, 0.75, 1.5], gearAt: [-0.6, 1.2, 2.6], belly: [-4.5, 0.62, 1.2], tail: [-10.5, 6.6, 2.2], wing: [-3.2, 4.4, 10.4], hook: [-12.6, 1.05, 4.2], chase: 1.35, look: 2.6, prop: [6.9, 3.3, 5.6], propAt: [3.4, 2.7, 2.4] },
   },
   MH60R: {
     name: 'MH-60R Seahawk', file: romeoFile, rig: romeoRig, fold: 'rotor_fold', seconds: 14, spool: 12,
-    sight: { pilot: [1.72, 1.86, 0.5], nose: [4.6, 1.2, 0], gear: [3.2, 0.7, 2.6], gearAt: [0, 0.4, 1.2], belly: [-7.5, 0.55, 1.4], tail: [-13.6, 4.6, 1.6], wing: [-4.6, 2.6, 3.4], chase: 1, look: 2.2, prop: [3.6, 5.3, 3.4], propAt: [-1.1, 3.3, 0] },
+    sight: { pilot: [1.66, 1.98, 0.5], nose: [4.6, 1.2, 0], gear: [3.2, 0.7, 2.6], gearAt: [0, 0.4, 1.2], belly: [-7.5, 0.55, 1.4], tail: [-13.6, 4.6, 1.6], wing: [-4.6, 2.6, 3.4], chase: 1, look: 2.2, prop: [3.6, 5.3, 3.4], propAt: [-1.1, 3.3, 0] },
   },
 }
 TYPES.MH60S = { ...TYPES.MH60R, name: 'MH-60S Seahawk', file: sierraFile, rig: sierraRig }

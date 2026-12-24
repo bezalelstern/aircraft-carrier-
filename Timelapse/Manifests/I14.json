@@ -1,0 +1,24 @@
+{
+  "id": "I14",
+  "parent": "I13",
+  "track": "integration",
+  "date": "2026-12-24T15:12:09.585214+00:00",
+  "summary": "Radars, antennas and searchlight",
+  "camera": "Mast",
+  "source": "Snapshots/I14.html",
+  "image": "Frames/I14.jpg",
+  "frame_sha256": "ab506698495899480c40048e55af7999e57a18625aff49f4457edb745eef3a93",
+  "experience": "I14",
+  "ship": "F02",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W03",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 46393799,
+  "sha256": "d768330e9ea16d04970155949864792b00b2d10c2f882b482df6cc9328f9ebf2"
+}
