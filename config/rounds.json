@@ -10,7 +10,7 @@
     },
     {
       "id": "I12",
-      "parent": "I14",
+      "parent": "I15",
       "branch": "feature/deck-sound",
       "title": "Living deck and launch sound",
       "date": "2026-12-24"
@@ -34,6 +34,13 @@
       "parent": "I13",
       "branch": "feature/masts-panel",
       "title": "Radars, antennas and searchlight in the panel",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "I15",
+      "parent": "I14",
+      "branch": "feature/lights-ui",
+      "title": "Lights for every model and a new panel layout",
       "date": "2026-12-24"
     }
   ]

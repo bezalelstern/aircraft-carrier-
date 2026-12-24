@@ -53,7 +53,7 @@ export function storyPanel(app) {
   // The viewer only watches the story. Controls that would change the deck rest.
   function lockDeck(on) {
     for (const s of $('panels').querySelectorAll('[data-tab]'))
-      if (['Jet', 'Deck', 'Masts', 'Tractors'].includes(s.dataset.tab)) s.inert = on
+      if (['Aircraft', 'Ship', 'Tractors'].includes(s.dataset.tab)) s.inert = on
     $('storyPanel').hidden = !on
     $('lso').hidden = true
     $('story').textContent = on ? 'Stop the deck story' : 'Play the deck story'

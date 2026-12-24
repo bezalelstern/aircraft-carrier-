@@ -22,6 +22,7 @@ const parts = [
   [/^apps\/experience\/sound\//, ['sound', 'director']],
   [/^apps\/experience\/(story|rules|path|haul|circuit)\.js$/, ['story', 'crew']],
   [/^apps\/experience\/panels\/masts\.js$/, ['masts']],
+  [/^(apps\/experience\/(decklamps|panels\/lights)|Ocean\/lightset)\.js$/, ['lights', 'layout']],
   [/^apps\/experience\/(contact|runway)\.js$/, ['contact', 'story']],
   [/^(apps\/experience\/crew\.js|Crew\/)/, ['crew', 'story']],
   [/^(apps\/experience\/(airwing|takeoff|parked|rotorsound)\.js|Aircraft\/AirWing\/|Ocean\/wing\.js)/, ['airwing', 'controls', 'experience']],

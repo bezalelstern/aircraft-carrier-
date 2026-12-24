@@ -22,7 +22,7 @@
 
 ## Taxi light
 
-The lamp was already in the model: `F18F_Light_Taxi`, on the nose gear strut. Nothing was added to the aircraft. It is on while the wheels roll on deck, in tow and in the launch and landing sequences, and 1.5 s after a tow stops. **Jet → Taxi light** switches it by hand for the aircraft under control.
+The lamp was already in the model: `F18F_Light_Taxi`, on the nose gear strut. Nothing was added to the aircraft. It is on while the wheels roll on deck, in tow and in the launch and landing sequences, and 1.5 s after a tow stops. **Aircraft → Taxi light** switches it by hand for the aircraft under control.
 
 The beam is a spotlight without shadows. It lights the deck, the tractor and other aircraft. Brightness and beam width are tuned by eye.
 

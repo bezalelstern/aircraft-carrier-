@@ -11,6 +11,7 @@ import {daylight} from './daylight.js'
 import {sunclock} from './sunclock.js'
 import {suncast} from './suncast.js'
 import {shipLights} from './shiplights.js'
+import {lightset,AIRCRAFT} from './lightset.js'
 import {meshView} from './meshview.js'
 import {wetness} from './wet.js'
 import {sharpness} from './sharpness.js'
@@ -33,13 +34,13 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.095
 scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
 const mesh=meshView(renderer,scene)
-let lit=null,lamps='auto',lampsOn=0
+let lit=null
 let soak=()=>{},fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
 let storm={calm:0,storm:1}[params.get('weather')]??breeze
-const still=matchMedia("(prefers-reduced-motion: reduce)").matches,late=params.get('time')!=='day'
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches
 const first={day:0,night:2}[params.get('time')]??1
 const clock=sunclock(first,still)
 function lighting(value,snap=false){
@@ -61,15 +62,18 @@ function look(on,through=mesh.through){
 document.getElementById('solid').onclick=()=>look(false)
 document.getElementById('mesh').onclick=()=>look(true)
 document.getElementById('through').onclick=()=>look(true,!(mesh.on&&mesh.through))
-// Aircraft lights come on by themselves in the evening and in bad weather.
-let beacons='auto',glowing=late?1:0
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
  onresize=()=>{size();view(document.querySelector("#camera").value||"Golden")}
 let fps=0,sparkle=1,store=null
 try{store=params.has('qa')?null:localStorage}catch{}
+// Lights come on by themselves in the evening and in bad weather, as navigation rules
+// ask from sunset to sunrise and in poor visibility.
+const lamps=lightset()
 const sharp=sharpness(params.has('qa')?+params.get('ratio')||1:devicePixelRatio,r=>renderer.setPixelRatio(r))
+let drawn=0
 function frame(ms){
+ drawn++
  sharp.frame(ms-last)
  if(ms>last&&ms-last<1000)fps+=(1000/(ms-last)-fps)*(fps?.06:1)
  const elapsed=Math.max(0,(ms-last)*.001),dt=Math.min(.24,elapsed);last=ms
@@ -125,14 +129,11 @@ function update(t,dt,elapsed,jump=false){
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
  scene.fog.color.lerp(dark,n)
  scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
- const want=beacons==='auto'?Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)):+beacons
- glowing=params.has('qa')?want:glowing+(want-glowing)*(1-Math.exp(-elapsed/.5))
- for(const f of [fleet,squad])f?.lights.update(glowing,Math.max(d,.75*storm),t,innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm)
+ const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
+ lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
+ for(const type of AIRCRAFT){const {on,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(on,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
- // Navigation rules ask for lights from sunset to sunrise and in poor visibility.
- const need=lamps==='auto'?Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)):+lamps
- lampsOn=params.has('qa')?need:lampsOn+(need-lampsOn)*(1-Math.exp(-elapsed/.4))
- lit?.({on:lampsOn,dark:Math.max(n,.32*d,.3*storm),time:t,pixels:innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360)),storm})}
+ lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),time:t,pixels:scale,storm})}
 let arrange
 async function start(){
  const model=await carrier(renderer)
@@ -161,9 +162,9 @@ async function start(){
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,
-  fleet,squad,stand,lights:lit,cameraTaken:()=>flight?.free(),
+  fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,glow:glowing,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:innerHeight*sharp.ratio})})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')
@@ -183,11 +184,12 @@ function compare(stage){
 }
 $('#home').onclick=()=>{flight?.stop();look(false);lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
 $('#more').onclick=()=>{const open=$('#extras').hidden;$('#extras').hidden=!open;$('#more').setAttribute('aria-expanded',open);$('#more').textContent=open?'Less −':'More +'}
-$('#beacons').onclick=()=>{beacons=glowing>.5?0:1;$('#beacons').setAttribute('aria-pressed',!!beacons);$('#beacons').textContent='Jet lights '+(beacons?'on':'off')}
+// Short controls of the sea viewer. The flight deck viewer has a panel with every circuit.
 const cycle=(id,values,text,set)=>{let i=0;$(id).onclick=()=>{i=(i+1)%values.length;set(values[i]);$(id).textContent=text[i];$(id).setAttribute('aria-pressed',i>0)}}
-cycle('#lamps',['auto',1,0],['Ship lights auto','Ship lights on','Ship lights off'],v=>lamps=v)
-cycle('#floods',['both','amber','blue','off'],['Floods amber + blue','Floods amber','Floods blue','Floods off'],v=>{if(lit)lit.state.floods=v})
-cycle('#runway',[true,false],['Landing lights on','Landing lights off'],v=>{if(lit)lit.state.landing=v})
+cycle('#beacons',['auto','on','off'],['Jet lights auto','Jet lights on','Jet lights off'],v=>lamps.mode(AIRCRAFT,v))
+cycle('#lamps',['auto','on','off'],['Ship lights auto','Ship lights on','Ship lights off'],v=>lamps.mode('ship',v))
+cycle('#floods',['both','amber','blue','off'],['Floods amber + blue','Floods amber','Floods blue','Floods off'],v=>{for(const c of ['amber','blue'])lamps.circuit('ship',c,v==='both'||v===c)})
+cycle('#runway',[true,false],['Landing lights on','Landing lights off'],v=>{for(const c of ['landing','aid'])lamps.circuit('ship',c,v)})
 $('#old').onclick=()=>compare(26)
 $('#maps').onclick=()=>compare(31)
 $('#new').onclick=()=>compare(35)

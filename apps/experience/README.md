@@ -1,6 +1,6 @@
-# Flight Deck · I14
+# Flight Deck · I15
 
-![The navigation radars on the mast](../../Timelapse/Frames/I14.jpg)
+![The island at night with the searchlight and tractor lamps](../../Timelapse/Frames/I15.jpg)
 
 One offline Three.js application shares the S51 ocean, ship F02, Q01 equipment, W03 air wing with rigged E-2D and MH-60, and a rigged G07 jet. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 
@@ -17,15 +17,15 @@ node Ocean/experience.mjs
 
 Open Ocean/dist/Ford-Experience.html in a WebGL 2 browser. The bundle includes textures, models and audio. Ocean/dist/experience.json lists the versions, size and SHA-256 digest. The standalone ocean viewer still uses node build.mjs inside Ocean after preparation.
 
-All controls live in one panel: a side dock on wide screens, a bottom sheet on upright phones. Tap the open tab, or the arrow, to fold it. H hides it.
+The rail on the right has one button for each subject and opens a drawer with its controls. Press the button again, or **Close**, to see the whole picture. While something flies, a player at the bottom holds time, speed and cameras. On an upright phone the rail is a bar at the bottom, and the drawer and the player take turns. H hides everything. The rail also shows the frames drawn in the last half second. Press the number for the quality settings.
 
 | Tab | Controls |
 | --- | --- |
-| Flight | [Play the deck story](DECK-STORY.md): one aircraft is towed, launched, flies a circuit, lands and parks, in a loop. Choose the aircraft: F/A-18F, E-2D, MH-60R or MH-60S. Launch from catapult 1 to 4 with gross weight and wind over the deck. An MH-60 takes off vertically. Arrested landing of the F/A-18F with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the jet around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 4×, Director, 26 manual camera choices, airspeed, height, g and pitch |
-| Jet | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner, exterior lights by circuit, taxi light and approach light, with four presets. Every E-2D and MH-60 folds and spreads, starts its engines and has exterior and landing lights. The E-2D also has flaps, ailerons, rudders, launch bar and gear |
-| Deck | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade, the three arresting wires and the red wave-off lights by hand |
-| Masts | Both navigation radars turn, the two tall antennas fold outward, and the searchlight turns. It gives no light yet |
+| Fly | [Play the deck story](DECK-STORY.md): one aircraft is towed, launched, flies a circuit, lands and parks, in a loop. Choose the aircraft: F/A-18F, E-2D, MH-60R or MH-60S. Launch from catapult 1 to 4 with gross weight and wind over the deck. An MH-60 takes off vertically. Arrested landing of the F/A-18F with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the jet around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 4×, Director, 26 manual camera choices, airspeed, height, g and pitch |
+| Aircraft | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner, exterior lights by circuit, taxi light and approach light, with four presets. Every E-2D and MH-60 folds and spreads, starts its engines and has exterior and landing lights. The E-2D also has flaps, ailerons, rudders, launch bar and gear |
+| Ship | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade, the three arresting wires and the red wave-off lights by hand. Both navigation radars turn, two tall antennas fold outward, the searchlight turns |
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
+| Lights | [Lights of every model](LIGHTS.md): ship, F/A-18F, E-2D, MH-60R, MH-60S, tractors and deck crew, each automatic, on or off, and each circuit by itself |
 | Scene | [People on deck](#people-on-deck): 60, 25 or none. Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
 Sound starts muted and requires a user gesture. Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
@@ -45,7 +45,7 @@ The ship also surges, sways and turns a little. Wheels stand on the deck to the 
 
 ## Camera and replay
 
-Choose **Flight → Landing** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 26 manual views, including Free orbit. The active shot appears above the menu.
+Choose **Fly → Land** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 26 manual views, including Free orbit. The active shot appears above the menu.
 
 - **Director** follows event times from the flight solver. **Cut A** switches to a second edit. Portrait layouts use closer longitudinal framing at key points. The bolter and wave-off sequences follow the departing jet.
 - **Cockpit** supports pointer drag to look around and double-click to center. The instrument panels are part of the model. The view has no live avionics.
@@ -61,7 +61,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | File | Contents |
 | --- | --- |
 | index.js | Puts the parts together, and one step of the scene |
-| panels/ | One file per part of the panel: view (camera, photo), flight, story, jet, airwing (parked E-2D and MH-60), deck (lifts, catapults, wires), masts (radars, antennas, searchlight), crew, tow (tractors), dock (tabs), qa (test hooks) and ui (small helpers). They share one `app` object: `app.name` is a value that changes, or a function of a panel that starts later |
+| panels/ | One file per part of the panel: view (camera, photo), flight, story, jet, airwing (parked E-2D and MH-60), deck (lifts, catapults, wires), masts (radars, antennas, searchlight), crew, lights, tow (tractors), dock (rail, drawer, frame counter), qa (test hooks) and ui (small helpers). They share one `app` object: `app.name` is a value that changes, or a function of a panel that starts later |
 | camera.js | Camera transforms, cockpit look and event-based cuts |
 | contact.js, runway.js | Wheels on the deck, spray, rubber marks |
 | lens.js | Optional screen effects after rendering |

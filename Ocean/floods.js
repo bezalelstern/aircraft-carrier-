@@ -129,14 +129,14 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   after?.()
  }
  let count=0
- function update({amber,blue,rest,aid,datum,low,waveoff}){
+ function update({amber,blue,rest,red,aid,datum,low,waveoff}){
   const on=Math.max(amber,blue,rest)>.004
   uniforms.beamOn.value=+on
   uniforms.lampGlow.value.set(amber,blue,0,waveoff);uniforms.ballGlow.value.fromArray(low?COLOR.red:COLOR.amber).multiplyScalar(aid);uniforms.datumGlow.value=aid*datum;uniforms.roomGlow.value.set(.10,.06,1).multiplyScalar(.9*rest)
   if(!on)return
   // Models that joined later, such as an aircraft that is taken over.
   if(count++%20===0)adopt(model)
-  rows.forEach((r,i)=>uniforms.beamColor.value[i].fromArray(COLOR[r.color]).multiplyScalar(r.power*(r.color==='sodium'?amber:r.color==='cyan'?blue:rest)))
+  rows.forEach((r,i)=>uniforms.beamColor.value[i].fromArray(COLOR[r.color]).multiplyScalar(r.power*(r.color==='sodium'?amber:r.color==='cyan'?blue:red)))
   uniforms.outOfModel.value.copy(model.matrixWorld);uniforms.intoModel.value.copy(model.matrixWorld).invert()
   if(wanted)draw()
  }
