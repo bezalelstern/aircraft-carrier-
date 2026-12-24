@@ -7,8 +7,10 @@ import cable from './cable.wav'
 import { jetSound, wake } from '../../Aircraft/F18F/Viewer/sound.js'
 import { rotorSound } from './rotorsound.js'
 import { deckSound } from '../../Simulation/Web/deck.js'
-import idle from '../../Aircraft/F18F/Viewer/sound/idle.mp3'
-import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
+import fan from './fan.mp3'
+import thrust from './thrust.mp3'
+import props from './props.mp3'
+import rotor from './rotor.mp3'
 
 export function createAudio(button) {
   const audio = { ctx: null, engine: null, deck: null, on: false }
@@ -56,8 +58,8 @@ export function createAudio(button) {
     restart = false
   }
   async function build(c) {
-    const [i, j] = await Promise.all(
-      [idle.buffer, turbine.buffer].map((b) => c.decodeAudioData(b.slice(0))),
+    const [i, j, propeller, helicopter] = await Promise.all(
+      [fan.buffer, thrust.buffer, props.buffer, rotor.buffer].map((b) => c.decodeAudioData(b.slice(0))),
     )
     // last stage: linear up to 0.7, then a soft knee that never passes 0.95
     const pre = c.createGain(),
@@ -77,7 +79,7 @@ export function createAudio(button) {
     // Separate from engine volume so a parked aircraft can move with engines off.
     const bank = await c.decodeAudioData(actuators.buffer.slice(0))
     audio.mechanisms = mechanismMixer(c, pre, bank)
-    audio.engine = jetSound(c, pre, { idle: i, turbine: j })
+    audio.engine = jetSound(c, pre, { idle: i, turbine: j, exhaust: j })
     audio.deck = deckSound(
       c,
       audio.engine.bus,
@@ -85,7 +87,7 @@ export function createAudio(button) {
       audio.engine,
       true,
     )
-    audio.rotor = rotorSound(c, audio.engine.bus, audio.engine.noise)
+    audio.rotor = rotorSound(c, audio.engine.bus, audio.engine.noise, { propeller, helicopter })
     clips = await Promise.all(
       [approach, touch, cable].map((bytes) =>
         c.decodeAudioData(bytes.buffer.slice(0)),
