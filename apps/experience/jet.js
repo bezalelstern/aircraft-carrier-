@@ -105,7 +105,9 @@ export async function createJet(model, badge, blockers) {
   const qa = new THREE.Quaternion(),
     qb = new THREE.Quaternion(),
     spin = V(0, 0, 1)
+  let values = {}
   function pose(p) {
+    values = p
     for (const n in node) {
       const o = node[n],
         r = rig.nodes[n]
@@ -253,5 +255,5 @@ export async function createJet(model, badge, blockers) {
 
   const wheels = ['F18_MLG_L_Wheel', 'F18_MLG_R_Wheel', 'F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'].map((n) => node[n])
   if (wheels.some((w) => !w)) throw Error('Missing wheel binding on the active jet')
-  return { root, wheels, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  return { get values() { return values }, root, wheels, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

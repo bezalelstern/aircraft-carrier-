@@ -403,7 +403,33 @@ registerExperience(async (api) => {
       }
     }
   }
+  let lastSource, seeking = false
+  function hearMechanisms(dt, paused) {
+    const mixer = audio.mechanisms
+    if (!audio.on || !mixer) return
+    const source = story.on ? 'story' : flight.mode() || manual.spot
+    if (lastSource !== source || seeking) mixer.reset()
+    lastSource = source
+    seeking = false
+    if (paused || (story.on && story.state().fault) || (flight.mode() && app.ended)) return mixer.reset()
+    const rows = [], right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion)
+    function add(craft, id) {
+      if (!craft.root.visible) return
+      const offset = craft.root.getWorldPosition(new THREE.Vector3()).sub(cam.position)
+      const distance = offset.length()
+      rows.push({ id, type: craft.type || 'F18F', pose: craft.values, distance,
+        pan: offset.dot(right) / Math.max(distance, 4) })
+    }
+    if (manual.spot || flight.mode() || story.on) add(jet, jet.root)
+    for (const craft of Object.values(flyers)) add(craft, craft.root)
+    for (const h of app.parked.list()) add(h.craft, h.craft.root)
+    mixer.frame(rows, dt, director.active === 'pilot')
+  }
   function tick(dt, paused, advanced = false) {
+    updateScene(dt, paused, advanced)
+    hearMechanisms(dt, paused)
+  }
+  function updateScene(dt, paused, advanced) {
     if (story.on) return tellStory(dt, paused)
     machinery.step(dt)
     stepMasts(dt)
@@ -543,6 +569,7 @@ registerExperience(async (api) => {
           ? 0
           : Math.min(flight.duration() - flight.time(), dt * app.rate)
       const jump = app.pending
+      if (jump) seeking = true
       app.pending = false
       if (delta) flight.advance(delta)
       if (flight.ended()) {

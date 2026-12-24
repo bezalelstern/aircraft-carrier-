@@ -1,3 +1,5 @@
+import { mechanismMixer } from './actuators.js'
+import actuators from './actuators.mp3'
 import approach from './approach.wav'
 import touch from './touch.wav'
 import cable from './cable.wav'
@@ -21,6 +23,7 @@ export function createAudio(button) {
     loud?.gain.setTargetAtTime(v, audio.ctx.currentTime, 0.03)
   }
   audio.reset = () => {
+    audio.mechanisms?.reset()
     audio.rotor?.hush()
     for (const src of playing) src.stop()
     playing = []
@@ -71,6 +74,9 @@ export function createAudio(button) {
     loud = c.createGain()
     loud.gain.value = level
     pre.connect(end).connect(loud).connect(c.destination)
+    // Separate from engine volume so a parked aircraft can move with engines off.
+    const bank = await c.decodeAudioData(actuators.buffer.slice(0))
+    audio.mechanisms = mechanismMixer(c, pre, bank)
     audio.engine = jetSound(c, pre, { idle: i, turbine: j })
     audio.deck = deckSound(
       c,

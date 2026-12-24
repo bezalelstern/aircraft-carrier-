@@ -738,10 +738,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
         speeds: {
           shuttle: L && t >= S.t0 ? Math.max(0, dv('shut')) : 0,
           jbd: L ? dv('jbd') : 0,
-          gear: dv('gear'),
-          flaps: dv('flaps'),
-          fold: dv('fold'),
-          hook: !trapping() || t < S.stop ? 0 : dv('hook'),
+          // Actual rig travel drives these sounds on a separate bus.
+          gear: 0, flaps: 0, fold: 0, hook: 0,
           pay: trapping() && on ? val('vdeck') : 0,
         },
         roll: deckRoll,
