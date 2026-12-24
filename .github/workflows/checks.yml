@@ -48,6 +48,8 @@ jobs:
       - run: npm ci --prefix Ocean
       - name: Round IDs, and finished rounds unchanged
         run: node tools/rounds.mjs check ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
+      - name: Build the viewer
+        run: node Ocean/experience.mjs && ls -l Ocean/dist/Ford-Experience.html
       - name: Node tests of the viewer
         run: node --test tests/*.test.mjs
       - name: Water, landing and flight model
@@ -57,8 +59,6 @@ jobs:
         run: |
           pip install -q pillow
           cd Timelapse && python3 -c "import sys; sys.path.insert(0,'Scripts'); from film import timeline; print({r['track']: r['id'] for r in timeline()})"
-      - name: Build the viewer
-        run: node Ocean/experience.mjs && ls -l Ocean/dist/Ford-Experience.html
       - name: Choose browser tests
         id: need
         env:

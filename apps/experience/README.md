@@ -122,6 +122,7 @@ Limits:
 Install Python Playwright and its Chromium browser. Set CHROMIUM to an executable path to use an existing browser. Run from the root
 
 ```sh
+node Ocean/experience.mjs
 node --test tests/*.test.mjs
 for f in Ocean/*.test.mjs; do node $f; done
 for t in $(node tools/affected.mjs origin/main); do python3 tests/$t.py; done
