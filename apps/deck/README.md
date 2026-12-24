@@ -19,6 +19,8 @@ node --test tests/cycle.test.mjs    # contact, times and rules of that plan
 python3 tests/deckmap.py            # map against the built viewer
 ```
 
+GitHub runs only the short Node tests for this folder. The long browser tests are for the viewer. Run `tests/deckmap.py` here before a review.
+
 In a script:
 
 ```js
