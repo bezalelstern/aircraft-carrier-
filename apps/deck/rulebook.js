@@ -48,6 +48,7 @@ export const RULES = [
   { id: 'track_clear', kind: 'must', on: 'catapult', grade: 'P', text: 'Nothing stands on the track or under the wings of a launch', check: (a, d) => ((by) => (by.length ? { why: `catapult ${a.cat} is covered`, by } : ''))(d.onTrack(a.cat)) },
   { id: 'one_on_one_waiting', kind: 'must', on: 'catapult', grade: 'P', text: 'One aircraft on a catapult and one waiting behind it', check: (a, d) => (d.queue(a.cat) >= d.limits.queue ? `catapult ${a.cat} has its aircraft` : '') },
   { id: 'free_a_catapult', kind: 'prefer', on: 'launch', grade: 'E', text: 'First the aircraft that cover another catapult', check: (a, d) => (d.coversTrack(a.jet) ? -90 : 0) },
+  { id: 'outer_spots_first', kind: 'prefer', on: 'launch', grade: 'M', text: 'In a row the outermost aircraft leaves first, or nobody can be pushed back into the hole', check: (a, d) => (d.leavesHole(a.jet) ? 150 : 0) },
   { id: 'bow_and_waist', kind: 'prefer', on: 'launch', grade: 'P', text: 'Bow and waist catapults take turns', check: (a, d) => (d.lastCatapult && d.lastCatapult < 3 === a.cat < 3 ? 20 : 0) },
   { id: 'landing_area_first', kind: 'prefer', on: 'launch', grade: 'E', text: 'Early those that stand close to the landing area', check: (a, d) => Math.min(60, 2 * d.fromStrip(a.jet)) },
 
@@ -57,14 +58,14 @@ export const RULES = [
 
   { id: 'behind_foul_line', kind: 'must', on: 'park', grade: 'P', text: 'Parked behind the foul line', check: (a, d) => (d.inStrip(a.place) ? 'inside the foul line' : '') },
   { id: 'room_for_a_tractor', kind: 'must', on: 'park', grade: 'E', text: 'A tractor fits in front of the nose', check: (a, d) => (d.tractorFits(a.place) ? '' : 'no room for a tractor') },
-  { id: 'close_no_spot', kind: 'must', on: 'park', late: true, grade: 'M', text: 'A spot is not filled when that closes a neighbouring empty one', check: (a, d) => ((s) => (s ? `it would close spot ${s}` : ''))(a.place.spot && d.closes(a.place)) },
+  { id: 'deep_spots_first_landing', kind: 'must', on: 'park', grade: 'M', text: 'In a row the innermost empty spot is filled first', check: (a, d) => ((s) => (s ? `spot ${s} lies deeper` : ''))(a.place.spot && d.deeper(a.place)) },
   { id: 'way_out', kind: 'must', on: 'park', late: true, grade: 'E', text: 'A tractor can pull it out again', check: (a, d) => (d.leaves(a.place, a.jet) ? '' : 'no way out of there') },
   { id: 'fill_from_the_front', kind: 'prefer', on: 'park', grade: 'P', text: 'The bow fills first, and from the front', check: (a, d) => (300 - a.place.x) * 1.5 },
   { id: 'keep_a_spot', kind: 'prefer', on: 'park', grade: 'E', text: 'A real parking spot saves a tow', check: (a) => (a.place.spot ? -80 : 0) },
 
   { id: 'no_tow_in_recovery', kind: 'must', bends: true, on: 'tow', grade: 'E', text: 'Nobody is towed back while aircraft still land', check: (a, d) => (d.toLand ? 'aircraft still land' : '') },
   { id: 'crews', kind: 'must', on: 'tow', grade: 'E', text: 'No more tows at a time than tractor crews', check: (a, d) => (d.towing() >= d.limits.tractors ? 'every tractor crew is busy' : '') },
-  { id: 'leave_a_way', kind: 'must', on: 'tow', grade: 'M', text: 'A spot is not filled when that closes a neighbouring empty one', check: (a, d) => ((s) => (s ? `it would close spot ${s}` : ''))(d.closes(a.spot)) },
+  { id: 'deep_spots_first', kind: 'must', on: 'tow', bends: true, grade: 'M', text: 'In a row the innermost empty spot is filled first', check: (a, d) => ((s) => (s ? `spot ${s} lies deeper` : ''))(d.deeper(a.spot)) },
   { id: 'shut_nobody_in', kind: 'must', on: 'tow', late: true, grade: 'E', text: 'Nobody who still has to move is shut in', check: (a, d) => ((s) => (s ? `it would shut in ${s}` : ''))(d.shutsIn(a.spot, a.jet)) },
 ]
 

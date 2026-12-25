@@ -235,8 +235,9 @@ export function createWays({ supported, axle, tug }) {
     if (mode === 'drive') return tugFree(now, x, z, h, keep)
     if (!stands(x + c * axle, z - s * axle) || !stands(x - s * WHEELS, z - c * WHEELS) || !stands(x + s * WHEELS, z + c * WHEELS)) return false
     if (!away(now.high, spread ? ROUND.spread : ROUND.folded, x, z, h, keep)) {
-      const p = { x, z, heading: h }
-      if (touch(now.all, 'high', spread ? outline('F18F_spread', 'high', x, z, h, 0.15) : fine(p, keep), x, z, 13.5)) return false
+      // Only the slices that something is close to need the exact look.
+      const near = (spread ? outline('F18F_spread', 'high', x, z, h, 0.15) : fine({ x, z, heading: h }, keep)).filter((b) => !(now.high[cell(b.x, b.z)] > reach(b) + 0.45))
+      if (near.length && touch(now.all, 'high', near, x, z, 13.5)) return false
     }
     if (mode !== 'tow') return true
     const t = ahead(x, z, h, Math.atan(axle * k))
@@ -263,7 +264,9 @@ export function createWays({ supported, axle, tug }) {
       for (let i = 0; i < CX; i++) {
         const n = 2 * j * NX + 2 * i,
           d = Math.max(field[n], field[n + 1], field[n + NX], field[n + NX + 1])
-        cost[j * CX + i] = !deck[n] && !deck[n + NX + 1] ? 0 : d < (slim ? 0.8 : 1.6) ? 0 : d < (slim ? 1.6 : 5) ? 1.6 : 1
+        // An aircraft that passes something keeps it off its wing tips, 4.85 m from its middle.
+        // Closer is possible only at the start and the end, so such a gap counts as a detour.
+        cost[j * CX + i] = !deck[n] && !deck[n + NX + 1] ? 0 : slim ? (d < 0.8 ? 0 : d < 1.6 ? 1.6 : 1) : d < 1.6 ? 0 : d < 4.2 ? 5 : d < 5.5 ? 1.6 : 1
       }
     const at = (x, z) => Math.floor(z - Z0) * CX + Math.floor(x - X0),
       begin = (g) => {
@@ -318,6 +321,12 @@ export function createWays({ supported, axle, tug }) {
       done = (r) => r && { ...r, length: r.legs.reduce((s, l) => s + l.path.length, 0), ms: performance.now() - began }
     const all = [to].flat().filter((p) => free(now, mode, p.x, p.z, p.heading, 0, false)).map((p, i) => ({ ...p, cost: p.cost ?? 4 * i }))
     if (!all.length) return null
+    if (mode === 'taxi' && options.quick) {
+      if (!open_(now, from, false) && !all.some((p) => Math.hypot(p.x - from.x, p.z - from.z) < 30)) return null
+      const some = all.filter((p) => open_(now, p, true) || Math.hypot(p.x - from.x, p.z - from.z) < 30)
+      if (!some.length) return null
+      all.splice(0, Infinity, ...some)
+    }
     if (mode === 'taxi') return done(search(now, mode, from, all, options) || (options.quick ? null : search(now, mode, from, all, { ...options, lean: 1.1, limit: 120000 })))
     // Pushed backwards into the goal, which is searched from there: out of the narrow
     // spot in every way, and then forwards from the start to the best of these places.
@@ -328,6 +337,8 @@ export function createWays({ supported, axle, tug }) {
     let met = null
     for (const [lean, limit] of [[2.2, 12000], [1.4, 12000], [1.7, 40000]]) {
       if (met ? limit > 12000 || options.quick : options.quick && limit > 12000) break
+      // A second look for a shorter way only when the first one was a long detour.
+      if (options.quick && lean < 2 && !met) break
       const other = search(now, mode, from, ends, { ...options, only: 1, lean, limit })
       if (other && (!met || total(other) < total(met))) met = other
     }
@@ -340,6 +351,39 @@ export function createWays({ supported, axle, tug }) {
     const found = search(now, mode, all[0], [{ ...from, cost: 0 }], options)
     if (found) found.legs = found.legs.reverse().map((l) => ({ ...l, dir: -l.dir }))
     return done(found)
+  }
+  // Can an aircraft roll 24 m away from here (back false), or have come here over 24 m (back
+  // true)? It runs for the open first, so a yes is quick, and a no means a closed place. That
+  // answers most of the questions that have no way at all.
+  function open_(now, p, back) {
+    const M = MODES.taxi,
+      prims = road('taxi'),
+      turned = back ? Math.PI : 0,
+      stack = [[p.x, p.z, p.heading + turned, 0]],
+      shut = new Set()
+    for (let n = 0; stack.length && n < 1500; n++) {
+      // Of the last few the one that came farthest.
+      let best = stack.length - 1,
+        far = -1
+      for (let i = stack.length - 1; i >= 0 && i > stack.length - 7; i--) {
+        const d = Math.hypot(stack[i][0] - p.x, stack[i][1] - p.z)
+        if (d > far) (far = d), (best = i)
+      }
+      if (far > 24) return true
+      const [x0, z0, h0, k0] = stack.splice(best, 1)[0],
+        id = Math.floor(x0) + ',' + Math.floor(z0) + ',' + Math.round((h0 * 18) / Math.PI) + ',' + k0
+      if (shut.has(id)) continue
+      shut.add(id)
+      const c = Math.cos(h0),
+        s = Math.sin(h0)
+      for (const q of prims[k0 + 2]) {
+        const x = x0 + c * q.x - s * q.y,
+          z = z0 - s * q.x - c * q.y,
+          h = h0 + q.h
+        if (free(now, 'taxi', x, z, h - turned, 0, false)) stack.push([x, z, h, q.to])
+      }
+    }
+    return stack.length > 0
   }
   // Could a vehicle have come here forwards? Look back along three curves.
   function arrivable(now, mode, p) {
@@ -409,7 +453,7 @@ export function createWays({ supported, axle, tug }) {
     }))
   }
   // goals: places to end at, each with what it costs to go on from there.
-  function search(now, mode, from, goals, { spread = 0, limit = 60000, lean = 1.6, only = 0, tail = 0.5 } = {}) {
+  function search(now, mode, from, goals, { spread = 0, limit = 60000, lean = 1.6, only = 0, tail = 0.5, quick = false } = {}) {
     const M = MODES[mode],
       prims = road(mode),
       { ramp } = M
@@ -473,7 +517,7 @@ export function createWays({ supported, axle, tug }) {
           }
       return best_
     }
-    while (open.size && X.length < limit && tries < 1500) {
+    while (open.size && X.length < limit && tries < (quick ? 900 : 1500)) {
       const id = open.pop(),
         here = key(X[id], Z[id], H[id], K[id], DIR[id])
       if (shut.has(here)) continue
@@ -560,12 +604,50 @@ export function createWays({ supported, axle, tug }) {
     leg.rows.push(...rows)
     return legs.map(({ dir, rows }) => ({ dir, path: even(dir < 0 ? rows.reverse() : rows) }))
   }
-  // Can an aircraft leave this spot with a tractor? How many places it reaches that way.
-  const leaves = (spot, things) => {
-    const now = look(things)
-    return outOf(now, 'tow', spot, 45).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 14 && arrivable(now, 'tow', q) && pathFree(now, 'tow', q.path())).length
+  // Can an aircraft leave this spot with a tractor, and get `far` metres away? Runs for the
+  // open first and stops at the first place that will do.
+  function leaves(spot, things, far = 14) {
+    const now = look(things),
+      M = MODES.tow,
+      prims = road('tow'),
+      rows = [{ x: spot.x, z: spot.z, h: spot.heading, k: 0, g: 0, up: null, way: null }],
+      shut = new Set()
+    let tried = 0
+    for (let n = 0; rows.length && n < 2500 && tried < 60; n++) {
+      let best = rows.length - 1,
+        most = -Infinity
+      for (let i = rows.length - 1; i >= 0 && i > rows.length - 9; i--) {
+        const d = Math.hypot(rows[i].x - spot.x, rows[i].z - spot.z) - 3 * Math.abs(rows[i].k)
+        if (d > most) (most = d), (best = i)
+      }
+      const a = rows.splice(best, 1)[0],
+        id = Math.floor(a.x / 1.5) + ',' + Math.floor(a.z / 1.5) + ',' + Math.round((a.h * 24) / Math.PI) + ',' + a.k
+      if (shut.has(id)) continue
+      shut.add(id)
+      if (a.k === 0 && Math.hypot(a.x - spot.x, a.z - spot.z) > far) {
+        tried++
+        const ways = []
+        for (let b = a; b.up; b = b.up) ways.unshift(b.way)
+        if (arrivable(now, 'tow', { x: a.x, z: a.z, heading: a.h }) && pathFree(now, 'tow', towed(assemble('tow', spot, ways, null)[0].path))) return 1
+      }
+      if (a.g > Math.max(45, 2 * far)) continue
+      const c = Math.cos(a.h),
+        s = Math.sin(a.h)
+      for (const p of prims[a.k + 2]) {
+        if (p.dir < 0 || wobble(a.way, p)) continue
+        const x = a.x + c * p.x - s * p.y,
+          z = a.z - s * p.x - c * p.y,
+          h = a.h + p.h,
+          k = p.to / M.radius / 2
+        if (!free(now, 'tow', x, z, h, k, false) || !free(now, 'tow', a.x + c * p.half[0] - s * p.half[1], a.z - s * p.half[0] - c * p.half[1], a.h + p.half[2], k, false)) continue
+        rows.push({ x, z, h, k: p.to, g: a.g + M.step, up: a, way: p })
+      }
+    }
+    return 0
   }
-  return { find, leaves, free: (mode, p, things, spread = false) => free(look(things), mode, p.x, p.z, p.heading, 0, spread), surface }
+  // Is a way that was found before still free, with other things on deck?
+  const still = (mode, way, things) => way.legs.every((l) => pathFree(look(things), mode, l.path))
+  return { find, leaves, still, free: (mode, p, things, spread = false) => free(look(things), mode, p.x, p.z, p.heading, 0, spread), surface }
 }
 // Rows [x, z, heading, curvature] as a path of path.js, with the same distance between all points.
 function even(rows) {

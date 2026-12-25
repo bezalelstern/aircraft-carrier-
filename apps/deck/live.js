@@ -149,20 +149,22 @@ export function createLive(map, { limits = TIMES } = {}) {
     }
     return null
   }
-  function byTractor(me, to, most) {
+  // deep: search long, for the last ones that find no way otherwise.
+  function byTractor(me, to, most, deep = false) {
     const from = me.last(),
       b = deck.tow.berth(from, tug, 0),
       crews = actors.filter((a) => a.kind === 'tractor').sort((p, q) => Math.max(clock, p.end()) - Math.max(clock, q.end()) || Math.hypot(p.last().x - b.x, p.last().z - b.z) - Math.hypot(q.last().x - b.x, q.last().z - b.z))
     // Is there a way at all? That does not depend on the tractor.
-    const first = ways.find('tow', from, to, later([me, crews[0]]), { quick: true })
+    const first = ways.find('tow', from, to, later([me, crews[0]]), { quick: !deep })
     if (!first) return null
     for (const crew of crews.slice(0, 3)) {
       const marks = [me, crew].map((a) => [a, a.parts.length]),
         back = () => {
           for (const [a, n] of marks) a.parts.length = n
         },
-        come = ways.find('drive', crew.last(), { x: b.x, z: b.z, heading: b.heading }, later([crew])),
-        way = come && (crew === crews[0] ? first : ways.find('tow', from, to, later([me, crew]), { quick: true }))
+        come = ways.find('drive', crew.last(), { x: b.x, z: b.z, heading: b.heading }, later([crew]), { quick: true }),
+        rest = later([me, crew]),
+        way = come && (crew === crews[0] || ways.still('tow', first, rest) ? first : ways.find('tow', from, to, rest, { quick: true }))
       if (!way) continue
       let t = commit(movements('drive', come, me, crew), Math.max(clock, me.end(), crew.end()), most)
       if (t == null) {
@@ -179,7 +181,7 @@ export function createLive(map, { limits = TIMES } = {}) {
       const there = me.last()
       t = me.add(t, limits.unhook, () => ({ ...there, state: 'unhooking' }))
       const ms = come.ms + way.ms,
-        home = ways.find('drive', crew.last(), crew.spot, later([crew]))
+        home = ways.find('drive', crew.last(), crew.spot, later([crew]), { quick: true })
       if (home) commit(movements('drive', home, me, crew), t, most)
       return { how: 'tow', way, come, end: t, tractor: crew.id, ms }
     }

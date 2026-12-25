@@ -69,22 +69,24 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
     },
     onSpot = (a) => spots.find((s) => Math.hypot(a.last().x - s.x, a.last().z - s.z) < 0.4),
     taken = (s) => jets.some((a) => a.where !== 'air' && Math.hypot(a.last().x - s.x, a.last().z - s.z) < 0.4)
-  // How many places each empty spot lets an aircraft leave to, now and if one more is filled.
-  const known = new Map()
-  function closes(spot) {
-    const key = sign() + '|' + [spot.x, spot.z, spot.heading].map((v) => v.toFixed(2))
-    if (!known.has(key)) known.set(key, closes_(spot))
-    return known.get(key)
-  }
-  function closes_(spot, without = []) {
-    const things = live.later(without),
-      more = { id: 'one more', high: jets[0].shape({ ...spot, fold: 1 }, false), low: jets[0].shape({ ...spot, fold: 1 }, true) }
-    for (const s of spots) {
-      if (Math.hypot(s.x - spot.x, s.z - spot.z) < 1 || taken(s) || Math.hypot(s.x - spot.x, s.z - spot.z) > 45) continue
-      if (ways.leaves(s, things) && !ways.leaves(s, [...things, more])) return s.id
+  // How deep each spot lies in its row: 0 can be left when the whole deck is full, 1 only
+  // when those are gone, and so on. Worked out from the layout, once.
+  const depth = new Map(),
+    known = new Map()
+  {
+    let left = [...jets]
+    const gone = []
+    for (let n = 0; left.length; n++) {
+      const out = left.filter((a) => n > 8 || ways.leaves(a.first, live.later([...gone, a])))
+      for (const a of out.length ? out : left) depth.set(a.id, n)
+      gone.push(...(out.length ? out : left))
+      left = left.filter((a) => !gone.includes(a))
     }
-    return ''
   }
+  const near = (s, p) => Math.hypot(s.x - p.x, s.z - p.z),
+    // An empty spot in the same row that has to be filled before this one.
+    deeper = (spot) => spots.find((s) => !taken(s) && near(s, spot) < 45 && depth.get(s.id) > depth.get(spot.spot))?.id || '',
+    leavesHole = (jet) => ((o) => !!o && jets.some((b) => b !== jet && b.where !== 'air' && ((q) => q && near(q, o) < 32 && depth.get(q.id) < depth.get(o.id))(onSpot(b))))(onSpot(jet))
   // Whom would an aircraft on this spot shut in? jet: the one that goes there.
   function shutsIn(spot, jet) {
     const key = 'in ' + sign() + '|' + spot.x.toFixed(1) + spot.z.toFixed(1) + (jet?.id || '')
@@ -129,7 +131,8 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
     launchNumber: (jet) => launches.findIndex((l) => l.jet === jet.id),
     tractorFits: fits,
     towing: () => tows.filter((w) => w.t1 > T()).length,
-    closes,
+    deeper,
+    leavesHole,
     shutsIn,
     // Could it be pulled out of there again, as things stand?
     leaves: (p, jet) => ways.leaves(p, live.later([jet])) > 0,
@@ -142,7 +145,8 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
   }
   const tell = (t, jet, what, why = '') => decisions.push({ t, jet, what, why })
   // When nothing goes any more, rules that may bend are left out, one decision at a time.
-  let bent = false
+  let bent = false,
+    deep = false
   const no = (what, r) => (refused.set(what, r), null)
 
   // ---------------------------------------------------------------- launch
@@ -366,20 +370,20 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
     // an aircraft stands: that is quick to find out, and saves most of the long searches.
     const gate = (name, spot, jet) => {
         const k = `gate ${name} ${jet.id} ${sign()}`
-        if (!known.has(k)) known.set(k, ways.leaves(spot, live.later([jet])))
+        if (!known.has(k)) known.set(k, ways.leaves(spot, live.later([jet]), name === 'stand' ? 28 : 14))
         return known.get(k)
       }
     for (const p of pairs) {
       const goal = held.get(p.spot.id)
       if (goal && !taken(goal)) continue
-      if (vain.has(key(p)) || !gate('spot ' + p.spot.id, p.spot, p.jet) || !gate('stand', p.jet.last(), p.jet)) continue
+      if ((!deep && vain.has(key(p))) || !gate('spot ' + p.spot.id, p.spot, p.jet) || (!gate('stand', p.jet.last(), p.jet) && Math.hypot(p.jet.last().x - p.spot.x, p.jet.last().z - p.spot.z) > 40)) continue
       const shut = book.refuse('tow', p, world, true, bent)
       if (shut) {
         no('spot ' + p.spot.id, shut)
         continue
       }
       const at = T(),
-        r = live.byTractor(p.jet, { x: p.spot.x, z: p.spot.z, heading: p.spot.heading }, 400)
+        r = live.byTractor(p.jet, { x: p.spot.x, z: p.spot.z, heading: p.spot.heading }, 400, deep)
       if (!r) {
         vain.add(key(p))
         continue
@@ -417,20 +421,19 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
       }
     }
     const empty = spots.filter((s) => !taken(s)),
-      near = (p) => empty.reduce((n, s) => Math.min(n, Math.hypot(s.x - p.x, s.z - p.z)), Infinity)
+      close = (p) => empty.reduce((n, s) => Math.min(n, Math.hypot(s.x - p.x, s.z - p.z)), Infinity)
     if (refused.has('tow')) {
       // Whose leaving opens an empty spot? And those that wait close to one.
       for (const s of empty) {
-        const shut = !ways.leaves(s, live.later([]))
-        if (!shut && !closes(s)) continue
+        if (ways.leaves(s, live.later([]))) continue
         const beside = jets.filter((b) => b.where !== 'air' && Math.hypot(b.last().x - s.x, b.last().z - s.z) < 32).sort((b, c) => Math.hypot(b.last().x - s.x, b.last().z - s.z) - Math.hypot(c.last().x - s.x, c.last().z - s.z)),
-          key = beside.filter((b) => (shut ? ways.leaves(s, live.later([b])) : !closes_(s, [b])))
+          key = beside.filter((b) => ways.leaves(s, live.later([b])))
         for (const b of key.length ? key : beside.slice(0, 2)) target.set(b.id, s)
         for (const b of key) add(b.id, 3)
         // Nobody alone: then the nearest first.
         if (!key.length) beside.slice(0, 2).forEach((b, i) => add(b.id, 2.5 - i))
       }
-      for (const b of askew()) add(b.id, 1 + 20 / (10 + near(b.last())))
+      for (const b of askew()) add(b.id, 1 + 20 / (10 + close(b.last())))
     }
     const queue = [...names].sort((a, b) => b[1] - a[1]).map(([id]) => id),
       asked = new Set()
@@ -454,7 +457,7 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
         open = world.toLand || world.launching ? waitPlaces : [...waitPlaces, ...runway],
         goals = open
           .filter((p) => !p.spot && Math.hypot(p.x - a.last().x, p.z - a.last().z) > 12 && (open !== waitPlaces || !world.inStrip(p)) && ways.free('taxi', p, things) && fits(p))
-          .map((p) => ({ ...p, cost: Math.hypot(p.x - a.last().x, p.z - a.last().z) + 3 * Math.max(0, 45 - near(p)) }))
+          .map((p) => ({ ...p, cost: Math.hypot(p.x - a.last().x, p.z - a.last().z) + 3 * Math.max(0, 45 - close(p)) }))
       if (!goals.length) {
         heldIn(a)
         continue
@@ -464,12 +467,16 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
       // One that waits for a tow goes where the tow will work, if there is such a place.
       if (refused.has('tow') && !onSpot(a)) {
         const good = [],
-          tried = []
+          tried = [],
+          // The empty spots that can be entered at all, the innermost first.
+          open_ = empty.filter((q) => !deeper({ ...q, spot: q.id }) && ways.leaves(q, things)).slice(0, 2)
+        let looks = 0
         for (const p of goals) {
           if (good.length > 1 || tried.length > 13) break
           if (tried.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 9)) continue
           tried.push(p)
-          if (ways.leaves(p, things) && empty.some((q) => ways.leaves(q, things) && ways.find('tow', p, q, things, { quick: true }))) good.push(p)
+          if (looks > 8 || !ways.leaves(p, things)) continue
+          if (open_.some((q) => ++looks < 10 && ways.find('tow', p, q, things, { quick: true }))) good.push(p)
         }
         if (good.length) goals.splice(0, Infinity, ...good)
       }
@@ -513,8 +520,9 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
     if (makeRoom()) return true
     bent = true
     held.clear()
-    const done = tow()
-    bent = false
+    let done = tow()
+    if (!done && !world.toLand) (deep = true), (done = tow())
+    bent = deep = false
     if (done) return true
     fault = [...refused].map(([what, r]) => `${what}: ${r.why}`).join('; ') || 'nothing can be done'
     return false
