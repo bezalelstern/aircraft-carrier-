@@ -31,7 +31,7 @@ Versions: [config/versions.json](../config/versions.json). "In the viewer" means
 | Folding antennas | 2 | Yes |
 | Searchlight | 1 | Yes |
 
-The weapon mounts stay at rest in the integrated viewer. They move in the ship viewer `Web/Ford-F03-Viewer.html`.
+The weapon mounts stay at rest in the integrated viewer. They move in the ship viewer `Web/Ford-F04-Viewer.html`.
 
 ## Aircraft
 

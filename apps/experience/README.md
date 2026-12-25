@@ -84,6 +84,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | livedeck.js, panels/live.js | [The living deck](LIVING-DECK.md): plays in 3D what the handler of `apps/deck` decides |
 | story.js, rules.js | The deck story: coordinator, states and safety rules |
 | path.js, haul.js, circuit.js | Planned paths on deck, tractor and bar along them, flight between launch and approach |
+| posts.js, follow.js, curve.js | Who works where, and the steps of the people of the living deck |
 | crew.js | The people on deck: places, tasks, launch script, stepping aside. The figures come from [Crew](../../Crew/README.md) |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |

@@ -75,7 +75,10 @@ export function shipLights({renderer,scene,ship,model,before,after}){
   geometry.attributes.position.needsUpdate=geometry.attributes.tint.needsUpdate=true
  }
  // on: all lamps, 0 to 1. dark: 0 in full daylight, 1 at night.
- function update({on,dark,time,pixels,storm,circuits:c}){
+ // White lamps burn in the hangar by day. At night only dim amber ones, so that no light
+ // leaves through the open doors. An estimate, as is their strength.
+ function hangarLight(dark,night){const k=1-night;return [3*k+1.25*night,2.8*k+.5*night,2.5*k+.09*night].map(x=>x*(1-.35*dark*k))}
+ function update({on,dark,night=0,time,pixels,storm,circuits:c}){
   const aid=c.aid?Math.max(on*(.35+.65*dark),state.aid):0
   moveBall()
   base=pixels;uniforms.storm.value=storm;uniforms.time.value=time;points.visible=on>.01||aid>.01||state.waveoff
@@ -84,7 +87,7 @@ export function shipLights({renderer,scene,ship,model,before,after}){
   set('flood_amber',on*amber*(.3+.7*dark));set('flood_blue',on*blue*(.3+.7*dark));set('wall_lamps',on*amber*(.3+.7*dark))
   set('lens_datum',state.waveoff?0:aid);set('lens_ball',aid)
   set('lens_waveoff',state.waveoff&&(state.flash??time%.7<.36)?1.4:0)
-  beams.update({amber:on*amber*(.18+.82*dark),blue:on*blue*(.18+.82*dark),rest:on,red:on*c.navigation,aid,datum:+!state.waveoff,low:state.low,waveoff:uniforms.level.value[names.indexOf('lens_waveoff')]})
+  beams.update({amber:on*amber*(.18+.82*dark),blue:on*blue*(.18+.82*dark),rest:on,red:on*c.navigation,aid,datum:+!state.waveoff,low:state.low,waveoff:uniforms.level.value[names.indexOf('lens_waveoff')],hangar:hangarLight(dark,night)})
  }
  return Object.assign(update,{state,redraw:beams.redraw,groups:names,count:list.length,levels:()=>Object.fromEntries(names.map((n,i)=>[n,uniforms.level.value[i]]))})
 }

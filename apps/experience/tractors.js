@@ -273,6 +273,7 @@ export function createTractors({ gear, supported, changed, links }) {
     return any
   }
   return {
+    copies: gear.copies,
     list,
     input,
     select,

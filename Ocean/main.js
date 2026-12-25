@@ -131,9 +131,9 @@ function update(t,dt,elapsed,jump=false){
  scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
  const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
- for(const type of AIRCRAFT){const {on,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(on,Math.max(d,.75*storm),t,scale,storm,groups,every)}
+ for(const type of AIRCRAFT){const {on,parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(type==='F18F'?on:parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
- lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),time:t,pixels:scale,storm})}
+ lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
 let arrange
 async function start(){
  const model=await carrier(renderer)

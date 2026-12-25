@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CVN-78 web viewer</title>
-<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round F03 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and lower and raise the three aircraft lifts, raise the blast deflectors, fire the four catapults, pull the three arresting wires, raise the barricade, move the ball of the landing aid, turn and raise nine weapon mounts or let them track a target, turn the radars, look at nine tow tractors on the flight deck, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
+<meta name="claude:search" content="Interactive 3D viewer for the USS Gerald R. Ford (CVN-78) model, round F04 with PBR materials and photo-based wear, built with three.js. Orbit the ship on a daylight sea, jump between preset views, show the hull below the waterline, switch the wear on and off, and lower and raise the three aircraft lifts, raise the blast deflectors, fire the four catapults, pull the three arresting wires, raise the barricade, move the ball of the landing aid, turn and raise nine weapon mounts or let them track a target, turn the radars, look at nine tow tractors on the flight deck, and measure load time and frame rate on this device. Also called: aircraft carrier 3D model viewer, WebGL ship viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -23,7 +23,7 @@ h1 small{display:block;font-weight:400;font-size:16px;line-height:1.4;margin-top
 #load b{display:block;height:100%;width:0;background:var(--ink)}
 </style>
 <canvas id="c" aria-label="3D model of USS Gerald R. Ford. Drag to orbit, scroll or pinch to zoom."></canvas>
-<h1>USS Gerald R. Ford<small>CVN-78, model round F03</small></h1>
+<h1>USS Gerald R. Ford<small>CVN-78, model round F04</small></h1>
 <div id="load" role="status"><span id="loadtext">Loading model</span><i><b id="bar"></b></i></div>
 <style>
 #stats{position:fixed;right:20px;top:18px;width:236px;margin:0;padding:12px 14px;background:var(--panel);border-radius:4px;font-size:15px}
@@ -65,7 +65,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 const $=id=>document.getElementById(id),t0=performance.now()
 // Model axes: metres, Y up, bow toward +X, starboard toward +Z, waterline at Y 0, flight deck at Y 20.
-const VIEWS={Hero:[455,95,235,170,14,0],Island:[150,62,125,76,40,27],Deck:[-55,95,0,150,12,0],Bow:[425,16,70,300,12,0],Stern:[-95,42,95,30,16,8],Lifts:[139,50,84,107,16,26],Tractors:[186.5,24.4,21.5,197.6,20.2,31.4],Above:[168,470,1,168,0,0],Surface:[108.5,21.9,3.2,113,20,1.2]}
+const VIEWS={Hero:[455,95,235,170,14,0],Island:[150,62,125,76,40,27],Deck:[-55,95,0,150,12,0],Bow:[425,16,70,300,12,0],Stern:[-95,42,95,30,16,8],Lifts:[139,50,84,107,16,26],Hangar:[193,17.5,62,180,13,20],Tractors:[186.5,24.4,21.5,197.6,20.2,31.4],Above:[168,470,1,168,0,0],Surface:[108.5,21.9,3.2,113,20,1.2]}
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'})
 renderer.setPixelRatio(Math.min(devicePixelRatio,2))
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92
@@ -331,7 +331,10 @@ $('measure').onclick=async e=>{
 }
 self.ford={load,equip,LOD,swap,nearSet,release:id=>{loose.add(id);batch();return gear.getObjectByName(id)},park:()=>{loose.clear();batch()},MOUNTS,aim,track,stow,limits,pose,go,step,launch,DOF,setWear,view,draw,renderer,cam,ctl,sea,scene,measure}
 try{
- const n=await load('Ford-F03-web.glb')+await equip('Ford-Equipment-Q01-web.glb','Ford-Equipment-Q01-light.glb');draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
+ const n=await load('Ford-F04-web.glb')+await equip('Ford-Equipment-Q01-web.glb','Ford-Equipment-Q01-light.glb')
+ // The hangar has its own lamps. This page only lets its paint shine a little.
+ scene.traverse(o=>{for(const m of o.isMesh?[o.material].flat():[])if(/^Hangar[ _]/.test(m.name))m.emissive.copy(m.color).multiplyScalar(/Light/.test(m.name)?1.6:.12)})
+ draw();$('s-size').textContent=(n/1e6).toFixed(2)+' MB';$('s-load').textContent=((performance.now()-t0)/1000).toFixed(2)+' s'
  tally()
  $('load').remove();$('stats').hidden=false;panel();for(const b of document.querySelectorAll('[data-panel]'))if(!$('p-'+b.dataset.panel).querySelector('div'))b.remove();ford.ready=true
  let before;renderer.setAnimationLoop(t=>{const dt=Math.min(.1,(t-(before??t))/1000);before=t;if(busy||ford.stop)return;step(dt);ctl.update();if(dirty>0){dirty--;draw()}})

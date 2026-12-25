@@ -39,8 +39,10 @@ export const shots = {
   bar: 'Nose gear',
   tug: 'Tractor',
   ship: 'Ship behind',
+  bay: 'Hangar opening',
+  hangar: 'Hangar',
 }
-export function cameras({ cam, c, model, subject, pad, canvas, tug, person }) {
+export function cameras({ cam, c, model, subject, pad, canvas, tug, person, bay }) {
   const up = V(0, 1, 0),
     look = { yaw: 0, pitch: 0 },
     pan = { x: 0, y: 0 }
@@ -255,6 +257,21 @@ export function cameras({ cam, c, model, subject, pad, canvas, tug, person }) {
           eye = at(-3.3 * near, -3.4 * p.side * near, 1.35)
           target = at(3.2, 0.7 * p.side, 1.0)
           fov = 50
+        }
+        break
+      }
+      // An aircraft below the flight deck: from over the water, or from the far side of the hangar.
+      case 'bay':
+      case 'hangar': {
+        const { u, side } = bay() || { u: 180, side: 1 }
+        if (selected === 'bay') {
+          eye = M(u + 13, 17.5, side * 62)
+          target = M(u, 13, side * 20)
+          fov = 38
+        } else {
+          eye = M(u - 1.5, 14.6, side * -13)
+          target = M(u, 11.4, side * 16)
+          fov = 66
         }
         break
       }

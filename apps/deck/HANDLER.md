@@ -50,7 +50,7 @@ Each row has a grade: P published, M measured on our models, E estimate. The sou
 
 - Fuel and weapons are one block of 45 minutes for now.
 - No missed wires, wave-offs, stopped launches or broken tractors.
-- The hangar is a number of ready aircraft. Nothing is drawn or moved below deck.
+- The handler sees the hangar as a number of ready aircraft. What moves there while a lift is down comes from [hangar.js](hangar.js). It has room for two exchanges at the forward lift and one at each of the others.
 - The MH-60R 701 stays parked. The flight of the rescue helicopter is a simple path, not the solved flight of the viewer.
 - The turning circles of the E-2D are estimates.
 - When the deck is full, the last aircraft down stays in the landing area. With ten or more in one wave the ones before it wait in the air for a place, `report().waited` says how many seconds. Fuel is not counted yet.

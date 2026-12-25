@@ -22,6 +22,8 @@ export function wetness(root,shared){
    float reach=mix(.7,8.5,wet)+(broad-.5)*mix(1.,9.,wet);
    float washed=(1.-level)*(1.-smoothstep(reach-1.,reach+2.2,aboard.y));
    float film=max(wet*mix(.55,1.,level),washed);
+   // The hangar stays dry.
+   if(aboard.y>9.2&&aboard.y<17.45&&abs(aboard.z)<13.&&aboard.x>39.&&aboard.x<223.)film=0.;
    diffuseColor.rgb*=1.-film*mix(.40,.55,max(puddle*wet,washed*.3));`)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    roughnessFactor=mix(roughnessFactor,mix(mix(.52,.64,level),.14,puddle),film);`)

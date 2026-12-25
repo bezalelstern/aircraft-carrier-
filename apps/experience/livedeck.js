@@ -9,11 +9,12 @@ import * as THREE from 'three'
 import map from '../deck/Map.json'
 import day from '../deck/Day.json'
 import { createLivePage } from '../deck/livepage.js'
+import { createHangar } from '../deck/hangar.js'
+import { copies } from '../../Ocean/carrier.js'
 import { createPlans } from './flightplan.js'
 import { DECK_Y, SINK } from '../../Ocean/tires.js'
 import { bar } from './tow.js'
 import { LENGTH } from './haul.js'
-import { box, outline, TUG } from './shapes.js'
 
 const D = Math.PI / 180,
   DECK = 20,
@@ -23,17 +24,22 @@ const D = Math.PI / 180,
   { clamp, smoothstep } = THREE.MathUtils,
   UP = new THREE.Vector3(0, 1, 0)
 const HOT = new Set(['starting', 'ready', 'hold', 'taxi', 'spreading', 'catapult', 'power', 'launch', 'away', 'flight', 'final', 'landing', 'taxi_in', 'stopping'])
+// When an aircraft shows its lights in the dark. The pilot turns them on at full power: that is
+// the salute, and the catapult officer answers it. After a landing they go off with the first roll.
+const SHOWS = new Set(['launch', 'away', 'flight', 'final', 'landing', 'rotor', 'hover', 'guard flight', 'guard']),
+  SALUTE = 4.6 // seconds before the catapult fires
 export const HELO = '613',
   HAWK = '600'
 
-export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machinery, tractors, shadows, changed }) {
+export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machinery, tractors, shadows, lamps, changed }) {
   let on = false,
     t = 0,
     ready = false, // is there anything to play yet?
     news = null,
     decisions = [],
     flights = [],
-    drawn = NaN
+    drawn = NaN,
+    lamped = ''
   const page = createLivePage(map, () => {}, (n) => {
     if (!ready) {
       ready = true
@@ -62,9 +68,12 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       model.add(m)
       return m
     }),
+    // Below deck everything is a copy: tractors, bars and folded aircraft.
+    hangar = createHangar(map),
+    below = { tugs: tractors.copies(12), bars: copies(bar(), 12), jets: new Map() },
     // What the cameras look at.
     focus = { root: new THREE.Object3D(), id: null }
-  model.add(focus.root)
+  model.add(focus.root, below.tugs.group, below.bars.group)
 
   // The flight that is on now, and the next ones, solved early enough.
   // After a landing the plan takes over when the aircraft starts to roll.
@@ -81,6 +90,36 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   holder.rotation.order = 'YZX'
   const rows = new Map()
 
+  function lit(type, p, id) {
+    if (!lamps.hidden(type) || SHOWS.has(p.state)) return true
+    if (p.state !== 'power') return false
+    const f = flights.find((q) => q.jet === id && q.cat && q.at + 20 > t)
+    return !!f && t > f.at + solve(f).sum.t0 - SALUTE
+  }
+
+  // Where an aircraft is now: on the flight deck, in the air, on a lift or below deck.
+  const spot = (id) => below.jets.get(id) || page.at(id, t)
+  const M = new THREE.Matrix4()
+  // A platform that is up hides the hangar from above: the sight line runs under its outer edge.
+  const sees = () => double.eye.y < 19 + 0.4 * Math.max(0, Math.abs(double.eye.z) - 37) || page.values(t).lifts.some((v) => v > 0.1)
+  let seen = true,
+    shown = []
+  function lower() {
+    seen = sees()
+    const { jets, tugs, bars } = seen ? hangar.scene(news?.rides || [], t) : { jets: [], tugs: [], bars: [] }
+    below.jets = new Map(jets.map((p) => [p.id, { fold: 1, jet: '', ...p }]))
+    tugs.forEach((p, i) => {
+      place(holder, p).updateMatrix()
+      below.tugs.place(i, holder.matrix)
+    })
+    below.tugs.show(tugs.length)
+    bars.forEach(({ from, to }, i) => {
+      M.makeRotationFromEuler(new THREE.Euler(0, Math.atan2(-(to.z - from.z), to.x - from.x), Math.asin((0.35 - nose.y) / LENGTH), 'YZX')).setPosition(from.x, DECK - 11 * DEEP + nose.y, from.z)
+      below.bars.place(i, M)
+    })
+    below.bars.show(bars.length)
+  }
+
   // Everything at second t.
   function draw() {
     const f = current()
@@ -92,9 +131,10 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     const v = page.values(t),
       list = [],
       open = []
-    for (const a of jets()) {
-      const p = page.at(a.id, t)
-      if (p.state === 'hangar' || (p.state === 'away' && t >= a.parts.findLast((q) => q.t0 <= t).t1)) continue
+    lower()
+    for (const a of [...jets(), ...[...below.jets.keys()].filter((id) => !page.all.has(id)).map((id) => ({ id, parts: [] }))]) {
+      const p = below.jets.get(a.id) || page.at(a.id, t)
+      if ((p.state === 'hangar' && !below.jets.has(a.id)) || (p.state === 'away' && t >= a.parts.findLast((q) => q.t0 <= t).t1)) continue
       const r = rows.get(a.id) || { id: a.id, modex: a.id, at: new THREE.Vector3(), matrix: new THREE.Matrix4() }
       rows.set(a.id, r)
       place(holder, p, -SINK.F18F).updateMatrix()
@@ -105,11 +145,15 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       r.active = HOT.has(p.state)
       r.drawn = flying?.jet !== a.id
       r.p = p
-      r.feet = r.drawn && Math.abs(p.y) < 0.5
+      // The rigged jet of the flight has its own lamps.
+      r.lit = r.drawn && lit('F18F', p, a.id)
+      if (!r.drawn) flying.lit = lit('F18F', p, a.id)
+      r.feet = r.drawn && (Math.abs(p.y) < 0.5 || below.jets.has(a.id))
       list.push(r)
       if (r.drawn && p.fold < 0.985) open.push(r)
     }
     double(open)
+    shown = list
     fleet.live(list)
     others()
     pull(v)
@@ -167,7 +211,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
         gone = p.state === 'away' && t >= a.parts.findLast((q) => q.t0 <= t).t1
       craft.root.visible = !gone
       if (gone) craft.shades.hide()
-      const g = { craft, p, type, id, hot: type === 'E2D' ? HOT.has(p.state) : ['rotor', 'hover', 'guard', 'guard flight'].includes(p.state) }
+      const g = { craft, p, type, id, hot: type === 'E2D' ? HOT.has(p.state) : ['rotor', 'hover', 'guard', 'guard flight'].includes(p.state), lit: lit(type, p, id) }
       if (!gone) guests.push(g)
       if (gone || flying?.jet === id) continue
       const { turned, rate } = spin(a, type)
@@ -251,6 +295,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
 
   // ---------------------------------------------------------------- what happens
   const WORTH = { power: 9, launch: 9, final: 9, landing: 9, lift: 7, spreading: 6, taxi_in: 5, hover: 5, unfolding: 4, towed: 4, pushed: 5, taxi: 4, catapult: 3, chained: 2, hooking: 2, unhooking: 2, flight: 1 }
+  const BELOW = { towed: 6, pushed: 6, chained: 3, unhooking: 3 }
   // What is worth a look now, best first: {id, state, worth, since}.
   function events() {
     const list = []
@@ -260,8 +305,11 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       if (!q || q.t1 <= t || !WORTH[q.state] || q.rows[0][3] > 300) continue
       list.push({ id: a.id, state: q.state, worth: WORTH[q.state], since: t - q.t0, left: q.t1 - t })
     }
+    for (const r of news?.rides || [])
+      for (const id of [r.down, r.up]) if (BELOW[below.jets.get(id)?.state]) list.push({ id, state: below.jets.get(id).state, worth: BELOW[below.jets.get(id).state], since: 0, left: 9 })
     return list.sort((a, b) => b.worth - a.worth || a.since - b.since)
   }
+  const far = (l, p) => Math.hypot((l.min[0] + l.max[0]) / 2 - p.x, (l.min[1] + l.max[1]) / 2 - p.z)
   const last = () => (news?.done ? Math.max(...[...page.all.values()].filter((a) => a.kind && a.parts.length).map((a) => a.parts.at(-1).t1)) : Infinity)
   let quiet = 0
 
@@ -289,6 +337,9 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       flying = null
       for (const d of doubles) (d.id = null), (d.root.visible = false)
       for (const b of bars) b.visible = false
+      below.tugs.show(0)
+      below.bars.show(0)
+      below.jets = new Map()
       for (const type of ['E2D', 'MH60S']) crafts(type).away()
       squad.override(new Map())
     },
@@ -299,7 +350,8 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       if (dt) {
         t = Math.min(t + dt, Math.max(t, (news.done ? last() + 20 : news.sure) - 0.01))
         const next = page.quietUntil(t)
-        if (next && next !== Infinity && next - t > 25 && next - 8 <= (news.done ? Infinity : news.sure)) {
+        // The minutes below deck are worth a look, too.
+        if (hangar.works(news.rides, t) < 0 && next && next !== Infinity && next - t > 25 && next - 8 <= (news.done ? Infinity : news.sure)) {
           quiet = next - 8 - t
           t = next - 8
         }
@@ -308,7 +360,9 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       }
       const soon = flights.find((f) => !f.run && f.from > t && f.from < t + 90)
       if (soon) solve(soon)
-      if (dt || drawn !== t || flying) draw()
+      const rule = ['F18F', 'E2D', 'MH60S'].map(lamps.hidden).join()
+      if (dt || drawn !== t || flying || rule !== lamped || seen !== sees()) draw()
+      lamped = rule
     },
     draw,
     go(x) {
@@ -333,38 +387,39 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     report: () => news?.report || null,
     decisions: () => decisions,
     flight: () => flying,
+    // For the tests: every flight, with the second at which the catapult fires, and every exchange by lift.
+    flights: () => flights.map((f) => ({ jet: f.jet, cat: f.cat, at: f.at, fire: f.cat ? f.at + solve(f).sum.t0 : null })),
+    rides: () => news?.rides || [],
     // Who launches or touches down within these seconds?
     soon: (seconds) => flights.find((f) => (f.td ?? f.from) > t && (f.td ?? f.from) < t + seconds)?.jet,
     // The launch crew: catapult and second of the launch, from the moment it takes its places.
     crew() {
       const f = flights.find((q) => q.cat && t > q.at - 14 && t < q.at + 22)
-      return f && { cat: f.cat, script: t - f.at }
+      return f && { cat: f.cat, script: t - f.at, side: [...page.people().values()].flatMap((p) => (p.role === 'director' ? p.acts : [])).find((a) => a.what === 'launch' && Math.abs(a.script - f.at) < 1)?.side }
     },
     events,
     // How long nothing happened before the last jump of the clock, once.
     skipped: () => ((q) => ((quiet = 0), q))(quiet),
+    // Who is on deck, with all their ways and tasks so far.
+    people: page.people,
     ids: () => [...page.all.values()].filter((a) => a.kind).map((a) => a.id),
-    at: (id) => page.at(id, t),
+    at: spot,
+    // The lift bay next to an aircraft that is below the flight deck: {u, side}, or null.
+    bay(id) {
+      const p = spot(id)
+      if (!(p.y < -1)) return null
+      const l = map.lifts.reduce((m, q) => (far(q, p) < far(m, p) ? q : m))
+      return { u: (l.min[0] + l.max[0]) / 2, side: Math.sign(l.min[1] + l.max[1]) }
+    },
     guests: () => guests,
+    // Whose lamps are allowed to burn now, for the tests.
+    shows: () => [...shown.filter((r) => r.lit).map((r) => r.id), ...(flying?.lit ? [flying.jet] : []), ...guests.filter((g) => g.lit).map((g) => g.id)],
     // For the cameras: an aircraft that is followed, as an object in the scene.
     focus(id) {
-      const p = page.at(id, t)
+      const p = spot(id)
       place(focus.root, p).updateWorldMatrix(true, false)
       focus.id = id
       return focus
-    },
-    // Where people must not stand: aircraft that are not where they were, and turning blades.
-    hulls() {
-      const out = []
-      for (const a of page.all.values()) {
-        if (!a.kind || !a.parts.length) continue
-        const p = page.at(a.id, t)
-        if (p.y > 6 || p.y < -1 || p.state === 'hangar' || (p.fold > 0.98 && Math.hypot(p.x - a.first.x, p.z - a.first.z) < 0.3)) continue
-        const type = a.kind.startsWith('MH60') ? 'MH60S' : a.kind.split('_')[0]
-        out.push(...outline(`${type}_${p.fold < 0.95 ? 'spread' : 'folded'}`, 'high', p.x, p.z, p.heading, 0.9))
-      }
-      for (const c of tractors.list) if (Math.hypot(c.x - c.home.x, c.z - c.home.z) > 0.3) out.push(box(c.x, c.z, c.heading, c.back, TUG.front, TUG.half, 0.8))
-      return out
     },
   }
 }

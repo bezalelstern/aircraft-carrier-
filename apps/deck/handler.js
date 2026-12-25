@@ -13,6 +13,7 @@ import { pace, read } from '../experience/path.js'
 import { outline, box, TUG } from '../experience/shapes.js'
 import { createLive, running } from './live.js'
 import { inbound, rollout } from './pattern.js'
+import { HANGAR, ROOM } from './hangar.js'
 import { createRulebook, places } from './rulebook.js'
 import { meet } from './way.js'
 
@@ -633,7 +634,8 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     if (world.enginesOn || world.toLand || world.towing() >= limits.tractors) return false
     for (const jet of jets.filter((a) => a.broken && a.where === 'deck' && !a.lift && a.end() <= T() && !running(a.last()))) {
       const list = lifts
-        .filter((l) => !l.with && l.shut.end() <= T())
+        // Below deck there must be room for one more, and the next ready one in its place.
+        .filter((l) => !l.with && l.shut.end() <= T() && l.runs.length / 2 < ROOM[l.id] && !(l.runs.length && T() < l.runs[0][0] + limits.lift + HANGAR.ready))
         .map((l) => ({ l, c: Math.hypot(l.place.x - jet.last().x, l.place.z - jet.last().z) + book.cost('lift', { jet, lift: l }, world) }))
         .sort((p, q) => p.c - q.c)
       for (const { l } of list) {

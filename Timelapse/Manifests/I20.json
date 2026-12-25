@@ -1,0 +1,24 @@
+{
+  "id": "I20",
+  "parent": "I19",
+  "track": "integration",
+  "date": "2026-12-25T12:17:14.924792+00:00",
+  "summary": "Living deck: people walk by a plan, dark deck at night, hangar",
+  "camera": "Hangar",
+  "source": "Snapshots/I20.html",
+  "image": "Frames/I20.jpg",
+  "frame_sha256": "fe7eeb3bd413707b5c3ed0ee27a83eee9d6934205a288bced88575396949f041",
+  "experience": "I20",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 48962456,
+  "sha256": "d93745cc6d08a10723c43f34a65b34d5c25a3fa45d8d7d5f2ebf1cf90ebd33be"
+}
