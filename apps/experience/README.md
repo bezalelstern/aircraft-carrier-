@@ -26,7 +26,7 @@ The rail on the right has one button for each subject and opens a drawer with it
 | Ship | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade, the three arresting wires and the red wave-off lights by hand. Both navigation radars turn, two tall antennas fold outward, the searchlight turns |
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
 | Lights | [Lights of every model](LIGHTS.md): ship, F/A-18F, E-2D, MH-60R, MH-60S, tractors and deck crew, each automatic, on or off, and each circuit by itself |
-| Scene | [People on deck](#people-on-deck): 60, 25 or none. Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
+| Scene | [Cinematic mode](../film/README.md): play the film, or put the film look on any camera. [People on deck](#people-on-deck): 60, 25 or none. Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
 Sound starts muted and requires a user gesture. What is heard, and what it is based on: [Deck sound](SOUND.md). Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
 

@@ -161,7 +161,7 @@ async function start(){
  if(extension)flight=await extension({renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
-  time:()=>t,
+  time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
   fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:innerHeight*sharp.ratio})})

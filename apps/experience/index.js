@@ -28,6 +28,7 @@ import { lightsPanel } from './panels/lights.js'
 import { dockPanel } from './panels/dock.js'
 import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
+import { filmPanel } from './panels/film.js'
 import { livePanel } from './panels/live.js'
 
 const V = (...args) => new THREE.Vector3(...args)
@@ -368,6 +369,7 @@ registerExperience(async (api) => {
   listTow()
   paintTug()
   app.tick = tick
+  filmPanel(app)
   qaPanel(app)
   // The deck lives from the first moment. The browser tests ask for it by themselves.
   if (!/[?&](qa|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
@@ -513,10 +515,13 @@ registerExperience(async (api) => {
     before: (scene) => {
       people.draw(api.renderer, cam, env().pixels, env())
       jet.burner.before(api.renderer, scene, cam)
+      // Cinematic mode draws into its own picture
+      app.film.before(scene)
     },
     finish(time, storm) {
       // Drops on the lens start with the rain, not with the gentle swell.
-      grade(
+      if (app.film.active() && !api.mesh()) app.film.finish(time)
+      else grade(
         app.quality,
         time,
         THREE.MathUtils.smoothstep(storm, 0.28, 1),
@@ -537,12 +542,14 @@ registerExperience(async (api) => {
         })
       }
     },
-    locked: () => (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
+    locked: () => app.film.on || (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
     near: () =>
+      app.film.on ? 0.25 :
       ['pilot', 'gear', 'nose', 'belly'].includes(director.active)
         ? 0.025
         : 0.14,
     advance(dt, paused) {
+      app.film.advance(dt, paused)
       if (app.live.on) {
         // The deck may run fast, but the sea keeps a natural pace.
         const jump = app.pending,
@@ -575,6 +582,7 @@ registerExperience(async (api) => {
     },
     // Close views need a near plane close to the camera.
     tracking: () =>
+      app.film.on ||
       ((flight.mode() || story.on || app.live.on) && app.view !== 'orbit') ||
       cam.position.distanceTo(c.target) < 60,
     tick,

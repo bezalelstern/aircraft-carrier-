@@ -1,0 +1,163 @@
+// Cinematic mode. "Film look" puts focus, motion blur, haze and gold color on any camera.
+// "Play the film" runs the shot list of apps/film/Shots.json with its own cameras, in 2.39 to 1.
+import { $, make, button, mark } from './ui.js'
+import { filmLens } from '../../film/lens.js'
+import { shots, aim, key, places, angle, ASPECT, fps, length, title } from '../../film/shots.js'
+
+const clock = (f) => (f / fps).toFixed(1)
+
+export function filmPanel(app) {
+  const { api, cam, c, model, flight, jet, env, lamps } = app
+  const lens = filmLens(api.renderer),
+    place = places({ model, root: () => flight.subject().root, people: () => app.people.state().people })
+  const film = (app.film = { on: false, look: false, shot: 0, frame: 0, focus: 20 })
+  let before = null, cutting = false, wall = 0, fresh = true, soft = 20
+  // Any camera: a mild version, and gold only in the evening
+  const free = { iris: 0.035, fill: 0.55, sun: 1.35, haze: [0.0004, 0.004, 4, 260], glow: [1.5, 0.82, 0.36], grade: {} }
+
+  // ---- which shot, and when it cuts. Called before the page moves its clock.
+  film.advance = (dt, paused) => {
+    if (!film.on || paused || cutting) return
+    const s = shots[film.shot], t = flight.time()
+    if (t + dt * app.rate < s.end) return
+    go(film.shot + 1 < shots.length ? film.shot + 1 : 0)
+  }
+  function go(n, second = shots[n].start) {
+    cutting = true
+    film.shot = n; fresh = true
+    app.ended = false
+    app.seek(second)
+    cutting = false
+    paint()
+  }
+  // ---- the camera of the shot. Called when people and aircraft have their place.
+  film.aim = () => {
+    const s = shots[film.shot], t = flight.time()
+    cam.aspect = ASPECT
+    cam.near = 0.25
+    film.focus = aim(cam, s, t, place)
+    cam.updateProjectionMatrix()
+    cam.updateMatrixWorld()
+    film.frame = s.from + (t - s.start) * fps
+  }
+  const active = () => film.on || film.look
+  film.active = active
+  film.before = (scene) => {
+    if (!active() || app.api.mesh?.()) return
+    const s = film.on ? shots[film.shot] : free,
+      dusk = env().dusk * (1 - env().night)
+    lens.begin(scene, film.quality(), film.on, film.on ? s : { ...s, fill: 1 - (1 - s.fill) * dusk, sun: 1 + (s.sun - 1) * dusk }, ASPECT)
+  }
+  film.finish = (time) => {
+    const now = performance.now(), dt = Math.min(0.2, (now - wall) / 1000), s = film.on ? shots[film.shot] : free, e = env(), dusk = e.dusk * (1 - e.night)
+    wall = now
+    let focus = film.focus
+    if (!film.on) {
+      // Focus on the aircraft that flies if it is in the picture, else on what the camera turns around
+      const seat = flight.mode() || app.live.on ? flight.subject().root : null
+      let d = cam.position.distanceTo(c.target)
+      if (seat?.visible) { const p = place('jet', [0, 1.8, 0]), q = p.clone().project(cam); if (q.z < 1 && Math.abs(q.x) < 0.8 && Math.abs(q.y) < 0.8) d = p.distanceTo(cam.position) }
+      soft += (Math.max(1, d) - soft) * (fresh ? 1 : 1 - Math.exp(-dt * 5)); focus = soft
+    }
+    lens.finish({
+      shot: film.on ? s : { ...s, haze: s.haze.map((x, i) => (i < 2 ? x * dusk : x)) }, cam, place, key, focus, time, t: flight.time(), hot: jet.burner.haze(cam), jet: flight.subject().root, ship: model, cut: fresh,
+      dt: api.paused?.() ? 0 : dt * (flight.mode() ? app.rate : 1), look: film.on ? {} : { gold: 0.8 * dusk, contrast: 1.12 + 0.2 * dusk, exposure: 1.12, keep: 0.45, vignette: 0.22 },
+    })
+    fresh = false
+    if (film.on) timeline()
+  }
+  // Light, medium and high of the quality button. A phone starts light.
+  film.quality = () => (app.quality === 'mobile' ? 'light' : app.quality === 'cinema' ? 'high' : 'medium')
+  film.sees = () => film.on
+
+  // ---- start and end
+  function play(n = 0) {
+    if (film.on) return go(n)
+    const time = ['day', 'sunset', 'night'].findIndex((id) => $(id).getAttribute('aria-pressed') === 'true')
+    before = { live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.state().people.length }
+    if (app.live.on || app.story.on || flight.mode()) app.stop()
+    $('sunset').click()
+    flight.settings.catapult = shots[0].catapult ?? 2
+    document.querySelector('#crewCount [data-n="60"]').click()
+    app.start(shots[0].mode)
+    app.choose('orbit')
+    c.enabled = false
+    app.speed(1)
+    lamps.mode('all', 'off')
+    film.on = true
+    document.body.classList.add('filming')
+    $('cine').hidden = false
+    wake()
+    go(n)
+    api.play()
+  }
+  function end() {
+    if (!film.on) return
+    film.on = false
+    document.body.classList.remove('filming')
+    $('cine').hidden = true
+    for (const [k, m] of Object.entries(before.modes)) lamps.mode(k, m)
+    flight.settings.catapult = before.catapult
+    cam.aspect = innerWidth / innerHeight
+    cam.up.set(0, 1, 0)
+    app.stop()
+    cam.updateProjectionMatrix()
+    if (before.time !== 1 && before.time >= 0) $(['day', 'sunset', 'night'][before.time]).click()
+    if (before.live) app.startLive()
+    app.speed(before.rate)
+    if (!film.look) lens.drop()
+    fresh = true
+    paint()
+  }
+  function look(on) {
+    film.look = on
+    fresh = true
+    if (!active()) lens.drop()
+    paint()
+  }
+  Object.assign(film, { play, end, go, setLook: look, lens, shots })
+
+  // ---- controls
+  $('filmLook').onclick = () => look(!film.look)
+  $('filmPlay').onclick = $('filmRail').onclick = () => play()
+  $('cineEnd').onclick = end
+  $('cinePause').onclick = () => $('pause').click()
+  const strip = $('cineShots')
+  strip.append(...shots.map((s, i) => { const b = button('', () => go(i), { title: s.name }); b.style.flexGrow = s.frames; b.append(make('i')); b.setAttribute('aria-label', `Shot ${i + 1}: ${s.name}`); return b }))
+  $('cineTitle').textContent = title
+  function timeline() {
+    const s = shots[film.shot], part = Math.min(1, Math.max(0, (film.frame - s.from) / s.frames))
+    ;[...strip.children].forEach((b, i) => (b.firstChild.style.transform = `scaleX(${i < film.shot ? 1 : i > film.shot ? 0 : part})`))
+    $('cineTime').textContent = `${clock(film.frame)} / ${clock(length)} s`
+  }
+  function paint() {
+    $('filmLook').setAttribute('aria-pressed', film.look)
+    $('filmLook').textContent = film.look ? 'Film look on' : 'Film look off'
+    const s = shots[film.shot]
+    $('cineNow').textContent = `${film.shot + 1}. ${s.name}, ${Array.isArray(s.mm) ? s.mm[0][1] + ' to ' + s.mm.at(-1)[1] : s.mm} mm`
+    mark([...strip.children], strip.children[film.shot])
+  }
+  // The controls fade while the film runs and nobody touches anything
+  let sleep
+  function wake() {
+    if (!film.on) return
+    $('cine').classList.remove('quiet')
+    clearTimeout(sleep)
+    sleep = setTimeout(() => $('cine').classList.add('quiet'), 2600)
+  }
+  for (const e of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEventListener(e, wake)
+  new MutationObserver(() => ($('cinePause').textContent = $('pause').textContent)).observe($('pause'), { childList: true, characterData: true, subtree: true })
+  addEventListener('keydown', (e) => {
+    if (!film.on) return
+    wake()
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (e.key === 'Escape') end()
+    else if (e.key === ' ') $('pause').click()
+    else if (step) go((film.shot + step + shots.length) % shots.length)
+    else if (e.key.length > 1 || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    // Letters of the player must not change the camera now
+    e.stopImmediatePropagation()
+  }, true)
+  paint()
+}

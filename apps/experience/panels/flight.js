@@ -297,5 +297,6 @@ export function flightPanel(app) {
   }
   $('seek').oninput = (e) => (app.live.on ? app.live.go(app.live.zero + +e.target.value) : scrub(+e.target.value))
 
+  app.speed = (r) => rateButtons[RATES.indexOf(r)]?.click()
   Object.assign(app, { CATS, choosePlane, gauges, paintFlight, modeButtons, stop, start, seek })
 }

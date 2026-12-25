@@ -29,6 +29,7 @@ export function viewPanel(app) {
   app.rate = 1
   app.ended = false
   function chase() {
+    if (app.film?.on) return app.film.aim()
     if (app.live?.on) return app.chaseLive()
     app.liveSubject = null
     if (app.story?.on) {

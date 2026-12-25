@@ -1,5 +1,6 @@
 // window.flightQA for the browser tests, with ?qa.
 import * as THREE from 'three'
+import { renderer } from '../../film/offline.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
@@ -12,7 +13,8 @@ export function qaPanel(app) {
 
   if (location.search.includes('qa'))
     window.flightQA = {
-      THREE, // for apps/film
+      // The film renderer, made when render.py asks for it
+      film: () => renderer(app, { start, stop, seek, refresh: () => app.tick(0, false), root: jet.root, people: () => people.state() }),
       audio,
       // Put the camera at a place on the ship, looking at another.
       stand(from, to) {
