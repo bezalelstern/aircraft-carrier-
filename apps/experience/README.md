@@ -21,7 +21,7 @@ The rail on the right has one button for each subject and opens a drawer with it
 
 | Tab | Controls |
 | --- | --- |
-| Fly | [Play the deck story](DECK-STORY.md): one aircraft is towed, launched, flies a circuit, lands and parks, in a loop. Choose the aircraft: F/A-18F, E-2D, MH-60R or MH-60S. Launch from catapult 1 to 4 with gross weight and wind over the deck. An MH-60 takes off and lands vertically. Arrested landing of the F/A-18F or the E-2D with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the aircraft around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 4×, Director, 27 manual camera choices, airspeed, height, g and pitch |
+| Fly | [The living deck](LIVING-DECK.md), which runs from the start: a handler launches, lands, parks and tows whole waves by the rules. Follow one aircraft, or run another flight plan. [Play the deck story](DECK-STORY.md): one aircraft is towed, launched, flies a circuit, lands and parks, in a loop. Choose the aircraft: F/A-18F, E-2D, MH-60R or MH-60S. Launch from catapult 1 to 4 with gross weight and wind over the deck. An MH-60 takes off and lands vertically. Arrested landing of the F/A-18F or the E-2D with weight, wind, touchdown point, line-up and gusts, which decide the wire, a bolter or a wave-off. **Wave off** sends the aircraft around, **Next pass** gives new gusts. The small picture shows the landing aid as the pilot sees it. Replay, 0.1× to 4×, Director, 27 manual camera choices, airspeed, height, g and pitch |
 | Aircraft | Takes one parked F/A-18F and swaps in the rigged model: wings, canopy, hook, launch bar, gear, control surfaces, nose wheel, struts, throttle, afterburner, exterior lights by circuit, taxi light and approach light, with four presets. Every E-2D and MH-60 folds and spreads, starts its engines and has exterior and landing lights. The E-2D also has flaps, ailerons, rudders, elevators, tail hook, launch bar and gear, the MH-60 its tailplane |
 | Ship | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade, the three arresting wires and the red wave-off lights by hand. Both navigation radars turn, two tall antennas fold outward, the searchlight turns |
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
@@ -81,6 +81,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | machinery.js | Lifts, deflectors and shuttles from the motion rows in the ship file |
 | tractors.js, route.js, obstacles.js | Driving by hand or along a route, and what is in the way |
 | tow.js | Tow bar and the towed aircraft |
+| livedeck.js, panels/live.js | [The living deck](LIVING-DECK.md): plays in 3D what the handler of `apps/deck` decides |
 | story.js, rules.js | The deck story: coordinator, states and safety rules |
 | path.js, haul.js, circuit.js | Planned paths on deck, tractor and bar along them, flight between launch and approach |
 | crew.js | The people on deck: places, tasks, launch script, stepping aside. The figures come from [Crew](../../Crew/README.md) |

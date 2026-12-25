@@ -8,6 +8,8 @@ It is the place to build and test deck work with several aircraft. What works he
 
 The page opens with [eight aircraft](DECK-CYCLE.md): launch, recovery and respot. The second program takes orders: tap an aircraft, tap a place, and it finds its way there while everything else moves. The third is the story with one aircraft.
 
+The viewer plays the handler in 3D: see [the living deck](../experience/LIVING-DECK.md).
+
 ## The handler
 
 `handler.js` runs whole waves by itself, with an E-2D, a rescue helicopter and lifts, by the rules of `rulebook.js`. How it decides, how to add a rule and what is missing: [HANDLER.md](HANDLER.md). On the page: "Handler: runs the deck by the rules", with the flight plan and all rules under "Plan and rules".
