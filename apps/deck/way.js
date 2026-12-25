@@ -296,7 +296,7 @@ export function createWays({ supported, axle, tug }) {
   // really follows. spread: metres rolled with open wings.
   function pathFree(now, mode, path, spread = 0) {
     if (mode === 'tow' && (path.fold > 55 * D || path.hitch > 65 * D || path.lock > 30 * D)) return false
-    const gap = mode === 'taxi' ? 0.3 : 0.4,
+    const gap = mode === 'drive' ? 0.2 : 0.3,
       skip = Math.max(1, Math.round((gap / path.length) * (path.n - 1))),
       keep = MODES[mode].keep
     for (let i = 0; ; i = Math.min(path.n - 1, i + skip)) {

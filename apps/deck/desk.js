@@ -1,6 +1,7 @@
 // Answers the page: "this aircraft, over there, at this second". Runs in a worker (worker.js),
 // or in the page itself where a page may not start one.
 import { createLive } from './live.js'
+import { createHandler } from './handler.js'
 
 export function createDesk(map) {
   let live = createLive(map)
@@ -24,4 +25,28 @@ export function createDesk(map) {
     }
     return { id, to, clock, any, ...r, tracks: live.tracks() }
   }
+}
+
+// The handler, a little at a time, so that the page can play what is decided already.
+// tell(news) gets {handler: number of this run, tracks: new parts, decisions: new ones,
+// values, sure: seconds up to which all is decided, zero, done, report}.
+export function runHandler(map, options, number, tell) {
+  const h = createHandler(map, options),
+    known = new Map()
+  let told = 0,
+    on = true
+  function more() {
+    if (!on) return
+    const began = performance.now()
+    let going = true
+    while (going && performance.now() - began < 250) going = h.next()
+    const tracks = h.live.tracks(0.5, known)
+    for (const a of h.live.actors) known.set(a.id, a.parts.length)
+    const decisions = h.decisions.slice(told)
+    told = h.decisions.length
+    tell({ handler: number, tracks, decisions, values: h.values(), sure: going ? h.sure : Infinity, zero: h.firstLaunch, launches: h.launches.length, landings: h.landings.length, done: !going, report: going ? null : h.report() })
+    if (going) setTimeout(more)
+  }
+  setTimeout(more)
+  return () => (on = false)
 }

@@ -93,11 +93,11 @@ export function createRulebook({ off = [], limits = {} } = {}) {
 // try. The parking spots of the layout come on top. Data of this ship, from the event of
 // eight aircraft.
 export const ZONES = [
-  { id: 'bow', text: 'On the bow, over catapult 2', from: [309, -9.6], to: [252, -13], step: 3, headings: [204, 190, 215] },
-  { id: 'bow starboard', text: 'On the bow, over catapult 1', from: [309, 10], to: [246, 15], step: 3, headings: [156, 170, 145] },
-  { id: 'street', text: 'Between the bow and the forward lift', from: [236, 9], to: [204, 9], step: 4, headings: [138, 110, 90], across: [-3, 0, 4] },
-  { id: 'line', text: 'Over catapult 2, noses to port', from: [254, -8], to: [214, -8], step: 4, headings: [100, 80, 60], across: [-3, 0, 3] },
-  { id: 'aft', text: 'Beside the landing area', from: [172, 7], to: [112, 6], step: 4, headings: [189, 172, 150], across: [-1, 1, 3] },
+  { id: 'bow', text: 'on the bow, over catapult 2', from: [309, -9.6], to: [252, -13], step: 3, headings: [204, 190, 215] },
+  { id: 'bow starboard', text: 'on the bow, over catapult 1', from: [309, 10], to: [246, 15], step: 3, headings: [156, 170, 145] },
+  { id: 'street', text: 'between the bow and the forward lift', from: [236, 9], to: [204, 9], step: 4, headings: [138, 110, 90], across: [-3, 0, 4] },
+  { id: 'line', text: 'over catapult 2, nose to port', from: [254, -8], to: [214, -8], step: 4, headings: [100, 80, 60], across: [-3, 0, 3] },
+  { id: 'aft', text: 'beside the landing area', from: [172, 7], to: [112, 6], step: 4, headings: [189, 172, 150], across: [-1, 1, 3] },
 ]
 export function places(zones = ZONES) {
   const list = []
@@ -105,7 +105,7 @@ export function places(zones = ZONES) {
     const [x0, z0] = z.from,
       [x1, z1] = z.to,
       n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / z.step)
-    for (let i = 0; i <= n; i++) for (const side of z.across || [0]) for (const h of z.headings) list.push({ zone: z.id, x: x0 + ((x1 - x0) * i) / n, z: z0 + ((z1 - z0) * i) / n + side, heading: (h * Math.PI) / 180 })
+    for (let i = 0; i <= n; i++) for (const side of z.across || [0]) for (const h of z.headings) list.push({ zone: z.id, text: z.text, x: x0 + ((x1 - x0) * i) / n, z: z0 + ((z1 - z0) * i) / n + side, heading: (h * Math.PI) / 180 })
   }
   return list
 }

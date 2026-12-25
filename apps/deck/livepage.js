@@ -1,26 +1,41 @@
-// The program "find a way": tap an aircraft, tap a place. The answer comes from desk.js and
-// is played here from its rows.
-import { createDesk } from './desk.js'
+// Plays on the map what desk.js decides, from its rows. Two programs use it: "send an
+// aircraft" (ask) and the handler that runs a whole wave (run).
+import { createDesk, runHandler } from './desk.js'
+import { look } from './tracks.js'
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   STILL = { deflectors: [0, 0, 0, 0], shuttles: [0, 0, 0, 0], wires: [0, 0, 0], lifts: [0, 0, 0], strip: 'clear' }
 
-// told(answer): an answer came in.
-export function createLivePage(map, told) {
+// told(answer): an answer came in. news(n): the handler decided more, see desk.js.
+export function createLivePage(map, told, news = () => {}) {
   const name = (r) => r.label.split(' ').pop(),
     jets = map.aircraft.filter((r) => r.kind === 'F18F_folded').map((r) => ({ id: name(r), first: r })),
     others = map.aircraft.filter((r) => r.kind !== 'F18F_folded'),
     tugs = map.tractors.map((t) => ({ id: t.id, first: t })),
     all = new Map([...jets, ...tugs].map((a) => [a.id, { ...a, parts: [] }]))
   let waiting = 0,
-    ask
+    ask,
+    order, // to the handler
+    run = 0, // number of the run whose news counts
+    wave = null // {values, sure, zero} of the handler
   function answer(a) {
+    if (a.handler) {
+      if (a.handler !== run) return
+      for (const t of a.tracks) all.get(t.id).parts.push(...t.parts)
+      wave = a
+      return news(a)
+    }
     waiting = 0
     for (const t of a.tracks) Object.assign(all.get(t.id), t)
     told(a)
   }
   const inPage = () => {
     const desk = createDesk(map)
+    let stop
+    order = (q) => {
+      stop?.()
+      stop = q.stop ? null : runHandler(map, q.options, q.handler, answer)
+    }
     return (q) => setTimeout(() => answer(desk(q)), 20)
   }
   try {
@@ -31,16 +46,18 @@ export function createLivePage(map, told) {
     worker.onmessage = ({ data }) => ((lost = null), answer(data))
     worker.onerror = () => {
       desk ??= inPage()
-      if (lost) desk(lost)
+      if (lost?.handler) order(lost)
+      else if (lost) desk(lost)
     }
     worker.postMessage({ map })
     ask = (q) => (desk ? desk(q) : ((lost = q), worker.postMessage(q)))
+    order = ask
   } catch {
     ask = inPage()
   }
   function at(a, t) {
     let p = a.first,
-      out = { x: p.x, z: p.z, heading: p.heading, state: 'parked', jet: '' }
+      out = { x: p.x, z: p.z, heading: p.heading, y: 0, fold: 1, state: 'parked', jet: '' }
     for (const q of a.parts) {
       if (t < q.t0) break
       const n = q.rows.length - 1,
@@ -49,11 +66,24 @@ export function createLivePage(map, told) {
         i = Math.min(n - 1, Math.floor(u)),
         k = u - i,
         [b, c] = [q.rows[i], q.rows[i + 1]]
-      out = { x: b[0] + (c[0] - b[0]) * k, z: b[1] + (c[1] - b[1]) * k, heading: b[2] + wrap(c[2] - b[2]) * k, state: over ? 'parked' : q.state, jet: over ? '' : q.jet }
+      out = { x: b[0] + (c[0] - b[0]) * k, z: b[1] + (c[1] - b[1]) * k, heading: b[2] + wrap(c[2] - b[2]) * k, y: b[3] + (c[3] - b[3]) * k, fold: b[4] + (c[4] - b[4]) * k, state: over ? (q.state === 'away' ? 'away' : 'parked') : q.state, jet: over ? '' : q.jet }
     }
     return out
   }
-  const busy = (a, t) => a.parts.length > 0 && a.parts.at(-1).t1 > t
+  const busy = (a, t) => a.parts.length > 0 && a.parts.at(-1).t1 > t,
+    WAIT = ['hold', 'catapult', 'stopping', 'parked', 'away'],
+    // Does something move in this part that is worth a look? In the air only the last minute.
+    moves = (p, t) => p.t1 > t && !WAIT.includes(p.state) && (p.state !== 'flight' || p.t1 - t < 60)
+  // The handler plans far ahead. On the map only what one does without a longer stop.
+  function ahead(a, t) {
+    const list = []
+    for (const q of a.parts) {
+      if (q.t1 <= t || q.rows[0][3] > 5) continue
+      if (q.t0 > (list.at(-1)?.t1 ?? t) + 1 || ['launch', 'landing', 'catapult'].includes(q.state)) break
+      list.push(q)
+    }
+    return list
+  }
   return {
     rows: others,
     ids: jets.map((j) => j.id),
@@ -66,6 +96,30 @@ export function createLivePage(map, told) {
       waiting = q.clock || 1e-6
       ask(q)
       return true
+    },
+    // Let the handler run a wave from the start. options as for createHandler().
+    run(options) {
+      this.reset()
+      wave = null
+      order({ handler: ++run, options })
+    },
+    stop() {
+      if (run) order({ handler: ++run, stop: true })
+      wave = null
+    },
+    get sure() {
+      return wave ? wave.sure : 0
+    },
+    // The next second at which something moves again, or 0 when something moves now.
+    quietUntil(t) {
+      let next = Infinity
+      for (const a of all.values())
+        for (const p of a.parts) {
+          if (p.t1 <= t || WAIT.includes(p.state)) continue
+          if (p.t0 <= t && moves(p, t)) return 0
+          next = Math.min(next, p.state === 'flight' ? p.t1 - 60 : p.t0)
+        }
+      return next
     },
     reset() {
       for (const a of all.values()) a.parts = []
@@ -84,18 +138,21 @@ export function createLivePage(map, told) {
     },
     frame(t) {
       const list = jets.map((j) => all.get(j.id)),
-        now = list.map((a) => ({ id: a.id, y: 0, fold: 1, ...at(a, t), idle: !busy(a, t) })),
+        now = list.map((a) => ((p) => ({ id: a.id, ...p, idle: wave ? p.state === 'parked' : !busy(a, t) }))(at(a, t))),
         crews = tugs.map((a) => at(all.get(a.id), t)),
-        moving = list.filter((a) => busy(a, t))
+        moving = list.filter((a) => (wave ? ahead(a, t).length : busy(a, t))),
+        parts = (a) => (wave ? ahead(a, t) : a.parts),
+        v = wave?.values
       return {
         ...STILL,
+        ...(v && { ...Object.fromEntries(['deflectors', 'shuttles', 'wires'].map((k) => [k, v[k].map((rows) => look(rows, t)[0])])), strip: v.foul.some(([a, b]) => t > a && t < b) ? 'foul' : 'clear' }),
         jets: now,
         tractors: crews.map((p) => [p.x, p.z, p.heading]),
         tows: crews.flatMap((p, i) => (p.state === 'tow' ? [[now.findIndex((j) => j.id === p.jet), i]] : [])),
         working: moving.length,
         // What is still ahead of each one, and where it will stand.
-        paths: moving.map((a) => [((p) => [p.x, p.z])(at(a, t)), ...a.parts.flatMap((q) => (q.t1 <= t ? [] : q.rows.filter((_, i, l) => q.t0 + ((q.t1 - q.t0) * i) / (l.length - 1) > t).map(([x, z]) => [x, z])))]),
-        goals: moving.map((a) => (([x, z, heading]) => ({ x, z, heading }))(a.parts.at(-1).rows.at(-1))),
+        paths: moving.map((a) => [((p) => [p.x, p.z])(at(a, t)), ...parts(a).flatMap((q) => (q.t1 <= t ? [] : q.rows.filter((_, i, l) => q.t0 + ((q.t1 - q.t0) * i) / (l.length - 1) > t).map(([x, z]) => [x, z])))]),
+        goals: moving.map((a) => (([x, z, heading]) => ({ x, z, heading }))(parts(a).at(-1).rows.at(-1))),
       }
     },
   }

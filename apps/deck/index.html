@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ford deck map</title>
-<meta name="claude:search" content="Map of an aircraft carrier flight deck from above. Eight fighters taxi out, launch, land one minute apart, park forward and are towed back, with times from real flight decks. A second program takes orders: tap an aircraft and a place, and it finds its way or a tractor takes it. A third follows one aircraft. Change the speed, drag along the time bar, zoom in, and show the outlines used for the collision check. Also called: deck simulator, top view, test bench.">
+<meta name="claude:search" content="Map of an aircraft carrier flight deck from above. Eight fighters taxi out, launch, land one minute apart, park forward and are towed back, with times from real flight decks. The handler program runs a wave by itself: it decides who launches, lands, parks and is towed, by a rulebook that can be changed. Another program takes orders: tap an aircraft and a place, and it finds its way or a tractor takes it. One more follows one aircraft. Change the speed, drag along the time bar, zoom in, and show the outlines used for the collision check. Also called: deck simulator, top view, test bench.">
 <style>
 :root{color-scheme:dark;--ink:#eef0ee;--dim:#a9b1b2;--plate:#1d2426;--line:#3b4548;--yellow:#ffd23f}
 *{box-sizing:border-box;min-width:0}
@@ -27,16 +27,16 @@ button,select{font:600 14px system-ui,sans-serif;color:var(--ink);background:#2a
 #seek{position:relative;width:100%;margin:0;height:40px;appearance:none;background:none;cursor:pointer}
 #seek::-webkit-slider-thumb{appearance:none;width:6px;height:30px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #17191a}
 #seek::-moz-range-thumb{width:6px;height:30px;border:0;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #17191a}
-#program{align-self:center}.eight #lone,body:not(.eight) #which,.live #lone,.live .bar,.live .time span,body:not(.live) .orders{display:none}#log p{display:flex;gap:10px;margin:0;padding:7px 8px}
+#program{align-self:center}.eight #lone,body:not(.eight) #which,.live #lone,.live .bar,.live .time span,body:not(.live) .orders,.handler .sending,body:not(.handler) .wave,body:not(.rules) #book,.rules #log{display:none}#book{padding:0 8px}#book p{color:var(--dim);margin:6px 0 0}#book h2{font-size:15px;margin:18px 0 4px}#book label{display:flex;gap:10px;align-items:start;padding:7px 0;cursor:pointer}#book label input[type=checkbox]{accent-color:var(--yellow);width:18px;height:18px;margin:1px 0 0;flex:none}#book small{display:block;color:var(--dim);font-size:13px}#book .number{justify-content:space-between}#book .number input{width:84px;flex:none;font:600 14px system-ui,sans-serif;color:var(--ink);background:#2a3336;border:1px solid var(--line);border-radius:6px;min-height:36px;padding:4px 8px}#log p{display:flex;gap:10px;margin:0;padding:7px 8px}
 .time{font-variant-numeric:tabular-nums}.time span{color:var(--dim)}
 .show{display:flex;flex-wrap:wrap;gap:4px 14px}.show label{display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}.show input{accent-color:var(--yellow);width:16px;height:16px;margin:0}
-@media(max-width:760px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}aside{display:none}#took{margin:0;flex-basis:100%}footer{padding:6px 12px 14px}.bar{flex-basis:100%;order:-1}.live h1,.live .extra{display:none}.live header{gap:0 12px;padding:6px 12px;height:100px;align-content:start}.live #program,.live #state{flex-basis:100%;width:100%}.live #state{font-size:14px;line-height:1.25}.live #took{flex-basis:auto}.live footer{gap:4px 8px}.live button,.live select{padding:6px 10px}}
+@media(max-width:760px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}aside{display:none}#took{margin:0;flex-basis:100%}footer{padding:6px 12px 14px}.bar{flex-basis:100%;order:-1}.live h1,.live .extra{display:none}.live header{gap:0 12px;padding:6px 12px;height:100px;align-content:start}.live #program,.live #state{flex-basis:100%;width:100%}.live #state{font-size:14px;line-height:1.25}.live #took{flex-basis:auto}#map{grid-area:2/1}.rules aside{display:block;grid-area:2/1;background:var(--plate);z-index:1}.live footer{gap:4px 8px}.live button,.live select{padding:6px 10px}}
 </style>
 </head>
 <body>
-<header><h1>Deck map</h1><select id="program" aria-label="Program"><option value="eight">Eight aircraft: launch, land, park</option><option value="live">Send an aircraft: it finds its way</option><option value="story">One aircraft</option></select><span id="state" role="status">Computing the deck</span><span id="why"></span><span id="took"></span></header>
+<header><h1>Deck map</h1><select id="program" aria-label="Program"><option value="eight">Eight aircraft: launch, land, park</option><option value="handler">Handler: runs a wave by the rules</option><option value="live">Send an aircraft: it finds its way</option><option value="story">One aircraft</option></select><span id="state" role="status">Computing the deck</span><span id="why"></span><span id="took"></span></header>
 <canvas id="map" role="img" aria-label="The flight deck from above"></canvas>
-<aside aria-label="Steps"><ol id="log"></ol></aside>
+<aside aria-label="Steps"><ol id="log"></ol><div id="book"></div></aside>
 <footer>
   <button id="play" type="button">Play</button>
   <label class="time"><b id="clock">0:00</b> <span>/ <span id="total">0:00</span></span></label>
@@ -44,9 +44,11 @@ button,select{font:600 14px system-ui,sans-serif;color:var(--ink);background:#2a
   <select id="rate" aria-label="Speed"><option value="1">1×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option><option value="64">64×</option></select>
   <button id="fit" type="button">Whole ship</button>
   <button id="again" class="orders" type="button">Start over</button>
+  <select id="count" class="wave" aria-label="How many aircraft"><option value="4">4 aircraft</option><option value="5">5 aircraft</option><option value="6">6 aircraft</option><option value="7">7 aircraft</option><option value="8" selected>8 aircraft</option><option value="9">9 aircraft</option><option value="10">10 aircraft</option><option value="11">11 aircraft</option><option value="12">12 aircraft</option><option value="13">13 aircraft</option><option value="14">14 aircraft</option><option value="15">15 aircraft</option><option value="16">16 aircraft</option></select>
+  <button id="open" class="wave" type="button" aria-expanded="false">Rules</button>
   <div class="show">
     <select id="which" aria-label="Follow an aircraft"><option value="">Follow nobody</option></select>
-    <label class="orders"><input id="random" type="checkbox"> Keep sending others</label>
+    <label class="orders sending"><input id="random" type="checkbox"> Keep sending others</label>
     <label id="lone"><input id="follow" type="checkbox"> Follow the jet</label>
     <label class="extra"><input id="trail" type="checkbox" checked> Paths</label>
     <label class="extra"><input id="names" type="checkbox"> Numbers</label>

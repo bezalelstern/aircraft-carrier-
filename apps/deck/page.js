@@ -1,4 +1,5 @@
-// The deck map from above. Three programs: the event of eight aircraft, which was planned
+// The deck map from above. Four programs: the handler that runs a wave by the rulebook
+// (handler.js), the event of eight aircraft, which was planned
 // before (cycle.js), a deck that takes orders and finds each way at once (live.js), and the
 // deck story with one aircraft, computed here faster than real time.
 import map from './Map.json'
@@ -8,6 +9,7 @@ import { createDeck, play } from './host.js'
 import { SPOT } from '../experience/story.js'
 import { createDrawing, COLOR } from './draw.js'
 import { createLivePage } from './livepage.js'
+import { LIMITS, RULES } from './rulebook.js'
 
 const $ = (id) => document.getElementById(id),
   canvas = $('map'),
@@ -26,6 +28,7 @@ let frames = [],
   eight = true,
   live = null, // the program that takes orders, when it is on
   chosen = '',
+  wave = null, // the handler's run: {zero, decisions, sure, ...}
   seed = 1,
   nextRandom = 0,
   fault = ''
@@ -123,6 +126,11 @@ function paint() {
     $('state').textContent = step ? step[1] + ': ' + step[2] : c < 0 ? 'Aircraft get ready' : 'Deck at work'
     const busy = f.jets.filter((a) => !['parked', 'away', 'waiting'].includes(a.state)).length
     $('why').textContent = `${f.jets.filter((a) => a.y > 2 || a.state === 'away').length} in the air, ${busy} at work, landing area ${f.strip}`
+  } else if (wave) {
+    $('clock').textContent = 'T' + stamp(t - wave.zero)
+    paintWave(f)
+    const up = f.jets.filter((a) => a.y > 2 && a.state !== 'away' && Math.hypot(a.x - 166, a.z) < 6500)
+    if (up.length) chart(up.map((a) => [a.x, a.z, a.id]), [[[-5600, -2600], [2400, 700]]], w)
   } else if (live) {
     $('clock').textContent = time(t)
     $('why').textContent = f.working ? `${f.working} on the move` : ''
@@ -191,9 +199,10 @@ function tick(now) {
   const ahead = t + (Math.min(100, now - last) / 1000) * +$('rate').value
   last = now
   // An order counts from a moment ahead. Without its answer the clock waits there.
-  if (live) t = live.waiting ? Math.max(t, Math.min(ahead, live.waiting)) : ahead
+  if (wave) playWave(ahead)
+  else if (live) t = live.waiting ? Math.max(t, Math.min(ahead, live.waiting)) : ahead
   else if ((t = Math.min(end, ahead)) >= end) t = 0
-  if (live && $('random').checked && t >= nextRandom && live.ask({ any: (seed = (seed * 48271 + 11) % 2147483647), clock: soon() })) nextRandom = t + 12
+  if (live && !wave && $('random').checked && t >= nextRandom && live.ask({ any: (seed = (seed * 48271 + 11) % 2147483647), clock: soon() })) nextRandom = t + 12
   redraw()
   requestAnimationFrame(tick)
 }
@@ -320,6 +329,10 @@ function tap(px, py) {
     x = view.x + u / view.scale,
     z = view.z + v / view.scale,
     hit = live.hit(x, z, t)
+  if (wave) {
+    chosen = hit?.id && hit.id !== chosen ? hit.id : ''
+    return redraw()
+  }
   if (hit?.kind) say(`The ${hit.kind} cannot be sent yet`)
   else if (hit) {
     chosen = chosen === hit.id ? '' : hit.id
@@ -359,7 +372,7 @@ function told(a) {
 let page = null
 function orders() {
   const fresh = !page
-  page ??= createLivePage(map, told)
+  page ??= createLivePage(map, told, news)
   live = page
   if (!fresh) {
     live.reset()
@@ -377,17 +390,127 @@ function orders() {
   redraw()
   if (location.search.includes('qa')) window.mapQA = { program: 'live', fault, live, tap, screen: (x, z) => ((u, v) => (upright() ? [canvas.clientWidth / 2 + v, canvas.clientHeight / 2 - u] : [canvas.clientWidth / 2 + u, canvas.clientHeight / 2 + v]))((x - view.x) * view.scale, (z - view.z) * view.scale), get t() { return t } }
 }
-$('again').onclick = () => (toggle(false), choose())
+
+// ---------------------------------------------------------------- the handler
+const own = { off: new Set(), limits: {} }, // what the reader changed in the rulebook
+  ON = { catapult: 'Which catapult', launch: 'Who launches next', land: 'Landing', park: 'Where to park after landing', tow: 'Towing back' },
+  GRADE = { P: 'published', M: 'measured', E: 'estimate' }
+function handle() {
+  page ??= createLivePage(map, told, news)
+  live = page
+  wave = { zero: LIMITS.start.value, decisions: [], sure: 0, shown: -1, began: performance.now() }
+  t = 0
+  rows = live.rows
+  log = []
+  chosen = ''
+  $('log').replaceChildren()
+  $('took').textContent = ''
+  say('The handler looks at the deck')
+  $('names').checked = true
+  live.run({ aircraft: +$('count').value, off: [...own.off], limits: own.limits })
+  toggle(true)
+  if (location.search.includes('qa')) window.mapQA = { program: 'handler', fault, live, go: (s) => ((t = s + wave.zero), toggle(false), paint()), get wave() { return wave }, get t() { return t } }
+}
+function news(n) {
+  if (!wave) return
+  wave.zero = n.zero
+  wave.sure = n.sure
+  wave.report = n.report
+  wave.values = n
+  for (const d of n.decisions) {
+    // By time, not in the order in which they were decided.
+    const li = document.createElement('li'),
+      b = document.createElement('button'),
+      i = document.createElement('i')
+    i.textContent = stamp(d.t - n.zero)
+    i.style.setProperty('--c', TONE[/Launch/.test(d.what) ? 'Launch' : /Lands/.test(d.what) ? 'Landing' : /Tow/.test(d.what) ? 'Tow' : /Chock/.test(d.what) ? 'Tractor' : /room/.test(d.what) ? 'Engines' : 'Taxi'])
+    b.append(i, `${d.jet}  ${d.what}${d.why ? ', ' + d.why : ''}`)
+    b.onclick = () => ((t = Math.min(wave.sure, d.t + 0.01)), redraw())
+    li.append(b)
+    const at = wave.decisions.findLastIndex((q) => q.t <= d.t) + 1
+    $('log').insertBefore(li, $('log').children[at] || null)
+    wave.decisions.splice(at, 0, d)
+  }
+  wave.shown = -1
+  const took = ((performance.now() - wave.began) / 1000).toFixed(0)
+  $('took').textContent = !n.done ? `Decided up to T${stamp(n.sure - n.zero)}` : n.report.fault ? 'The handler is stuck: ' + n.report.fault : `The whole wave decided in ${took} s`
+  redraw()
+}
+// The clock of the handler's run: never past what is decided, and not through empty hours.
+function playWave(ahead) {
+  t = Math.min(ahead, wave.sure)
+  const next = live.quietUntil(t)
+  if (next && next - t > 12 && next - 3 <= wave.sure && next < Infinity) t = next - 3
+  if (next === Infinity && wave.report) toggle(false)
+}
+function paintWave(f) {
+  const now = wave.decisions.findLastIndex((d) => d.t <= t + 0.02),
+    d = wave.decisions[now],
+    n = wave.values
+  if (n) $('why').textContent = `${f.jets.filter((a) => a.y > 2 || a.state === 'away').length} in the air, landing area ${f.strip}`
+  if (now === wave.shown) return
+  wave.shown = now
+  if (d) say(`${d.jet}: ${d.what}${d.why ? ', ' + d.why : ''}`)
+  ;[...$('log').children].forEach((li, i) => (i === now ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')))
+  const li = $('log').children[now]
+  if (li?.clientHeight) li.scrollIntoView({ block: 'nearest' })
+}
+// The rulebook as a list to read and change.
+function showRules() {
+  const el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more),
+    all = [el('p', 'The handler asks these rules before every decision. Change some, then let it run again.')]
+  for (const on in ON) {
+    all.push(el('h2', ON[on]))
+    for (const rule of RULES.filter((r) => r.on === on)) {
+      const label = el('label', ''),
+        box = el('input', '', { type: 'checkbox', checked: !own.off.has(rule.id) })
+      box.onchange = () => (box.checked ? own.off.delete(rule.id) : own.off.add(rule.id))
+      const words = el('span', rule.text)
+      words.append(el('small', `${rule.kind === 'must' ? (rule.bends ? 'Rule, bends when stuck' : 'Rule') : 'Preference'}, ${GRADE[rule.grade]}`))
+      label.append(box, words)
+      all.push(label)
+    }
+  }
+  all.push(el('h2', 'Numbers'))
+  for (const [id, l] of Object.entries(LIMITS)) {
+    const label = el('label', '', { className: 'number' }),
+      words = el('span', l.text),
+      box = el('input', '', { type: 'number', min: 0, step: 'any', value: own.limits[id] ?? l.value })
+    box.onchange = () => {
+      const v = +box.value
+      if (!(v > 0)) box.value = own.limits[id] ?? l.value
+      else if (v === l.value) delete own.limits[id]
+      else own.limits[id] = v
+    }
+    words.append(el('small', [l.unit === 's' ? 'Seconds' : l.unit === 'm/s' ? 'Metres a second' : 'How many', GRADE[l.grade]].join(', ')))
+    label.append(words, box)
+    all.push(label)
+  }
+  $('book').replaceChildren(...all)
+}
+const openRules = (on) => {
+  document.body.classList.toggle('rules', on)
+  $('open').textContent = on ? 'Close rules' : 'Rules'
+  $('open').setAttribute('aria-expanded', on)
+}
+$('open').onclick = () => openRules(!document.body.classList.contains('rules'))
+$('count').onchange = () => handle()
+$('again').onclick = () => (openRules(false), toggle(false), choose())
 function choose() {
   eight = $('program').value === 'eight'
-  live = null
-  const orders_ = $('program').value === 'live'
-  document.body.classList.toggle('live', orders_)
+  if (wave) page.stop()
+  live = wave = null
+  const orders_ = $('program').value === 'live',
+    handler_ = $('program').value === 'handler'
+  document.body.classList.toggle('live', orders_ || handler_)
+  document.body.classList.toggle('handler', handler_)
+  if (!handler_) openRules(false)
   document.body.classList.toggle('eight', eight)
   t = 0
   size()
   fit()
   if (orders_) return orders()
+  if (handler_) return handle()
   if (!eight) return story()
   const flying = new Set(event.jets.map((j) => j.id))
   rows = map.aircraft.filter((r) => !flying.has(r.label.split(' ').pop()))
@@ -437,4 +560,5 @@ function story() {
   }
   more()
 }
+showRules()
 choose()
