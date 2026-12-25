@@ -250,7 +250,7 @@ export function createWays({ supported, axle, tug }) {
   function flood(now, mode, goals) {
     const slim = mode === 'drive',
       field = slim ? now.low : now.high,
-      far = new Float32Array(CX * CZ).fill(Infinity),
+      far = new Float64Array(CX * CZ).fill(Infinity),
       cost = new Float32Array(CX * CZ),
       heap = new Heap()
     for (let j = 0; j < CZ; j++)
@@ -304,16 +304,18 @@ export function createWays({ supported, axle, tug }) {
   // things: what stands on deck, without the one that moves (and its tractor).
   // Returns {legs: [{dir, path}], length, looked, ms} or null. A leg with dir -1 is
   // driven from the end of its path to the start. spread: metres rolled with open wings.
+  // to: a place, or several in the order they are liked; one search looks for all of them.
   function find(mode, from, to, things, options = {}) {
     const began = performance.now(),
       now = look(things),
       done = (r) => r && { ...r, length: r.legs.reduce((s, l) => s + l.path.length, 0), ms: performance.now() - began }
-    if (!free(now, mode, to.x, to.z, to.heading, 0, false)) return null
-    if (mode === 'taxi') return done(search(now, mode, from, [to], options) || (options.quick ? null : search(now, mode, from, [to], { ...options, lean: 1.1, limit: 120000 })))
+    const all = [to].flat().filter((p) => free(now, mode, p.x, p.z, p.heading, 0, false)).map((p, i) => ({ ...p, cost: 4 * i }))
+    if (!all.length) return null
+    if (mode === 'taxi') return done(search(now, mode, from, all, options) || (options.quick ? null : search(now, mode, from, all, { ...options, lean: 1.1, limit: 120000 })))
     // Pushed backwards into the goal, which is searched from there: out of the narrow
     // spot in every way, and then forwards from the start to the best of these places.
-    const places = outOf(now, mode, to).filter((q) => arrivable(now, mode, q) && pathFree(now, mode, q.path())),
-      ends = [{ ...to, cost: 0 }, ...places],
+    const places = all.flatMap((p) => outOf(now, mode, p).map((q) => ((q.cost += p.cost), q))).filter((q) => arrivable(now, mode, q) && pathFree(now, mode, q.path())),
+      ends = [...all, ...places],
       total = (r) => r.legs.reduce((s, l) => s + l.path.length, 0) + (r.goal ? r.goal.cost : 0)
     // Leaning hard on the goal is quick, leaning less finds shorter ways. The better one counts.
     let met = null
@@ -328,7 +330,7 @@ export function createWays({ supported, axle, tug }) {
     }
     if (options.quick) return null
     // Or any mixture of both.
-    const found = search(now, mode, to, [from], options)
+    const found = search(now, mode, all[0], [{ ...from, cost: 0 }], options)
     if (found) found.legs = found.legs.reverse().map((l) => ({ ...l, dir: -l.dir }))
     return done(found)
   }

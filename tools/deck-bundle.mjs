@@ -12,7 +12,7 @@ export const esbuild = () => createRequire(path.join(root, 'Ocean/package.json')
 export async function deck() {
   const { outputFiles } = await esbuild().build({
     ...options,
-    stdin: { contents: `export * from './apps/deck/host.js'; export * from './apps/experience/story.js'; export * from './apps/experience/shapes.js'; export * from './apps/deck/cycle.js'; export * from './apps/deck/tracks.js'; export { createWays, fine, meet } from './apps/deck/way.js'; export * from './apps/deck/live.js'`, resolveDir: root },
+    stdin: { contents: `export * from './apps/deck/host.js'; export * from './apps/experience/story.js'; export * from './apps/experience/shapes.js'; export * from './apps/deck/cycle.js'; export * from './apps/deck/tracks.js'; export { createWays, fine, meet } from './apps/deck/way.js'; export * from './apps/deck/live.js'; export * from './apps/deck/desk.js'`, resolveDir: root },
   })
   return {
     ...(await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))),

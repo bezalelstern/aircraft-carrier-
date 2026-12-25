@@ -39,8 +39,8 @@ export function createLive(map) {
         }
         return p
       },
-      add(t0, seconds, at) {
-        a.parts.push({ t0, t1: t0 + seconds, at, end: at(seconds) })
+      add(t0, seconds, at, jet = '') {
+        a.parts.push({ t0, t1: t0 + seconds, at, end: at(seconds), jet })
         return t0 + seconds
       },
     }
@@ -57,6 +57,7 @@ export function createLive(map) {
   const later = (without) => [island, ...actors.filter((a) => !without.includes(a)).map((a) => ({ id: a.id, high: a.shape(a.last(), false), low: a.shape(a.last(), true) }))]
   // Who meets these movements? movers: [{me, at(t)}], from t0 on.
   function met(movers, t0, seconds) {
+    if (!Number.isFinite(t0 + seconds)) throw Error('A movement without an end')
     const mine = movers.map((m) => m.me),
       others = actors.filter((a) => !mine.includes(a) && a.end() > t0),
       until = Math.max(t0 + seconds, ...others.map((a) => a.end()))
@@ -93,7 +94,7 @@ export function createLive(map) {
         at = (t) => read(path, dir > 0 ? table.at(t) : path.length - table.at(t)),
         state = mode === 'taxi' ? 'taxi' : mode === 'tow' ? (dir > 0 ? 'towed' : 'pushed') : 'drive',
         list = [{ me: mode === 'drive' ? crew : me, at: (t) => (({ x, z, heading }) => ({ x, z, heading, state }))(at(t)) }]
-      if (mode === 'tow') list.push({ me: crew, at: (t) => ((p) => ({ x: p.tx, z: p.tz, heading: p.th, state: 'tow' }))(at(t)) })
+      if (mode === 'tow') list.push({ me: crew, jet: me.id, at: (t) => ((p) => ({ x: p.tx, z: p.tz, heading: p.th, state: 'tow' }))(at(t)) })
       return { list, seconds: table.seconds }
     })
   }
@@ -111,7 +112,7 @@ export function createLive(map) {
       for (const m of l.list) {
         const s = m.me.last()
         if (start > Math.max(m.me.end(), t0)) m.me.add(Math.max(m.me.end(), t0), start - Math.max(m.me.end(), t0), () => ({ ...s, state: 'hold' }))
-        m.me.add(start, l.seconds, m.at)
+        m.me.add(start, l.seconds, m.at, m.jet)
       }
       t = start + l.seconds
     }
@@ -143,13 +144,13 @@ export function createLive(map) {
       crews = actors.filter((a) => a.kind === 'tractor').sort((p, q) => Math.max(clock, p.end()) - Math.max(clock, q.end()) || Math.hypot(p.last().x - b.x, p.last().z - b.z) - Math.hypot(q.last().x - b.x, q.last().z - b.z))
     // Is there a way at all? That does not depend on the tractor.
     if (!ways.find('tow', from, to, later([me, crews[0]]), { quick: true })) return null
-    for (const crew of crews.slice(0, 4)) {
+    for (const crew of crews.slice(0, 3)) {
       const marks = [me, crew].map((a) => [a, a.parts.length]),
         back = () => {
           for (const [a, n] of marks) a.parts.length = n
         },
         come = ways.find('drive', crew.last(), { x: b.x, z: b.z, heading: b.heading }, later([crew])),
-        way = come && ways.find('tow', from, to, later([me, crew]))
+        way = come && ways.find('tow', from, to, later([me, crew]), { quick: true })
       if (!way) continue
       let t = commit(movements('drive', come, me, crew), Math.max(clock, me.end(), crew.end()))
       if (t == null) {
@@ -185,35 +186,58 @@ export function createLive(map) {
       fit = noses.map((heading) => ({ x: to.x, z: to.z, heading })).filter((p) => ways.free('taxi', p, things))
     if (!fit.length) return { why: 'no room there' }
     let r = null
-    if (how !== 'tow') for (const p of fit) if ((r = byItself(me, p, { quick: fit.length > 1, limit: 15000 }))) break
-    if (!r && how !== 'taxi') for (const p of fit.slice(0, 4)) if ((r = byTractor(me, p))) break
+    if (how !== 'tow') r = byItself(me, fit, { quick: true, limit: 40000 })
+    if (!r && how !== 'taxi') r = byTractor(me, fit.slice(0, 4))
     if (!r) return { why: 'no way there now' }
-    return { how: r.how, tractor: r.tractor, end: r.end, length: r.way.length, ms: performance.now() - began, path: r.way.legs.flatMap(({ dir, path }) => ((q) => (dir > 0 ? q : q.reverse()))(Array.from({ length: Math.ceil(path.n / 4) }, (_, i) => [path.x[i * 4], path.z[i * 4]]))) }
+    return { how: r.how, tractor: r.tractor, end: r.end, length: r.way.length, ms: performance.now() - began, at: me.last() }
+  }
+  // Who is in the way? Each neighbour alone, whose leaving would let the aircraft taxi there.
+  function blockers(id, to) {
+    const me = who(id),
+      p = me.last(),
+      near = actors
+        .filter((a) => a !== me)
+        .map((a) => ({ a, d: Math.hypot(a.last().x - p.x, a.last().z - p.z) }))
+        .filter((q) => q.d < 28)
+        .sort((q, w) => q.d - w.d)
+        .slice(0, 7),
+      ahead = Math.atan2(-(to.z - p.z), to.x - p.x),
+      ends = [0, 45, -45, 90, -90, 135, -135, 180].map((d) => ({ x: to.x, z: to.z, heading: ahead + (d * Math.PI) / 180 }))
+    return near.filter(({ a }) => ways.find('taxi', p, ends, later([me, a]), { quick: true, limit: 8000 })).map(({ a }) => a.id)
+  }
+  // What each one does from now on, as plain rows for a page: {id, first, parts: [{t0, step,
+  // rows: [x, z, heading], state, jet}]}.
+  function tracks(step = 0.5) {
+    return actors
+      .filter((a) => a.end() > clock)
+      .map((a) => ({
+        id: a.id,
+        first: a.first,
+        parts: a.parts.map((p) => {
+          const seconds = p.t1 - p.t0,
+            n = Math.max(1, Math.ceil(seconds / step)),
+            still = ['hold', 'hooking', 'unhooking'].includes(p.end.state)
+          return { t0: p.t0, t1: p.t1, state: p.end.state, jet: p.jet, rows: Array.from({ length: still ? 2 : n + 1 }, (_, i) => ((q) => [q.x, q.z, q.heading])(p.at(still ? i * seconds : (seconds * i) / n))) }
+        }),
+      }))
+  }
+  // Forget what is long over.
+  function forget(before) {
+    for (const a of actors)
+      while (a.parts.length && a.parts[0].t1 < before) a.first = { ...a.parts.shift().end, state: 'parked' }
   }
   return {
     actors,
     who,
     order,
+    blockers,
+    tracks,
     get clock() {
       return clock
     },
     step(dt) {
       clock += dt
-    },
-    // The deck now, as draw.js wants it.
-    frame() {
-      const jets = actors.filter((a) => a.kind === 'F18F_folded'),
-        tugs = actors.filter((a) => a.kind === 'tractor')
-      return {
-        jets: jets.map((a) => ({ id: a.id, y: 0, fold: 1, ...a.at(clock), busy: a.end() > clock })),
-        tractors: tugs.map((a) => ((p) => [p.x, p.z, p.heading])(a.at(clock))),
-        tows: [],
-        deflectors: [0, 0, 0, 0],
-        shuttles: [0, 0, 0, 0],
-        wires: [0, 0, 0],
-        lifts: [0, 0, 0],
-        strip: 'clear',
-      }
+      forget(clock - 60)
     },
   }
 }

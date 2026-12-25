@@ -51,6 +51,19 @@ with sync_playwright() as play:
         # The event of eight aircraft comes first, with something at work in it.
         page.evaluate('mapQA.go(mapQA.bar(150))')
         assert '4 in the air' in page.inner_text('#why'), page.inner_text('#why')
+        # Tap an aircraft and a place: it finds its way there, in the picture's own coordinates.
+        page.select_option('#program', 'live')
+        page.wait_for_function("window.mapQA.program === 'live'")
+        def tap(x, z):
+            box, (u, v) = page.locator('#map').bounding_box(), page.evaluate('([x, z]) => mapQA.screen(x, z)', [x, z])
+            page.mouse.click(box['x'] + u, box['y'] + v)
+        spot = "(id) => (({ x, z }) => [x, z])(mapQA.live.frame(mapQA.t).jets.find((j) => j.id === id))"
+        tap(*page.evaluate(spot, '207')); tap(200, -20)
+        page.wait_for_function("document.querySelector('#state').textContent.startsWith('207 taxis')")
+        page.select_option('#rate', '64')
+        page.wait_for_function("mapQA.t > 5 && !mapQA.live.frame(mapQA.t).working")
+        assert math.dist(page.evaluate(spot, '207'), (200, -20)) < 1
+        assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
         page.select_option('#program', 'story')
         page.wait_for_function("window.mapQA.program === 'story'")
         assert page.evaluate('mapQA.fault') == '' and page.evaluate('mapQA.log.length') == len(log)

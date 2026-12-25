@@ -1,11 +1,13 @@
-// The deck map from above. Two programs: the event of eight aircraft, which was planned
-// before (cycle.js), and the deck story with one, computed here faster than real time.
+// The deck map from above. Three programs: the event of eight aircraft, which was planned
+// before (cycle.js), a deck that takes orders and finds each way at once (live.js), and the
+// deck story with one aircraft, computed here faster than real time.
 import map from './Map.json'
 import event from './Cycle.json'
 import { moment as eventMoment, look } from './tracks.js'
 import { createDeck, play } from './host.js'
 import { SPOT } from '../experience/story.js'
 import { createDrawing, COLOR } from './draw.js'
+import { createLivePage } from './livepage.js'
 
 const $ = (id) => document.getElementById(id),
   canvas = $('map'),
@@ -22,6 +24,10 @@ let frames = [],
   view = null, // {x, z, scale}: the ship point in the middle, pixels a metre
   rows = [],
   eight = true,
+  live = null, // the program that takes orders, when it is on
+  chosen = '',
+  seed = 1,
+  nextRandom = 0,
   fault = ''
 const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -45,6 +51,7 @@ const { start: BEGIN, skip: SKIP } = event,
   bar = (c) => (c <= SKIP[0] ? c - BEGIN : c - BEGIN - SKIP[1] + SKIP[0]),
   stamp = (c) => (c < 0 ? '−' : '+') + (Math.abs(c) >= 3600 ? Math.floor(Math.abs(c) / 3600) + ':' + time(Math.abs(c) % 3600).padStart(5, '0') : time(Math.abs(c)))
 const moment = (s) => {
+  if (live) return live.frame(s)
   if (eight) {
     const f = eventMoment(event, real(s)),
       last = event.landings.findLast((l) => real(s) >= l.t - 15)
@@ -69,15 +76,15 @@ const moment = (s) => {
 let mask = 0
 function paint() {
   mask = 0
-  if (!eight && !frames.length) return
+  if (!eight && !live && !frames.length) return
   const r = canvas.width / canvas.clientWidth,
     w = canvas.clientWidth,
     h = canvas.clientHeight,
     f = moment(t),
     up = upright(),
     texts = []
-  const pick = eight ? event.jets.findIndex((j) => j.id === $('which').value) : -1,
-    lead = eight ? f.jets[pick] : $('follow').checked && f.at
+  const pick = eight ? event.jets.findIndex((j) => j.id === $('which').value) : live ? live.ids.indexOf(chosen) : -1,
+    lead = eight ? f.jets[pick] : !live && $('follow').checked && f.at
   if (lead) Object.assign(view, { x: lead.x, z: lead.z })
   g.setTransform(r, 0, 0, r, 0, 0)
   g.fillStyle = COLOR.sea
@@ -89,10 +96,12 @@ function paint() {
   const from = Math.max(0, Math.floor((t - 25) / 0.25)),
     paths = !$('trail').checked
       ? []
-      : eight
+      : live
+        ? f.paths
+        : eight
         ? event.jets.filter((_, i) => f.jets[i].y < 400).map((j) => Array.from({ length: 26 }, (_, i) => look(j.track, real(Math.max(0, t - 25 + i)))))
         : [frames.slice(from, Math.floor(t / 0.25) + 1).map((q) => [q.at.x, q.at.z])]
-  draw(g, f, rows, { boxes: $('boxes').checked, names: $('names').checked, paths, chosen: pick, text: (...a) => texts.push(a) })
+  draw(g, f, rows, { boxes: $('boxes').checked, names: $('names').checked, paths, goals: f.goals, chosen: pick, text: (...a) => texts.push(a) })
   // Words stay upright and keep their size.
   g.setTransform(r, 0, 0, r, 0, 0)
   g.textAlign = 'center'
@@ -114,12 +123,16 @@ function paint() {
     $('state').textContent = step ? step[1] + ': ' + step[2] : c < 0 ? 'Aircraft get ready' : 'Deck at work'
     const busy = f.jets.filter((a) => !['parked', 'away', 'waiting'].includes(a.state)).length
     $('why').textContent = `${f.jets.filter((a) => a.y > 2 || a.state === 'away').length} in the air, ${busy} at work, landing area ${f.strip}`
+  } else if (live) {
+    $('clock').textContent = time(t)
+    $('why').textContent = f.working ? `${f.working} on the move` : ''
   } else {
     if (Math.hypot(f.at.x - 166, f.at.z) > 260) chart([[f.at.x, f.at.z, `${Math.round((f.at.y - 20) / 0.3048)} ft`]], null, w)
     $('clock').textContent = time(t)
     $('state').textContent = f.text
     $('why').textContent = f.why ? 'Waits: ' + f.why : f.strip === 'clear' ? 'Landing area clear' : 'Landing area foul'
   }
+  if (live) return
   if (document.activeElement !== $('seek') || playing) $('seek').value = t
   $('seek').setAttribute('aria-valuetext', `${$('clock').textContent}, ${$('state').textContent}`)
   let now = -1
@@ -175,9 +188,12 @@ const redraw = () => (mask ||= requestAnimationFrame(paint))
 let last = 0
 function tick(now) {
   if (!playing) return
-  t = Math.min(end, t + (Math.min(100, now - last) / 1000) * +$('rate').value)
+  const ahead = t + (Math.min(100, now - last) / 1000) * +$('rate').value
   last = now
-  if (t >= end) t = 0
+  // An order counts from a moment ahead. Without its answer the clock waits there.
+  if (live) t = live.waiting ? Math.max(t, Math.min(ahead, live.waiting)) : ahead
+  else if ((t = Math.min(end, ahead)) >= end) t = 0
+  if (live && $('random').checked && t >= nextRandom && live.ask({ any: (seed = (seed * 48271 + 11) % 2147483647), clock: soon() })) nextRandom = t + 12
   redraw()
   requestAnimationFrame(tick)
 }
@@ -204,7 +220,7 @@ $('fit').onclick = () => (($('follow').checked = false), ($('which').value = '')
 addEventListener('keydown', (e) => {
   if (/INPUT|SELECT|BUTTON/.test(e.target.tagName) && e.key === ' ') return
   if (e.key === ' ') toggle()
-  else if (e.target !== $('seek') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) t = Math.max(0, Math.min(end, t + (e.key === 'ArrowRight' ? 1 : -1)))
+  else if (!live && e.target !== $('seek') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) t = Math.max(0, Math.min(end, t + (e.key === 'ArrowRight' ? 1 : -1)))
   else return
   e.preventDefault()
   redraw()
@@ -223,11 +239,23 @@ function zoom(k, px, py) {
   redraw()
 }
 canvas.onwheel = (e) => (e.preventDefault(), zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY))
-canvas.onpointerdown = (e) => (canvas.setPointerCapture(e.pointerId), fingers.set(e.pointerId, [e.offsetX, e.offsetY]))
-canvas.onpointerup = canvas.onpointercancel = (e) => fingers.delete(e.pointerId)
+let press = null // where one finger went down, until it moves: a tap
+canvas.onpointerdown = (e) => {
+  canvas.setPointerCapture(e.pointerId)
+  fingers.set(e.pointerId, [e.offsetX, e.offsetY])
+  press = fingers.size === 1 ? [e.offsetX, e.offsetY] : null
+}
+canvas.onpointerup = (e) => {
+  fingers.delete(e.pointerId)
+  if (press && live) tap(...press)
+  press = null
+}
+canvas.onpointercancel = (e) => (fingers.delete(e.pointerId), (press = null))
 canvas.onpointermove = (e) => {
   const old = fingers.get(e.pointerId)
   if (!old) return
+  if (press && Math.hypot(e.offsetX - press[0], e.offsetY - press[1]) < 7) return
+  press = null
   const now = [e.offsetX, e.offsetY],
     other = [...fingers].find(([id]) => id !== e.pointerId)?.[1]
   fingers.set(e.pointerId, now)
@@ -241,7 +269,14 @@ canvas.onpointermove = (e) => {
   view.z -= v / view.scale
   redraw()
 }
-new ResizeObserver(() => (size(), fit(), redraw())).observe(canvas)
+let width = 0
+new ResizeObserver(() => {
+  size()
+  // Words above the map may change its height. That must not undo a zoom.
+  if (!live || width !== canvas.clientWidth) fit()
+  width = canvas.clientWidth
+  redraw()
+}).observe(canvas)
 
 // The list beside the map and the colours on the time bar. entries: [second, clock, text, tone]
 function list(entries, bands) {
@@ -274,12 +309,85 @@ function ready() {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) toggle(true)
   if (location.search.includes('qa')) window.mapQA = { program: $('program').value, fault, frames, log, event, seconds: end, go: (s) => ((t = s), toggle(false), paint()), bar }
 }
+// The program that takes orders.
+const soon = () => t + +$('rate').value * 0.3,
+  say = (text) => ($('state').textContent = text),
+  HINT = 'Tap an aircraft, then tap where it should go'
+function tap(px, py) {
+  const dx = px - canvas.clientWidth / 2,
+    dy = py - canvas.clientHeight / 2,
+    [u, v] = upright() ? [-dy, dx] : [dx, dy],
+    x = view.x + u / view.scale,
+    z = view.z + v / view.scale,
+    hit = live.hit(x, z, t)
+  if (hit?.kind) say(`The ${hit.kind} cannot be sent yet`)
+  else if (hit) {
+    chosen = chosen === hit.id ? '' : hit.id
+    say(chosen ? `${chosen}: tap where it should go` : HINT)
+  } else if (!chosen) say(HINT)
+  else if (live.ask({ id: chosen, to: { x, z }, clock: soon() })) {
+    say(`${chosen}: looking for a way`)
+    toggle(true)
+  }
+  redraw()
+}
+function told(a) {
+  if (!live) return
+  const names = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' or ' + l.at(-1)).replaceAll('_', ' ')
+  let text = ''
+  if (a.how) text = `${a.id} ${a.how === 'taxi' ? 'taxis' : 'goes with a tractor'}, ${Math.round(a.length)} m, there at ${time(a.end)}`
+  else if (a.any) return
+  else if (a.why === 'no room there') text = `${a.id}: no room there`
+  else text = a.blockers?.length ? `${a.id} is blocked. A way opens without ${names(a.blockers)}` : `${a.id} is boxed in, or that place cannot be reached`
+  if (!a.how) $('took').textContent = ''
+  else $('took').textContent = `Way found in ${a.ms < 1000 ? Math.round(a.ms) + ' ms' : (a.ms / 1000).toFixed(1) + ' s'}`
+  if (!a.any) {
+    say(text)
+    if (a.how) chosen = ''
+  }
+  const li = document.createElement('li'),
+    p = document.createElement('p'),
+    i = document.createElement('i')
+  i.textContent = time(a.clock)
+  i.style.setProperty('--c', a.how ? TONE[a.how === 'taxi' ? 'Taxi' : 'Tow'] : TONE.Launch)
+  p.append(i, text)
+  li.append(p)
+  $('log').prepend(li)
+  while ($('log').children.length > 60) $('log').lastChild.remove()
+  redraw()
+}
+let page = null
+function orders() {
+  const fresh = !page
+  page ??= createLivePage(map, told)
+  live = page
+  if (!fresh) {
+    live.reset()
+    live.ask({ reset: true, clock: 0, any: 0 })
+  }
+  rows = live.rows
+  log = []
+  chosen = ''
+  nextRandom = 0
+  $('log').replaceChildren()
+  $('took').textContent = ''
+  say(HINT)
+  $('names').checked = true
+  $('rate').value = '4'
+  redraw()
+  if (location.search.includes('qa')) window.mapQA = { program: 'live', fault, live, tap, screen: (x, z) => ((u, v) => (upright() ? [canvas.clientWidth / 2 + v, canvas.clientHeight / 2 - u] : [canvas.clientWidth / 2 + u, canvas.clientHeight / 2 + v]))((x - view.x) * view.scale, (z - view.z) * view.scale), get t() { return t } }
+}
+$('again').onclick = () => (toggle(false), choose())
 function choose() {
   eight = $('program').value === 'eight'
+  live = null
+  const orders_ = $('program').value === 'live'
+  document.body.classList.toggle('live', orders_)
   document.body.classList.toggle('eight', eight)
   t = 0
   size()
   fit()
+  if (orders_) return orders()
   if (!eight) return story()
   const flying = new Set(event.jets.map((j) => j.id))
   rows = map.aircraft.filter((r) => !flying.has(r.label.split(' ').pop()))
@@ -307,6 +415,7 @@ function story() {
     it = play(deck)
   rows = deck.rows.filter((r) => r.spot !== SPOT).map((r) => ({ ...r }))
   const more = () => {
+    if (eight || live) return // another program was chosen meanwhile
     const { value, done } = it.next()
     if (!done) {
       $('state').textContent = `Computing the deck: ${time(value.seconds)}`

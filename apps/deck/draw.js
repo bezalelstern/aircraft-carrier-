@@ -141,7 +141,7 @@ export function createDrawing(map) {
         g.globalAlpha = 1
       }
       g.lineWidth = i === chosen ? 0.5 : 0.2
-      g.fillStyle = COLOR.hero
+      g.fillStyle = a.idle && i !== chosen ? COLOR.jet : COLOR.hero
       place(g, a.x, a.z, a.heading, () => aircraft(g, 'F18F', a.fold))
       if (a.state === 'power') {
         // Full power against the raised deflector.
@@ -157,7 +157,7 @@ export function createDrawing(map) {
   }
 
   // f: a frame of play(). rows: aircraft that stand still. options: {boxes, names, path}
-  return function draw(g, f, rows, { boxes = false, names = false, path = null, paths = path ? [path] : [], chosen = -1, text = () => {} } = {}) {
+  return function draw(g, f, rows, { boxes = false, names = false, path = null, paths = path ? [path] : [], goals = [], chosen = -1, text = () => {} } = {}) {
     g.lineJoin = 'round'
     g.imageSmoothingEnabled = false
     g.drawImage(picture, x0, z0, nx * cell, nz * cell)
@@ -238,6 +238,13 @@ export function createDrawing(map) {
       path.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)))
       g.stroke()
     }
+    // Where the ones under way will stand.
+    g.save()
+    g.globalAlpha = 0.4
+    g.strokeStyle = g.fillStyle = COLOR.hero
+    g.lineWidth = 0.2
+    for (const p of goals) place(g, p.x, p.z, p.heading, () => aircraft(g, 'F18F', 1))
+    g.restore()
     g.strokeStyle = '#20272a'
     for (const r of rows) {
       g.lineWidth = 0.18
