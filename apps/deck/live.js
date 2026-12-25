@@ -5,16 +5,18 @@ import { pace, read } from '../experience/path.js'
 import { outline, box, TUG } from '../experience/shapes.js'
 import { createDeck } from './host.js'
 import { createWays, fine, meet } from './way.js'
-import { TIMES } from './cycle.js'
+import { TIMES } from './rulebook.js'
 
-const SPEED = {
+const speeds = (TIMES) => ({
   taxi: { top: TIMES.taxi, accel: 0.5, side: 0.5 },
   pull: { top: TIMES.tow, accel: 0.35, side: 0.35 },
   push: { top: TIMES.push, accel: 0.25, side: 0.3 },
   drive: { top: 3, accel: 0.8, side: 0.9 },
   back: { top: 1.2, accel: 0.6, side: 0.6 },
-}
-export function createLive(map) {
+})
+// limits: the numbers of the rulebook.
+export function createLive(map, { limits = TIMES } = {}) {
+  const SPEED = speeds(limits)
   const deck = createDeck(map),
     tug = deck.tractors.list[0],
     ways = createWays({ supported: deck.supported, axle: map.axle.x, tug }),
@@ -47,15 +49,24 @@ export function createLive(map) {
     actors.push(a)
     return a
   }
-  const jetShape = (p, low, grow = 0) => (low ? outline('F18F_folded', 'low', p.x, p.z, p.heading, grow) : fine(p, grow))
+  // Folded with the true shape, with open wings by its outline, in the air nothing at all.
+  const jetShape = (p, low, grow = 0) => (p.gone || p.y > 6 ? [] : p.fold < 0.95 ? outline('F18F_spread', low ? 'low' : 'high', p.x, p.z, p.heading, grow) : low ? outline('F18F_folded', 'low', p.x, p.z, p.heading, grow) : fine(p, grow))
   for (const r of map.aircraft)
     actor(r.label.split(' ').pop(), r.kind, r, r.kind === 'F18F_folded' ? jetShape : (p, low, grow = 0) => outline(r.kind, low ? 'low' : 'high', p.x, p.z, p.heading, grow), { spot: { x: r.x, z: r.z, heading: r.heading } })
   for (const t of deck.tractors.list) actor(t.id, 'tractor', t, (p, low, grow = 0) => [box(p.x, p.z, p.heading, t.back, TUG.front, TUG.half, grow)], { spot: { x: t.x, z: t.z, heading: t.heading } })
+  // Something that is there only at times: a raised deflector, a track during a launch, the
+  // landing area during a landing. {on: true} in a movement closes it for the others.
+  function closing(id, boxes) {
+    const x = boxes.reduce((n, b) => n + b.x, 0) / boxes.length,
+      z = boxes.reduce((n, b) => n + b.z, 0) / boxes.length
+    return actor(id, 'closing', { x, z, heading: 0 }, (p) => (p.on ? boxes : []), { far: Math.max(...boxes.map((b) => Math.hypot(b.x - x, b.z - z) + Math.hypot(b.a, b.b))) })
+  }
   const who = (id) => actors.find((a) => a.id === id)
 
   // The deck when everything ordered so far is done.
-  const later = (without) => [island, ...actors.filter((a) => !without.includes(a)).map((a) => ({ id: a.id, high: a.shape(a.last(), false), low: a.shape(a.last(), true) }))]
-  // Who meets these movements? movers: [{me, at(t)}], from t0 on.
+  const later = (without) => [island, ...actors.filter((a) => a.kind !== 'closing' && !without.includes(a)).map((a) => ({ id: a.id, high: a.shape(a.last(), false), low: a.shape(a.last(), true) }))]
+  // Who meets these movements? movers: [{me, at(t), pass}], from t0 on. pass: what this one
+  // may enter, such as the landing area by the one that lands.
   function met(movers, t0, seconds) {
     if (!Number.isFinite(t0 + seconds)) throw Error('A movement without an end')
     const mine = movers.map((m) => m.me),
@@ -68,14 +79,14 @@ export function createLive(map) {
       if (!shapes || s < seconds)
         shapes = movers.map((m) => {
           const p = m.at(s)
-          return { p, tug: m.me.kind === 'tractor', boxes: m.me.shape(p, false, 0.1) }
+          return { p, pass: m.pass, far: m.me.far || 16, tug: m.me.kind === 'tractor', boxes: m.me.shape(p, false, 0.1) }
         })
       for (const a of others) {
         const q = a.at(t)
         for (const m of shapes) {
-          if ((m.p.x - q.x) ** 2 + (m.p.z - q.z) ** 2 > 32 ** 2) continue
+          if (m.pass?.includes(a.id) || (m.p.x - q.x) ** 2 + (m.p.z - q.z) ** 2 > (m.far + (a.far || 16)) ** 2) continue
           const low = m.tug || a.kind === 'tractor',
-            own = low && !m.tug ? jetShape(m.p, true, 0.1) : m.boxes
+            own = low && !m.tug && !m.p.on ? jetShape(m.p, true, 0.1) : m.boxes
           if (meet(own, a.shape(q, low, 0.1))) return a
         }
       }
@@ -100,11 +111,11 @@ export function createLive(map) {
   }
   // Put legs into the plan, each as soon as the way is free. Returns the end or null, and
   // then nothing is changed.
-  function commit(legs, t0) {
+  function commit(legs, t0, most) {
     const undo = legs.flatMap((l) => l.list.map((m) => [m.me, m.me.parts.length]))
     let t = t0
     for (const l of legs) {
-      const start = gap(l.list, t, l.seconds)
+      const start = gap(l.list, t, l.seconds, most)
       if (start == null) {
         for (const [a, n] of undo) a.parts.length = Math.min(a.parts.length, n)
         return null
@@ -138,7 +149,7 @@ export function createLive(map) {
     }
     return null
   }
-  function byTractor(me, to) {
+  function byTractor(me, to, most) {
     const from = me.last(),
       b = deck.tow.berth(from, tug, 0),
       crews = actors.filter((a) => a.kind === 'tractor').sort((p, q) => Math.max(clock, p.end()) - Math.max(clock, q.end()) || Math.hypot(p.last().x - b.x, p.last().z - b.z) - Math.hypot(q.last().x - b.x, q.last().z - b.z))
@@ -152,23 +163,23 @@ export function createLive(map) {
         come = ways.find('drive', crew.last(), { x: b.x, z: b.z, heading: b.heading }, later([crew])),
         way = come && ways.find('tow', from, to, later([me, crew]), { quick: true })
       if (!way) continue
-      let t = commit(movements('drive', come, me, crew), Math.max(clock, me.end(), crew.end()))
+      let t = commit(movements('drive', come, me, crew), Math.max(clock, me.end(), crew.end()), most)
       if (t == null) {
         back()
         continue
       }
       const still = me.last()
-      me.add(t, TIMES.hook, () => ({ ...still, state: 'hooking' }))
-      t = commit(movements('tow', way, me, crew), t + TIMES.hook)
+      me.add(t, limits.hook, () => ({ ...still, state: 'hooking' }))
+      t = commit(movements('tow', way, me, crew), t + limits.hook, most)
       if (t == null) {
         back()
         continue
       }
       const there = me.last()
-      t = me.add(t, TIMES.unhook, () => ({ ...there, state: 'unhooking' }))
+      t = me.add(t, limits.unhook, () => ({ ...there, state: 'unhooking' }))
       const ms = come.ms + way.ms,
         home = ways.find('drive', crew.last(), crew.spot, later([crew]))
-      if (home) commit(movements('drive', home, me, crew), t)
+      if (home) commit(movements('drive', home, me, crew), t, most)
       return { how: 'tow', way, come, end: t, tractor: crew.id, ms }
     }
     return null
@@ -206,18 +217,19 @@ export function createLive(map) {
     return near.filter(({ a }) => ways.find('taxi', p, ends, later([me, a]), { quick: true, limit: 8000 })).map(({ a }) => a.id)
   }
   // What each one does from now on, as plain rows for a page: {id, first, parts: [{t0, step,
-  // rows: [x, z, heading], state, jet}]}.
-  function tracks(step = 0.5) {
+  // rows: [x, z, heading, height, fold], state, jet}]}.
+  // from: how many parts of each one are known already, for a page that keeps them.
+  function tracks(step = 0.5, from = null) {
     return actors
-      .filter((a) => a.end() > clock)
+      .filter((a) => a.kind !== 'closing' && (from ? a.parts.length > (from.get(a.id) || 0) : a.end() > clock))
       .map((a) => ({
         id: a.id,
         first: a.first,
-        parts: a.parts.map((p) => {
+        parts: a.parts.slice(from?.get(a.id) || 0).map((p) => {
           const seconds = p.t1 - p.t0,
-            n = Math.max(1, Math.ceil(seconds / step)),
-            still = ['hold', 'hooking', 'unhooking'].includes(p.end.state)
-          return { t0: p.t0, t1: p.t1, state: p.end.state, jet: p.jet, rows: Array.from({ length: still ? 2 : n + 1 }, (_, i) => ((q) => [q.x, q.z, q.heading])(p.at(still ? i * seconds : (seconds * i) / n))) }
+            n = Math.max(1, Math.ceil(seconds / (p.end.state === 'launch' || p.end.state === 'landing' ? 0.1 : step))),
+            still = ['hold', 'hooking', 'unhooking', 'catapult', 'power', 'stopping'].includes(p.end.state)
+          return { t0: p.t0, t1: p.t1, state: p.end.state, jet: p.jet, rows: Array.from({ length: still ? 2 : n + 1 }, (_, i) => ((q) => [q.x, q.z, q.heading, q.y || 0, q.fold ?? 1])(p.at(still ? i * seconds : (seconds * i) / n))) }
         }),
       }))
   }
@@ -232,6 +244,21 @@ export function createLive(map) {
     order,
     blockers,
     tracks,
+    // For the handler, which plans with them.
+    deck,
+    ways,
+    tug,
+    closing,
+    later,
+    met,
+    gap,
+    commit,
+    movements,
+    byItself,
+    byTractor,
+    jump(t) {
+      clock = t
+    },
     get clock() {
       return clock
     },

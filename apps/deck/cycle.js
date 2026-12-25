@@ -4,38 +4,19 @@
 // Numbers only. tools/deck-cycle.mjs writes the result to Cycle.json, the map plays it.
 // Where the times come from: DECK-CYCLE.md.
 import { createPlans, sample, pulled } from '../experience/flightplan.js'
-import { pace, read, trace } from '../experience/path.js'
-import { plan, candidates } from './turns.js'
+import { pace, read } from '../experience/path.js'
+import { plan } from './turns.js'
 import { haul, LENGTH } from '../experience/haul.js'
 import { outline, box, overlap, TUG } from '../experience/shapes.js'
 import { createDeck } from './host.js'
+import { inbound } from './pattern.js'
+import { TIMES } from './rulebook.js'
 
 const D = Math.PI / 180,
-  KNOT = 0.514444,
   clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
   ease = (t) => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t))
 
-// Seconds and metres a second. grade: P published, M from the solved flights or the
-// model, E estimate.
-export const TIMES = {
-  start: 15 * 60, // P: aircraft go to the catapults about 15 minutes before the launch
-  taxi: 2.2, // P: walking pace, the director walks ahead
-  clear: 4, // E: out of the landing area
-  tow: 2, // P: at most walking pace
-  push: 1, // E
-  spread: 10, // M
-  checks: 25, // E: weight board, launch bar, last look
-  apart: 45, // P: 30 to 60 s for the whole ship
-  recharge: 45, // P: EMALS
-  shuttle: 15, // E
-  mission: 75 * 60, // P: 60 to 105 minutes from launch to recovery
-  land: 60, // P: 55 s planned, 76 s in the 1997 surge of USS Nimitz
-  reset: 37, // P: wires ready again
-  ready: 12, // before touchdown the deck has to be clear
-  shutdown: 60, // E: chocks and chains before the engines stop
-  hook: 60, // E: chains off, bar on
-  unhook: 30, // E: chocks and chains on, bar off
-}
+export { TIMES }
 // The folded F/A-18F in slices of half a metre, measured on the model. For neighbours in
 // the parked layout, which stand closer than the outlines of the viewer allow.
 export const FINE = [[-7.0, -5.5, 3.6], [-5.5, -5.0, 3.45], [-5.0, -4.5, 3.0], [-4.5, -4.0, 2.5], [-4.0, -3.5, 2.1], [-3.5, -3.0, 1.9], [-3.0, -2.5, 1.7], [-2.5, 1.0, 4.85], [1.0, 2.0, 4.5], [2.0, 3.0, 3.8], [3.0, 4.0, 1.8], [4.0, 4.5, 1.65], [4.5, 5.0, 1.5], [5.0, 5.5, 1.35], [5.5, 6.0, 1.15], [6.0, 6.5, 0.95], [6.5, 7.0, 0.7], [7.0, 9.0, 0.55], [9.0, 10.5, 0.45], [10.5, 11.0, 0.3], [11.0, 11.5, 0.2]]
@@ -366,49 +347,6 @@ export function planCycle(map, { log = () => {} } = {}) {
   }
   const launched = Math.max(...jets.map((j) => j.end()))
 
-  // ---------------------------------------------------------------- the pattern
-  // In from astern at 800 ft, a level break ahead of the ship, 600 ft on the downwind leg.
-  function inbound(pass) {
-    flights.settings.landing.pass = pass
-    const run = flights.solve('landing'),
-      to = flights.spot('landing', 0),
-      from = { x: -5556, z: 180, heading: 0 },
-      LEAD = 5556 + 650,
-      way = candidates(from, to, { radius: 1000, ramp: 230, lead: LEAD, tail: 260 }).filter((p) => p.one.k(p.one.length / 2) > 0 && p.two.k(p.two.length / 2) > 0)[0],
-      path = trace(way, 4),
-      out = LEAD + way.one.length,
-      turn = out + way.straight,
-      low = run.z[0],
-      over = (run.x[30] - run.x[0]) * 2,
-      mix = (s, points) => {
-        let i = 0
-        while (i < points.length - 2 && s > points[i + 1][0]) i++
-        const [a, p] = points[i],
-          [b, q] = points[i + 1]
-        return p + (q - p) * ease((s - a) / (b - a))
-      },
-      speed = [[0, 300 * KNOT], [LEAD, 300 * KNOT], [out, 175 * KNOT], [turn, 140 * KNOT], [path.length - 260, over], [path.length, over]],
-      height = [[0, 244], [LEAD, 244], [out + 200, 183], [turn, 183], [path.length, low]],
-      T = [0]
-    for (let i = 1; i < path.n; i++) T.push(T[i - 1] + path.step / mix(i * path.step, speed))
-    return {
-      run,
-      seconds: T.at(-1),
-      at(t) {
-        let i = 0,
-          j = T.length - 1
-        while (j - i > 1) {
-          const m = (i + j) >> 1
-          if (T[m] > t) j = m
-          else i = m
-        }
-        const s = (i + clamp((t - T[i]) / (T[j] - T[i]), 0, 1)) * path.step,
-          p = read(path, s)
-        return { x: p.x, z: p.z, heading: p.heading, y: mix(s, height), fold: 0, state: s < LEAD ? 'initial' : s < turn ? 'downwind' : 'final' }
-      },
-    }
-  }
-
   // ---------------------------------------------------------------- the respot
   const crews = TRACTORS.map((id) => ({ id, body: tractors.list.find((t) => t.id === id), me: who(id), free: -Infinity })),
     berth = (p, ahead = 0) => {
@@ -594,7 +532,7 @@ for (const lead of [3, 9, 15]) if (back || plan(to, q, { ...short, radius: [11, 
   const OUT = { top: TIMES.clear, accel: 0.8, brake: 0.6, side: 0.9 }
   LAND.forEach((id, i) => {
     const me = who(id),
-      air = inbound(i + 1),
+      air = inbound(flights, i + 1),
       { run } = air,
       S = run.sum,
       T = map.recovery,

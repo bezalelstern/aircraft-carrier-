@@ -164,7 +164,13 @@ export function createWays({ supported, axle, tug }) {
     const n = cell(x, z)
     return deck[n] && deck[n - 1] && deck[n + 1] && deck[n - NX] && deck[n + NX] ? true : supported(x, z)
   }
+  // The same list of things asked again is not drawn again.
+  const seen = new WeakMap()
   function look(things) {
+    if (!seen.has(things)) seen.set(things, look_(things))
+    return seen.get(things)
+  }
+  function look_(things) {
     const all = things.map((t) => {
         const whole = [...t.high, ...t.low]
         let x = 0,
@@ -290,7 +296,7 @@ export function createWays({ supported, axle, tug }) {
   // really follows. spread: metres rolled with open wings.
   function pathFree(now, mode, path, spread = 0) {
     if (mode === 'tow' && (path.fold > 55 * D || path.hitch > 65 * D || path.lock > 30 * D)) return false
-    const gap = mode === 'drive' ? 0.4 : 0.6,
+    const gap = mode === 'taxi' ? 0.3 : 0.4,
       skip = Math.max(1, Math.round((gap / path.length) * (path.n - 1))),
       keep = MODES[mode].keep
     for (let i = 0; ; i = Math.min(path.n - 1, i + skip)) {
@@ -304,12 +310,13 @@ export function createWays({ supported, axle, tug }) {
   // things: what stands on deck, without the one that moves (and its tractor).
   // Returns {legs: [{dir, path}], length, looked, ms} or null. A leg with dir -1 is
   // driven from the end of its path to the start. spread: metres rolled with open wings.
-  // to: a place, or several in the order they are liked; one search looks for all of them.
+  // to: a place, or several in the order they are liked, or each with its cost in metres. One
+  // search looks for all of them. tail: metres straight ahead at the end.
   function find(mode, from, to, things, options = {}) {
     const began = performance.now(),
       now = look(things),
       done = (r) => r && { ...r, length: r.legs.reduce((s, l) => s + l.path.length, 0), ms: performance.now() - began }
-    const all = [to].flat().filter((p) => free(now, mode, p.x, p.z, p.heading, 0, false)).map((p, i) => ({ ...p, cost: 4 * i }))
+    const all = [to].flat().filter((p) => free(now, mode, p.x, p.z, p.heading, 0, false)).map((p, i) => ({ ...p, cost: p.cost ?? 4 * i }))
     if (!all.length) return null
     if (mode === 'taxi') return done(search(now, mode, from, all, options) || (options.quick ? null : search(now, mode, from, all, { ...options, lean: 1.1, limit: 120000 })))
     // Pushed backwards into the goal, which is searched from there: out of the narrow
@@ -402,7 +409,7 @@ export function createWays({ supported, axle, tug }) {
     }))
   }
   // goals: places to end at, each with what it costs to go on from there.
-  function search(now, mode, from, goals, { spread = 0, limit = 60000, lean = 1.6, only = 0 } = {}) {
+  function search(now, mode, from, goals, { spread = 0, limit = 60000, lean = 1.6, only = 0, tail = 0.5 } = {}) {
     const M = MODES[mode],
       prims = road(mode),
       { ramp } = M
@@ -453,7 +460,7 @@ export function createWays({ supported, axle, tug }) {
             if (only && dir !== only) continue
             const a = dir > 0 ? here : goal,
               b = dir > 0 ? goal : here
-            for (const c of candidates(a, b, { radius, ramp, lead: mode === 'tow' ? 3.5 : 0.3, tail: mode === 'tow' ? 3 : 0.5, longest: room, most: 1.25 * Math.PI, rows: 90 }).slice(0, 3)) {
+            for (const c of candidates(a, b, { radius, ramp, lead: mode === 'tow' ? 3.5 : 0.3, tail: mode === 'tow' ? 3 : tail, longest: room, most: 1.25 * Math.PI, rows: 90 }).slice(0, 3)) {
               const cost = c.length + (goal.cost || 0)
               if (best_ && best_.cost <= cost) continue
               let path = trace(c, 0.25)
@@ -553,7 +560,12 @@ export function createWays({ supported, axle, tug }) {
     leg.rows.push(...rows)
     return legs.map(({ dir, rows }) => ({ dir, path: even(dir < 0 ? rows.reverse() : rows) }))
   }
-  return { find, free: (mode, p, things, spread = false) => free(look(things), mode, p.x, p.z, p.heading, 0, spread), surface }
+  // Can an aircraft leave this spot with a tractor? How many places it reaches that way.
+  const leaves = (spot, things) => {
+    const now = look(things)
+    return outOf(now, 'tow', spot, 45).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 14 && arrivable(now, 'tow', q) && pathFree(now, 'tow', q.path())).length
+  }
+  return { find, leaves, free: (mode, p, things, spread = false) => free(look(things), mode, p.x, p.z, p.heading, 0, spread), surface }
 }
 // Rows [x, z, heading, curvature] as a path of path.js, with the same distance between all points.
 function even(rows) {

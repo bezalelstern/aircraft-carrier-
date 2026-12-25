@@ -1,0 +1,111 @@
+// The rules of the deck, apart from the handler that follows them (handler.js). To teach it
+// something new, add a row here. Nothing in the handler has to change.
+//
+// Two kinds of rows:
+//   LIMITS  a number: seconds, metres a second, or how many
+//   RULES   what may happen, and what is liked
+//
+// grade says where a row comes from: P published, M measured on our model or solved
+// flight, E estimate, waits for a better value. DECK-CYCLE.md has the sources.
+export const LIMITS = {
+  start: { value: 15 * 60, unit: 's', grade: 'P', text: 'Aircraft begin to taxi this long before the first launch' },
+  taxi: { value: 2.2, unit: 'm/s', grade: 'P', text: 'Taxi, at walking pace behind a director' },
+  clear: { value: 4, unit: 'm/s', grade: 'E', text: 'Taxi out of the landing area' },
+  tow: { value: 2, unit: 'm/s', grade: 'P', text: 'Towing, at most walking pace' },
+  push: { value: 1, unit: 'm/s', grade: 'E', text: 'Pushing back' },
+  spread: { value: 10, unit: 's', grade: 'M', text: 'Wings spread and lock' },
+  checks: { value: 25, unit: 's', grade: 'E', text: 'Weight board, launch bar and last look on the catapult' },
+  apart: { value: 45, unit: 's', grade: 'P', text: 'Between two launches of the ship' },
+  recharge: { value: 45, unit: 's', grade: 'P', text: 'Between two launches of one catapult' },
+  shuttle: { value: 15, unit: 's', grade: 'E', text: 'The shuttle returns' },
+  deflector: { value: 10, unit: 's', grade: 'E', text: 'After a launch, until the blast deflector is down' },
+  queue: { value: 2, unit: '', grade: 'P', text: 'Aircraft for one catapult: one on it, the others wait behind' },
+  mission: { value: 75 * 60, unit: 's', grade: 'P', text: 'From the first launch to the first landing' },
+  land: { value: 60, unit: 's', grade: 'P', text: 'Between two landings' },
+  reset: { value: 37, unit: 's', grade: 'P', text: 'The wires are ready again' },
+  ready: { value: 12, unit: 's', grade: 'E', text: 'The deck is clear this long before a touchdown' },
+  shutdown: { value: 60, unit: 's', grade: 'E', text: 'Chocks and chains, then the engines stop' },
+  hook: { value: 60, unit: 's', grade: 'E', text: 'Chains off, tow bar on' },
+  unhook: { value: 30, unit: 's', grade: 'E', text: 'Chocks and chains on, tow bar off' },
+  tractors: { value: 3, unit: '', grade: 'E', text: 'Tractor crews that tow at the same time' },
+}
+export const TIMES = Object.fromEntries(Object.entries(LIMITS).map(([k, l]) => [k, l.value]))
+
+// kind: 'must'   check(action, deck) returns '' or the reason to wait. A reason may name who
+//                is in the way: {why, by: [ids]}. The handler then tries to move them.
+//       'prefer' check(action, deck) returns seconds that this choice is worse than another.
+// on: which actions it is asked for.
+//   catapult  {cat}                 may an aircraft be sent to this catapult?
+//   launch    {jet, cat}            this aircraft, there
+//   land      {jet}                 may it land?
+//   park      {jet, place}          may it stand there after landing?
+//   tow       {jet, spot}           a tractor takes it to a parking spot
+// bends: when nothing else is possible, the handler may break it, and says so.
+// late: takes long to find out, so it is asked only for the place that would be chosen.
+// deck: what handler.js shows them, see world() there. Angles in radians, metres.
+export const RULES = [
+  { id: 'track_clear', kind: 'must', on: 'catapult', grade: 'P', text: 'Nothing stands on the track or under the wings of a launch', check: (a, d) => ((by) => (by.length ? { why: `catapult ${a.cat} is covered`, by } : ''))(d.onTrack(a.cat)) },
+  { id: 'one_on_one_waiting', kind: 'must', on: 'catapult', grade: 'P', text: 'One aircraft on a catapult and one waiting behind it', check: (a, d) => (d.queue(a.cat) >= d.limits.queue ? `catapult ${a.cat} has its aircraft` : '') },
+  { id: 'free_a_catapult', kind: 'prefer', on: 'launch', grade: 'E', text: 'First the aircraft that cover another catapult', check: (a, d) => (d.coversTrack(a.jet) ? -90 : 0) },
+  { id: 'bow_and_waist', kind: 'prefer', on: 'launch', grade: 'P', text: 'Bow and waist catapults take turns', check: (a, d) => (d.lastCatapult && d.lastCatapult < 3 === a.cat < 3 ? 20 : 0) },
+  { id: 'landing_area_first', kind: 'prefer', on: 'launch', grade: 'E', text: 'Early those that stand close to the landing area', check: (a, d) => Math.min(60, 2 * d.fromStrip(a.jet)) },
+
+  { id: 'strip_clear', kind: 'must', on: 'land', grade: 'P', text: 'Nobody stands in the landing area', check: (a, d) => ((by) => (by.length ? { why: 'the landing area is foul', by } : ''))(d.onStrip()) },
+  { id: 'launches_first', kind: 'must', on: 'land', grade: 'P', text: 'Launch first, then land: the bow and the angle take turns', check: (a, d) => (d.launching ? 'aircraft still have to launch' : '') },
+  { id: 'first_out_first_in', kind: 'prefer', on: 'land', grade: 'E', text: 'Who launched first lands first', check: (a, d) => 60 * d.launchNumber(a.jet) },
+
+  { id: 'behind_foul_line', kind: 'must', on: 'park', grade: 'P', text: 'Parked behind the foul line', check: (a, d) => (d.inStrip(a.place) ? 'inside the foul line' : '') },
+  { id: 'room_for_a_tractor', kind: 'must', on: 'park', grade: 'E', text: 'A tractor fits in front of the nose', check: (a, d) => (d.tractorFits(a.place) ? '' : 'no room for a tractor') },
+  { id: 'close_no_spot', kind: 'must', on: 'park', late: true, grade: 'M', text: 'A spot is not filled when that closes a neighbouring empty one', check: (a, d) => ((s) => (s ? `it would close spot ${s}` : ''))(a.place.spot && d.closes(a.place)) },
+  { id: 'way_out', kind: 'must', on: 'park', late: true, grade: 'E', text: 'A tractor can pull it out again', check: (a, d) => (d.leaves(a.place, a.jet) ? '' : 'no way out of there') },
+  { id: 'fill_from_the_front', kind: 'prefer', on: 'park', grade: 'P', text: 'The bow fills first, and from the front', check: (a, d) => (300 - a.place.x) * 1.5 },
+  { id: 'keep_a_spot', kind: 'prefer', on: 'park', grade: 'E', text: 'A real parking spot saves a tow', check: (a) => (a.place.spot ? -80 : 0) },
+
+  { id: 'no_tow_in_recovery', kind: 'must', bends: true, on: 'tow', grade: 'E', text: 'Nobody is towed back while aircraft still land', check: (a, d) => (d.toLand ? 'aircraft still land' : '') },
+  { id: 'crews', kind: 'must', on: 'tow', grade: 'E', text: 'No more tows at a time than tractor crews', check: (a, d) => (d.towing() >= d.limits.tractors ? 'every tractor crew is busy' : '') },
+  { id: 'leave_a_way', kind: 'must', on: 'tow', grade: 'M', text: 'A spot is not filled when that closes a neighbouring empty one', check: (a, d) => ((s) => (s ? `it would close spot ${s}` : ''))(d.closes(a.spot)) },
+  { id: 'shut_nobody_in', kind: 'must', on: 'tow', late: true, grade: 'E', text: 'Nobody who still has to move is shut in', check: (a, d) => ((s) => (s ? `it would shut in ${s}` : ''))(d.shutsIn(a.spot, a.jet)) },
+]
+
+// Never switched off, because the handler plans with them: aircraft roll forwards only and
+// within their turning circle, nothing touches anything, wheels stay on deck, nobody rolls
+// over a raised deflector, crosses a track during a launch or the landing area during a landing.
+export function createRulebook({ off = [], limits = {} } = {}) {
+  const rules = RULES.filter((r) => !off.includes(r.id)),
+    now = { ...TIMES, ...limits }
+  return {
+    limits: now,
+    // The first reason why not, or null.
+    refuse(on, action, deck, late = false, bent = false) {
+      for (const r of rules)
+        if (r.on === on && r.kind === 'must' && !r.late === !late && !(bent && r.bends)) {
+          const why = r.check(action, deck)
+          if (why) return { rule: r.id, by: [], ...(typeof why === 'string' ? { why } : why) }
+        }
+      return null
+    },
+    // Seconds that count against it, and which rule spoke loudest.
+    cost: (on, action, deck) => rules.reduce((sum, r) => (r.on === on && r.kind === 'prefer' ? sum + r.check(action, deck) : sum), 0),
+  }
+}
+
+// Where aircraft stand for a while after landing: rows of places, each with the headings to
+// try. The parking spots of the layout come on top. Data of this ship, from the event of
+// eight aircraft.
+export const ZONES = [
+  { id: 'bow', text: 'On the bow, over catapult 2', from: [309, -9.6], to: [252, -13], step: 3, headings: [204, 190, 215] },
+  { id: 'bow starboard', text: 'On the bow, over catapult 1', from: [309, 10], to: [246, 15], step: 3, headings: [156, 170, 145] },
+  { id: 'street', text: 'Between the bow and the forward lift', from: [236, 9], to: [204, 9], step: 4, headings: [138, 110, 90], across: [-3, 0, 4] },
+  { id: 'line', text: 'Over catapult 2, noses to port', from: [254, -8], to: [214, -8], step: 4, headings: [100, 80, 60], across: [-3, 0, 3] },
+  { id: 'aft', text: 'Beside the landing area', from: [172, 7], to: [112, 6], step: 4, headings: [189, 172, 150], across: [-1, 1, 3] },
+]
+export function places(zones = ZONES) {
+  const list = []
+  for (const z of zones) {
+    const [x0, z0] = z.from,
+      [x1, z1] = z.to,
+      n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / z.step)
+    for (let i = 0; i <= n; i++) for (const side of z.across || [0]) for (const h of z.headings) list.push({ zone: z.id, x: x0 + ((x1 - x0) * i) / n, z: z0 + ((z1 - z0) * i) / n + side, heading: (h * Math.PI) / 180 })
+  }
+  return list
+}
