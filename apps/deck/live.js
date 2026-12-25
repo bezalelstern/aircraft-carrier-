@@ -4,7 +4,7 @@
 import { pace, read } from '../experience/path.js'
 import { outline, box, TUG } from '../experience/shapes.js'
 import { createDeck } from './host.js'
-import { createWays, fine, meet } from './way.js'
+import { createWays, fine, meet, BODIES } from './way.js'
 import { TIMES } from './rulebook.js'
 
 const speeds = (TIMES) => ({
@@ -53,11 +53,34 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
     actors.push(a)
     return a
   }
-  // Folded with the true shape, with open wings by its outline, in the air nothing at all.
-  const jetShape = (p, low, grow = 0) => (low && blast && !p.gone && !(p.y > 6) && running(p) ? [...body(p, low, grow), box(p.x, p.z, p.heading, -7 - blast, -7, 2.2)] : body(p, low, grow))
-  const body = (p, low, grow) => (p.gone || p.y > 6 ? [] : p.fold < 0.95 ? outline('F18F_spread', low ? 'low' : 'high', p.x, p.z, p.heading, grow) : low ? outline('F18F_folded', 'low', p.x, p.z, p.heading, grow) : fine(p, grow))
-  for (const r of map.aircraft)
-    actor(r.label.split(' ').pop(), r.kind, r, r.kind === 'F18F_folded' ? jetShape : (p, low, grow = 0) => outline(r.kind, low ? 'low' : 'high', p.x, p.z, p.heading, grow), { spot: { x: r.x, z: r.z, heading: r.heading } })
+  // The outline of an aircraft at p. Folded an F/A-18F has its true shape, everything else the
+  // rectangles of the viewer. In the air and below deck there is nothing. low: what a tractor
+  // can hit.
+  function body(type, kind, p, low, grow) {
+    if (p.gone || p.y > 6 || p.y < -1) return []
+    const open = p.fold < 0.95
+    if (type === 'F18F' && !open && !low) return fine(p, grow)
+    // Nobody goes under a turning rotor.
+    const part = low && !(type === 'MH60' && open) ? 'low' : 'high'
+    return outline(type === 'MH60' ? kind.replace('folded', open ? 'spread' : 'folded') : `${type}_${open ? 'spread' : 'folded'}`, part, p.x, p.z, p.heading, grow)
+  }
+  // A tractor keeps clear of the exhaust, and three metres from propellers.
+  function shapeOf(type, kind, p, low, grow = 0) {
+    const list = body(type, kind, p, low, grow)
+    if (!low || !blast || !list.length || !running(p)) return list
+    if (type === 'F18F') list.push(box(p.x, p.z, p.heading, -7 - blast, -7, 2.2))
+    if (type === 'E2D') list.push(box(p.x, p.z, p.heading, 0, 8, 8.2))
+    return list
+  }
+  const typeOf = (kind) => (kind.startsWith('MH60') ? 'MH60' : kind.split('_')[0])
+  // An aircraft with a number, on its spot, or one that comes up from the hangar later.
+  function aircraft(id, kind, at) {
+    const type = typeOf(kind),
+      a = actor(id, kind, at, (p, low, grow = 0) => shapeOf(type, kind, p, low, grow), { type, spot: { x: at.x, z: at.z, heading: at.heading }, body: (p, low) => body(type, kind, p, low, 0) })
+    if (at.gone) a.first.gone = true
+    return a
+  }
+  for (const r of map.aircraft) aircraft(r.label.split(' ').pop(), r.kind, r)
   for (const t of deck.tractors.list) actor(t.id, 'tractor', t, (p, low, grow = 0) => [box(p.x, p.z, p.heading, t.back, TUG.front, TUG.half, grow)], { spot: { x: t.x, z: t.z, heading: t.heading } })
   // Something that is there only at times: a raised deflector, a track during a launch, the
   // landing area during a landing. {on: true} in a movement closes it for the others.
@@ -66,16 +89,15 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
       z = boxes.reduce((n, b) => n + b.z, 0) / boxes.length
     return actor(id, 'closing', { x, z, heading: 0 }, (p) => (p.on ? boxes : []), { far: Math.max(...boxes.map((b) => Math.hypot(b.x - x, b.z - z) + Math.hypot(b.a, b.b))) })
   }
-  // The outline without the exhaust, and whether every wheel stands on deck, for a check from
-  // the outside.
-  for (const a of actors) if (a.kind === 'F18F_folded') a.body = (p, low) => body(p, low, 0)
+  // Does every wheel stand on deck? For a check from the outside.
   const wheels = (a, p) => {
     const c = Math.cos(p.heading),
-      s = Math.sin(p.heading)
+      s = Math.sin(p.heading),
+      { axle, wheels: w } = BODIES[a.type] || BODIES.F18F
     return [
-      [map.axle.x, 0],
-      [0, 1.6],
-      [0, -1.6],
+      [axle, 0],
+      [0, w],
+      [0, -w],
     ].every(([u, v]) => deck.supported(p.x + c * u - s * v, p.z - s * u - c * v))
   }
   const who = (id) => actors.find((a) => a.id === id)
@@ -96,14 +118,14 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
       if (!shapes || s < seconds)
         shapes = movers.map((m) => {
           const p = m.at(s)
-          return { p, pass: m.pass, far: m.me.far || 16, tug: m.me.kind === 'tractor', boxes: m.me.shape(p, false, 0.1) }
+          return { p, me: m.me, pass: m.pass, far: m.me.far || 16, tug: m.me.kind === 'tractor', boxes: m.me.shape(p, false, 0.1) }
         })
       for (const a of others) {
         const q = a.at(t)
         for (const m of shapes) {
           if (m.pass?.includes(a.id) || (m.p.x - q.x) ** 2 + (m.p.z - q.z) ** 2 > (m.far + (a.far || 16)) ** 2) continue
           const low = m.tug || a.kind === 'tractor',
-            own = low && !m.tug && !m.p.on ? jetShape(m.p, true, 0.1) : m.boxes
+            own = low && !m.tug && !m.p.on ? m.me.shape(m.p, true, 0.1) : m.boxes
           if (meet(own, a.shape(q, low, 0.1))) return a
         }
       }
@@ -159,20 +181,29 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
   function byItself(me, to, quick) {
     for (const things of [later([me]), null]) {
       const all = things || [...later([me]), ...swept([me])],
-        way = ways.find('taxi', me.last(), to, all, quick)
+        way = ways.find('taxi', me.last(), to, all, { ...quick, type: me.type })
       if (!way) return null
       const end = commit(movements('taxi', way, me), Math.max(clock, me.end()))
       if (end != null) return { how: 'taxi', way, end }
     }
     return null
   }
+  // Where a tractor goes when it is done: home, or if that is blocked to another free pocket.
+  // It never stays in front of the aircraft.
+  const PADS = [[92, 16], [97, 16], [102, 16], [122, 20], [127, 20], [196, 4], [190, 4], [184, 14], [176, 16], [100, -6], [206, -4]].map(([x, z]) => ({ x, z, heading: 0 }))
+  const pockets = (crew) => [{ ...crew.spot, cost: 0 }, ...actors.filter((a) => a.kind === 'tractor' && a !== crew).map((a, i) => ({ ...a.spot, cost: 60 + i })), ...PADS.map((p, i) => ({ ...p, cost: 90 + i }))]
+  // A tractor that stands somewhere else drives home once it can.
+  function goHome(crew) {
+    const way = ways.find('drive', crew.last(), crew.spot, later([crew]), { quick: true })
+    return !!way && commit(movements('drive', way, crew, crew), Math.max(clock, crew.end())) != null
+  }
   // deep: search long, for the last ones that find no way otherwise.
   function byTractor(me, to, most, deep = false) {
     const from = me.last(),
-      b = deck.tow.berth(from, tug, 0),
+      b = ways.berth(from, me.type),
       crews = actors.filter((a) => a.kind === 'tractor').sort((p, q) => Math.max(clock, p.end()) - Math.max(clock, q.end()) || Math.hypot(p.last().x - b.x, p.last().z - b.z) - Math.hypot(q.last().x - b.x, q.last().z - b.z))
     // Is there a way at all? That does not depend on the tractor.
-    const first = ways.find('tow', from, to, later([me, crews[0]]), { quick: !deep })
+    const first = ways.find('tow', from, to, later([me, crews[0]]), { quick: !deep, type: me.type })
     if (!first) return null
     for (const crew of crews.slice(0, 3)) {
       const marks = [me, crew].map((a) => [a, a.parts.length]),
@@ -181,7 +212,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
         },
         come = ways.find('drive', crew.last(), { x: b.x, z: b.z, heading: b.heading }, later([crew]), { quick: true }),
         rest = later([me, crew]),
-        way = come && (crew === crews[0] || ways.still('tow', first, rest) ? first : ways.find('tow', from, to, rest, { quick: true }))
+        way = come && (crew === crews[0] || ways.still('tow', first, rest, me.type) ? first : ways.find('tow', from, to, rest, { quick: true, type: me.type }))
       if (!way) continue
       let t = commit(movements('drive', come, me, crew), Math.max(clock, me.end(), crew.end()), most)
       if (t == null) {
@@ -198,7 +229,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
       const there = me.last()
       t = me.add(t, limits.unhook, () => ({ ...there, state: 'unhooking' }))
       const ms = come.ms + way.ms,
-        home = ways.find('drive', crew.last(), crew.spot, later([crew]), { quick: true })
+        home = ways.find('drive', crew.last(), pockets(crew), later([crew]), { quick: true })
       if (home) commit(movements('drive', home, me, crew), t, most)
       return { how: 'tow', way, come, end: t, tractor: crew.id, ms }
     }
@@ -214,7 +245,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
       ahead = Math.atan2(-(to.z - from.z), to.x - from.x),
       // Without a wish the nose points where the aircraft comes to, or as near as it can.
       noses = to.heading != null ? [to.heading] : [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].map((a) => ahead + (a * Math.PI) / 180),
-      fit = noses.map((heading) => ({ x: to.x, z: to.z, heading })).filter((p) => ways.free('taxi', p, things))
+      fit = noses.map((heading) => ({ x: to.x, z: to.z, heading })).filter((p) => ways.free('taxi', p, things, false, me.type))
     if (!fit.length) return { why: 'no room there' }
     let r = null
     if (how !== 'tow') r = byItself(me, fit, { quick: true, limit: 40000 })
@@ -234,7 +265,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
         .slice(0, 7),
       ahead = Math.atan2(-(to.z - p.z), to.x - p.x),
       ends = [0, 45, -45, 90, -90, 135, -135, 180].map((d) => ({ x: to.x, z: to.z, heading: ahead + (d * Math.PI) / 180 }))
-    return near.filter(({ a }) => ways.find('taxi', p, ends, later([me, a]), { quick: true, limit: 8000 })).map(({ a }) => a.id)
+    return near.filter(({ a }) => ways.find('taxi', p, ends, later([me, a]), { quick: true, limit: 8000, type: me.type })).map(({ a }) => a.id)
   }
   // What each one does from now on, as plain rows for a page: {id, first, parts: [{t0, step,
   // rows: [x, z, heading, height, fold], state, jet}]}.
@@ -244,11 +275,12 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
       .filter((a) => a.kind !== 'closing' && (from ? a.parts.length > (from.get(a.id) || 0) : a.end() > clock))
       .map((a) => ({
         id: a.id,
+        kind: a.kind,
         first: a.first,
         parts: a.parts.slice(from?.get(a.id) || 0).map((p) => {
           const seconds = p.t1 - p.t0,
             n = Math.max(1, Math.ceil(seconds / (p.end.state === 'launch' || p.end.state === 'landing' ? 0.1 : step))),
-            still = ['hold', 'hooking', 'unhooking', 'catapult', 'power', 'stopping'].includes(p.end.state)
+            still = ['hold', 'hooking', 'unhooking', 'catapult', 'power', 'stopping', 'starting', 'ready', 'guard', 'chained'].includes(p.end.state)
           return { t0: p.t0, t1: p.t1, state: p.end.state, jet: p.jet, rows: Array.from({ length: still ? 2 : n + 1 }, (_, i) => ((q) => [q.x, q.z, q.heading, q.y || 0, q.fold ?? 1])(p.at(still ? i * seconds : (seconds * i) / n))) }
         }),
       }))
@@ -270,6 +302,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
     ways,
     tug,
     closing,
+    aircraft,
     later,
     met,
     gap,
@@ -277,6 +310,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
     movements,
     byItself,
     byTractor,
+    goHome,
     jump(t) {
       clock = t
     },

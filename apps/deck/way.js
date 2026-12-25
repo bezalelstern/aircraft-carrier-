@@ -34,6 +34,12 @@ const MODES = {
   tow: { step: 5, radius: 10, ramp: 10, keep: 0.12, back: true },
   drive: { step: 1, radius: 3.6, ramp: 2, keep: 0.08, back: true },
 }
+// What differs from type to type. axle: from the main wheels to the nose wheel. wheels: from
+// the middle to a main wheel. The turning circles of the E-2D are estimates.
+export const BODIES = {
+  F18F: { axle: 5.8, wheels: WHEELS, far: 13.5, folded: (x, z, h, g) => fine({ x, z, heading: h }, g), spread: (x, z, h, g) => outline('F18F_spread', 'high', x, z, h, g) },
+  E2D: { axle: 7.14, wheels: 2.97, far: 17, folded: (x, z, h, g) => outline('E2D_folded', 'high', x, z, h, g), spread: (x, z, h, g) => outline('E2D_spread', 'high', x, z, h, g), taxi: { radius: 7, ramp: 5, step: 2.5 }, tow: { radius: 12, ramp: 10 } },
+}
 const reach = (b) => (b.r ??= Math.sqrt(b.a * b.a + b.b * b.b))
 export function meet(P, Q) {
   for (const p of P)
@@ -48,9 +54,11 @@ export function meet(P, Q) {
 // All pieces of road from each steering angle (-2..2) to its neighbours, seen from their
 // start. Half of the piece is kept too, for a look in between.
 const pieces = new Map()
-function road(mode) {
-  if (pieces.has(mode)) return pieces.get(mode)
-  const { step, radius, back } = MODES[mode],
+const modeOf = (mode, body) => ({ ...MODES[mode], ...body[mode] })
+function road(mode, body) {
+  const key = mode === 'drive' ? mode : mode + body.axle
+  if (pieces.has(key)) return pieces.get(key)
+  const { step, radius, back } = modeOf(mode, body),
     top = 1 / radius / 2,
     list = []
   for (let from = -2; from <= 2; from++) {
@@ -74,7 +82,7 @@ function road(mode) {
         list[from + 2].push({ dir, from, to, x, y, h, half })
       }
   }
-  pieces.set(mode, list)
+  pieces.set(key, list)
   return list
 }
 // Straight for a moment and back into the same turn: no driver does it, and the tractor
@@ -152,6 +160,9 @@ const cell = (x, z) => Math.floor((z - Z0) / CELL) * NX + Math.floor((x - X0) / 
 // can hit, the nose of an aircraft is above it. supported(x, z): can a wheel stand there?
 // axle: from the main wheels to the nose wheel. tug: {back, hook} of the tractor.
 export function createWays({ supported, axle, tug }) {
+  BODIES.F18F.axle = axle
+  // The type that is asked about. Every question sets it, see the end.
+  let B = BODIES.F18F
   // Where wheels can stand does not change with the traffic, only with the lifts.
   let deck = null
   function surface() {
@@ -202,8 +213,14 @@ export function createWays({ supported, axle, tug }) {
   // Circles that cover a shape. When all of them are clear, no closer look is needed.
   const cover = (rows) => rows.map(([a, b, half]) => [(a + b) / 2, Math.hypot((b - a) / 2, half)]),
     ROUND = {
-      folded: cover([[-7, -4.5, 3.6], [-4.5, -2.5, 2.5], [-2.5, 0.2, 4.85], [0.2, 3, 4.85], [3, 5, 1.8], [5, 7, 1.35], [7, 9.2, 0.55], [9.2, 11.5, 0.45]]),
-      spread: cover([[-7, -3, 3.7], [-3, -0.5, 6.6], [-0.5, 2, 6.6], [2, 6, 3.9], [6, 11.5, 0.95]]),
+      F18F: {
+        folded: cover([[-7, -4.5, 3.6], [-4.5, -2.5, 2.5], [-2.5, 0.2, 4.85], [0.2, 3, 4.85], [3, 5, 1.8], [5, 7, 1.35], [7, 9.2, 0.55], [9.2, 11.5, 0.45]]),
+        spread: cover([[-7, -3, 3.7], [-3, -0.5, 6.6], [-0.5, 2, 6.6], [2, 6, 3.9], [6, 11.5, 0.95]]),
+      },
+      E2D: {
+        folded: cover([[-10, -7, 4.65], [-7, -4, 4.65], [-4, -1, 4.65], [-1, 3, 4.65], [3, 5, 5.25], [5, 7, 1.1], [7, 9, 1.1]]),
+        spread: cover([[-10, -6, 4.65], [-6, -2.5, 4.65], [-2.5, 1.6, 12.4], [1.6, 5, 5.25], [5, 9, 1.1]]),
+      },
       tug: cover([[tug.back, -0.4, TUG.half], [-0.4, TUG.front, TUG.half]]),
     }
   function away(field, rounds, x, z, h, keep) {
@@ -212,6 +229,7 @@ export function createWays({ supported, axle, tug }) {
     for (const [u, r] of rounds) if (!(field[cell(x + c * u, z + s * u)] > r + keep + 0.45)) return false
     return true
   }
+  const kind = () => (B === BODIES.E2D ? 'E2D' : 'F18F')
   const touch = (list, key, boxes, x, z, r) => {
     for (const t of list) {
       const dx = t.x - x,
@@ -225,7 +243,7 @@ export function createWays({ supported, axle, tug }) {
   function ahead(x, z, h, turned) {
     const b = h + turned,
       d = LENGTH - tug.hook
-    return { x: x + Math.cos(h) * axle + Math.cos(b) * d, z: z - Math.sin(h) * axle - Math.sin(b) * d, heading: b }
+    return { x: x + Math.cos(h) * B.axle + Math.cos(b) * d, z: z - Math.sin(h) * B.axle - Math.sin(b) * d, heading: b }
   }
   // Is this place free? spread: with open wings.
   function free(now, mode, x, z, h, k, spread) {
@@ -233,14 +251,14 @@ export function createWays({ supported, axle, tug }) {
       c = Math.cos(h),
       s = Math.sin(h)
     if (mode === 'drive') return tugFree(now, x, z, h, keep)
-    if (!stands(x + c * axle, z - s * axle) || !stands(x - s * WHEELS, z - c * WHEELS) || !stands(x + s * WHEELS, z + c * WHEELS)) return false
-    if (!away(now.high, spread ? ROUND.spread : ROUND.folded, x, z, h, keep)) {
+    if (!stands(x + c * B.axle, z - s * B.axle) || !stands(x - s * B.wheels, z - c * B.wheels) || !stands(x + s * B.wheels, z + c * B.wheels)) return false
+    if (!away(now.high, spread ? ROUND[kind()].spread : ROUND[kind()].folded, x, z, h, keep)) {
       // Only the slices that something is close to need the exact look.
-      const near = (spread ? outline('F18F_spread', 'high', x, z, h, 0.15) : fine({ x, z, heading: h }, keep)).filter((b) => !(now.high[cell(b.x, b.z)] > reach(b) + 0.45))
-      if (near.length && touch(now.all, 'high', near, x, z, 13.5)) return false
+      const near = (spread ? B.spread(x, z, h, 0.15) : B.folded(x, z, h, keep)).filter((b) => !(now.high[cell(b.x, b.z)] > reach(b) + 0.45))
+      if (near.length && touch(now.all, 'high', near, x, z, B.far)) return false
     }
     if (mode !== 'tow') return true
-    const t = ahead(x, z, h, Math.atan(axle * k))
+    const t = ahead(x, z, h, Math.atan(B.axle * k))
     return tugFree(now, t.x, t.z, t.heading, keep)
   }
   function tugFree(now, x, z, h, keep) {
@@ -308,7 +326,7 @@ export function createWays({ supported, axle, tug }) {
       if (i === path.n - 1) return true
     }
   }
-  const towed = (path) => haul(path, { base: axle, bar: LENGTH, hook: tug.hook, rear: REAR, axles: AXLES })
+  const towed = (path) => haul(path, { base: B.axle, bar: LENGTH, hook: tug.hook, rear: REAR, axles: AXLES })
 
   // things: what stands on deck, without the one that moves (and its tractor).
   // Returns {legs: [{dir, path}], length, looked, ms} or null. A leg with dir -1 is
@@ -356,8 +374,8 @@ export function createWays({ supported, axle, tug }) {
   // true)? It runs for the open first, so a yes is quick, and a no means a closed place. That
   // answers most of the questions that have no way at all.
   function open_(now, p, back) {
-    const M = MODES.taxi,
-      prims = road('taxi'),
+    const M = modeOf('taxi', B),
+      prims = road('taxi', B),
       turned = back ? Math.PI : 0,
       stack = [[p.x, p.z, p.heading + turned, 0]],
       shut = new Set()
@@ -387,7 +405,7 @@ export function createWays({ supported, axle, tug }) {
   }
   // Could a vehicle have come here forwards? Look back along three curves.
   function arrivable(now, mode, p) {
-    const { radius } = MODES[mode],
+    const { radius } = modeOf(mode, B),
       far = mode === 'drive' ? 6 : 36
     return [0, 1, -1].some((side) => {
       for (let s = far / 6; s <= far; s += far / 6) {
@@ -404,8 +422,8 @@ export function createWays({ supported, axle, tug }) {
   }
   // Places with straight wheels that can be reached forwards from a spot.
   function outOf(now, mode, spot, far = 60) {
-    const M = MODES[mode],
-      prims = road(mode),
+    const M = modeOf(mode, B),
+      prims = road(mode, B),
       rows = [{ ...spot, h: spot.heading, k: 0, g: 0, up: null, way: null }],
       open = new Heap(),
       shut = new Set(),
@@ -454,8 +472,8 @@ export function createWays({ supported, axle, tug }) {
   }
   // goals: places to end at, each with what it costs to go on from there.
   function search(now, mode, from, goals, { spread = 0, limit = 60000, lean = 1.6, only = 0, tail = 0.5, quick = false } = {}) {
-    const M = MODES[mode],
-      prims = road(mode),
+    const M = modeOf(mode, B),
+      prims = road(mode, B),
       { ramp } = M
     const guess = flood(now, mode, goals)
     // One row for each place that was reached.
@@ -571,7 +589,7 @@ export function createWays({ supported, axle, tug }) {
   }
   // The pieces as one smooth path for each direction, points 0.25 m apart.
   function assemble(mode, from, ways, last) {
-    const { step, radius } = MODES[mode],
+    const { step, radius } = modeOf(mode, B),
       top = 1 / radius / 2,
       legs = []
     let x = from.x,
@@ -608,8 +626,8 @@ export function createWays({ supported, axle, tug }) {
   // open first and stops at the first place that will do.
   function leaves(spot, things, far = 14) {
     const now = look(things),
-      M = MODES.tow,
-      prims = road('tow'),
+      M = modeOf('tow', B),
+      prims = road('tow', B),
       rows = [{ x: spot.x, z: spot.z, h: spot.heading, k: 0, g: 0, up: null, way: null }],
       shut = new Set()
     let tried = 0
@@ -647,7 +665,23 @@ export function createWays({ supported, axle, tug }) {
   }
   // Is a way that was found before still free, with other things on deck?
   const still = (mode, way, things) => way.legs.every((l) => pathFree(look(things), mode, l.path))
-  return { find, leaves, open: (p, things) => open_(look(things), p, false), still, free: (mode, p, things, spread = false) => free(look(things), mode, p.x, p.z, p.heading, 0, spread), surface }
+  // Every question names the type of aircraft, or means the F/A-18F.
+  const as = (type, ask) => {
+    B = BODIES[type] || BODIES.F18F
+    const r = ask()
+    B = BODIES.F18F
+    return r
+  }
+  return {
+    find: (mode, from, to, things, options = {}) => as(options.type, () => find(mode, from, to, things, options)),
+    leaves: (spot, things, far, type) => as(type, () => leaves(spot, things, far)),
+    open: (p, things, type) => as(type, () => open_(look(things), p, false)),
+    still: (mode, way, things, type) => as(type, () => still(mode, way, things)),
+    free: (mode, p, things, spread = false, type) => as(type, () => free(look(things), mode, p.x, p.z, p.heading, 0, spread)),
+    // Where a tractor stands with its bar on.
+    berth: (p, type) => as(type, () => ahead(p.x, p.z, p.heading, 0)),
+    surface,
+  }
 }
 // Rows [x, z, heading, curvature] as a path of path.js, with the same distance between all points.
 function even(rows) {

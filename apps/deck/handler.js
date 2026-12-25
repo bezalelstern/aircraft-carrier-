@@ -610,6 +610,17 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     if (decisions.length > n) live.jump(T() + limits.order)
     return going
   }
+  // Tractors that wait somewhere else go home when the way is free again.
+  function tidy() {
+    for (const c of live.actors) {
+      if (c.kind !== 'tractor' || c.end() > T() || Math.hypot(c.last().x - c.spot.x, c.last().z - c.spot.z) < 0.5) continue
+      const key = `home ${c.id} ${c.last().x | 0} ${sign()}`
+      if (vain.has(key)) continue
+      vain.add(key)
+      if (live.goHome(c)) return true
+    }
+    return false
+  }
   function step() {
     if (fault) return false
     refused.clear()
@@ -618,7 +629,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     if (engines()) return true
     const l = chooseLaunch()
     if (l) return sendOff(launch(l))
-    if (land() || tow()) return true
+    if (land() || tow() || tidy()) return true
     const times = [
         ...live.actors.map((a) => a.end()),
         ...CATS.flatMap((n) => [...cats[n].jobs, cats[n].down]),
