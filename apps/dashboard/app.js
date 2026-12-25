@@ -2,6 +2,7 @@
 // tasks, agents, runs, reviews, decisions, merges, models, notes, events, system.
 // Text from the database is only ever set as text, never as markup.
 import { createStage } from './viewer.js'
+import { flow } from './flow.js'
 
 const $ = (id) => document.getElementById(id)
 const h = (tag, props = {}, ...kids) => {
@@ -30,6 +31,7 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 const REMOTE = 'Claude Code Remote', QUIET = 30 * 60000
 const D = { tasks: new Map(), agents: new Map(), runs: new Map(), reviews: new Map(), decisions: new Map(), merges: new Map(), models: new Map(), notes: new Map(), events: new Map(), system: new Map() }
 const rows = (k) => [...D[k].values()]
+const state = () => flow({ reviews: rows('reviews'), decisions: rows('decisions'), merges: rows('merges'), tasks: rows('tasks') })
 const seen = new Set()
 let db = null, mcp = null, embed, screen = 'main'
 
@@ -106,7 +108,7 @@ const prompt = (t) => [
   'Read AGENTS.md and Docs/Dashboard.md in the repository first. Report start, progress and the finished review to the dashboard. Do not merge: Bezalel approves every merge in the dashboard.',
 ].filter(Boolean).join('\n')
 function openTask(id) {
-  const t = D.tasks.get(id), s = status(t), rev = rows('reviews').find((r) => (r.tasks || []).includes(id) && r.status !== 'merged')
+  const t = D.tasks.get(id), s = status(t), rev = rows('reviews').find((r) => (r.tasks || []).includes(id) && r.status === 'open')
   const change = async (data, text) => { if (await save('tasks/' + id, { ...data, changed: Date.now() })) { shut(); toast(text) } }
   modal(
     h('h2', {}, `${t.no ? t.no + '  ' : ''}${t.title}`),
@@ -172,7 +174,7 @@ function drawTopics() {
   const sort = (l) => l.sort((a, b) => order[status(a)] - order[status(b)] || (b.next ? 1 : 0) - (a.next ? 1 : 0) || (rank[a.needed] ?? 3) - (rank[b.needed] ?? 3) || (a.no || 1e6) - (b.no || 1e6))
   const groups = new Map()
   for (const a of rows('agents').sort((x, y) => (x.topicOrder || 0) - (y.topicOrder || 0) || (x.order || 0) - (y.order || 0))) groups.set(a.topic, [...(groups.get(a.topic) || []), a])
-  const kids = []
+  const kids = [], now = state()
   const yours = sort(all.filter((t) => fits(t) && status(t) === 'you'))
   const fold = (key, cls, head, body, force) => {
     const d = h('details', { class: cls, open: force || openTopics.has(key), ontoggle: () => { if (force) return; d.open ? openTopics.add(key) : openTopics.delete(key); store.set('ford-open', JSON.stringify([...openTopics])) } }, h('summary', {}, ...head), ...body)
@@ -184,7 +186,7 @@ function drawTopics() {
     let live = 0, open = 0, done = 0
     for (const a of agents) {
       const mine = all.filter((t) => agentOf(t) === a), list = sort(mine.filter(fits)), n = (k) => mine.filter((t) => status(t) === k).length
-      const finished = n('done'), left = mine.length - finished, run = liveRun(a), last = run || runsOf(a)[0], working = n('running') > 0 || !!run
+      const finished = n('done'), left = mine.length - finished, run = liveRun(a), last = run || runsOf(a)[0], wait = now.busy(a), working = n('running') > 0 || !!run
       live += working ? 1 : 0; open += left; done += finished
       if ((q || scope) && !list.length) continue
       const state = working ? 'running' : n('blocked') ? 'blocked' : n('review') ? 'review' : n('ready') ? 'ready' : left ? 'waiting' : 'done'
@@ -194,7 +196,8 @@ function drawTopics() {
           h('label', {}, 'Model', choose(MODELS, a.model, `Model for ${a.name}`, (v) => save('agents/' + a.id, { model: v, changed: Date.now() }))),
           h('label', {}, 'Effort', choose(EFFORTS, a.effort, `Effort for ${a.name}`, (v) => save('agents/' + a.id, { effort: v, changed: Date.now() }))),
           h('button', { type: 'button', onclick: () => editBrief(a.id) }, 'Instructions'),
-          run ? h('button', { type: 'button', disabled: !!run.stop, onclick: () => stopRun(run) }, run.stop ? 'Stopping' : 'Stop') : h('button', { class: 'go', type: 'button', onclick: () => startAgent(a.id) }, 'Start')),
+          run ? h('button', { type: 'button', disabled: !!run.stop, onclick: () => stopRun(run) }, run.stop ? 'Stopping' : 'Stop') : h('button', { class: 'go', type: 'button', disabled: !!wait, onclick: () => startAgent(a.id) }, 'Start')),
+        !run && wait ? h('p', { class: 'why' }, wait.why) : null,
         last ? h('p', { class: 'why ' + (runText(last)[1] || '') }, runText(last)[0], last.state === 'asked' && (wakes.get(last.id)?.startsWith('Saved') || Date.now() - last.at > LATE) ? h('button', { type: 'button', class: 'link', onclick: () => fire(last.id) }, 'Try again') : null) : null,
         ...shown.map((t) => row(t)),
         !list.length ? h('p', { class: 'why' }, 'No tasks yet.') : null,
@@ -215,12 +218,14 @@ function editBrief(id) {
   modal(h('h2', {}, a.name), h('p', { class: 'meta' }, `${a.topic}. ${setting(a)}.`), h('label', {}, 'What this agent looks after and has to keep in mind', text),
     h('div', { class: 'end' }, h('button', { type: 'button', onclick: shut }, 'Cancel'), h('button', { class: 'go', type: 'button', onclick: async () => { if (await save('agents/' + id, { brief: text.value.trim(), changed: Date.now() })) { shut(); toast('Instructions saved.') } } }, 'Save instructions')))
 }
-function startAgent(id, taskId) {
-  const a = D.agents.get(id), busy = liveRun(a)
+function startAgent(id, taskId, words) {
+  const a = D.agents.get(id), busy = liveRun(a), wait = !words && state().busy(a)
+  if (wait) return toast(wait.why)
   if (busy) return toast(`${a.name} already works on ${busy.title || 'a task'}.`)
   const can = rows('tasks').filter((t) => agentOf(t) === a && t.who !== 'You' && ['ready', 'started', 'blocked'].includes(status(t))).sort((x, y) => (y.next ? 1 : 0) - (x.next ? 1 : 0) || (rank[x.needed] ?? 3) - (rank[y.needed] ?? 3) || (x.no || 1e6) - (y.no || 1e6))
   const task = h('select', { id: 'run-task' }, ...can.map((t) => h('option', { value: t.id, selected: t.id === taskId }, `${t.no ? t.no + '  ' : ''}${t.title}`)), h('option', { value: '', selected: !can.length }, 'Something else, described below'))
-  const model = choose(MODELS, a.model, 'Model', () => {}), effort = choose(EFFORTS, a.effort, 'Effort', () => {}), note = h('textarea', { id: 'run-note', maxlength: 3000 })
+  const model = choose(MODELS, a.model, 'Model', () => {}), effort = choose(EFFORTS, a.effort, 'Effort', () => {}), note = h('textarea', { id: 'run-note', rows: words ? 6 : 3, maxlength: 3000 })
+  if (words) { note.value = words; task.value = '' }
   const auto = !!D.system.get('worker')?.trigger
   const request = () => {
     const t = D.tasks.get(task.value), words = note.value.trim()
@@ -438,30 +443,34 @@ function drawModels() {
   const m = D.models.get(chosen.model)
   if (screen === 'models' && m) { if (cur.model === m.id && stageAt === $('models-body')) showModel(m, cur.now, cur.old, $('models-body')); else showModel(m, m.rounds[0].id, '', $('models-body')) }
 }
-const decisionOf = (r) => rows('decisions').filter((d) => d.review === r.id && d.commit === r.commit).sort((a, b) => b.at - a.at)[0]
 const mergeOf = (r) => rows('merges').filter((m) => m.review === r.id).sort((a, b) => (b.at || 0) - (a.at || 0))[0]
-const pending = () => rows('reviews').filter((r) => r.status === 'open' && !decisionOf(r)).sort((a, b) => a.at - b.at)
+const pending = () => state().pending()
+const rounds = (n) => `${n} ${n === 1 ? 'round' : 'rounds'}`
 function drawReview() {
   const list = pending()
   $('n-review').hidden = !list.length
   $('n-review').textContent = list.length
   if (screen !== 'review') return
-  if (!list.some((r) => r.id === chosen.review)) chosen.review = list[0]?.id || null
-  $('queue').replaceChildren(h('h2', {}, 'Waiting for you'), ...(list.length ? list.map((r) => h('button', { type: 'button', class: 'card', 'aria-pressed': String(r.id === chosen.review), onclick: () => { chosen.review = r.id; drawReview() } }, h('strong', {}, r.title), h('span', {}, `${r.branch} · ${ago(r.at)}`))) : [h('p', { class: 'card' }, h('span', {}, 'Nothing waits for review.'))]))
+  if (!list.some((r) => r.id === chosen.review) && !list.some((r) => state().chain(r).covers.some((o) => o.id === chosen.review))) chosen.review = list[0]?.id || null
+  $('queue').replaceChildren(h('h2', {}, 'Waiting for you'), ...(list.length ? list.map((r) => h('button', { type: 'button', class: 'card', 'aria-pressed': String(r.id === chosen.review), onclick: () => { chosen.review = r.id; drawReview() } }, h('strong', {}, r.title), h('span', {}, `${state().chain(r).covers.length ? rounds(state().chain(r).covers.length + 1) + ' together · ' : ''}${r.branch} · ${ago(r.at)}`))) : [h('p', { class: 'card' }, h('span', {}, 'Nothing waits for review.'))]))
   const body = $('review-body'), r = D.reviews.get(chosen.review)
-  const stamp = r ? JSON.stringify(r) : ''
+  const f = state(), covers = r ? f.chain(r).covers : [], stop = r && f.blocker(r), later = r ? f.after(r) : [], whole = r && f.inside(r)
+  const stamp = r ? JSON.stringify([r, covers.map((o) => o.id), stop, later.map((o) => o.id), whole?.id]) : ''
   if (body.dataset.stamp === stamp && body.childElementCount) return
   body.dataset.stamp = stamp
   if (stageAt === body.lastChild) { document.body.append($('stage')); $('stage').hidden = true; stageAt = null; cur.model = null }
   for (const host of frames.keys()) if (host.classList.contains('hold')) drop(host)
   if (!r) return body.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'Nothing waits for you'), h('p', {}, 'A finished task appears here with the new version, the previous version and the test results.')))
-  const bad = (r.checks || []).some((c) => c.state === 'failed')
   const tone = { passed: 'ready', failed: 'blocked', open: 'waiting' }, colour = { passed: 'var(--green)', failed: 'var(--red)', open: 'var(--dim)' }
   const top = h('div', { class: 'verdict' },
     h('div', {}, h('h2', {}, r.title), h('p', { class: 'meta' }, `Branch ${r.branch} at ${short(r.commit)}, ${r.files || '?'} files`),
       h('ul', {}, ...(r.changes || []).map((c) => h('li', {}, c))),
+      covers.length ? h('p', { class: 'meta' }, 'This approval also covers: ', ...covers.flatMap((o, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'link', onclick: () => { chosen.review = o.id; drawReview() } }, o.title)])) : null,
+      whole ? h('p', { class: 'meta' }, 'Part of ', h('button', { type: 'button', class: 'link', onclick: () => { chosen.review = whole.id; drawReview() } }, whole.title), '. Approve that one to merge everything at once.') : null,
       h('div', { class: 'checks' }, ...(r.checks || []).map((c) => h('span', { class: tone[c.state], style: `--c:${colour[c.state] || 'var(--dim)'}` }, `${c.name}: ${c.detail || c.state}`)))),
-    h('div', { class: 'act' }, h('button', { class: 'go', type: 'button', disabled: bad, onclick: () => decide(r, 'approve') }, 'Approve merge'), h('button', { type: 'button', onclick: () => decide(r, 'return') }, 'Send back'), bad ? h('p', { class: 'meta' }, 'A check failed, so this cannot be approved.') : null))
+    h('div', { class: 'act' }, h('button', { class: 'go', type: 'button', disabled: !!stop, onclick: () => decide(r, 'approve') }, covers.length ? `Approve ${rounds(covers.length + 1)}` : 'Approve merge'), h('button', { type: 'button', onclick: () => decide(r, 'return') }, 'Send back'),
+      stop ? h('p', { class: 'meta stop' }, stop.why) : later.length ? h('p', { class: 'meta' }, `Once this is merged, ${later.map((o) => o.title).join(' and ')} will need an update.`) : null,
+      stop?.update && D.agents.size ? h('button', { type: 'button', onclick: () => askUpdate(r) }, 'Let an agent update it') : null))
   if (r.kind === 'model') {
     const host = h('div', { style: 'overflow:hidden' })
     body.replaceChildren(top, host)
@@ -474,17 +483,24 @@ function drawReview() {
     pickOne('now')
   } else body.replaceChildren(top, h('div', { class: 'empty' }, h('h2', {}, 'No picture to compare'), h('p', {}, 'This change has only text, tools or data.'), safe(r.link) ? h('p', {}, h('a', { href: r.link }, 'Read the changes on GitHub')) : null))
 }
+function askUpdate(r) {
+  const t = D.tasks.get((r.tasks || [])[0]), a = (t && agentOf(t)) || D.agents.get('tools')
+  startAgent(a.id, null, `Update the branch ${r.branch} of the review ${r.id}: merge the newest main and the newest version of every open round it contains, solve the conflicts so that both sides keep working, test it, and hand in the review again with the new commit. Add nothing new.`)
+}
 function decide(r, action) {
+  const covers = action === 'approve' ? state().chain(r).covers : []
   const yes = action === 'approve', note = h('textarea', { id: 'decision-note', maxlength: 2000 })
   modal(h('h2', {}, yes ? 'Approve this merge?' : 'Send it back?'),
     h('p', {}, yes ? `The merge agent will test ${r.branch} together with the current main, merge it and update the flight deck. If main changed or a test fails, it stops and says so.` : `${r.branch} stays unmerged. The next chat that works on it reads your note.`),
+    covers.length ? h('p', {}, `It covers ${rounds(covers.length + 1)}: ${[...covers, r].map((o) => o.title).join('; ')}. Undo takes back all of them together.`) : null,
     h('p', { class: 'meta' }, `Only commit ${short(r.commit)} is covered. A newer commit needs a new decision.`),
     h('label', {}, yes ? 'Note for the agent, if any' : 'What should change', note),
     h('div', { class: 'end' }, h('button', { type: 'button', onclick: shut }, 'Cancel'), h('button', { class: yes ? 'go' : '', type: 'button', onclick: async (e) => {
       if (!yes && !note.value.trim()) return note.focus()
+      if (yes && state().blocker(D.reviews.get(r.id) || r)) { shut(); drawReview(); return toast('Something changed, so this cannot be approved now.') }
       e.target.disabled = true
       const id = `${r.id}-${short(r.commit)}-${Date.now().toString(36)}`
-      if (!(await save('decisions/' + id, { review: r.id, branch: r.branch, commit: r.commit, action, note: note.value.trim(), at: Date.now() }, 'set'))) return void (e.target.disabled = false)
+      if (!(await save('decisions/' + id, { review: r.id, branch: r.branch, commit: r.commit, action, note: note.value.trim(), at: Date.now(), ...(covers.length ? { covers: covers.map((o) => ({ review: o.id, branch: o.branch, commit: o.commit })) } : {}) }, 'set'))) return void (e.target.disabled = false)
       shut()
       if (yes) { location.hash = 'merges'; await wake(`Approved in the dashboard: decision ${id}.`, id) } else toast('Sent back with your note.')
     } }, yes ? 'Approve merge' : 'Send back')))
@@ -511,7 +527,7 @@ function drawMerges() {
   const line = (d) => {
     const m = of(d), r = D.reviews.get(d.review), at = m ? STEPS.indexOf(m.step === 'stopped' ? m.at_step : m.step) : -1
     const undone = ds.some((u) => u.action === 'undo' && u.of === d.id)
-    return h('div', { class: 'merge' }, h('div', {}, h('strong', {}, (d.action === 'undo' ? 'Undo: ' : '') + (r?.title || d.branch)), h('p', {}, `${d.branch} at ${short(d.commit)}, ${d.action === 'undo' ? 'undo asked' : 'approved'} ${ago(d.at)}${m?.result ? ', merged as ' + short(m.result) : ''}`),
+    return h('div', { class: 'merge' }, h('div', {}, h('strong', {}, (d.action === 'undo' ? 'Undo: ' : '') + (r?.title || d.branch) + (d.covers?.length ? ` and ${rounds(d.covers.length)} in it` : '')), h('p', {}, `${d.branch} at ${short(d.commit)}, ${d.action === 'undo' ? 'undo asked' : 'approved'} ${ago(d.at)}${m?.result ? ', merged as ' + short(m.result) : ''}`),
       h('div', { class: 'steps' }, ...STEPS.map((s, i) => h('i', { class: m?.step === 'stopped' && i === at ? 'bad' : i <= at ? 'on' : '' }, STEP[s]))),
       h('p', {}, m?.note || wakes.get(d.id) || (m ? '' : 'Waits for the agent.'))),
     m?.step === 'done' && d.action === 'approve' && !undone ? h('button', { type: 'button', onclick: () => undo(d, m) }, 'Undo') : (!m && (wakes.get(d.id) || 'Saved').startsWith('Saved')) || m?.step === 'stopped' ? h('button', { type: 'button', onclick: () => wake(`Try again: decision ${d.id}.`, d.id) }, m ? 'Try again' : 'Start agent') : '')
@@ -552,7 +568,7 @@ function route() {
 }
 addEventListener('hashchange', route)
 
-const DRAW = { tasks: [drawTasks], agents: [drawTasks], runs: [drawTasks], reviews: [drawReview, drawMerges], decisions: [drawReview, drawMerges], merges: [drawMerges], models: [drawModels, () => screen === 'review' && ($('review-body').dataset.stamp = '', drawReview())], notes: [drawNotes], events: [drawSince], system: [drawEnvironment, drawMerges] }
+const DRAW = { tasks: [drawTasks], agents: [drawTasks], runs: [drawTasks], reviews: [drawReview, drawMerges, drawTasks], decisions: [drawReview, drawMerges], merges: [drawReview, drawMerges], models: [drawModels, () => screen === 'review' && ($('review-body').dataset.stamp = '', drawReview())], notes: [drawNotes], events: [drawSince], system: [drawEnvironment, drawMerges] }
 const line = (text) => ($('state').textContent = text)
 function summary() {
   const t = rows('tasks'), live = t.filter((x) => status(x) === 'running' && x.seen && Date.now() - x.seen < QUIET).length
