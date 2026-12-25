@@ -1,4 +1,5 @@
 // The rigged F/A-18F in the place of a parked one, moved by hand.
+import { SINK } from '../../../Ocean/tires.js'
 import { PARKED } from '../jet.js'
 import * as THREE from 'three'
 import placement from '../../../Aircraft/Layout/Placement.json'
@@ -157,6 +158,7 @@ export function jetPanel(app) {
     if (!manual.spot || app.towed(manual.spot)) return
     manual.spot = null
     jet.root.visible = false
+    app.flight.contact.hide()
     audio.engine?.setVolume(0)
     overrides()
   }
@@ -209,9 +211,10 @@ export function jetPanel(app) {
       v.steer = manual.target.steer = clamp(app.tow.steer() / (75 * D), -1, 1)
       dials.steer(v.steer)
     }
-    jet.root.position.set(s.x, 20.02 + height(s.x, s.z), s.z)
+    jet.root.position.set(s.x, 20 - SINK.F18F + height(s.x, s.z), s.z)
     jet.root.rotation.set(0, s.heading, 0)
     jet.pose(load ? { ...v, roll_m: load.roll, roll_nose: load.nose } : v)
+    app.flight.contact.stand(s.heading, height(s.x, s.z))
     // The light-off flash: strong at first, gone after half a second.
     manual.kick = v.ab > 0.004 ? (manual.kick ?? 1) * Math.exp(-dt / 0.2) : undefined
     const engine = { ab: v.ab, throttle: v.throttle, kick: manual.kick || 0 }

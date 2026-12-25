@@ -5,6 +5,7 @@ import digits from './assets/numbers.webp'
 import placement from './placement.json' with {type:'json'}
 import numbers from './numbers.json' with {type:'json'}
 import {lamps} from './lamps.js'
+import {tire,shades,SINK} from './tires.js'
 // Parked aircraft. Far ones share one light mesh, near ones a detailed one.
 // The choice follows pixels per metre on screen, with a gap against flicker.
 const GAP=27/32,STRIP=32/1024,D=Math.PI/180
@@ -50,8 +51,8 @@ export async function jets(anisotropy){
  scene.traverse(o=>{
   if(!o.isMesh)return
   const name=[o.name,o.parent.name].find(n=>/^(Light|Medium|Catapult)/.test(n)).replace(/_\d+$/,''),key=/^Light/.test(name)?'light':/^Medium/.test(name)?'medium':'catapult'
-  const m=o.material
-  if(!done.has(m)){
+  const m=/_Tire/.test(name)?tire(anisotropy):o.material
+  if(m!==o.material);else if(!done.has(m)){
    done.add(m)
    // Clear canopy with a light smoke tint. The cockpit behind it is modeled in every version.
    if(m.transparent){m.color.setRGB(.30,.29,.25);m.opacity=.13;m.roughness=.06;m.depthWrite=false;m.userData.dry=true
@@ -78,6 +79,7 @@ export async function jets(anisotropy){
   }
  })
  for(const m of sets.catapult)m.castShadow=true
+ const feet=shades(37*4);group.add(feet)
  let sharpest=32 // pixels per metre
  let list=[],all=[],over=new Map(),stale=true
  const eye=new T.Vector3(),M=new T.Matrix4()
@@ -104,24 +106,24 @@ export async function jets(anisotropy){
   list=all.filter(r=>!over.get(r.spot)?.hidden)
   for(const r of all){
    const o=over.get(r.spot),p=o?.pose||r.home
-   r.at.set(p.x,20+(o?.dy||0),p.z);r.heading=p.heading;r.matrix.makeRotationY(p.heading*D).setPosition(r.at)
+   r.at.set(p.x,20+(o?.dy||0),p.z);r.heading=p.heading;r.matrix.makeRotationY(p.heading*D).setPosition(r.at.x,r.at.y-SINK.F18F,r.at.z)
   }
   settle(list)
  }
  function settle(lit){
   shadow.count=0;list.filter(r=>!r.spread).forEach((r,i)=>{shadow.setMatrixAt(i,M.multiplyMatrices(r.matrix,shadow.userData.base));shadow.count=i+1})
   shadow.instanceMatrix.needsUpdate=true
-  fill(sets.catapult,list.filter(r=>r.spread));lights.show(lit);stale=true
+  fill(sets.catapult,list.filter(r=>r.spread));lights.show(lit);feet.userData.show(lit.filter(r=>r.feet!==false).map(r=>({matrix:M.clone().copy(r.matrix).setPosition(r.at),type:'F18F'})));stale=true
  }
  // The living deck of the integrated viewer says where every aircraft is:
  // [{id,modex,matrix,at,heading in degrees,spread,active,drawn}]. drawn: false leaves only its
- // lamps, because a rigged model stands there.
+ // lamps, because a rigged model stands there. feet: draws the shade under its wheels.
  const known=new Map()
  function live(rows){
   all=rows.map(r=>{
    let q=known.get(r.id)
    if(!q)known.set(r.id,q={spot:r.id,modex:r.modex,near:false,offset:cell(numbers.numbers.indexOf(r.modex)),home:{x:r.at.x,z:r.at.z,heading:r.heading}})
-   return Object.assign(q,{at:r.at,heading:r.heading,matrix:r.matrix,spread:r.spread,active:r.active,drawn:r.drawn})
+   return Object.assign(q,{at:r.at,heading:r.heading,matrix:r.matrix,spread:r.spread,active:r.active,drawn:r.drawn,feet:r.feet})
   })
   list=all.filter(r=>r.drawn);over=new Map()
   settle(all)

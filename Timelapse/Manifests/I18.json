@@ -1,0 +1,24 @@
+{
+  "id": "I18",
+  "parent": "I17",
+  "track": "integration",
+  "date": "2026-12-24T18:24:46.630755+00:00",
+  "summary": "New tires on the F/A-18F, E-2D and MH-60, pressed flat on the deck. Tire smoke, rubber marks and spray for the E-2D landing",
+  "camera": "Free camera",
+  "source": "Snapshots/I18.html",
+  "image": "Frames/I18.jpg",
+  "frame_sha256": "afe5b323d40a70efe754b2aff0242c502cf51451b5fd7db926849e6db371782d",
+  "experience": "I18",
+  "ship": "F03",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 45730643,
+  "sha256": "fe913bd7ffffdcc7b9508b2e7ed32fb78a8ccfb23be70442f12db9447aea5f73"
+}

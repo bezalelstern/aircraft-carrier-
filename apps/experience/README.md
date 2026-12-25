@@ -1,6 +1,6 @@
 # Flight Deck
 
-![The aircraft director brings the jet to the catapult](../../Timelapse/Frames/I17.jpg)
+![Tire smoke of an E-2D at touchdown](../../Timelapse/Frames/I18.jpg)
 
 One offline Three.js application shares the ocean, the ship, the deck equipment, an air wing with rigged E-2D and MH-60, and a rigged F/A-18F. [config/versions.json](../../config/versions.json) names the version of each. The original flight viewer remains available for comparing D18 and G05. The original sea viewer can still be built separately.
 

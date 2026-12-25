@@ -3,6 +3,8 @@
 import * as THREE from 'three'
 import { parseModel, DECK } from '../../Ocean/carrier.js'
 import { lamps } from '../../Ocean/lamps.js'
+import { pressed, SINK } from '../../Ocean/tires.js'
+import { wheelShades } from './contact.js'
 import e2dFile from 'moving-hawkeye'
 import romeoFile from 'moving-mh60r'
 import sierraFile from 'moving-mh60s'
@@ -182,7 +184,7 @@ export async function createAirwing({ model, squad, glow, beam }) {
     s.traverse((o) => {
       o.layers.set(DECK)
       if (!o.isMesh) return
-      o.material = paint.get(o.material.name) || o.material
+      if (o.material.name !== 'Tire') o.material = paint.get(o.material.name) || o.material
       o.castShadow = !o.material.transparent
       o.receiveShadow = true
       o.renderOrder = o.material.transparent ? 2 : 0
@@ -203,8 +205,10 @@ export async function createAirwing({ model, squad, glow, beam }) {
     root.name = type + ' ' + number
     root.rotation.order = 'YZX'
     root.add(body)
+    const { material: rubber, press } = pressed()
     body.traverse((o) => {
       if (rig.nodes[o.name]) node[o.name] = o
+      if (o.isMesh && o.material.name === 'Tire') o.material = rubber
     })
     for (const n in node) {
       const plate = /_Number_(\d+)/.exec(n)
@@ -274,7 +278,7 @@ export async function createAirwing({ model, squad, glow, beam }) {
         node[n].quaternion.multiply(qa.setFromAxisAngle(ax.fromArray(rig.spin[n].axis), by * TAU))
       }
       for (const n in node)
-        if (/Wheel/.test(n)) node[n].quaternion.multiply(qa.setFromAxisAngle(ax.set(0, 0, 1), -(p.roll_m || 0) / (/Nose/.test(n) ? 0.3 : /MH60/.test(n) ? 0.32 : 0.43)))
+        if (/Wheel/.test(n)) node[n].quaternion.multiply(qa.setFromAxisAngle(ax.set(0, 0, 1), -(p.roll_m || 0) / (/Nose/.test(n) ? 0.295 : /Wheel_[34]/.test(n) ? (type === 'MH60S' ? 0.21 : 0.185) : /MH60/.test(n) ? 0.32 : 0.44)))
       if (rotor) {
         const c = v.cone || 0
         for (const b of rotor) {
@@ -346,8 +350,12 @@ export async function createAirwing({ model, squad, glow, beam }) {
     }
     root.traverse((o) => o.layers.set(DECK))
     pose({ [T.fold]: 1 })
+    const wheel = (n) => node[type + '_' + n],
+      shades = wheelShades(model, type, type === 'E2D' ? [wheel('MainWheel_L'), wheel('MainWheel_R'), wheel('NoseWheel'), null] : [1, 2, 3, 4].map((i) => wheel('Wheel_' + i)).filter(Boolean))
     return {
-      type, number, root, node, spec: T, pose, light, taxi,
+      type, number, root, node, spec: T, pose, light, taxi, shades, press,
+      // The weight on the tires lowers it by this much.
+      sink: SINK[type],
       values: v,
       seated(on) {
         for (const o of panes) o.visible = !on
@@ -356,6 +364,8 @@ export async function createAirwing({ model, squad, glow, beam }) {
       blurred: () => discs.some((d) => !d.real),
       remove() {
         model.remove(root)
+        shades.remove()
+        rubber.dispose()
         for (const d of discs) d.mesh.geometry.dispose()
         beam.intensity = burning ? 0 : beam.intensity
       },

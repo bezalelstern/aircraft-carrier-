@@ -1,9 +1,22 @@
 import * as T from 'three'
 import { deckY } from './contact.js'
 
+function softBall() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const x = c.getContext('2d'),
+    g = x.createRadialGradient(32, 32, 2, 32, 32, 31)
+  g.addColorStop(0, 'rgba(255,255,255,.8)')
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  x.fillStyle = g
+  x.fillRect(0, 0, 64, 64)
+  return new T.CanvasTexture(c)
+}
+
 // One pooled draw for the four wheel fans. Derive phase and drift from flight
 // time so a seek does not leave old particles in front of the aircraft.
-export function runwaySpray(effects, wheels, texture) {
+export function runwaySpray(effects) {
+  const texture = softBall()
   const count = 144,
     positions = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3)
   const shape = new T.InstancedBufferAttribute(new Float32Array(count * 2), 2)
@@ -44,7 +57,8 @@ export function runwaySpray(effects, wheels, texture) {
   fan.frustumCulled = false
   effects.add(fan)
   const rand = (i) => (Math.imul(i + 19, 1103515245) >>> 0) / 4294967296
-  const update = (t, angle, speed, { wet, night, flash }, wind, elapsed) => {
+  // wheels: two main wheels, then the nose wheels, from contact.js.
+  const update = (wheels, t, angle, speed, { wet, night, flash }, wind, elapsed) => {
     fan.material.uniforms.lightLevel.value = 1 - 0.88 * night + 0.32 * flash
     const power = T.MathUtils.smoothstep(speed, 5, 55) * wet
     fan.visible = power > 0.01 && elapsed > 0 && wheels.some((w) => w.loaded)
@@ -116,8 +130,9 @@ export function rubber(effects) {
     effects.add(mesh)
     return mesh
   })
-  // start: where the wheels touched, or null before that.
-  return (start, heading, distance, wet) => {
+  // start: where the wheels touched, or null before that. side: distance of the main
+  // wheels from the center line.
+  return (start, heading, distance, wet, side) => {
     const length = start ? Math.min(12, Math.max(0, distance)) : 0
     material.opacity = 0.88 - 0.34 * (wet || 0)
     marks.forEach((mark, i) => {
@@ -126,7 +141,7 @@ export function rubber(effects) {
       mark.rotation.y = heading
       mark.scale.x = length
       mark.position
-        .set(length / 2, 0, i === 0 ? -1.55 : 1.55)
+        .set(length / 2, 0, i === 0 ? -side : side)
         .applyAxisAngle(T.Object3D.DEFAULT_UP, heading)
         .add(start)
       mark.position.y = deckY + 0.005

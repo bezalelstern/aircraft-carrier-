@@ -73,7 +73,7 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   root.traverse(o=>{
    if(!o.isMesh||o.isShade&&!o.isPerson)return
    for(const m of [o.material].flat()){
-    if(seen.has(m)||!m.isMeshStandardMaterial)continue
+    if(seen.has(m)||m.userData.adopted||!m.isMeshStandardMaterial)continue
     seen.add(m)
     const lit=glow[m.name]||'',edit=Object.hasOwn(m,'onBeforeCompile')?m.onBeforeCompile:null,key=Object.hasOwn(m,'customProgramCacheKey')?m.customProgramCacheKey:null
     m.onBeforeCompile=(shader,gl)=>{

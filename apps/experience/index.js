@@ -1,3 +1,4 @@
+import { SINK } from '../../Ocean/tires.js'
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
 import placement from '../../Aircraft/Layout/Placement.json'
@@ -82,7 +83,7 @@ registerExperience(async (api) => {
   const crafts = (type) => {
     const f = (flyers[type] ??= airwing.craft(type, NUMBER[type]))
     f.here = () => (f.root.visible = true)
-    f.away = () => (f.root.visible = false)
+    f.away = () => (f.root.visible = f.shades.group.visible = false)
     return f
   }
   const flight = createFlight({
@@ -329,7 +330,7 @@ registerExperience(async (api) => {
       overrides()
     },
     pose(at, v, { engines, tilt }) {
-      jet.root.position.set(at.x, 20.02, at.z)
+      jet.root.position.set(at.x, 20 - SINK.F18F, at.z)
       jet.root.rotation.set(0, at.heading, tilt)
       jet.pose(v)
       flight.contact.update(at.heading, v.main_compress, v.nose_compress, 0)

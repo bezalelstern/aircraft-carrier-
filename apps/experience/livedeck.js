@@ -10,6 +10,7 @@ import map from '../deck/Map.json'
 import day from '../deck/Day.json'
 import { createLivePage } from '../deck/livepage.js'
 import { createPlans } from './flightplan.js'
+import { DECK_Y, SINK } from '../../Ocean/tires.js'
 import { bar } from './tow.js'
 import { LENGTH } from './haul.js'
 import { box, outline, TUG } from './shapes.js'
@@ -96,14 +97,15 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       if (p.state === 'hangar' || (p.state === 'away' && t >= a.parts.findLast((q) => q.t0 <= t).t1)) continue
       const r = rows.get(a.id) || { id: a.id, modex: a.id, at: new THREE.Vector3(), matrix: new THREE.Matrix4() }
       rows.set(a.id, r)
-      place(holder, p).updateMatrix()
+      place(holder, p, -SINK.F18F).updateMatrix()
       r.matrix.copy(holder.matrix)
-      r.at.copy(holder.position)
+      r.at.copy(holder.position).y += SINK.F18F
       r.heading = p.heading / D
       r.spread = p.fold < 0.5
       r.active = HOT.has(p.state)
       r.drawn = flying?.jet !== a.id
       r.p = p
+      r.feet = r.drawn && Math.abs(p.y) < 0.5
       list.push(r)
       if (r.drawn && p.fold < 0.985) open.push(r)
     }
@@ -134,7 +136,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
         d.number(r.id)
       }
       r.drawn = false
-      place(d.root, r.p, 0.02)
+      place(d.root, r.p, -SINK.F18F)
       // Before a launch it stands as at the start of that launch, after a landing as at its end.
       const out = ['spreading', 'catapult', 'power', 'hold', 'launch', 'away'].includes(r.p.state),
         f = out ? flights.find((q) => q.jet === r.id && q.at + 40 > t && q.cat) : flights.findLast((q) => q.jet === r.id && !q.cat && q.at < t + 400)
@@ -164,11 +166,17 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       const p = page.at(id, t),
         gone = p.state === 'away' && t >= a.parts.findLast((q) => q.t0 <= t).t1
       craft.root.visible = !gone
+      if (gone) craft.shades.hide()
       const g = { craft, p, type, id, hot: type === 'E2D' ? HOT.has(p.state) : ['rotor', 'hover', 'guard', 'guard flight'].includes(p.state) }
       if (!gone) guests.push(g)
       if (gone || flying?.jet === id) continue
       const { turned, rate } = spin(a, type)
-      place(craft.root, p, type === 'E2D' ? 0 : 0.02)
+      place(craft.root, p, -craft.sink)
+      // Wheels on deck are pressed flat and have a shade.
+      craft.press.aboard.value = p.y < 0.5 ? 1 : 0
+      craft.press.level.value = DECK_Y
+      if (p.y < 0.5) craft.shades.stand(p.heading)
+      else craft.shades.hide()
       if (type === 'E2D') {
         const f = ['spreading', 'catapult', 'power', 'taxi', 'starting', 'ready', 'hold'].includes(p.state) ? null : flights.findLast((q) => q.jet === id && !q.cat && q.at < t + 400),
           k = (name) => (f ? flight.controls(solve(f), clamp(t - f.at, 0, 99))[name] || 0 : 0)
