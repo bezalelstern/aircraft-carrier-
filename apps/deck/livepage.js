@@ -18,7 +18,8 @@ export function createLivePage(map, told, news = () => {}) {
     ask,
     order, // to the handler
     run = 0, // number of the run whose news counts
-    wave = null // {values, sure, zero} of the handler
+    wave = null, // {values, sure, zero} of the handler
+    people = new Map() // key -> what people.js planned for this person so far
   function answer(a) {
     if (a.handler) {
       if (a.handler !== run) return
@@ -26,6 +27,11 @@ export function createLivePage(map, told, news = () => {}) {
         // One that comes up from the hangar was not there before.
         if (!all.has(t.id)) all.set(t.id, { id: t.id, kind: t.kind, first: t.first, parts: [], late: true })
         all.get(t.id).parts.push(...t.parts)
+      }
+      for (const p of a.people || []) {
+        const old = people.get(p.key)
+        if (old) old.legs.push(...p.legs), old.acts.push(...p.acts)
+        else people.set(p.key, { ...p, legs: [...p.legs], acts: [...p.acts] })
       }
       wave = a
       return news(a)
@@ -138,7 +144,10 @@ export function createLivePage(map, told, news = () => {}) {
         }
       return next
     },
+    // Who is on deck, with all ways and tasks up to now.
+    people: () => people,
     reset() {
+      people = new Map()
       for (const a of [...all.values()]) {
         a.parts = []
         if (a.late) all.delete(a.id)

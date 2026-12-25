@@ -19,15 +19,33 @@ const travel = (t, T, a) => {
  * from, to: { x, z, heading }. size: { wide, tall, pace } of the person.
  * before, after: { clip, time } of the standing motion when they leave and when they arrive.
  * via: heading on the way. By default the direction of the way itself.
+ * path: { length, at(u) } for a way that is not straight, u from 0 to 1, at(u) = { x, z, heading }
+ * with a heading that does not jump.
+ * seconds: how long it takes. The pace follows from it.
  */
-export function planWalk(rig, { from, to, gait = 'walk', size, before, after, via, hurry = 1 }) {
+export function planWalk(rig, o) {
+  if (!o.seconds) return plan(rig, o)
+  // The time goes down with the pace, so close in on the pace that takes this long.
+  let lo = 0.4,
+    hi = 2.2,
+    best = plan(rig, { ...o, hurry: 1 })
+  for (let i = 0; i < 9 && abs(best.T - o.seconds) > 0.05; i++) {
+    const hurry = (lo + hi) / 2
+    best = plan(rig, { ...o, hurry })
+    if (best.T > o.seconds) lo = hurry
+    else hi = hurry
+  }
+  return best
+}
+function plan(rig, { from, to, gait = 'walk', size, before, after, via, path, hurry = 1 }) {
   const c = rig.curve(gait),
     dx = to.x - from.x,
     dz = to.z - from.z,
-    d = hypot(dx, dz),
-    way = d > 0.25 ? (via ?? Math.atan2(dx, dz)) : null,
+    d = path ? path.length : hypot(dx, dz),
+    way = path ? path.at(0).heading : d > 0.25 ? (via ?? Math.atan2(dx, dz)) : null,
+    out = path ? path.at(1).heading : way, // heading at the end of the way
     first = wrap((way ?? to.heading) - from.heading),
-    last = way == null ? 0 : wrap(to.heading - way),
+    last = way == null ? 0 : wrap(to.heading - out),
     cadence = (size.pace * hurry * (gait === 'jog' ? 1 : 0.98)) / c.T, // cycles per second
     step = 0.5 / cadence,
     speed = c.speed * size.pace * hurry * size.wide,
@@ -49,6 +67,13 @@ export function planWalk(rig, { from, to, gait = 'walk', size, before, after, vi
     const s = go ? travel(t - pre * 0.6 - lead, go, min(soft, go * 0.45)) : 0,
       a = way == null ? smooth(t / T) : smooth(t / max(step * 1.6, n1 * step)),
       b = way == null ? 0 : smooth((t - (T - max(step * 1.6, n2 * step))) / max(step * 1.6, n2 * step))
+    if (path) {
+      const p = path.at(s)
+      o.x = p.x
+      o.z = p.z
+      o.heading = from.heading + first * a + (p.heading - way) + last * b
+      return o
+    }
     o.x = from.x + dx * (way == null ? smooth(t / T) : s)
     o.z = from.z + dz * (way == null ? smooth(t / T) : s)
     o.heading = from.heading + first * a + last * b

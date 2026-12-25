@@ -13,7 +13,6 @@ import { createPlans } from './flightplan.js'
 import { DECK_Y, SINK } from '../../Ocean/tires.js'
 import { bar } from './tow.js'
 import { LENGTH } from './haul.js'
-import { box, outline, TUG } from './shapes.js'
 
 const D = Math.PI / 180,
   DECK = 20,
@@ -338,11 +337,13 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     // The launch crew: catapult and second of the launch, from the moment it takes its places.
     crew() {
       const f = flights.find((q) => q.cat && t > q.at - 14 && t < q.at + 22)
-      return f && { cat: f.cat, script: t - f.at }
+      return f && { cat: f.cat, script: t - f.at, side: [...page.people().values()].flatMap((p) => (p.role === 'director' ? p.acts : [])).find((a) => a.what === 'launch' && Math.abs(a.script - f.at) < 1)?.side }
     },
     events,
     // How long nothing happened before the last jump of the clock, once.
     skipped: () => ((q) => ((quiet = 0), q))(quiet),
+    // Who is on deck, with all their ways and tasks so far.
+    people: page.people,
     ids: () => [...page.all.values()].filter((a) => a.kind).map((a) => a.id),
     at: (id) => page.at(id, t),
     guests: () => guests,
@@ -352,19 +353,6 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       place(focus.root, p).updateWorldMatrix(true, false)
       focus.id = id
       return focus
-    },
-    // Where people must not stand: aircraft that are not where they were, and turning blades.
-    hulls() {
-      const out = []
-      for (const a of page.all.values()) {
-        if (!a.kind || !a.parts.length) continue
-        const p = page.at(a.id, t)
-        if (p.y > 6 || p.y < -1 || p.state === 'hangar' || (p.fold > 0.98 && Math.hypot(p.x - a.first.x, p.z - a.first.z) < 0.3)) continue
-        const type = a.kind.startsWith('MH60') ? 'MH60S' : a.kind.split('_')[0]
-        out.push(...outline(`${type}_${p.fold < 0.95 ? 'spread' : 'folded'}`, 'high', p.x, p.z, p.heading, 0.9))
-      }
-      for (const c of tractors.list) if (Math.hypot(c.x - c.home.x, c.z - c.home.z) > 0.3) out.push(box(c.x, c.z, c.heading, c.back, TUG.front, TUG.half, 0.8))
-      return out
     },
   }
 }
