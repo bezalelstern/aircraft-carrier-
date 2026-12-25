@@ -210,7 +210,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
         back = () => {
           for (const [a, n] of marks) a.parts.length = n
         },
-        come = ways.find('drive', crew.last(), { x: b.x, z: b.z, heading: b.heading }, later([crew]), { quick: true }),
+        come = ways.find('drive', crew.last(), { x: b.x, z: b.z, heading: b.heading }, later([crew]), { quick: !deep, patient: deep }),
         rest = later([me, crew]),
         way = come && (crew === crews[0] || ways.still('tow', first, rest, me.type) ? first : ways.find('tow', from, to, rest, { quick: true, type: me.type }))
       if (!way) continue

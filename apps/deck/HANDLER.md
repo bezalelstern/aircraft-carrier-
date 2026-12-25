@@ -25,7 +25,7 @@ One order at a time, at every moment when something changes. It looks at all tha
 | After that | Tractors bring everyone to a spot. In a row the innermost empty spot is filled first |
 | Broken aircraft | Towed onto a lift, tied down, lowered. A ready one comes up |
 
-When a tow finds no way, it looks once more and much longer. When nothing is possible any more it moves whoever blocks, and whoever blocks that one. Rules marked `bends` may then be broken, and the reason is written down. If that does not help either, `report().fault` says why.
+When a tow finds no way, it looks once more and much longer. When nothing is possible any more it moves whoever blocks, and whoever blocks that one. Quiet hours between two waves are used the same way, to bring home whoever still stands about. Rules marked `bends` may then be broken, and the reason is written down. If that does not help either, `report().fault` says why.
 
 ## The rulebook
 
