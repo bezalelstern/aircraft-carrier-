@@ -784,10 +784,12 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     return going
   }
   // Tractors that wait somewhere else go home when the way is free again.
+  const tractorsAt = () => live.actors.filter((c) => c.kind === 'tractor').map((c) => (c.last().x | 0) + ',' + (c.last().z | 0)).join(' ')
+  let retried = ''
   function tidy() {
     for (const c of live.actors) {
       if (c.kind !== 'tractor' || c.end() > T() || Math.hypot(c.last().x - c.spot.x, c.last().z - c.spot.z) < 0.5) continue
-      const key = `home ${c.id} ${c.last().x | 0} ${sign()}`
+      const key = `home ${c.id} ${tractorsAt()} ${sign()}`
       if (vain.has(key)) continue
       vain.add(key)
       if (live.goHome(c)) return true
@@ -835,6 +837,13 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     if (!done && !world.toLand) (deep = true), (done = tow())
     bent = deep = false
     if (done) return true
+    // Ask everything once more: tractors may have moved since an answer was no.
+    if (retried !== tractorsAt() + sign()) {
+      retried = tractorsAt() + sign()
+      vain.clear()
+      known.clear()
+      return true
+    }
     fault = [...refused].map(([what, r]) => `${what}: ${r.why}`).join('; ') || 'nothing can be done'
     return false
   }

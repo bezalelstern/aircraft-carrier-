@@ -132,17 +132,31 @@ export function createDrawing(map) {
     }
     g.strokeStyle = '#20272a'
     f.jets.forEach((a, i) => {
+      const kind = a.kind || 'F18F'
+      if (a.state === 'hangar') return
+      // On its way down with a lift.
+      if (a.y < -0.3) g.globalAlpha = Math.max(0.15, 1 + a.y / 12)
       if (a.y > 1) {
         g.globalAlpha = 0.35
         place(g, a.x + a.y * 0.35, a.z + a.y * 0.35, a.heading, () => {
           g.fillStyle = '#000'
-          aircraft(g, 'F18F', a.fold)
+          aircraft(g, kind, a.fold)
         })
         g.globalAlpha = 1
       }
       g.lineWidth = i === chosen ? 0.5 : 0.2
-      g.fillStyle = a.idle && i !== chosen ? COLOR.jet : COLOR.hero
-      place(g, a.x, a.z, a.heading, () => aircraft(g, 'F18F', a.fold))
+      if (a.hot && a.y < 2) {
+        // Engines run.
+        g.fillStyle = 'rgba(255,150,70,.55)'
+        place(g, a.x, a.z, a.heading, () => {
+          g.beginPath()
+          for (const y of [-0.55, 0.55]) g.ellipse(-8, y, 1.5, 0.4, 0, 0, 7)
+          g.fill()
+        })
+      }
+      g.fillStyle = a.idle && i !== chosen ? (kind.startsWith('E2D') ? COLOR.prop : kind.startsWith('MH60') ? COLOR.rotor : COLOR.jet) : COLOR.hero
+      place(g, a.x, a.z, a.heading, () => aircraft(g, kind, a.fold))
+      g.globalAlpha = 1
       if (a.state === 'power') {
         // Full power against the raised deflector.
         g.fillStyle = 'rgba(255,140,60,.7)'
@@ -243,7 +257,7 @@ export function createDrawing(map) {
     g.globalAlpha = 0.4
     g.strokeStyle = g.fillStyle = COLOR.hero
     g.lineWidth = 0.2
-    for (const p of goals) place(g, p.x, p.z, p.heading, () => aircraft(g, 'F18F', 1))
+    for (const p of goals) place(g, p.x, p.z, p.heading, () => aircraft(g, p.kind || 'F18F', 1))
     g.restore()
     g.strokeStyle = '#20272a'
     for (const r of rows) {
@@ -270,7 +284,7 @@ export function createDrawing(map) {
       g.lineWidth = 0.15
       const all = rows.flatMap((r) => outline(r.kind, 'high', r.x, r.z, r.heading, 0))
       const high = f.at ? Math.max(0, f.at.y - 20.02) : 9
-      if (f.jets) for (const a of f.jets) if (a.y < 6) all.push(...outline(a.fold < 0.6 ? 'F18F_spread' : 'F18F_folded', 'high', a.x, a.z, a.heading, 0))
+      if (f.jets) for (const a of f.jets) if (a.y < 6 && a.y > -1 && a.state !== 'hangar') all.push(...outline((a.kind || 'F18F_folded').replace(/_.*/, a.fold < 0.6 ? '_spread' : '_folded'), 'high', a.x, a.z, a.heading, 0))
       if (high < 1) all.push(...outline(f.fold < 0.5 ? 'F18F_spread' : 'F18F_folded', 'high', f.at.x, f.at.z, f.at.heading, 0))
       for (const [x, z, h] of f.tractors) all.push(box(x, z, h, -2.7, TUG.front, TUG.half))
       for (const b of [...all, map.fixed.island]) {

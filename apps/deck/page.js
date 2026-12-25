@@ -9,7 +9,7 @@ import { createDeck, play } from './host.js'
 import { SPOT } from '../experience/story.js'
 import { createDrawing, COLOR } from './draw.js'
 import { createLivePage } from './livepage.js'
-import { LIMITS, RULES } from './rulebook.js'
+import { LIMITS, RULES, PRESETS } from './rulebook.js'
 
 const $ = (id) => document.getElementById(id),
   canvas = $('map'),
@@ -86,7 +86,8 @@ function paint() {
     f = moment(t),
     up = upright(),
     texts = []
-  const pick = eight ? event.jets.findIndex((j) => j.id === $('which').value) : live ? live.ids.indexOf(chosen) : -1,
+  const pick = eight ? event.jets.findIndex((j) => j.id === $('which').value) : live && !wave ? live.ids.indexOf(chosen) : -1,
+    mark = wave ? f.jets.findIndex((j) => j.id === chosen) : pick,
     lead = eight ? f.jets[pick] : !live && $('follow').checked && f.at
   if (lead) Object.assign(view, { x: lead.x, z: lead.z })
   g.setTransform(r, 0, 0, r, 0, 0)
@@ -104,7 +105,7 @@ function paint() {
         : eight
         ? event.jets.filter((_, i) => f.jets[i].y < 400).map((j) => Array.from({ length: 26 }, (_, i) => look(j.track, real(Math.max(0, t - 25 + i)))))
         : [frames.slice(from, Math.floor(t / 0.25) + 1).map((q) => [q.at.x, q.at.z])]
-  draw(g, f, rows, { boxes: $('boxes').checked, names: $('names').checked, paths, goals: f.goals, chosen: pick, text: (...a) => texts.push(a) })
+  draw(g, f, rows, { boxes: $('boxes').checked, names: $('names').checked, paths, goals: f.goals, chosen: mark, text: (...a) => texts.push(a) })
   // Words stay upright and keep their size.
   g.setTransform(r, 0, 0, r, 0, 0)
   g.textAlign = 'center'
@@ -393,21 +394,22 @@ function orders() {
 
 // ---------------------------------------------------------------- the handler
 const own = { off: new Set(), limits: {} }, // what the reader changed in the rulebook
-  ON = { catapult: 'Which catapult', launch: 'Who launches next', land: 'Landing', park: 'Where to park after landing', tow: 'Towing back' },
+  plan = { waves: 1, jets: 8, hawkeye: true, rescue: true, exchange: 1, preset: 'day' },
+  ON = { start: 'Engine start', catapult: 'Which catapult', onto: 'Onto a catapult', launch: 'Who launches next', fire: 'When it launches', land: 'Landing', rescue: 'Rescue helicopter', park: 'Where to park after landing', tow: 'Towing back', drive: 'Tractors', lift: 'Lifts' },
   GRADE = { P: 'published', M: 'measured', E: 'estimate' }
 function handle() {
   page ??= createLivePage(map, told, news)
   live = page
-  wave = { zero: LIMITS.start.value, decisions: [], sure: 0, shown: -1, began: performance.now() }
+  wave = { zero: LIMITS.man.value, decisions: [], sure: 0, shown: -1, began: performance.now() }
   t = 0
-  rows = live.rows
+  rows = []
   log = []
   chosen = ''
   $('log').replaceChildren()
   $('took').textContent = ''
   say('The handler looks at the deck')
   $('names').checked = true
-  live.run({ aircraft: +$('count').value, off: [...own.off], limits: own.limits })
+  live.run({ waves: Array.from({ length: plan.waves }, () => ({ F18F: plan.jets, E2D: +plan.hawkeye })), rescue: plan.rescue, exchange: plan.exchange, preset: plan.preset, off: [...own.off], limits: own.limits })
   toggle(true)
   if (location.search.includes('qa')) window.mapQA = { program: 'handler', fault, live, go: (s) => ((t = s + wave.zero), toggle(false), paint()), get wave() { return wave }, get t() { return t } }
 }
@@ -433,7 +435,7 @@ function news(n) {
   }
   wave.shown = -1
   const took = ((performance.now() - wave.began) / 1000).toFixed(0)
-  $('took').textContent = !n.done ? `Decided up to T${stamp(n.sure - n.zero)}` : n.report.fault ? 'The handler is stuck: ' + n.report.fault : `The whole wave decided in ${took} s`
+  $('took').textContent = !n.done ? `Decided up to T${stamp(n.sure - n.zero)}` : n.report.fault ? 'The handler is stuck: ' + n.report.fault : `${n.report.launched} launches, ${n.report.landed} landings, ${n.report.towed} tows${n.report.lifted ? `, ${n.report.lifted} by lift` : ''}, decided in ${took} s`
   redraw()
 }
 // The clock of the handler's run: never past what is decided, and not through empty hours.
@@ -458,7 +460,37 @@ function paintWave(f) {
 // The rulebook as a list to read and change.
 function showRules() {
   const el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more),
-    all = [el('p', 'The handler asks these rules before every decision. Change some, then let it run again.')]
+    usual = (id) => PRESETS[plan.preset].limits[id] ?? LIMITS[id].value,
+    all = [el('h2', 'Flight plan')]
+  // What flies.
+  const field = (text, note, box) => {
+    const label = el('label', '', { className: 'number' }),
+      words = el('span', text)
+    if (note) words.append(el('small', note))
+    label.append(words, box)
+    all.push(label)
+  }
+  const choice = (key, options, change = () => {}) => {
+    const box = el('select', '')
+    for (const [value, text] of options) box.append(new Option(text, value))
+    box.value = plan[key]
+    box.onchange = () => ((plan[key] = isNaN(box.value) ? box.value : +box.value), change())
+    return box
+  }
+  const tick = (key) => {
+    const box = el('input', '', { type: 'checkbox', checked: plan[key] })
+    box.onchange = () => (plan[key] = box.checked)
+    return box
+  }
+  field('Kind of flying', '', choice('preset', Object.entries(PRESETS).map(([k, p]) => [k, p.text]), showRules))
+  field('Waves', 'The next one launches before the last one lands', choice('waves', [1, 2, 3, 4].map((n) => [n, n])))
+  field('F/A-18F in each wave', '', choice('jets', Array.from({ length: 13 }, (_, i) => [i + 4, i + 4])))
+  field('E-2D in each wave', '', tick('hawkeye'))
+  field('Rescue helicopter', 'In the air from the first launch to the last landing', tick('rescue'))
+  field('Aircraft that come back broken', 'Exchanged by lift', choice('exchange', [0, 1, 2, 3].map((n) => [n, n])))
+  const again = el('button', 'Run this plan', { type: 'button', id: 'run' })
+  again.onclick = () => (openRules(false), toggle(false), choose())
+  all.push(again, el('p', 'The handler asks the rules below before every decision. Change some, then run again.'))
   for (const on in ON) {
     all.push(el('h2', ON[on]))
     for (const rule of RULES.filter((r) => r.on === on)) {
@@ -466,7 +498,7 @@ function showRules() {
         box = el('input', '', { type: 'checkbox', checked: !own.off.has(rule.id) })
       box.onchange = () => (box.checked ? own.off.delete(rule.id) : own.off.add(rule.id))
       const words = el('span', rule.text)
-      words.append(el('small', `${rule.kind === 'must' ? (rule.bends ? 'Rule, bends when stuck' : 'Rule') : 'Preference'}, ${GRADE[rule.grade]}`))
+      words.append(el('small', `${rule.kind !== 'prefer' ? (rule.bends ? 'Rule, bends when stuck' : 'Rule') : 'Preference'}, ${GRADE[rule.grade]}`))
       label.append(box, words)
       all.push(label)
     }
@@ -475,14 +507,14 @@ function showRules() {
   for (const [id, l] of Object.entries(LIMITS)) {
     const label = el('label', '', { className: 'number' }),
       words = el('span', l.text),
-      box = el('input', '', { type: 'number', min: 0, step: 'any', value: own.limits[id] ?? l.value })
+      box = el('input', '', { type: 'number', min: 0, step: 'any', value: own.limits[id] ?? usual(id) })
     box.onchange = () => {
       const v = +box.value
-      if (!(v > 0)) box.value = own.limits[id] ?? l.value
-      else if (v === l.value) delete own.limits[id]
+      if (!(v > 0)) box.value = own.limits[id] ?? usual(id)
+      else if (v === usual(id)) delete own.limits[id]
       else own.limits[id] = v
     }
-    words.append(el('small', [l.unit === 's' ? 'Seconds' : l.unit === 'm/s' ? 'Metres a second' : 'How many', GRADE[l.grade]].join(', ')))
+    words.append(el('small', [l.unit === 's' ? 'Seconds' : l.unit === 'm/s' ? 'Metres a second' : l.unit === 'm' ? 'Metres' : 'How many', GRADE[l.grade]].join(', ')))
     label.append(words, box)
     all.push(label)
   }
@@ -490,11 +522,10 @@ function showRules() {
 }
 const openRules = (on) => {
   document.body.classList.toggle('rules', on)
-  $('open').textContent = on ? 'Close rules' : 'Rules'
+  $('open').textContent = on ? 'Close' : 'Plan and rules'
   $('open').setAttribute('aria-expanded', on)
 }
 $('open').onclick = () => openRules(!document.body.classList.contains('rules'))
-$('count').onchange = () => handle()
 $('again').onclick = () => (openRules(false), toggle(false), choose())
 function choose() {
   eight = $('program').value === 'eight'
