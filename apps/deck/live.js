@@ -87,7 +87,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
   function closing(id, boxes) {
     const x = boxes.reduce((n, b) => n + b.x, 0) / boxes.length,
       z = boxes.reduce((n, b) => n + b.z, 0) / boxes.length
-    return actor(id, 'closing', { x, z, heading: 0 }, (p) => (p.on ? boxes : []), { far: Math.max(...boxes.map((b) => Math.hypot(b.x - x, b.z - z) + Math.hypot(b.a, b.b))) })
+    return actor(id, 'closing', { x, z, heading: 0 }, (p) => (p.on ? p.boxes || boxes : []), { far: Math.max(...boxes.map((b) => Math.hypot(b.x - x, b.z - z) + Math.hypot(b.a, b.b))) })
   }
   // Does every wheel stand on deck? For a check from the outside.
   const wheels = (a, p) => {

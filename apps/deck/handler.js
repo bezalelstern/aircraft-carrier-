@@ -3,7 +3,7 @@
 // costs least time. Nothing is planned from the start to the end, so another layout, number
 // of aircraft or rule gives another day without a change here.
 //
-//   const h = createHandler(map, { waves: [8, 8], preset: 'day' })
+//   const h = createHandler(map, { waves: [{ F18F: 8, E2D: 1 }, 8], preset: 'day', rescue: true, exchange: 1 })
 //   while (h.next()) {}      // one decision or one event at a time
 //   h.report()
 //
@@ -20,8 +20,10 @@ const D = Math.PI / 180,
   ease = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t))
 const LEAD = 13 // metres straight ahead onto the shuttle
 
-// waves: how many aircraft fly in each. aircraft: the same for one wave.
-export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], preset = 'day', off = [], limits: own = {} } = {}) {
+// waves: how many aircraft fly in each, a number of F/A-18F or {F18F, E2D}. aircraft: the same
+// for one wave. rescue: with the helicopter that is in the air all the time. exchange: how
+// many aircraft come back broken and are exchanged by lift.
+export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], preset = 'day', off = [], limits: own = {}, rescue = false, exchange = 0 } = {}) {
   const book = createRulebook({ off, limits: own, preset }),
     { limits } = book,
     live = createLive(map, { limits, blast: book.has('clear_of_exhaust') ? limits.blast : 0 }),
@@ -29,9 +31,10 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     flights = createPlans({ catapults: map.catapults, recovery: map.recovery, gear: map.gear }),
     line = map.recovery,
     strip = [box(line.p.x, line.p.z, line.a, -55, 125, 10)],
-    jets = live.actors.filter((a) => a.kind === 'F18F_folded'),
+    jets = live.actors.filter((a) => a.type === 'F18F' || a.type === 'E2D'),
+    helo = live.actors.find((a) => a.kind.startsWith('MH60S')),
     // Every parking spot of the layout. Any aircraft may stand on any of them.
-    spots = jets.map((a) => ({ id: a.id, x: a.first.x, z: a.first.z, heading: a.first.heading, spot: a.id })),
+    spots = jets.map((a) => ({ type: a.type, id: a.id, x: a.first.x, z: a.first.z, heading: a.first.heading, spot: a.id })),
     waitPlaces = [...spots.map((s) => ({ ...s, zone: 'spot' })), ...places()],
     CATS = [1, 2, 3, 4],
     area = live.closing('landing area', strip),
@@ -39,41 +42,46 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     launches = [],
     landings = [],
     refused = new Map() // the reasons of the last look, for the report
-  // where: deck or air. wave: the one it is meant for. ready: from when it may fly again.
+  // The outline of a type at a place, folded.
+  const shapeAt = (type, p) => jets.find((a) => a.type === type).shape({ ...p, fold: 1, state: 'parked', hot: false }, false),
+    asThing = (type, p) => ({ id: 'one more', high: shapeAt(type, p), low: shapeAt(type, p) })
+  // where: deck, air or hangar. wave: the one it is meant for. ready: from when it may fly again.
   for (const a of jets) Object.assign(a, { where: 'deck', wave: null, ready: 0, warm: Infinity })
   // ---------------------------------------------------------------- catapults
   const cats = Object.fromEntries(
     CATS.map((n) => {
       const c = map.catapults[n],
         at = (u) => ({ x: c.p.x + Math.cos(c.a) * u, z: c.p.z - Math.sin(c.a) * u, heading: c.a }),
-        sweep = []
-      for (let u = 0; u < c.end + 3; u += 1.5) sweep.push(...outline('F18F_spread', 'high', at(u).x, at(u).z, c.a, 0.2))
-      return [n, { n, c, stop: at(0), at, sweep, plate: [map.fixed.deflectors[n - 1]], track: live.closing('track ' + n, [box(c.p.x, c.p.z, c.a, -7, c.end + 8, 6.6)]), deflector: live.closing('deflector ' + n, [map.fixed.deflectors[n - 1]]), jobs: [], free: -Infinity, down: -Infinity }]
+        sweep = { F18F: [], E2D: [] }
+      for (const type in sweep) for (let u = 0; u < c.end + 3; u += 1.5) sweep[type].push(...outline(type + '_spread', 'high', at(u).x, at(u).z, c.a, 0.2))
+      return [n, { n, c, stop: { F18F: at(0), E2D: at(-flights.REACH) }, at, sweep, wide: { F18F: [box(c.p.x, c.p.z, c.a, -7, c.end + 8, 6.6)], E2D: [box(c.p.x, c.p.z, c.a, -9, c.end + 8, 12.5)] }, plate: [map.fixed.deflectors[n - 1]], track: live.closing('track ' + n, [box(c.p.x, c.p.z, c.a, -9, c.end + 8, 12.5)]), deflector: live.closing('deflector ' + n, [map.fixed.deflectors[n - 1]]), jobs: [], free: -Infinity, down: -Infinity }]
     }),
   )
   let fired = -Infinity,
     lastCatapult = 0,
+    lastType = '',
+    rescueUp = rescue ? Infinity : -Infinity,
     touched = -Infinity,
     cleared = -Infinity,
     fault = ''
   const T = () => live.clock,
     firstLaunch = Math.max(limits.man, limits.engines, limits.start),
     // launch: the planned second. planned: launches that are decided. first: the real one.
-    waves = wanted.map((want, i) => ({ n: i + 1, want, launch: firstLaunch + i * limits.mission, jets: [], planned: 0, first: null, called: false, swaps: 0 })),
+    waves = wanted.map((q) => (typeof q === 'number' ? { F18F: q, E2D: 0 } : { F18F: 0, E2D: 0, ...q })).map((types, i) => ({ n: i + 1, types, want: types.F18F + types.E2D, launch: firstLaunch + i * limits.mission, jets: [], planned: 0, first: null, called: false, swaps: 0 })),
     // The wave whose launch goes on or comes next, from the first taxi on.
     now = () => waves.find((w) => w.planned < w.want && T() >= w.launch - limits.start),
     fires = (w) => launches.filter((l) => l.wave === w.n)
 
   // ---------------------------------------------------------------- what the rules see
   const standing = (boxes, without = []) => live.actors.filter((a) => a.kind !== 'closing' && !without.includes(a) && meet(a.shape(a.last(), false), boxes)),
-    fits = (p) => {
-      const b = live.deck.tow.berth(p, tug, 0),
+    fits = (p, type = 'F18F') => {
+      const b = ways.berth(p, type),
         c = Math.cos(b.heading),
         s = Math.sin(b.heading)
       return [tug.back - 0.5, 5].every((u) => [-1.5, 1.5].every((v) => live.deck.supported(b.x + c * u - s * v, b.z - s * u - c * v))) && !standing([box(b.x, b.z, b.heading, tug.back - 0.3, 5, 1.4)], jets.filter((a) => a.last().x === p.x && a.last().z === p.z)).some((a) => a.kind !== 'tractor')
     },
     onSpot = (a) => spots.find((s) => Math.hypot(a.last().x - s.x, a.last().z - s.z) < 0.4),
-    taken = (s) => jets.some((a) => a.where !== 'air' && Math.hypot(a.last().x - s.x, a.last().z - s.z) < 0.4)
+    taken = (s) => jets.some((a) => a.where !== 'air' && a.where !== 'hangar' && Math.hypot(a.last().x - s.x, a.last().z - s.z) < 0.4)
   // How deep each spot lies in its row: 0 can be left when the whole deck is full, 1 only
   // when those are gone, and so on. Worked out from the layout, once.
   const depth = new Map(),
@@ -82,7 +90,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     let left = [...jets]
     const gone = []
     for (let n = 0; left.length; n++) {
-      const out = left.filter((a) => n > 8 || ways.leaves(a.first, live.later([...gone, a])))
+      const out = left.filter((a) => n > 8 || ways.leaves(a.first, live.later([...gone, a]), 14, a.type))
       for (const a of out.length ? out : left) depth.set(a.id, n)
       gone.push(...(out.length ? out : left))
       left = left.filter((a) => !gone.includes(a))
@@ -91,19 +99,19 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
   const near = (s, p) => Math.hypot(s.x - p.x, s.z - p.z),
     // An empty spot in the same row that has to be filled before this one.
     away = new Set(), // aircraft that a wave being put together will take away
-    deeper = (spot) => spots.find((s) => !taken(s) && near(s, spot) < 45 && depth.get(s.id) > depth.get(spot.spot))?.id || '',
-    leavesHole = (jet) => ((o) => !!o && jets.some((b) => b !== jet && !away.has(b) && b.where !== 'air' && ((q) => q && near(q, o) < 32 && depth.get(q.id) < depth.get(o.id))(onSpot(b))))(onSpot(jet))
+    deeper = (spot) => spots.find((s) => s.type === spot.type && !taken(s) && near(s, spot) < 45 && depth.get(s.id) > depth.get(spot.spot))?.id || '',
+    leavesHole = (jet) => ((o) => !!o && jets.some((b) => b !== jet && !away.has(b) && b.where !== 'air' && b.where !== 'hangar' && ((q) => q && near(q, o) < 32 && depth.get(q.id) < depth.get(o.id))(onSpot(b))))(onSpot(jet))
   // Whom would an aircraft on this spot shut in? jet: the one that goes there.
   function shutsIn(spot, jet) {
     const key = 'in ' + sign() + '|' + spot.x.toFixed(1) + spot.z.toFixed(1) + (jet?.id || '')
     if (!known.has(key)) {
-      const one = { id: 'one more', high: jets[0].shape({ ...spot, fold: 1 }, false), low: jets[0].shape({ ...spot, fold: 1 }, true) }
+      const one = asThing(spot.type, spot)
       known.set(
         key,
         askew().find((b) => {
           if (b === jet || Math.hypot(b.last().x - spot.x, b.last().z - spot.z) > 45) return false
           const others = live.later([b, ...(jet ? [jet] : [])])
-          return ways.leaves(b.last(), others) && !ways.leaves(b.last(), [...others, one])
+          return ways.leaves(b.last(), others, 14, b.type) && !ways.leaves(b.last(), [...others, one], 14, b.type)
         })?.id || '',
       )
     }
@@ -133,15 +141,28 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
       return world.toLand > 0
     },
     lastFire: (n) => Math.max(-Infinity, ...cats[n].jobs),
-    toCatapult: (jet) => Math.min(...CATS.map((n) => Math.hypot(cats[n].stop.x - jet.last().x, cats[n].stop.z - jet.last().z))),
+    toCatapult: (jet) => Math.min(...CATS.map((n) => Math.hypot(cats[n].stop.F18F.x - jet.last().x, cats[n].stop.F18F.z - jet.last().z))),
     get lastCatapult() {
       return lastCatapult
     },
-    onTrack: (n) => standing(cats[n].sweep).map((a) => a.id),
-    coversTrack: (jet) => CATS.some((n) => meet(jet.shape(jet.last(), false), cats[n].sweep)),
+    onTrack: (n, type = 'F18F') => standing(cats[n].sweep[type]).map((a) => a.id),
+    coversTrack: (jet) => CATS.some((n) => meet(jet.shape(jet.last(), false), cats[n].sweep.F18F)),
     queue: (n) => cats[n].jobs.filter((t) => t > T()).length,
-    onStrip: () => standing(strip).map((a) => a.id),
-    inStrip: (p) => meet(jets[0].shape({ ...p, fold: 1 }, false), strip),
+    onStrip: (type) => standing(type === 'E2D' ? wideStrip : strip).map((a) => a.id),
+    inStrip: (p, type = 'F18F') => meet(shapeAt(type, p), strip),
+    // Does anything with wings still fly, or will it?
+    get flying() {
+      return waves.some((w) => w.planned < w.want) || jets.some((a) => a.where === 'air') || world.toLand > 0
+    },
+    get rescueUp() {
+      return rescueUp
+    },
+    get lastType() {
+      return lastType
+    },
+    get fired() {
+      return fired
+    },
     // Metres from the middle of the landing area.
     fromStrip: (jet) => Math.abs((jet.last().x - line.p.x) * Math.sin(line.a) + (jet.last().z - line.p.z) * Math.cos(line.a)),
     launchNumber: (jet) => launches.findLastIndex((l) => l.jet === jet.id),
@@ -151,7 +172,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     leavesHole,
     shutsIn,
     // Could it be pulled out of there again, as things stand?
-    leaves: (p, jet) => ways.leaves(p, live.later([jet])) > 0,
+    leaves: (p, jet) => ways.leaves(p, live.later([jet]), 14, jet.type) > 0,
   }
   const tows = [],
     // When an aircraft in the air is expected back.
@@ -161,6 +182,9 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     const list = live.actors.map((a) => [a, a.parts.length])
     return () => list.forEach(([a, n]) => (a.parts.length = n))
   }
+  // An E-2D needs its whole span along the landing line.
+  const wideStrip = [...strip]
+  for (let u = 0; u < 112; u += 2) wideStrip.push(...outline('E2D_spread', 'high', line.p.x + Math.cos(line.a) * u, line.p.z - Math.sin(line.a) * u, line.a, 0.3))
   const tell = (t, jet, what, why = '') => decisions.push({ t, jet, what, why })
   // When nothing goes any more, rules that may bend are left out, one decision at a time.
   let bent = false,
@@ -175,10 +199,10 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     for (const k of ['x', 'z', 'heading', 'k']) out[k] = Float64Array.from({ length: n }, (_, i) => read(path, a + ((b - a) * i) / (n - 1))[k])
     return out
   }
-  function holdAt(path, cat) {
+  function holdAt(path, cat, type) {
     let last = 0
     for (let s = 0; s < path.length; s += 0.5) {
-      if (meet(outline('F18F_folded', 'high', ...((p) => [p.x, p.z, p.heading])(read(path, s)), limits.behind), cat.plate)) break
+      if (meet(outline(type + '_folded', 'high', ...((p) => [p.x, p.z, p.heading])(read(path, s)), limits.behind), cat.plate)) break
       last = s
     }
     return last > 6 && last < path.length - 8 ? last : null
@@ -187,17 +211,19 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
   // before it are gone. The rules for launches say who is liked.
   function call(w) {
     w.called = true
-    const fit = jets.filter((a) => a.where === 'deck' && !a.wave && a.ready <= w.launch - limits.start)
+    const left = { ...w.types },
+      fit = jets.filter((a) => a.where === 'deck' && !a.wave && !a.broken && a.ready <= w.launch - limits.start)
     away.clear()
     // Bow and waist take turns here too, or a wave of the bow alone has to queue.
     const kept = lastCatapult,
-      closest = (a) => CATS.reduce((m, n) => (Math.hypot(cats[n].stop.x - a.last().x, cats[n].stop.z - a.last().z) < Math.hypot(cats[m].stop.x - a.last().x, cats[m].stop.z - a.last().z) ? n : m))
+      closest = (a) => CATS.reduce((m, n) => (Math.hypot(cats[n].stop.F18F.x - a.last().x, cats[n].stop.F18F.z - a.last().z) < Math.hypot(cats[m].stop.F18F.x - a.last().x, cats[m].stop.F18F.z - a.last().z) ? n : m))
     while (w.jets.length < w.want) {
-      const list = fit.filter((a) => !away.has(a)).map((a) => ({ a, c: book.cost('launch', { jet: a, cat: closest(a) }, world) + world.toCatapult(a) / limits.taxi }))
+      const list = fit.filter((a) => !away.has(a) && left[a.type] > 0).map((a) => ({ a, c: book.cost('launch', { jet: a, cat: closest(a) }, world) + world.toCatapult(a) / limits.taxi }))
       list.sort((p, q) => p.c - q.c)
-      const pick = list.find(({ a }) => ways.open(a.last(), live.later([...away, a])))
+      const pick = list.find(({ a }) => ways.open(a.last(), live.later([...away, a]), a.type))
       if (!pick) break
       away.add(pick.a)
+      left[pick.a.type]--
       w.jets.push(pick.a)
       pick.a.wave = w.n
       lastCatapult = closest(pick.a)
@@ -241,7 +267,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     const w = now()
     if (!w || w.swaps > 5) return false
     const stuck = w.jets.find((a) => a.where === 'deck' && a.wave === w.n && a.end() <= T()),
-      spare = stuck && jets.filter((a) => a.where === 'deck' && !a.wave && a.ready <= T() && a.end() <= T()).sort((a, b) => world.toCatapult(a) - world.toCatapult(b)).find((a) => ways.open(a.last(), live.later([a])))
+      spare = stuck && jets.filter((a) => a.type === stuck.type && a.where === 'deck' && !a.wave && !a.broken && a.ready <= T() && a.end() <= T()).sort((a, b) => world.toCatapult(a) - world.toCatapult(b)).find((a) => ways.open(a.last(), live.later([a]), a.type))
     if (!spare) return false
     w.swaps++
     w.jets.splice(w.jets.indexOf(stuck), 1, spare)
@@ -255,18 +281,24 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
   function chooseLaunch() {
     const wave = now()
     if (!wave) return null
-    const open = CATS.filter((n) => {
-      const r = book.refuse('catapult', { cat: n }, world)
-      if (r) no('catapult ' + n, r)
-      return !r
-    })
-    if (!open.length) return null
+    const types = [...new Set(wave.jets.filter((a) => a.where === 'deck').map((a) => a.type))],
+      opens = Object.fromEntries(
+        types.map((type) => [
+          type,
+          CATS.filter((n) => {
+            const r = book.refuse('catapult', { cat: n, type }, world)
+            if (r) no('catapult ' + n, r)
+            return !r
+          }),
+        ]),
+      )
+    if (!types.some((q) => opens[q].length)) return null
     const ready = (n) => Math.max(T(), cats[n].down),
       list = jets
-        .filter((a) => a.where === 'deck' && a.wave === wave.n && a.warm <= T() && a.end() <= T())
+        .filter((a) => a.where === 'deck' && a.wave === wave.n && a.warm <= T() && a.end() <= T() && opens[a.type].length)
         .flatMap((jet) => {
-          const at = open.map((n) => {
-            const s = cats[n].stop
+          const at = opens[jet.type].map((n) => {
+            const s = cats[n].stop[jet.type]
             return { n, cost: Math.max(ready(n), T() + Math.hypot(s.x - jet.last().x, s.z - jet.last().z) / limits.taxi) - T() + book.cost('launch', { jet, cat: n }, world) }
           })
           return [{ jet, at, best: Math.min(...at.map((q) => q.cost)) }]
@@ -277,9 +309,9 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     const blocked = []
     for (const { jet, at, best: bound } of list) {
       if ((best && bound > best.score) || seen > 4) break
-      const goals = at.map(({ n, cost }) => ({ ...cats[n].stop, n, cost: limits.taxi * (cost + 90) - Math.hypot(cats[n].stop.x - jet.last().x, cats[n].stop.z - jet.last().z) }))
+      const goals = at.map(({ n, cost }) => ((q) => ({ ...q, n, cost: limits.taxi * (cost + 90) - Math.hypot(q.x - jet.last().x, q.z - jet.last().z) }))(cats[n].stop[jet.type]))
       for (const g of goals) g.cost = Math.max(0, g.cost)
-      const way = ways.find('taxi', jet.last(), goals, live.later([jet]), { quick: true, limit: 25000, tail: LEAD })
+      const way = ways.find('taxi', jet.last(), goals, live.later([jet]), { quick: true, limit: 25000, tail: LEAD, type: jet.type })
       if (!way) {
         blocked.push(jet.id)
         continue
@@ -305,7 +337,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     const back = mark(),
       t0 = T(),
       onto = Math.max(cat.down, book.after('onto', { cat: cat.n }, world)),
-      hold = onto > t0 ? holdAt(path, cat) : null,
+      hold = onto > t0 ? holdAt(path, cat, jet.type) : null,
       go = (p) => live.movements('taxi', { legs: [{ dir: 1, path: p }] }, jet)
     let there
     if (hold) {
@@ -315,24 +347,27 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     if (there == null) return back(), null
     const began = jet.parts.find((p) => p.t1 > t0 && p.end.state === 'taxi')?.t0 ?? t0
     flights.settings.catapult = cat.n
-    const run = flights.solve('launch'),
+    const mode = jet.type === 'E2D' ? 'hawk' : 'launch',
+      unfold = jet.type === 'E2D' ? limits.spreadE2D : limits.spread,
+      from0 = jet.type === 'E2D' ? -flights.REACH : 0,
+      run = flights.solve(mode),
       lead = run.sum.t0,
-      stand = { ...cat.stop, y: 0, fold: 0, hot: true },
-      on = (c) => ({ me: c, at: () => ({ ...c.first, on: true }), pass: [jet.id, cat.deflector.id, cat.track.id] }),
+      stand = { ...cat.stop[jet.type], y: 0, fold: 0, hot: true },
+      on = (c) => ({ me: c, at: () => ({ ...c.first, on: true, boxes: c === cat.track ? cat.wide[jet.type] : null }), pass: [jet.id, cat.deflector.id, cat.track.id] }),
       wings = { me: jet, at: () => stand, pass: [cat.track.id, cat.deflector.id] },
-      open = live.gap([wings], there, limits.spread, 900)
+      open = live.gap([wings], there, unfold, 900)
     if (open == null) return back(), null
     if (open > there) jet.add(there, open - there, () => ({ ...stand, fold: 1, state: 'hold' }))
-    const soonest = Math.max(open + limits.spread + limits.checks + lead, fired + limits.apart, cat.free, wave.launch),
+    const soonest = Math.max(open + unfold + limits.checks + lead, fired + limits.apart, cat.free, wave.launch, book.after('fire', { jet, cat: cat.n }, world)),
       // The deflector is up and the track closed from half a minute before.
       from = live.gap([on(cat.track), on(cat.deflector)], soonest - 20, 20 + limits.deflector, 900)
-    if (from == null) return back(), null
+    if (from == null || from === Infinity) return back(), null
     const fire = from + 20,
       seconds = run.x.length / 60
-    jet.add(open, limits.spread, (t) => ({ ...stand, fold: 1 - ease(t / limits.spread), state: 'spreading' }))
+    jet.add(open, unfold, (t) => ({ ...stand, fold: 1 - ease(t / unfold), state: 'spreading' }))
     jet.add(jet.end(), fire - 6 - jet.end(), () => ({ ...stand, state: 'catapult' }))
     jet.add(fire - 6, 6, () => ({ ...stand, state: 'power' }))
-    jet.add(fire, seconds - lead, (t) => ({ ...cat.at(sample(run, 'x', t + lead)), y: sample(run, 'z', t + lead), fold: 0, state: 'launch' }))
+    jet.add(fire, seconds - lead, (t) => ({ ...cat.at(from0 + sample(run, 'x', t + lead)), y: sample(run, 'z', t + lead), fold: 0, state: 'launch' }))
     const v = sample(run, 'x', seconds - 0.1) - sample(run, 'x', seconds - 1.1),
       end = jet.last()
     jet.add(jet.end(), 25, (t) => ({ ...end, x: end.x + Math.cos(end.heading) * (v * t + t * t), z: end.z - Math.sin(end.heading) * (v * t + t * t), y: end.y + 4 * t, gone: t >= 25, state: 'away' }))
@@ -350,6 +385,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     wave.planned++
     fired = fire
     lastCatapult = cat.n
+    lastType = jet.type
     cat.free = fire + limits.recharge
     cat.down = fire + limits.deflector
     cat.jobs.push(fire)
@@ -362,9 +398,9 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
   // ---------------------------------------------------------------- landing
   function park(jet, things) {
     const list = waitPlaces
-      .filter((p) => !(p.spot && taken(p)))
+      .filter((p) => !p.spot || (p.type === jet.type && !taken(p)))
       .map((p) => ({ ...p, cost: book.cost('park', { jet, place: p }, world) }))
-      .filter((p) => ways.free('taxi', p, things) && !book.refuse('park', { jet, place: p }, world))
+      .filter((p) => ways.free('taxi', p, things, false, jet.type) && !book.refuse('park', { jet, place: p }, world))
     if (!list.length) return null
     const low = Math.min(...list.map((p) => p.cost)),
       count = {}
@@ -379,7 +415,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     // The best places first, a few at a time, or the search spends itself on closed ones.
     for (let n = 0; goals.length && n < 40; n++) {
       const some = goals.slice(0, 6),
-        way = ways.find('taxi', from, some, things, { spread: 17, quick: true, limit: 6000 })
+        way = ways.find('taxi', from, some, things, { spread: jet.type === 'E2D' ? 34 : 17, quick: true, limit: 6000, type: jet.type })
       if (!way) {
         goals = goals.slice(some.length)
         continue
@@ -400,20 +436,21 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     const jet = air.map((a) => ({ a, c: book.cost('land', { jet: a }, world) })).sort((p, q) => p.c - q.c)[0].a,
       r = book.refuse('land', { jet }, world)
     if (r) return no('landing', r)
-    const way_ = inbound(flights, pass + 1),
+    const hawk = jet.type === 'E2D',
+      way_ = inbound(flights, pass + 1, hawk ? 'trap' : 'landing'),
       { run } = way_,
       S = run.sum,
       stop = S.stop + 4.6,
       from = rollout(run, line, stop),
-      found = vain.has('land ' + sign()) ? null : berthing(jet, from)
+      found = vain.has(jet.type + ' land ' + sign()) ? null : berthing(jet, from)
     if (!found) {
-      vain.add('land ' + sign())
+      vain.add(jet.type + ' land ' + sign())
       return no('landing', { rule: 'park', why: 'no parking place can be reached from the wires', by: [] })
     }
     const { way, goal } = found
     const path = way.legs.at(-1).path,
-      table = pace(path, { top: limits.clear, accel: 0.8, brake: 0.6, side: 0.9 }),
-      out = (t) => ({ ...(({ x, z, heading }) => ({ x, z, heading }))(read(path, table.at(t))), y: 0, fold: ease((t - 1) / 7), state: 'taxi_in' })
+      table = pace(path, { top: hawk ? Math.min(3, limits.clear) : limits.clear, accel: 0.8, brake: 0.6, side: 0.9 }),
+      out = (t) => ({ ...(({ x, z, heading }) => ({ x, z, heading }))(read(path, table.at(t))), y: 0, fold: ease((t - 1) / (hawk ? 11 : 7)), state: 'taxi_in' })
     let foul = 0
     for (let t = 0; t <= table.seconds; t += 0.25) if (meet(jet.shape(out(t), false), strip)) foul = t
     const closed = { me: area, at: () => ({ ...area.first, on: true }), pass: [jet.id] },
@@ -436,6 +473,11 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     shutDown(jet)
     jet.ready = jet.end() + limits.turnaround
     jet.wave = null
+    // Some come back broken: spread over the landings, always the same ones.
+    if (exchange > jets.filter((a) => a.broken).length && jet.type === 'F18F' && landings.length % 3 === 1) {
+      jet.broken = true
+      tell(end, jet.id, 'Reports a fault, cannot fly again today')
+    }
     tell(end, jet.id, goal.zone === 'spot' ? `Parks on spot ${goal.spot}` : 'Parks ' + goal.text)
     jet.where = 'deck'
     touched = td
@@ -445,7 +487,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
   }
 
   // ---------------------------------------------------------------- tow
-  const askew = () => jets.filter((a) => a.where !== 'air' && !onSpot(a) && !running(a.last()))
+  const askew = () => jets.filter((a) => a.where !== 'air' && !onSpot(a) && !running(a.last()) && a.where !== 'hangar' && !a.broken)
   function tow() {
     if (world.launching) return null
     const left = askew().filter((a) => a.end() <= T()),
@@ -455,7 +497,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     for (const spot of free) {
       const r = book.refuse('tow', { spot }, world, false, bent)
       if (r) no('spot ' + spot.id, r)
-      else for (const jet of left) pairs.push({ jet, spot, cost: Math.hypot(jet.last().x - spot.x, jet.last().z - spot.z) + book.cost('tow', { jet, spot }, world) })
+      else for (const jet of left) if (jet.type === spot.type) pairs.push({ jet, spot, cost: Math.hypot(jet.last().x - spot.x, jet.last().z - spot.z) + book.cost('tow', { jet, spot }, world) })
     }
     pairs.sort((p, q) => p.cost - q.cost)
     const key = (p) => `${p.jet.id} ${p.spot.id} ${sign()}`
@@ -463,7 +505,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     // an aircraft stands: that is quick to find out, and saves most of the long searches.
     const gate = (name, spot, jet) => {
         const k = `gate ${name} ${jet.id} ${sign()}`
-        if (!known.has(k)) known.set(k, ways.leaves(spot, live.later([jet]), name === 'stand' ? 28 : 14))
+        if (!known.has(k)) known.set(k, ways.leaves(spot, live.later([jet]), name === 'stand' ? 28 : 14, jet.type))
         return known.get(k)
       }
     for (const p of pairs) {
@@ -492,7 +534,138 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
   }
   // Where everybody will stand. The same again cannot give another answer.
   const vain = new Set(),
-    sign = () => jets.map((a) => (a.where === 'air' ? '-' : ((p) => (p.x | 0) + ',' + (p.z | 0))(a.last()))).join(' ')
+    sign = () => jets.map((a) => (a.where === 'air' || a.where === 'hangar' ? '-' : ((p) => (p.x | 0) + ',' + (p.z | 0))(a.last()))).join(' ')
+
+  // ---------------------------------------------------------------- rescue helicopter
+  // It goes up from its own spot before the first launch and comes back when all are down.
+  // The flight is simple: straight up, out over the nearest deck edge, and a place abeam.
+  const RESCUE = { unfold: 60, start: 90, up: 12, out: 75, stop: 60, fold: 60, x: 90, z: 1100, y: 60 }
+  let guard = rescue && helo ? 'deck' : 'none'
+  function helicopter() {
+    if (guard === 'none' || guard === 'done' || helo.end() > T()) return false
+    const home = helo.first,
+      base = { x: home.x, z: home.z, heading: home.heading, y: 0, fold: 0, hot: true },
+      // Somebody under the rotor?
+      rotor = outline(helo.kind.replace('folded', 'spread'), 'high', home.x, home.z, home.heading, 0.3)
+    if (guard === 'deck') {
+      if (T() < firstLaunch - limits.rescue) return false
+      const by = standing(rotor, [helo]).map((a) => a.id)
+      if (by.length) return no('rescue', { rule: 'rotor', why: 'somebody stands under the rotor', by })
+      const seconds = RESCUE.unfold + RESCUE.start + RESCUE.up,
+        at = live.gap([{ me: helo, at: () => base }], T(), seconds, 600)
+      if (at == null) return false
+      helo.add(at, RESCUE.unfold, (t) => ({ ...base, hot: false, fold: 1 - ease(t / RESCUE.unfold), state: 'unfolding' }))
+      helo.add(helo.end(), RESCUE.start, () => ({ ...base, state: 'rotor' }))
+      helo.add(helo.end(), RESCUE.up, (t) => ({ ...base, y: 12 * ease(t / RESCUE.up), state: 'hover' }))
+      rescueUp = helo.end()
+      const side = Math.sign(home.z) || 1
+      helo.add(rescueUp, RESCUE.out, (t) => ((u) => ({ ...base, x: home.x + (RESCUE.x - home.x) * u, z: home.z + (side * RESCUE.z - home.z) * u * u, y: 12 + (RESCUE.y - 12) * u, state: 'guard flight' }))(ease(t / RESCUE.out)))
+      guard = 'up'
+      tell(at, helo.id, 'Rescue helicopter starts its rotor')
+      tell(rescueUp, helo.id, 'Rescue helicopter is in the air')
+      return true
+    }
+    if (book.refuse('rescue', { jet: helo }, world)) return false
+    const by = standing(rotor, [helo]).map((a) => a.id)
+    if (by.length) return no('rescue', { rule: 'rotor', why: 'somebody stands on its spot', by })
+    const from = helo.last(),
+      down = RESCUE.up + RESCUE.stop + RESCUE.fold,
+      at = live.gap([{ me: helo, at: () => base }], T() + RESCUE.out, down, 900)
+    if (at == null) return false
+    if (at - RESCUE.out > helo.end()) helo.add(helo.end(), at - RESCUE.out - helo.end(), () => ({ ...from, state: 'guard' }))
+    helo.add(helo.end(), RESCUE.out, (t) => ((u) => ({ ...base, x: home.x + (from.x - home.x) * (1 - u), z: home.z + (from.z - home.z) * (1 - u) ** 2, y: 12 + (from.y - 12) * (1 - u), state: 'guard flight' }))(ease(t / RESCUE.out)))
+    helo.add(helo.end(), RESCUE.up, (t) => ({ ...base, y: 12 * (1 - ease(t / RESCUE.up)), state: 'hover' }))
+    tell(helo.end(), helo.id, 'Rescue helicopter lands')
+    helo.add(helo.end(), RESCUE.stop, () => ({ ...base, state: 'rotor' }))
+    helo.add(helo.end(), RESCUE.fold, (t) => ({ ...base, hot: false, fold: ease(t / RESCUE.fold), state: 'unfolding' }))
+    helo.add(helo.end(), 0, () => ({ ...base, hot: false, fold: 1, state: 'parked' }))
+    guard = 'done'
+    return true
+  }
+
+  // ---------------------------------------------------------------- lifts and hangar
+  // The hangar is a number of aircraft that are ready. One that came back broken is towed onto a
+  // lift, tied down and lowered. The lift brings a ready one up, which is towed to a free spot.
+  const lifts = map.lifts.map((l, i) => {
+    const [x0, z0] = l.min,
+      [x1, z1] = l.max,
+      port = z0 + z1 < 0,
+      // Nose inboard and clear of the edge, the tail over the water, as on the spots beside it.
+      place = { x: (x0 + x1) / 2, z: port ? z1 - 11.8 : z0 + 11.8, heading: port ? -90 * D : 90 * D }
+    return { i, id: l.id, port, place, floor: [{ x: (x0 + x1) / 2, z: (z0 + z1) / 2, c: 1, s: 0, a: (x1 - x0) / 2 + 1, b: (z1 - z0) / 2 + 1 }], shut: live.closing(l.id, [{ x: (x0 + x1) / 2, z: (z0 + z1) / 2, c: 1, s: 0, a: (x1 - x0) / 2 + 1, b: (z1 - z0) / 2 + 1 }]), runs: [], with: null }
+  })
+  const rides = []
+  let fresh = 0
+  const NAME = { lift_starboard_aft: 'aft starboard lift', lift_starboard_forward: 'forward starboard lift', lift_port_aft: 'port lift' }
+  // Bring a broken aircraft onto a lift.
+  function toLift() {
+    if (world.enginesOn || world.toLand || world.towing() >= limits.tractors) return false
+    for (const jet of jets.filter((a) => a.broken && a.where === 'deck' && !a.lift && a.end() <= T() && !running(a.last()))) {
+      const list = lifts
+        .filter((l) => !l.with && l.shut.end() <= T())
+        .map((l) => ({ l, c: Math.hypot(l.place.x - jet.last().x, l.place.z - jet.last().z) + book.cost('lift', { jet, lift: l }, world) }))
+        .sort((p, q) => p.c - q.c)
+      for (const { l } of list) {
+        const why = book.refuse('lift', { jet, lift: l }, world),
+          by = standing(l.floor, [jet]).map((a) => a.id),
+          key = `lift ${l.id} ${jet.id} ${sign()}`
+        if (why || by.length || vain.has(key)) continue
+        const at = T(),
+          r = live.byTractor(jet, l.place, 400)
+        if (!r) {
+          vain.add(key)
+          continue
+        }
+        jet.lift = l
+        l.with = jet
+        tows.push({ jet: jet.id, tractor: r.tractor, t0: at, t1: jet.end() })
+        tell(at, jet.id, `Broken, towed to the ${NAME[l.id]}`, r.tractor.replace('_', ' '))
+        return true
+      }
+    }
+    return false
+  }
+  function runLift() {
+    for (const l of lifts) {
+      const jet = l.with
+      if (!jet || jet.where !== 'deck' || jet.end() > T()) continue
+      // The lift moves only when nobody but the tied aircraft is on it, the tractor included.
+      const alone = !standing(l.floor, [jet]).length,
+        begin = T() + limits.chain,
+        total = limits.horn + limits.lift + limits.hangar + limits.horn + limits.lift
+      if (!alone || live.met([{ me: l.shut, at: () => ({ ...l.shut.first, on: true }), pass: [jet.id] }], begin, total)) continue
+      const p = { ...jet.last(), hot: false },
+        down = begin + limits.horn,
+        up = down + limits.lift + limits.hangar + limits.horn,
+        deep = 11
+      jet.add(T(), limits.chain, () => ({ ...p, state: 'chained' }))
+      jet.add(begin, limits.horn, () => ({ ...p, state: 'chained' }))
+      jet.add(down, limits.lift, (t) => ({ ...p, y: -deep * ease(t / limits.lift), state: 'lift' }))
+      jet.add(jet.end(), 0, () => ({ ...p, y: -deep, gone: true, state: 'hangar' }))
+      l.shut.add(begin, total, () => ({ ...l.shut.first, on: true }))
+      l.shut.add(l.shut.end(), 0, () => ({ ...l.shut.first, on: false }))
+      jet.where = 'hangar'
+      jet.lift = null
+      // The next number that is not on board yet.
+      let id
+      do id = String(230 + fresh++)
+      while (live.who(id))
+      const next = live.aircraft(id, jet.kind, { ...l.place, gone: true })
+      next.add(up, limits.lift, (t) => ({ ...p, ...l.place, y: -deep * (1 - ease(t / limits.lift)), fold: 1, state: 'lift' }))
+      next.add(next.end(), limits.chain, () => ({ ...p, ...l.place, y: 0, fold: 1, state: 'chained' }))
+      next.add(next.end(), 0, () => ({ ...p, ...l.place, y: 0, fold: 1, state: 'parked' }))
+      Object.assign(next, { where: 'deck', wave: null, ready: next.end(), warm: Infinity })
+      jets.push(next)
+      l.with = null
+      l.runs.push([down, limits.lift, 1], [up, limits.lift, 0])
+      rides.push({ lift: l.id, down: jet.id, up: id, t0: begin, t1: begin + total })
+      tell(begin, jet.id, `Three horns, the ${NAME[l.id]} goes down`)
+      tell(next.end() - limits.chain, id, 'Comes up from the hangar, ready to fly')
+      return true
+    }
+    return false
+  }
+  // The lift itself, tied aircraft and all, is asked about in values().
 
   // ---------------------------------------------------------------- make room
   // Nothing else is possible and nothing moves any more. Somebody has to go aside.
@@ -524,7 +697,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
       if (what === 'tow') continue
       for (const id of (r.blocked || []).slice(0, 5)) {
         const a = live.who(id),
-          to = cats[2].stop
+          to = cats[2].stop.F18F
         for (const b of live.blockers(id, to)) add(b)
       }
     }
@@ -533,9 +706,9 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     if (refused.has('tow')) {
       // Whose leaving opens an empty spot? And those that wait close to one.
       for (const s of empty) {
-        if (ways.leaves(s, live.later([]))) continue
-        const beside = jets.filter((b) => b.where !== 'air' && Math.hypot(b.last().x - s.x, b.last().z - s.z) < 32).sort((b, c) => Math.hypot(b.last().x - s.x, b.last().z - s.z) - Math.hypot(c.last().x - s.x, c.last().z - s.z)),
-          key = beside.filter((b) => ways.leaves(s, live.later([b])))
+        if (ways.leaves(s, live.later([]), 14, s.type)) continue
+        const beside = jets.filter((b) => b.where !== 'air' && b.where !== 'hangar' && Math.hypot(b.last().x - s.x, b.last().z - s.z) < 32).sort((b, c) => Math.hypot(b.last().x - s.x, b.last().z - s.z) - Math.hypot(c.last().x - s.x, c.last().z - s.z)),
+          key = beside.filter((b) => ways.leaves(s, live.later([b]), 14, s.type))
         for (const b of key.length ? key : beside.slice(0, 2)) target.set(b.id, s)
         for (const b of key) add(b.id, 3)
         // Nobody alone: then the nearest first.
@@ -557,34 +730,34 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
         a = live.who(id)
       if (asked.has(id)) continue
       asked.add(id)
-      if (!jets.includes(a) || (moved.get(id) || 0) > 3 || a.end() > T() || a.where === 'air') continue
+      if (!jets.includes(a) || (moved.get(id) || 0) > 3 || a.end() > T() || a.where !== 'deck' || a.lift) continue
       const at = T(),
         left = onSpot(a),
         things = live.later([a]),
         // The landing area is a good place for it once nobody has to land.
         open = world.toLand || world.enginesOn ? waitPlaces : [...waitPlaces, ...runway],
         goals = open
-          .filter((p) => !p.spot && Math.hypot(p.x - a.last().x, p.z - a.last().z) > 12 && (open !== waitPlaces || !world.inStrip(p)) && ways.free('taxi', p, things) && fits(p))
+          .filter((p) => !p.spot && Math.hypot(p.x - a.last().x, p.z - a.last().z) > 12 && (open !== waitPlaces || !world.inStrip(p, a.type)) && ways.free('taxi', p, things, false, a.type) && fits(p, a.type))
           .map((p) => ({ ...p, cost: Math.hypot(p.x - a.last().x, p.z - a.last().z) + 3 * Math.max(0, 45 - close(p)) }))
       if (!goals.length) {
         heldIn(a)
         continue
       }
       goals.sort((p, q) => p.cost - q.cost)
-      for (let i = 0; i < goals.length && i < 12; ) ways.leaves(goals[i], things) ? i++ : goals.splice(i, 1)
+      for (let i = 0; i < goals.length && i < 12; ) ways.leaves(goals[i], things, 14, a.type) ? i++ : goals.splice(i, 1)
       // One that waits for a tow goes where the tow will work, if there is such a place.
       if (refused.has('tow') && !onSpot(a)) {
         const good = [],
           tried = [],
           // The empty spots that can be entered at all, the innermost first.
-          open_ = empty.filter((q) => !deeper({ ...q, spot: q.id }) && ways.leaves(q, things)).slice(0, 2)
+          open_ = empty.filter((q) => q.type === a.type && !deeper({ ...q, spot: q.id }) && ways.leaves(q, things, 14, a.type)).slice(0, 2)
         let looks = 0
         for (const p of goals) {
           if (good.length > 1 || tried.length > 13) break
           if (tried.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 9)) continue
           tried.push(p)
-          if (looks > 8 || !ways.leaves(p, things)) continue
-          if (open_.some((q) => ++looks < 10 && ways.find('tow', p, q, things, { quick: true }))) good.push(p)
+          if (looks > 8 || !ways.leaves(p, things, 14, a.type)) continue
+          if (open_.some((q) => ++looks < 10 && ways.find('tow', p, q, things, { quick: true, type: a.type }))) good.push(p)
         }
         if (good.length) goals.splice(0, Infinity, ...good)
       }
@@ -626,21 +799,29 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     refused.clear()
     const w = waves.find((q) => !q.called)
     if (w && T() >= w.launch - limits.man) return call(w)
+    if (guard === 'deck' && helicopter()) return true
     if (engines()) return true
     const l = chooseLaunch()
     if (l) return sendOff(launch(l))
-    if (land() || tow() || tidy()) return true
+    if (land() || helicopter() || runLift() || toLift() || tow() || tidy()) return true
     const times = [
         ...live.actors.map((a) => a.end()),
         ...CATS.flatMap((n) => [...cats[n].jobs, cats[n].down]),
         ...landings.map((q) => q.clear),
         ...waves.flatMap((q) => [q.launch - limits.man, q.launch - limits.engines, q.launch - limits.start]),
+        ...(guard === 'deck' ? [firstLaunch - limits.rescue] : []),
         ...jets.flatMap((a) => [a.warm, a.where === 'air' ? due(a) - 330 : 0]),
       ].filter((t) => t > T() + 1e-6 && t < Infinity),
-      open = waves.some((q) => q.planned < q.want) || jets.some((a) => a.where === 'air') || world.toLand || askew().length
+      open = waves.some((q) => q.planned < q.want) || jets.some((a) => a.where === 'air') || world.toLand || askew().length || guard === 'up' || jets.some((a) => a.broken && a.where === 'deck')
     if (!open) {
       if (times.length) live.jump(Math.max(...times))
       return false
+    }
+    // Nothing moves, and a wave still has aircraft on deck: the calendar will not help it.
+    const still = now()
+    if (still && !live.actors.some((a) => a.end() > T()) && !still.jets.some((a) => a.where === 'deck' && a.warm > T())) {
+      if (swap() || makeRoom()) return true
+      return short(still, still.planned), true
     }
     // While others move, the way may open by itself.
     if (times.length) return live.jump(Math.min(...times)), true
@@ -671,7 +852,8 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
           }),
       ]),
       wires = [0, 1, 2].map((i) => [[-1e4, 0], ...landings.filter((l) => l.wire === i).flatMap((l) => Array.from({ length: 121 }, (_, k) => [l.t0 + l.run.sum.td + k / 3 - 0.3, pulled(l.run, i, l.run.sum.td + k / 3 - 0.3, 18)]))])
-    return { deflectors, shuttles, wires, foul: landings.map((l) => [l.td - 15, l.clear]) }
+    const depths = lifts.map((l) => [[-1e4, 0], ...l.runs.flatMap(([t, d, down]) => [[t, down ? 0 : 11], [t + d, down ? 11 : 0]])])
+    return { deflectors, shuttles, wires, lifts: depths, foul: landings.map((l) => [l.td - 15, l.clear]) }
   }
   return {
     live,
@@ -683,6 +865,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     launches,
     landings,
     tows,
+    rides,
     spots,
     onSpot,
     get fault() {
@@ -694,6 +877,6 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
       return T()
     },
     firstLaunch,
-    report: () => ({ fault, launched: launches.length, landed: landings.length, towed: tows.length, moved: [...moved.keys()], end: Math.max(...live.actors.filter((a) => a.parts.length).map((a) => a.end())), askew: askew().map((a) => a.id) }),
+    report: () => ({ fault, launched: launches.length, landed: landings.length, towed: tows.length, lifted: rides.length, rescue: guard, moved: [...moved.keys()], end: Math.max(...live.actors.filter((a) => a.parts.length).map((a) => a.end())), askew: askew().map((a) => a.id) }),
   }
 }

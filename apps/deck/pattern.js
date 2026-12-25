@@ -10,10 +10,11 @@ const KNOT = 0.514444,
 
 // flights: createPlans() of flightplan.js. pass: another number is another set of gusts.
 // at(t) gives the place t seconds after the start. Then run, the landing itself, begins.
-export function inbound(flights, pass) {
-  flights.settings.landing.pass = pass
-  const run = flights.solve('landing'),
-    to = flights.spot('landing', 0),
+// mode: 'landing' for an F/A-18F, 'trap' for an E-2D.
+export function inbound(flights, pass, mode = 'landing') {
+  flights.settings[mode].pass = pass
+  const run = flights.solve(mode),
+    to = flights.spot(mode, 0),
     from = { x: -5556, z: 180, heading: 0 },
     LEAD = 5556 + 650,
     way = candidates(from, to, { radius: 1000, ramp: 230, lead: LEAD, tail: 260 }).filter((p) => p.one.k(p.one.length / 2) > 0 && p.two.k(p.two.length / 2) > 0)[0],

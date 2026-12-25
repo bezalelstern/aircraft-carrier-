@@ -13,6 +13,23 @@ export function inspect(D, h, { most = 12 } = {}) {
     if (l.td - N[i].td < limits.land - 0.1) say(l.td, 'landings too close')
     if (l.td - Math.max(N[i].clear, N[i].td + limits.reset) < limits.ready - 0.1) say(l.td, 'the deck is not ready')
   })
+  // Waves: nobody flies twice without its time on deck, and a later wave is up before the one
+  // before it lands. A jet keeps its distance behind a propeller aircraft.
+  const type = (id) => live.who(id).type
+  L.slice(1).forEach((l, i) => type(L[i].jet) === 'E2D' && type(l.jet) === 'F18F' && l.fire - L[i].fire < limits.propeller - 0.1 && say(l.fire, l.jet, 'too close behind the E-2D'))
+  for (const l of L) {
+    const back = N.findLast((n) => n.jet === l.jet && n.td < l.fire)
+    if (back && l.fire - back.td < limits.turnaround) say(l.fire, l.jet, 'flies again too early')
+  }
+  for (const w of h.waves.slice(1)) {
+    const last = Math.max(...L.filter((l) => l.wave === w.n).map((l) => l.fire)),
+      before = new Set(L.filter((l) => l.wave === w.n - 1).map((l) => l.jet)),
+      down = N.find((n) => before.has(n.jet) && n.td > h.waves[w.n - 2].launch)
+    if (down && last > down.td) say(last, 'wave', w.n, 'launches after wave', w.n - 1, 'lands')
+  }
+  // The rescue helicopter is up from before the first launch to after the last landing.
+  const helo = live.actors.find((q) => q.type === 'MH60' && q.parts.length)
+  if (helo && L.length) for (const t of [L[0].fire, N.at(-1)?.td ?? L[0].fire]) if (!(helo.at(t).y > 10)) say(t, 'the rescue helicopter is not in the air')
   const { p, a } = map.recovery,
     strip = [box(p.x, p.z, a, -55, 125, 10)],
     actors = live.actors.filter((q) => q.kind !== 'closing'),
@@ -43,6 +60,13 @@ export function inspect(D, h, { most = 12 } = {}) {
       })
     if (!moving.length) continue
     looked++
+    for (const r of h.rides) {
+      const lift = map.lifts.find((l) => l.id === r.lift)
+      // Horn first, then the platform is open until it is up again.
+      if (t < r.t0 + limits.horn || t > r.t1) continue
+      const floor = [box((lift.min[0] + lift.max[0]) / 2, (lift.min[1] + lift.max[1]) / 2, 0, -(lift.max[0] - lift.min[0]) / 2, (lift.max[0] - lift.min[0]) / 2, (lift.max[1] - lift.min[1]) / 2)]
+      for (const e of now) if (e.q.id !== r.up && e.q.id !== r.down && !e.p.gone && !(e.p.y > 3) && meet(e.high, floor)) say(t, e.q.id, 'on the open', r.lift)
+    }
     for (const e of moving) {
       const { q, p: o } = e
       if (o.gone || o.y > 3 || !e.high.length) continue
