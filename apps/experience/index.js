@@ -26,6 +26,7 @@ import { towPanel } from './panels/tow.js'
 import { lightsPanel } from './panels/lights.js'
 import { dockPanel } from './panels/dock.js'
 import { qaPanel } from './panels/qa.js'
+import { livePanel } from './panels/live.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
@@ -244,7 +245,7 @@ registerExperience(async (api) => {
   Object.assign(app, {
     lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
     machinery, flight, layout, lifts, height, links, manual, moved, overrides, obstructions,
-    padClear, stripClear, same, last, focus, follow, api,
+    padClear, stripClear, same, last, focus, follow, api, crafts,
   })
   viewPanel(app)
   flightPanel(app)
@@ -348,6 +349,7 @@ registerExperience(async (api) => {
   crewPanel(app)
   towPanel(app)
   lightsPanel(app)
+  livePanel(app)
   dockPanel(app)
 
   const {
@@ -362,6 +364,8 @@ registerExperience(async (api) => {
   paintTug()
   app.tick = tick
   qaPanel(app)
+  // The deck lives from the first moment. The browser tests ask for it by themselves.
+  if (!/[?&](qa|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
 
   // dt is already scaled by the replay speed here, as the sea is.
   function tellStory(dt, paused) {
@@ -404,6 +408,7 @@ registerExperience(async (api) => {
     }
   }
   function tick(dt, paused, advanced = false) {
+    if (app.live.on) return app.stepLive(dt, paused)
     if (story.on) return tellStory(dt, paused)
     machinery.step(dt)
     stepMasts(dt)
@@ -525,12 +530,20 @@ registerExperience(async (api) => {
         })
       }
     },
-    locked: () => (flight.mode() || story.on) && app.view !== 'orbit',
+    locked: () => (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
     near: () =>
       ['pilot', 'gear', 'nose', 'belly'].includes(director.active)
         ? 0.025
         : 0.14,
     advance(dt, paused) {
+      if (app.live.on) {
+        // The deck may run fast, but the sea keeps a natural pace.
+        const jump = app.pending,
+          delta = paused ? 0 : Math.min(2, dt * app.rate)
+        app.pending = false
+        app.sea += paused ? 0 : Math.min(dt * app.rate, dt * 2)
+        return { dt: delta, time: app.sea, jump }
+      }
       if (story.on) {
         // One clock for ship, sea, aircraft and sound.
         const delta = paused || story.state().fault ? 0 : Math.min(1, dt * app.rate)
@@ -555,7 +568,7 @@ registerExperience(async (api) => {
     },
     // Close views need a near plane close to the camera.
     tracking: () =>
-      ((flight.mode() || story.on) && app.view !== 'orbit') ||
+      ((flight.mode() || story.on || app.live.on) && app.view !== 'orbit') ||
       cam.position.distanceTo(c.target) < 60,
     tick,
   }

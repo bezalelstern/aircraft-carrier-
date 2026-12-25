@@ -108,7 +108,8 @@ export function flightPanel(app) {
   )
   $('catPick').append(...catButtons)
   mark(catButtons, catButtons[1])
-  const RATES = [0.1, 0.25, 0.5, 1, 2, 4]
+  // The last two are for the living deck.
+  const RATES = [0.1, 0.25, 0.5, 1, 2, 4, 8, 16]
   const rateButtons = RATES.map((r) =>
     button(r + '×', () => {
       audio.reset()
@@ -118,6 +119,7 @@ export function flightPanel(app) {
     }),
   )
   $('rates').append(...rateButtons)
+  for (const b of rateButtons.slice(6)) (b.dataset.far = 1), (b.hidden = true)
   mark(rateButtons, rateButtons[3])
   const gauges = ['airspeed kn', 'height m', 'g', 'pitch °'].map((name) => {
     const value = make('b', { textContent: '0' })
@@ -171,8 +173,22 @@ export function flightPanel(app) {
       (deg == null ? 'gone ' : deg < -0.56 ? 'low ' : '') + (wave ? 'off ' + (red ? 'red' : '') : '')
     box.lastElementChild.style.transform = `translateY(${-THREE.MathUtils.clamp(deg ?? 0, -0.85, 0.85) * 16}px)`
   }
-  const modeButtons = () => [$('explore'), $('launch'), $('landing'), $('story')]
+  const modeButtons = () => [$('explore'), $('launch'), $('landing'), $('story'), $('live')]
   function stop() {
+    if (app.live?.on) {
+      director.release()
+      audio.reset()
+      audio.engine?.setVolume(0)
+      app.endLive()
+      if (app.rate > 4) rateButtons[3].click()
+      conditions(shown)
+      play()
+      c.enabled = true
+      $('ops').querySelector('footer').hidden = true
+      cameraView($('camera').value)
+      app.paintAll()
+      return
+    }
     if (app.story?.on) {
       director.release()
       audio.reset()
@@ -204,7 +220,7 @@ export function flightPanel(app) {
     app.paintAll()
   }
   function start(key, again) {
-    if (app.story.on) stop()
+    if (app.story.on || app.live.on) stop()
     app.dropTow()
     if (app.parked.clear()) app.listOthers()
     $('otherNote').textContent = ''
@@ -251,7 +267,7 @@ export function flightPanel(app) {
     shadows.redraw()
   }
   function seek(x) {
-    if (!flight.mode() || app.story.on) return
+    if (!flight.mode() || app.story.on || app.live.on) return
     audio.reset()
     app.pending = true
     flight.seek(x)
@@ -279,7 +295,7 @@ export function flightPanel(app) {
     chase()
     paintFlight()
   }
-  $('seek').oninput = (e) => scrub(+e.target.value)
+  $('seek').oninput = (e) => (app.live.on ? app.live.go(app.live.zero + +e.target.value) : scrub(+e.target.value))
 
   Object.assign(app, { CATS, choosePlane, gauges, paintFlight, modeButtons, stop, start, seek })
 }

@@ -23,6 +23,8 @@ export function qaPanel(app) {
       root: jet.root,
       people: () => people.state(),
       refresh: () => app.tick(0, false),
+      live: app.live,
+      startLive: app.startLive,
       crowd: (n) => (people.count(n), crowd(0), people.state()),
       state: () => ({
         mode: flight.mode(),

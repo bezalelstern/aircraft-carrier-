@@ -38,12 +38,14 @@ const { outputFiles } = await build({
     '.webp': 'dataurl',
   },
 })
+// The handler of the living deck decides in the background, see apps/deck/livepage.js.
+const worker = await build({ absWorkingDir: process.cwd(), entryPoints: ['../apps/deck/worker.js'], bundle: true, minify: true, write: false, format: 'iife', nodePaths: [path.resolve('node_modules')] })
 const page = read('index.html')
   .replace('Ford • Sea Trials', 'Ford • Flight Deck')
   .replace('LICENSES', () => read('LICENSES.txt'))
   .replace(
     '<section id="weather"',
-    () => read(app + 'controls.html') + '<section id="weather"',
+    () => read(app + 'controls.html') + '<script id="worker" type="text/plain">' + worker.outputFiles[0].text.replaceAll('</script', '<\\/script') + '</script><section id="weather"',
   )
   .replace('/*bundle*/', () =>
     outputFiles[0].text.replaceAll('</script', '<\\/script'),

@@ -23,6 +23,7 @@ const parts = [
   [/^apps\/experience\/sound\//, ['sound', 'director']],
   [/^apps\/experience\/(story|rules|path|haul|circuit)\.js$/, ['story', 'crew', 'deckmap']],
   [/^apps\/experience\/panels\/masts\.js$/, ['masts']],
+  [/^apps\/experience\/(livedeck|panels\/live)\.js$/, ['livedeck']],
   [/^(apps\/experience\/(decklamps|panels\/lights)|Ocean\/lightset)\.js$/, ['lights', 'layout']],
   [/^apps\/experience\/(contact|runway)\.js$/, ['contact', 'story']],
   [/^(apps\/experience\/crew\.js|Crew\/)/, ['crew', 'story']],
@@ -34,7 +35,9 @@ const parts = [
 export function affected(files) {
   const need = new Set()
   for (const f of files) {
-    // The deck simulation is not part of the viewer. Its Node tests run on every push, and
+    // What the living deck of the viewer plays.
+    if (/^apps\/deck\/(Day|Map)\.json$|^apps\/deck\/(livepage|tracks)\.js$/.test(f)) need.add('livedeck')
+    // The rest of the deck simulation is not part of the viewer. Its Node tests run on every push, and
     // tests/deckmap.py runs here in the working chat. No browser on GitHub waits for it.
     if (simulation.test(f)) continue
     // A published size or an outline, and every model file, is measured again.

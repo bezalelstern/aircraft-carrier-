@@ -110,6 +110,16 @@ export function createLivePage(map, told, news = () => {}) {
       wave = null
       order({ handler: ++run, options })
     },
+    // A recorded day (tools/deck-day.mjs) instead of deciding one now.
+    play(day) {
+      this.stop()
+      this.reset()
+      answer({ ...day, handler: ++run, sure: Infinity, done: true })
+    },
+    // Where one is at a second: {x, z, heading, y, fold, state, jet}, and its parts.
+    all,
+    at: (id, t) => at(all.get(id), t),
+    values: (t) => (wave ? Object.fromEntries(['deflectors', 'shuttles', 'wires', 'lifts'].map((k) => [k, wave.values[k].map((rows) => look(rows, t)[0])])) : STILL),
     stop() {
       if (run) order({ handler: ++run, stop: true })
       wave = null

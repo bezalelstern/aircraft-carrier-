@@ -19,7 +19,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 // The tow bar: a fork to both ends of the nose axle, a tube, two small wheels and
 // a ring for the tractor hook. Drawn along +X from the axle.
-function bar() {
+export function bar() {
   const group = new THREE.Group(),
     paint = new THREE.MeshStandardMaterial({ color: '#c79a1e', roughness: 0.55, metalness: 0.1 }),
     steel = new THREE.MeshStandardMaterial({ color: '#53585c', roughness: 0.4, metalness: 0.8 }),

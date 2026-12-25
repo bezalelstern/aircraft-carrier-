@@ -196,6 +196,39 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     effects.visible = jet.root.visible = true
     apply()
   }
+  // The living deck: many aircraft, of which this one flies now. own: its solved flight.
+  function ride(key, own, { number, catapult }) {
+    if (guest) guest = null
+    jet.root.visible = false
+    mode = key
+    if (cats()) TRACK.launch = catapults[(cat = catapult)]
+    TRACK.hawk = { a: TRACK.launch.a, p: at('launch', -REACH, 0, -DECK) }
+    TRACK.trap = TRACK.landing
+    run = own
+    t = begin = 0
+    prevRun = null
+    duration = run.x.length / 60
+    effects.visible = true
+    if (key === 'hawk' || key === 'trap') guest = crafts('E2D')
+    else {
+      jet.number(number)
+      jet.root.visible = true
+    }
+  }
+  function alight() {
+    if (!mode) return
+    mode = null
+    guest = null
+    effects.visible = jet.root.visible = false
+    contact.hide()
+    updateWires(null)
+    updateBall(null)
+  }
+  // The controls of an F/A-18F at one second of a solved launch or landing.
+  function controls(own, s, launching) {
+    const v = (k) => sample(own, k, s)
+    return { gear: v('gear'), main_compress: v('mc'), nose_compress: v('nc'), launch_bar: v('bar'), hook: v('hook'), flaps: v('flaps'), pitch: v('pitch'), roll: v(launching ? 'roll' : 'ail'), rudder: v('rudder'), wing_fold: v('fold') }
+  }
   // Hand the aircraft over to the next part of the story, where it is now.
   function leave() {
     const v = {}
@@ -684,6 +717,10 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     snapshot,
     pattern,
     cue,
+    ride,
+    alight,
+    controls,
+    loosen,
     leave,
     hush,
     shown: () => shown,

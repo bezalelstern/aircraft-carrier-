@@ -35,7 +35,8 @@ function halo() {
 export async function createJet(model, badge, blockers) {
   const jet = await parseModel(active),
     root = new THREE.Group(),
-    node = {}
+    node = {},
+    own = node
   let nozzle, paint
   root.add(jet)
   model.add(root)
@@ -105,7 +106,7 @@ export async function createJet(model, badge, blockers) {
   const qa = new THREE.Quaternion(),
     qb = new THREE.Quaternion(),
     spin = V(0, 0, 1)
-  function pose(p) {
+  function pose(p, node = own) {
     for (const n in node) {
       const o = node[n],
         r = rig.nodes[n]
@@ -251,7 +252,27 @@ export async function createJet(model, badge, blockers) {
   for (const n of ['F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'])
     axle.add(root.worldToLocal(node[n].getWorldPosition(V())).multiplyScalar(0.5))
 
+  // Another aircraft of the same model, for a deck where more than one unfolds its wings: the
+  // same geometry with its own number and pose. It has no afterburner and no lamps.
+  function double() {
+    const body = jet.clone(),
+      top = new THREE.Group(),
+      nodes = {},
+      skin = paint.clone(),
+      set = badge(skin)
+    top.rotation.order = 'YZX'
+    body.traverse((o) => {
+      if (rig.nodes[o.name]) nodes[o.name] = o
+      if (o.isMesh && o.material === paint) o.material = skin
+    })
+    top.add(body)
+    top.visible = false
+    top.traverse((o) => o.layers.set(DECK))
+    model.add(top)
+    return { root: top, number: set, pose: (p) => pose(p, nodes) }
+  }
+
   const wheels = ['F18_MLG_L_Wheel', 'F18_MLG_R_Wheel', 'F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'].map((n) => node[n])
   if (wheels.some((w) => !w)) throw Error('Missing wheel binding on the active jet')
-  return { root, wheels, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  return { root, double, wheels, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

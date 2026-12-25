@@ -29,11 +29,12 @@ export function createDesk(map) {
 
 // The handler, a little at a time, so that the page can play what is decided already.
 // tell(news) gets {handler: number of this run, tracks: new parts, decisions: new ones,
-// values, sure: seconds up to which all is decided, zero, done, report}.
+// flights: launches and landings that a viewer can solve again, values, sure: seconds up to which all is decided, zero, done, report}.
 export function runHandler(map, options, number, tell) {
   const h = createHandler(map, options),
     known = new Map()
   let told = 0,
+    flown = [0, 0],
     on = true
   function more() {
     if (!on) return
@@ -44,7 +45,12 @@ export function runHandler(map, options, number, tell) {
     for (const a of h.live.actors) known.set(a.id, a.parts.length)
     const decisions = h.decisions.slice(told)
     told = h.decisions.length
-    tell({ handler: number, tracks, decisions, values: h.values(), sure: going ? h.sure : Infinity, zero: h.firstLaunch, launches: h.launches.length, landings: h.landings.length, done: !going, report: going ? null : h.report() })
+    const flights = [
+      ...h.launches.slice(flown[0]).map((l) => ({ jet: l.jet, key: l.type === 'E2D' ? 'hawk' : 'launch', cat: l.cat, at: l.fire - l.run.sum.t0, from: l.fire - 6 })),
+      ...h.landings.slice(flown[1]).map((l) => ({ jet: l.jet, key: l.type === 'E2D' ? 'trap' : 'landing', pass: l.pass, at: l.t0, from: l.t0, td: l.td })),
+    ]
+    flown = [h.launches.length, h.landings.length]
+    tell({ handler: number, tracks, decisions, flights, values: h.values(), sure: going ? h.sure : Infinity, zero: h.firstLaunch, launches: h.launches.length, landings: h.landings.length, done: !going, report: going ? null : h.report() })
     if (going) setTimeout(more)
   }
   setTimeout(more)

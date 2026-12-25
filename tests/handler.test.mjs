@@ -1,10 +1,12 @@
 // The handler runs flight plans by itself, by the rulebook. deckcheck.mjs looks at every
 // finished run from the outside: contact, wheels on deck, raised deflectors, a clear deck
 // for every landing, open lifts, the order of the waves and the numbers of the rulebook.
+import fs from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { deck } from '../tools/deck-bundle.mjs'
 import { inspect } from './deckcheck.mjs'
+import { file, record } from '../tools/deck-day.mjs'
 
 const D = await deck(),
   { map, LIMITS, RULES, PRESETS } = D
@@ -44,11 +46,8 @@ test('another rulebook gives another wave, and it is kept', () => {
   h.launches.slice(1).forEach((l, i) => assert.ok(l.fire - h.launches[i].fire >= 69.9))
 })
 
-test('the same plan gives the same day', () => {
-  const day = () => D.createHandler(map, { waves: [4] }),
-    [a, b] = [day(), day()]
-  for (const h of [a, b]) while (h.next());
-  assert.deepEqual(a.decisions, b.decisions)
+test('the same plan gives the same day, and the viewer plays it', async () => {
+  assert.ok(fs.readFileSync(file, 'utf8') === (await record(D)), 'Day.json is old. Run node tools/deck-day.mjs')
 })
 
 test('the check itself finds what is wrong', () => {

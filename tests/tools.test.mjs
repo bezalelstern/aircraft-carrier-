@@ -15,6 +15,7 @@ test('the deck simulation needs no browser on GitHub', () => {
   assert.deepEqual(affected(['apps/deck/draw.js', 'apps/deck/Cycle.json', 'tools/deck-cycle.mjs', 'tests/deckmap.py', 'tests/cycle.test.mjs']), [])
   // The viewer still has to agree with the map when its own files change.
   assert.ok(affected(['apps/deck/draw.js', 'apps/experience/path.js']).includes('deckmap'))
+  assert.deepEqual(affected(['apps/deck/Day.json']), ['livedeck'])
 })
 test('shared and unknown viewer files ask for everything', () => {
   for (const f of ['apps/experience/index.js', 'apps/experience/controls.html', 'apps/experience/new.js', 'Ocean/main.js', 'Web/Ford-F03-web.glb', 'config/versions.json', 'Landing/Web/recovery.js']) assert.deepEqual(affected([f]), all, f)

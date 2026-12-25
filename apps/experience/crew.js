@@ -177,7 +177,15 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
   function add(key, p, { jersey, label = '', clip = 'wait', heading = 0, ...more }) {
     people.push({ key, x: p.x, z: p.z, jersey, label, clip, heading, push: { x: 0, z: 0, walk: 0 }, ...more })
   }
-  function settle(plans) {
+  // The living deck: only the launch crew goes to another catapult, all others stay.
+  function reseat() {
+    const old = people
+    settle(null, true)
+    people = [...people, ...old.filter((p) => !p.role)].slice(0, wanted)
+    crew.clear()
+    for (const p of people) p.body = crew.add({ x: p.x, z: p.z, heading: p.heading, jersey: p.jersey, label: p.label, seed: Math.floor(chance(p.key) * 997) })
+  }
+  function settle(plans, crewOnly = false) {
     obstacles(plans && swept(plans))
     people = []
     const c = flight.catapults[cat],
@@ -198,6 +206,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       }
       add('launch ' + r.id, p, { jersey: r.jersey, label: r.label, clip: r.rest, heading: faceTo(p, spot(5, 0)), role: r, shift })
     }
+    if (crewOnly) return
     if (wanted > LAUNCH.length) teams(spot)
     if (people.length > wanted) people.length = wanted
     crew.clear()
@@ -394,8 +403,9 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
 
   // Step aside for a tractor or a towed aircraft that comes close, and go back after.
   const hull = []
-  function movers() {
+  function movers(live) {
     hull.length = 0
+    if (live) return hull.push(...live.hulls())
     for (const t of tractors.list) if (Math.hypot(t.x - t.home.x, t.z - t.home.z) > 0.3) hull.push(box(t.x, t.z, t.heading, t.back, TUG.front, TUG.half, 1))
     const load = links.tow?.load()
     if (load) hull.push(...outline('F18F_folded', 'high', load.x, load.z, load.heading, 1))
@@ -452,17 +462,22 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     light = new THREE.Vector3(),
     Q = new THREE.Quaternion()
   /** clock: seconds on deck. script: second of the launch, or null. jet: its root while something happens. */
-  function update({ clock, dt, script, watch, plans, night, storm, wands: lit = night > 0.4 }) {
+  function update({ clock, dt, script, watch, plans, live = null, night, storm, wands: lit = night > 0.4 }) {
     wandsUp = lit
     group.visible = wanted > 0
     if (!wanted) return
     const mark = [wanted, cat, deck(), !!plans, (flight.mode() === 'helo' || flight.mode() === 'touch') && flight.settings.helo.type, links.obstacles.parked().map((r) => (r.spot === links.tow?.load()?.spot ? r.spot : `${r.spot}${r.x.toFixed(1)},${r.z.toFixed(1)},${r.dy.toFixed(0)}`)).join()].join('|')
-    if (dirty || mark !== signature) {
+    if (live && !dirty && signature.startsWith('live')) {
+      if (signature !== 'live' + cat) {
+        signature = 'live' + cat
+        reseat()
+      }
+    } else if (dirty || mark !== signature) {
       dirty = false
-      signature = mark
+      signature = live ? 'live' + cat : mark
       settle(plans)
     }
-    const busy = movers()
+    const busy = movers(live)
     if (watch) jetAt.copy(watch.position)
     for (const p of people) {
       const b = p.body

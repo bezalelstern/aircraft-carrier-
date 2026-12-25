@@ -66,7 +66,7 @@ export async function jets(anisotropy){
    else if(key==='light')numbered(m,atlas,STRIP);else if(/Paint/.test(m.name))numbered(m,atlas,0)
    for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy
   }
-  const mesh=new T.InstancedMesh(o.geometry.clone(),m,key==='catapult'?1:34)
+  const mesh=new T.InstancedMesh(o.geometry.clone(),m,34)
   mesh.geometry.setAttribute('modex',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2))
   mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
   sets[key].push(mesh);group.add(mesh)
@@ -106,9 +106,25 @@ export async function jets(anisotropy){
    const o=over.get(r.spot),p=o?.pose||r.home
    r.at.set(p.x,20+(o?.dy||0),p.z);r.heading=p.heading;r.matrix.makeRotationY(p.heading*D).setPosition(r.at)
   }
+  settle(list)
+ }
+ function settle(lit){
   shadow.count=0;list.filter(r=>!r.spread).forEach((r,i)=>{shadow.setMatrixAt(i,M.multiplyMatrices(r.matrix,shadow.userData.base));shadow.count=i+1})
   shadow.instanceMatrix.needsUpdate=true
-  fill(sets.catapult,list.filter(r=>r.spread));lights.show(list);stale=true
+  fill(sets.catapult,list.filter(r=>r.spread));lights.show(lit);stale=true
+ }
+ // The living deck of the integrated viewer says where every aircraft is:
+ // [{id,modex,matrix,at,heading in degrees,spread,active,drawn}]. drawn: false leaves only its
+ // lamps, because a rigged model stands there.
+ const known=new Map()
+ function live(rows){
+  all=rows.map(r=>{
+   let q=known.get(r.id)
+   if(!q)known.set(r.id,q={spot:r.id,modex:r.modex,near:false,offset:cell(numbers.numbers.indexOf(r.modex)),home:{x:r.at.x,z:r.at.z,heading:r.heading}})
+   return Object.assign(q,{at:r.at,heading:r.heading,matrix:r.matrix,spread:r.spread,active:r.active,drawn:r.drawn})
+  })
+  list=all.filter(r=>r.drawn);over=new Map()
+  settle(all)
  }
  // Called once per frame, before rendering. pixels is the drawn height.
  function update(cam,pixels){
@@ -129,5 +145,5 @@ export async function jets(anisotropy){
   const one={value:new T.Vector2()};numbered(material,atlas,0,one);material.needsUpdate=true
   return modex=>one.value.set(...cell(Math.max(0,numbers.numbers.indexOf(modex))))
  }
- return {group,show,update,detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,live,update,detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

@@ -92,6 +92,15 @@
 #ops footer #play{min-width:72px}
 #ops #seek{display:block;margin-top:6px}
 #ops footer #result{margin-top:8px}
+#liveLog{margin:10px 0 0;padding:0;list-style:none}
+#liveLog li{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:5px 8px;border-radius:6px;color:var(--haze);font:500 12px/1.35 system-ui}
+#liveLog li[aria-current=step]{background:var(--plate);color:var(--chalk)}
+#ops #liveLog time{font-weight:600;font-variant-numeric:tabular-nums}
+#ops.living #rates button:nth-child(-n+3){display:none}
+#ops #livePlan input{width:20px;height:20px;margin:6px 0;accent-color:var(--lamp)}
+#ops #liveLock{display:none;margin:0 0 10px;padding:10px;border-radius:6px;background:var(--plate);color:var(--chalk)}
+#ops.living #panels:has(section[inert]:not([hidden])) #liveLock{display:block}
+#ops #liveLock button{margin-top:6px;background:var(--lamp);color:var(--ink)}
 #storySteps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0;padding:0;list-style:none}
 #storySteps li{padding:6px 2px;text-align:center;border-radius:6px;background:var(--plate);color:var(--haze);font:600 12px system-ui}
 #storySteps li[aria-current=step]{background:var(--lamp);color:var(--ink)}
@@ -130,6 +139,7 @@ nav,#weather{display:none}
  /* One thing at a time: controls or player. */
  #ops:not(.min) footer{display:none}
  #ops .towing .spare{display:none}
+ #ops.living footer .bar select,#ops.living #photo{display:none}
  #ops footer .bar select{min-width:90px}#gauges{display:none}
  #toggle{bottom:auto;top:max(10px,env(safe-area-inset-top))}
 }
@@ -156,8 +166,17 @@ nav,#weather{display:none}
 <div id="drawer">
 <header><h1 id="drawerTitle"></h1><button id="fold" class="plain" aria-label="Close these controls">Close</button></header>
 <div id="panels">
+<p id="liveLock"><span>The living deck is running.</span> <button id="liveTake">Stop it to use these controls</button></p>
 <section data-tab="Fly">
- <h2>Aircraft</h2>
+ <h2>Living deck</h2>
+ <p style="margin-top:0">A handler runs the whole deck by the rules: engines, launches, landings, tows and lifts.</p>
+ <div class="row" style="margin-top:8px"><button id="live" class="main" aria-pressed="false">Start the living deck</button></div>
+ <div id="livePanel" hidden>
+  <div class="row" style="margin-top:8px"><select id="liveWho" aria-label="Aircraft to follow"></select></div>
+  <ol id="liveLog"></ol><p id="liveNote" role="status"></p>
+ </div>
+ <details id="livePlanBox"><summary>Flight plan</summary><div><div id="livePlan"></div><div class="row" style="margin-top:10px"><button id="liveRun" class="go">Run this plan</button></div></div></details>
+ <h2 class="alone">One aircraft</h2>
  <div class="seg" id="plane" role="group" aria-label="Aircraft that flies"></div>
  <div id="launchSetup"><h2>Catapult</h2><div class="seg" id="catPick"></div></div>
  <h2 id="condTitle">Launch conditions</h2><div id="conditions"></div>

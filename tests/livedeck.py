@@ -1,0 +1,87 @@
+"""The living deck in the built viewer: it follows the plan of the handler, second by second, and starts by itself."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+dist = Path(__file__).resolve().parents[1] / 'Ocean/dist'
+with sync_playwright() as play:
+    browser = play.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+        args=['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-dev-shm-usage'])
+    errors = []
+
+    def open_page(size, query):
+        page = browser.new_page(viewport=size)
+        page.set_default_timeout(int(os.getenv('TEST_TIMEOUT_MS', '240000')))
+        page.on('pageerror', lambda e: errors.append(str(e)[:300]))
+        page.on('console', lambda m: errors.append(m.text[:300]) if m.type == 'error' and 'ERR_' not in m.text else None)
+        page.goto((dist / 'Ford-Experience.html').as_uri() + query)
+        return page
+
+    page = open_page(dict(width=640, height=360), '?qa')
+    page.wait_for_function('!!window.flightQA')
+    result = page.evaluate("""() => {
+      const Q = flightQA, L = Q.live, { app } = Q, $ = (id) => document.getElementById(id), check = (ok, why) => { if (!ok) throw Error(why) }
+      const before = app.fleet.rows().map((r) => [r.spot, r.at.x, r.at.z].join()).join('|')
+      $('live').click()
+      check(L.on && L.ready, 'the recorded day is not there at once')
+      check([...document.querySelectorAll('[data-tab]')].filter((s) => s.inert).length === 3, 'deck controls stay open')
+      const worst = {}, seen = new Set(), last = new Map(), [, end] = L.range()
+      const spots = app.fleet.rows().length
+      for (let s = -20; s < end; s += 0.5) {
+        L.go(L.zero + s)
+        const f = L.flight()
+        if (f) {
+          // The solved flight and the plan are the same aircraft.
+          const p = L.at(f.jet), o = app.flight.subject().root.position
+          seen.add(f.key)
+          if (p.y < 15) worst[f.key] = Math.max(worst[f.key] || 0, Math.hypot(o.x - p.x, o.z - p.z))
+        }
+        for (const r of app.fleet.rows()) {
+          const q = last.get(r.spot)
+          // On deck nothing is faster than a launch.
+          if (q && r.at.y < 25 && q.y < 25) check(Math.hypot(r.at.x - q.x, r.at.z - q.z) < 45, `${r.spot} jumps at ${s}`)
+          last.set(r.spot, r.at.clone())
+        }
+        const lifts = ['lift_starboard_aft', 'lift_starboard_forward'].map((id) => Q.parts[id].value)
+        check(lifts.every((v) => v >= 0 && v <= 10.53), 'lift')
+        lifts.forEach((v, i) => v > 10 && seen.add('lift ' + i))
+      }
+      check(Object.values(worst).every((d) => d < 0.6), 'away from the plan: ' + JSON.stringify(worst))
+      check(['launch', 'hawk', 'landing', 'trap', 'lift 0', 'lift 1'].every((k) => seen.has(k)), 'seen: ' + [...seen])
+      // The clock runs, steps over hours without movement, and the cameras find something.
+      L.go(L.zero + 560)
+      for (let i = 0; i < 200; i++) app.tick(0.25, false)
+      check(L.clock > 3500, 'the quiet hour is not skipped: ' + L.clock)
+      L.go(L.zero + 5790)
+      app.tick(0.05, false)
+      const people = Q.people()
+      check(people.people.length > 45, 'people')
+      Q.stop()
+      check(!L.on && !app.flight.mode(), 'it does not stop')
+      const after = app.fleet.rows().map((r) => [r.spot, r.at.x, r.at.z].join()).join('|')
+      check(after === before, 'the deck is not as before')
+      check([...document.querySelectorAll('[data-tab]')].every((s) => !s.inert), 'controls stay closed')
+      check(Object.values(Q.parts).filter((p) => p.group === 'lifts').every((p) => p.value === 0), 'a lift stays down')
+      // Another flight still works after it.
+      Q.start('landing'); Q.seek(14)
+      check(Q.state().mode === 'landing', 'landing'); Q.stop()
+      return worst
+    }""")
+    print('Largest distance from the plan, m:', result)
+    # Another plan is decided now, in the background.
+    page.evaluate("""() => { const s = document.querySelectorAll('#livePlan select'); s[1].value = 1; s[1].onchange(); s[2].value = 4; s[2].onchange(); s[3].value = 0; s[3].onchange(); document.getElementById('liveRun').click() }""")
+    page.wait_for_function('flightQA.live.report()')
+    report = page.evaluate('flightQA.live.report()')
+    assert report['launched'] == 5 and not report['fault'], report
+    page.close()
+
+    # A visitor finds the deck alive.
+    for size in (dict(width=960, height=540), dict(width=390, height=780)):
+        page = open_page(size, '')
+        page.wait_for_function("!document.querySelector('#load') && document.querySelector('#stamp').textContent.startsWith('T')")
+        assert page.inner_text('#live') == 'Stop the living deck' or size['width'] < 700
+        assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
+        page.close()
+    assert not errors, errors
+    browser.close()
+    print('PASS')

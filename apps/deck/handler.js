@@ -397,7 +397,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     cat.down = fire + limits.deflector
     cat.jobs.push(fire)
     rooms = 0
-    launches.push({ jet: jet.id, wave: wave.n, cat: cat.n, up: Math.max(there + 2, from), fire, run })
+    launches.push({ jet: jet.id, type: jet.type, wave: wave.n, cat: cat.n, up: Math.max(there + 2, from), fire, run })
     tell(began, jet.id, `Taxis to catapult ${cat.n}`, hold ? 'and waits behind the deflector' : '')
     tell(fire, jet.id, `Launch, catapult ${cat.n}`)
     return true
@@ -500,7 +500,7 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     touched = td
     cleared = Math.max(t0 + stop + foul, td + limits.reset)
     rooms = 0
-    landings.push({ jet: jet.id, wave: jet.back, late: td - expected, t0, td, run, wire: S.wire, clear: t0 + stop + foul })
+    landings.push({ jet: jet.id, type: jet.type, pass, wave: jet.back, late: td - expected, t0, td, run, wire: S.wire, clear: t0 + stop + foul })
     return true
   }
 
