@@ -14,8 +14,12 @@ const speeds = (TIMES) => ({
   drive: { top: 3, accel: 0.8, side: 0.9 },
   back: { top: 1.2, accel: 0.6, side: 0.6 },
 })
-// limits: the numbers of the rulebook.
-export function createLive(map, { limits = TIMES } = {}) {
+// Do the engines run in this state?
+const HOT = new Set(['starting', 'ready', 'taxi', 'spreading', 'catapult', 'power', 'taxi_in', 'stopping', 'landing'])
+export const running = (p) => p.hot ?? HOT.has(p.state)
+// limits: the numbers of the rulebook. blast: metres behind a running engine that a tractor
+// keeps clear of.
+export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
   const SPEED = speeds(limits)
   const deck = createDeck(map),
     tug = deck.tractors.list[0],
@@ -50,7 +54,8 @@ export function createLive(map, { limits = TIMES } = {}) {
     return a
   }
   // Folded with the true shape, with open wings by its outline, in the air nothing at all.
-  const jetShape = (p, low, grow = 0) => (p.gone || p.y > 6 ? [] : p.fold < 0.95 ? outline('F18F_spread', low ? 'low' : 'high', p.x, p.z, p.heading, grow) : low ? outline('F18F_folded', 'low', p.x, p.z, p.heading, grow) : fine(p, grow))
+  const jetShape = (p, low, grow = 0) => (low && blast && !p.gone && !(p.y > 6) && running(p) ? [...body(p, low, grow), box(p.x, p.z, p.heading, -7 - blast, -7, 2.2)] : body(p, low, grow))
+  const body = (p, low, grow) => (p.gone || p.y > 6 ? [] : p.fold < 0.95 ? outline('F18F_spread', low ? 'low' : 'high', p.x, p.z, p.heading, grow) : low ? outline('F18F_folded', 'low', p.x, p.z, p.heading, grow) : fine(p, grow))
   for (const r of map.aircraft)
     actor(r.label.split(' ').pop(), r.kind, r, r.kind === 'F18F_folded' ? jetShape : (p, low, grow = 0) => outline(r.kind, low ? 'low' : 'high', p.x, p.z, p.heading, grow), { spot: { x: r.x, z: r.z, heading: r.heading } })
   for (const t of deck.tractors.list) actor(t.id, 'tractor', t, (p, low, grow = 0) => [box(p.x, p.z, p.heading, t.back, TUG.front, TUG.half, grow)], { spot: { x: t.x, z: t.z, heading: t.heading } })
@@ -60,6 +65,18 @@ export function createLive(map, { limits = TIMES } = {}) {
     const x = boxes.reduce((n, b) => n + b.x, 0) / boxes.length,
       z = boxes.reduce((n, b) => n + b.z, 0) / boxes.length
     return actor(id, 'closing', { x, z, heading: 0 }, (p) => (p.on ? boxes : []), { far: Math.max(...boxes.map((b) => Math.hypot(b.x - x, b.z - z) + Math.hypot(b.a, b.b))) })
+  }
+  // The outline without the exhaust, and whether every wheel stands on deck, for a check from
+  // the outside.
+  for (const a of actors) if (a.kind === 'F18F_folded') a.body = (p, low) => body(p, low, 0)
+  const wheels = (a, p) => {
+    const c = Math.cos(p.heading),
+      s = Math.sin(p.heading)
+    return [
+      [map.axle.x, 0],
+      [0, 1.6],
+      [0, -1.6],
+    ].every(([u, v]) => deck.supported(p.x + c * u - s * v, p.z - s * u - c * v))
   }
   const who = (id) => actors.find((a) => a.id === id)
 
@@ -122,7 +139,7 @@ export function createLive(map, { limits = TIMES } = {}) {
       }
       for (const m of l.list) {
         const s = m.me.last()
-        if (start > Math.max(m.me.end(), t0)) m.me.add(Math.max(m.me.end(), t0), start - Math.max(m.me.end(), t0), () => ({ ...s, state: 'hold' }))
+        if (start > Math.max(m.me.end(), t0)) m.me.add(Math.max(m.me.end(), t0), start - Math.max(m.me.end(), t0), () => ({ ...s, state: 'hold', hot: running(s) }))
         m.me.add(start, l.seconds, m.at, m.jet)
       }
       t = start + l.seconds
@@ -249,6 +266,7 @@ export function createLive(map, { limits = TIMES } = {}) {
     tracks,
     // For the handler, which plans with them.
     deck,
+    wheels,
     ways,
     tug,
     closing,

@@ -8,6 +8,10 @@
 // grade says where a row comes from: P published, M measured on our model or solved
 // flight, E estimate, waits for a better value. DECK-CYCLE.md has the sources.
 export const LIMITS = {
+  man: { value: 45 * 60, unit: 's', grade: 'P', text: 'Crews are at their aircraft this long before the launch' },
+  engines: { value: 20 * 60, unit: 's', grade: 'P', text: 'Engines start this long before the launch' },
+  startup: { value: 90, unit: 's', grade: 'E', text: 'Both engines are started' },
+  warm: { value: 3 * 60, unit: 's', grade: 'E', text: 'Checks between the engine start and the first metre' },
   start: { value: 15 * 60, unit: 's', grade: 'P', text: 'Aircraft begin to taxi this long before the first launch' },
   order: { value: 5, unit: 's', grade: 'E', text: 'Between two orders of the handler' },
   taxi: { value: 2.2, unit: 'm/s', grade: 'P', text: 'Taxi, at walking pace behind a director' },
@@ -20,22 +24,34 @@ export const LIMITS = {
   recharge: { value: 45, unit: 's', grade: 'P', text: 'Between two launches of one catapult' },
   shuttle: { value: 15, unit: 's', grade: 'E', text: 'The shuttle returns' },
   deflector: { value: 10, unit: 's', grade: 'E', text: 'After a launch, until the blast deflector is down' },
+  behind: { value: 6, unit: 'm', grade: 'E', text: 'An aircraft with folded wings waits this far from a raised blast deflector' },
+  blast: { value: 35, unit: 'm', grade: 'E', text: 'Tractors keep this far behind a running engine' },
   queue: { value: 2, unit: '', grade: 'P', text: 'Aircraft for one catapult: one on it, the others wait behind' },
-  mission: { value: 75 * 60, unit: 's', grade: 'P', text: 'From the first launch to the first landing' },
+  mission: { value: 75 * 60, unit: 's', grade: 'P', text: 'From the launch of one wave to the launch of the next. The last wave lands after the same time' },
   land: { value: 60, unit: 's', grade: 'P', text: 'Between two landings' },
   reset: { value: 37, unit: 's', grade: 'P', text: 'The wires are ready again' },
   ready: { value: 12, unit: 's', grade: 'E', text: 'The deck is clear this long before a touchdown' },
   shutdown: { value: 60, unit: 's', grade: 'E', text: 'Chocks and chains, then the engines stop' },
+  turnaround: { value: 45 * 60, unit: 's', grade: 'P', text: 'From engines off until the aircraft may fly again. Fuel and weapons are one block of time for now' },
   hook: { value: 60, unit: 's', grade: 'E', text: 'Chains off, tow bar on' },
   unhook: { value: 30, unit: 's', grade: 'E', text: 'Chocks and chains on, tow bar off' },
   tractors: { value: 3, unit: '', grade: 'E', text: 'Tractor crews that tow at the same time' },
+}
+// Sets of numbers for one kind of flying. What a preset does not name stays as above.
+export const PRESETS = {
+  day: { text: 'Day, good weather', limits: {} },
+  night: { text: 'Night or bad weather', limits: { apart: 60, land: 75, mission: 90 * 60 } },
+  surge: { text: 'Surge', limits: { apart: 30, recharge: 45, land: 55, turnaround: 35 * 60 } },
 }
 export const TIMES = Object.fromEntries(Object.entries(LIMITS).map(([k, l]) => [k, l.value]))
 
 // kind: 'must'   check(action, deck) returns '' or the reason to wait. A reason may name who
 //                is in the way: {why, by: [ids]}. The handler then tries to move them.
+//       'after'  check(action, deck) returns the second from which it is allowed.
 //       'prefer' check(action, deck) returns seconds that this choice is worse than another.
 // on: which actions it is asked for.
+//   start     {jet}                 whose engines start next?
+//   onto      {cat}                 kind 'after': the second from which it may roll onto the catapult
 //   catapult  {cat}                 may an aircraft be sent to this catapult?
 //   launch    {jet, cat}            this aircraft, there
 //   land      {jet}                 may it land?
@@ -47,13 +63,16 @@ export const TIMES = Object.fromEntries(Object.entries(LIMITS).map(([k, l]) => [
 export const RULES = [
   { id: 'track_clear', kind: 'must', on: 'catapult', grade: 'P', text: 'Nothing stands on the track or under the wings of a launch', check: (a, d) => ((by) => (by.length ? { why: `catapult ${a.cat} is covered`, by } : ''))(d.onTrack(a.cat)) },
   { id: 'one_on_one_waiting', kind: 'must', on: 'catapult', grade: 'P', text: 'One aircraft on a catapult and one waiting behind it', check: (a, d) => (d.queue(a.cat) >= d.limits.queue ? `catapult ${a.cat} has its aircraft` : '') },
-  { id: 'free_a_catapult', kind: 'prefer', on: 'launch', grade: 'E', text: 'First the aircraft that cover another catapult', check: (a, d) => (d.coversTrack(a.jet) ? -90 : 0) },
+  { id: 'waist_closed', kind: 'must', on: 'catapult', grade: 'P', text: 'Catapults 3 and 4 are closed while aircraft land', check: (a, d) => (a.cat > 2 && d.recovering ? `catapult ${a.cat} is closed for landings` : '') },
+  { id: 'three_after_four', kind: 'after', on: 'onto', grade: 'P', text: 'Nobody rolls onto catapult 3 before catapult 4 has launched', check: (a, d) => (a.cat === 3 ? d.lastFire(4) : -Infinity) },
+  { id: 'near_catapults_first', kind: 'prefer', on: 'start', grade: 'P', text: 'Engines start first on the aircraft closest to the catapults', check: (a, d) => d.toCatapult(a.jet) },
+  { id: 'free_a_catapult', kind: 'prefer', on: 'launch', grade: 'E', text: 'First the aircraft that cover another catapult', check: (a, d) => (d.coversTrack(a.jet) ? -40 : 0) },
   { id: 'outer_spots_first', kind: 'prefer', on: 'launch', grade: 'M', text: 'In a row the outermost aircraft leaves first, or nobody can be pushed back into the hole', check: (a, d) => (d.leavesHole(a.jet) ? 150 : 0) },
-  { id: 'bow_and_waist', kind: 'prefer', on: 'launch', grade: 'P', text: 'Bow and waist catapults take turns', check: (a, d) => (d.lastCatapult && d.lastCatapult < 3 === a.cat < 3 ? 20 : 0) },
+  { id: 'bow_and_waist', kind: 'prefer', on: 'launch', grade: 'P', text: 'Bow and waist catapults take turns', check: (a, d) => (d.lastCatapult && d.lastCatapult < 3 === a.cat < 3 ? 60 : 0) },
   { id: 'landing_area_first', kind: 'prefer', on: 'launch', grade: 'E', text: 'Early those that stand close to the landing area', check: (a, d) => Math.min(60, 2 * d.fromStrip(a.jet)) },
 
   { id: 'strip_clear', kind: 'must', on: 'land', grade: 'P', text: 'Nobody stands in the landing area', check: (a, d) => ((by) => (by.length ? { why: 'the landing area is foul', by } : ''))(d.onStrip()) },
-  { id: 'launches_first', kind: 'must', on: 'land', grade: 'P', text: 'Launch first, then land: the bow and the angle take turns', check: (a, d) => (d.launching ? 'aircraft still have to launch' : '') },
+  { id: 'launches_first', kind: 'must', on: 'land', grade: 'P', text: 'The next wave launches before the last one lands', check: (a, d) => (d.launching ? 'aircraft still have to launch' : '') },
   { id: 'first_out_first_in', kind: 'prefer', on: 'land', grade: 'E', text: 'Who launched first lands first', check: (a, d) => 60 * d.launchNumber(a.jet) },
 
   { id: 'behind_foul_line', kind: 'must', on: 'park', grade: 'P', text: 'Parked behind the foul line', check: (a, d) => (d.inStrip(a.place) ? 'inside the foul line' : '') },
@@ -64,17 +83,19 @@ export const RULES = [
   { id: 'keep_a_spot', kind: 'prefer', on: 'park', grade: 'E', text: 'A real parking spot saves a tow', check: (a) => (a.place.spot ? -80 : 0) },
 
   { id: 'no_tow_in_recovery', kind: 'must', bends: true, on: 'tow', grade: 'E', text: 'Nobody is towed back while aircraft still land', check: (a, d) => (d.toLand ? 'aircraft still land' : '') },
+  { id: 'no_tow_with_engines_on', kind: 'must', on: 'tow', bends: true, grade: 'E', text: 'No new tow once the engines of the next wave start', check: (a, d) => (d.enginesOn ? 'the next wave has its engines on' : '') },
   { id: 'crews', kind: 'must', on: 'tow', grade: 'E', text: 'No more tows at a time than tractor crews', check: (a, d) => (d.towing() >= d.limits.tractors ? 'every tractor crew is busy' : '') },
   { id: 'deep_spots_first', kind: 'must', on: 'tow', bends: true, grade: 'M', text: 'In a row the innermost empty spot is filled first', check: (a, d) => ((s) => (s ? `spot ${s} lies deeper` : ''))(d.deeper(a.spot)) },
+  { id: 'clear_of_exhaust', kind: 'must', on: 'drive', grade: 'E', text: 'Tractors do not pass close behind running engines', check: () => '' },
   { id: 'shut_nobody_in', kind: 'must', on: 'tow', late: true, grade: 'E', text: 'Nobody who still has to move is shut in', check: (a, d) => ((s) => (s ? `it would shut in ${s}` : ''))(d.shutsIn(a.spot, a.jet)) },
 ]
 
 // Never switched off, because the handler plans with them: aircraft roll forwards only and
 // within their turning circle, nothing touches anything, wheels stay on deck, nobody rolls
 // over a raised deflector, crosses a track during a launch or the landing area during a landing.
-export function createRulebook({ off = [], limits = {} } = {}) {
+export function createRulebook({ off = [], limits = {}, preset = 'day' } = {}) {
   const rules = RULES.filter((r) => !off.includes(r.id)),
-    now = { ...TIMES, ...limits }
+    now = { ...TIMES, ...PRESETS[preset]?.limits, ...limits }
   return {
     limits: now,
     // The first reason why not, or null.
@@ -86,6 +107,9 @@ export function createRulebook({ off = [], limits = {} } = {}) {
         }
       return null
     },
+    has: (id) => rules.some((r) => r.id === id),
+    // From when on? The latest of all rules of the kind 'after'.
+    after: (on, action, deck) => Math.max(-Infinity, ...rules.filter((r) => r.on === on && r.kind === 'after').map((r) => r.check(action, deck))),
     // Seconds that count against it, and which rule spoke loudest.
     cost: (on, action, deck) => rules.reduce((sum, r) => (r.on === on && r.kind === 'prefer' ? sum + r.check(action, deck) : sum), 0),
   }

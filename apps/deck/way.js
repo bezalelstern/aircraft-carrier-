@@ -647,7 +647,7 @@ export function createWays({ supported, axle, tug }) {
   }
   // Is a way that was found before still free, with other things on deck?
   const still = (mode, way, things) => way.legs.every((l) => pathFree(look(things), mode, l.path))
-  return { find, leaves, still, free: (mode, p, things, spread = false) => free(look(things), mode, p.x, p.z, p.heading, 0, spread), surface }
+  return { find, leaves, open: (p, things) => open_(look(things), p, false), still, free: (mode, p, things, spread = false) => free(look(things), mode, p.x, p.z, p.heading, 0, spread), surface }
 }
 // Rows [x, z, heading, curvature] as a path of path.js, with the same distance between all points.
 function even(rows) {
