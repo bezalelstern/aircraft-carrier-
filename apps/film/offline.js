@@ -20,9 +20,9 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
   const flat = new T.Scene(), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), u = { ...uniforms(), coc: { value: 0 }, focus: { value: 1 }, share: { value: 1 } }
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: u, defines: { STEPS: 5 }, depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader, fragmentShader: optics + `uniform float coc,focus,share;
     void main(){
-      float z=dist(v),r=coc*abs(1./z-1./focus),spin=h(vec3(gl_FragCoord.xy,seed))*6.283;vec2 uv=bend(v);vec3 c=open(texture2D(pic,uv).rgb);float w=1.;
+      float z=dist(v),r=coc*abs(1./z-1./focus),spin=h(vec3(gl_FragCoord.xy,seed))*6.283;vec2 uv=bend(v);vec3 c=open(tex(pic,uv).rgb);float w=1.;
       // Smooths the step from one lens point to the next. A sharp pixel in front keeps its edge.
-      for(int i=0;i<14;i++){float k=sqrt((float(i)+.5)/14.),a=float(i)*2.39996+spin;vec2 p=uv+vec2(cos(a),sin(a))*k*r/res;float q=dist(p),s=coc*abs(1./q-1./focus),ok=q<z-.05*z?smoothstep(k*r*.6,k*r,s+.5):1.;c+=open(texture2D(pic,p).rgb)*ok;w+=ok;}
+      for(int i=0;i<14;i++){float k=sqrt((float(i)+.5)/14.),a=float(i)*2.39996+spin;vec2 p=uv+vec2(cos(a),sin(a))*k*r/res;float q=dist(p),s=coc*abs(1./q-1./focus),ok=q<z-.05*z?smoothstep(k*r*.6,k*r,s+.5):1.;c+=open(tex(pic,p).rgb)*ok;w+=ok;}
       gl_FragColor=vec4(air(c/w,z)*share,share);
     }` }))
   flat.add(quad); quad.frustumCulled = false

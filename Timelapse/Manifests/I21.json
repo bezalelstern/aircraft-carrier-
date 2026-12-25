@@ -2,12 +2,12 @@
   "id": "I21",
   "parent": "I20",
   "track": "integration",
-  "date": "2026-12-25T12:41:33.237131+00:00",
+  "date": "2026-12-25T12:47:20.659526+00:00",
   "summary": "Cinematic mode: film of one launch, film look",
   "camera": "The ship",
   "source": "Snapshots/I21.html",
   "image": "Frames/I21.jpg",
-  "frame_sha256": "3f86d1ea21ff20663a449a7e58507e4fa5b69ea0b676e3c0b4db32ef74d29807",
+  "frame_sha256": "7817e8785e101f2bfad5faffebdbb61f60a3ff17b684dd3ed704fc3ee39265ea",
   "experience": "I21",
   "ship": "F04",
   "equipment": "Q01",
@@ -19,6 +19,6 @@
     "ship": "D18",
     "aircraft": "G05"
   },
-  "bytes": 48986396,
-  "sha256": "72c20f5ff87e428ed1c7b5ae9d29ffcc611062571c9aea22e118f6f925f04fe8"
+  "bytes": 48986397,
+  "sha256": "1d69263eaf060bb6c4810dab10afc648a9f3552d57fdaf7d04d72cfa84e68569"
 }

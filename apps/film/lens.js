@@ -52,11 +52,11 @@ export function filmLens(renderer) {
         // Where this point was before. The aircraft has its own way, everything else stands on the ship.
         vec3 j=(intoJet*vec4(world,1.)).xyz;bool own=abs(j.x)<11.&&j.y>-.4&&j.y<6.&&abs(j.z)<7.5;
         vec4 w=(own?backJet:back)*vec4(world,1.);vec2 was=w.w>0.?w.xy/w.w*.5+.5:v,go=(v-was)*open_;float far_=length(go);go*=min(1.,.045/max(far_,1e-6));
-        float r=max(ring(z),texture2D(wide,v).r),move=length(go*res);vec2 uv=bend(v);vec3 c=open(texture2D(pic,uv).rgb);float sum=1.;
+        float r=max(ring(z),tex(wide,v).r),move=length(go*res);vec2 uv=bend(v);vec3 c=open(tex(pic,uv).rgb);float sum=1.;
         if(max(r,move)>.6){float spin=h(vec3(gl_FragCoord.xy,seed))*6.283,off=h(vec3(gl_FragCoord.yx,seed+1.));
          for(int i=0;i<TAPS;i++){float f=(float(i)+off)/float(TAPS),k=sqrt(f),a=float(i)*2.39996+spin;vec2 m=go*(fract(float(i)*.61803+off)-.5),p=uv+vec2(cos(a),sin(a))*k*r/res+m;
           float q=dist(p),own_=ring(q),ok=q>z*.97?1.:0.;ok=max(ok,smoothstep(k*r*.55,k*r,own_+.6));if(z<focus&&q>z*1.03)ok*=.6;
-          c+=open(texture2D(pic,p).rgb)*ok;sum+=ok;}}
+          c+=open(tex(pic,p).rgb)*ok;sum+=ok;}}
         gl_FragColor=vec4(air(c/sum,z),1.);}`, { TAPS, STEPS }),
       bright: pass('varying vec2 v;uniform sampler2D soft;uniform vec2 dir;void main(){vec3 c=vec3(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++)c+=clamp(texture2D(soft,v+(vec2(x,y)-1.5)*dir).rgb-.8,0.,6.);gl_FragColor=vec4(c/16.,1.);}'),
       blur: pass('varying vec2 v;uniform sampler2D src;uniform vec2 dir;void main(){vec3 c=vec3(0.);float s=0.;for(int i=-7;i<=7;i++){float w=exp(-float(i*i)/22.);c+=texture2D(src,v+dir*float(i)).rgb*w;s+=w;}gl_FragColor=vec4(c/s,1.);}'),

@@ -1,8 +1,9 @@
 // Shared by the live picture and the rendered film: display curve, haze with the sun in it, hot air.
 export const vertexShader = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'
 export const optics = `
+ #define tex(s,p) textureLod(s,p,0.)
  varying vec2 v;uniform sampler2D pic,depth;uniform vec2 res;uniform float near,far,seed,floorY;uniform mat4 toWorld,unproject;uniform vec3 at,sunDir,glow,drift;uniform vec4 haze,puff,puffTo;uniform vec2 hotFrom,hotTo,hot;uniform float time;
- float dist(vec2 p){float d=texture2D(depth,p).r*2.-1.;return 2.*near*far/(far+near-d*(far-near));}
+ float dist(vec2 p){float d=tex(depth,p).r*2.-1.;return 2.*near*far/(far+near-d*(far-near));}
  // Back from the display curve, so that sun and lamps are much brighter than white
  vec3 open(vec3 c){c=pow(clamp(c,0.,1.),vec3(2.2));return c/(1.10-c*1.02);}
  float h(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
