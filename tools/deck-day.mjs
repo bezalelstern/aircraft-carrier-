@@ -23,7 +23,7 @@ export async function record({ runHandler, map }) {
       day.flights.push(...n.flights)
       Object.assign(day, { rides: n.rides, values: n.values, zero: n.zero, report: n.report })
       if (n.done) done()
-    }, true),
+    }, { whole: true }),
   )
   if (day.report.fault) throw Error(day.report.fault)
   day.tracks.sort((a, b) => (a.id < b.id ? -1 : 1))

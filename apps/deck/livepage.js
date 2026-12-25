@@ -45,7 +45,7 @@ export function createLivePage(map, told, news = () => {}) {
     let stop
     order = (q) => {
       stop?.()
-      stop = q.stop ? null : runHandler(map, q.options, q.handler, answer)
+      stop = q.stop ? null : runHandler(map, q.options, q.handler, answer, { slice: 12 })
     }
     return (q) => setTimeout(() => answer(desk(q)), 20)
   }
