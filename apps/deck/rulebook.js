@@ -9,6 +9,7 @@
 // flight, E estimate, waits for a better value. DECK-CYCLE.md has the sources.
 export const LIMITS = {
   start: { value: 15 * 60, unit: 's', grade: 'P', text: 'Aircraft begin to taxi this long before the first launch' },
+  order: { value: 5, unit: 's', grade: 'E', text: 'Between two orders of the handler' },
   taxi: { value: 2.2, unit: 'm/s', grade: 'P', text: 'Taxi, at walking pace behind a director' },
   clear: { value: 4, unit: 'm/s', grade: 'E', text: 'Taxi out of the landing area' },
   tow: { value: 2, unit: 'm/s', grade: 'P', text: 'Towing, at most walking pace' },

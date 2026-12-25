@@ -489,6 +489,13 @@ export function createHandler(map, { aircraft = 8, off = [], limits: own = {} } 
   // ---------------------------------------------------------------- the clock
   // One decision, or on to the next moment at which something changes. false when all is done.
   function next() {
+    const n = decisions.length,
+      going = step()
+    // One order at a time, as a person gives them.
+    if (decisions.length > n) live.jump(T() + limits.order)
+    return going
+  }
+  function step() {
     if (fault) return false
     refused.clear()
     const l = chooseLaunch()
