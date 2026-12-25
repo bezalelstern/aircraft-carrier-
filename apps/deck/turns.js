@@ -43,7 +43,8 @@ function table(radius, ramp) {
   return t
 }
 // Every way with these turns, shortest first. The same as candidates() in path.js.
-export function candidates(from, to, { radius, radius2 = radius, ramp, ramp2 = ramp, lead = 0, tail = 0, longest = Infinity }) {
+// most: radians in one turn. rows: how closely it looks for them.
+export function candidates(from, to, { radius, radius2 = radius, ramp, ramp2 = ramp, lead = 0, tail = 0, longest = Infinity, most = 1.9 * Math.PI, rows = 360 }) {
   const A1 = table(radius, ramp),
     A2 = table(radius2, ramp2),
     dh = wrap(to.heading - from.heading),
@@ -56,8 +57,8 @@ export function candidates(from, to, { radius, radius2 = radius, ramp, ramp2 = r
     gx = (bx - ax) * c - (bz - az) * q,
     gy = -(bx - ax) * q - (bz - az) * c,
     found = [],
-    N = 360,
-    lim = 1.9 * Math.PI
+    N = rows,
+    lim = most
   for (const loop of [-1, 0, 1]) {
     const total = dh + loop * 2 * Math.PI
     let along = 0
