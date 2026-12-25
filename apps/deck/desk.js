@@ -30,7 +30,9 @@ export function createDesk(map) {
 // The handler, a little at a time, so that the page can play what is decided already.
 // tell(news) gets {handler: number of this run, tracks: new parts, decisions: new ones,
 // flights: launches and landings that a viewer can solve again, values, sure: seconds up to which all is decided, zero, done, report}.
-export function runHandler(map, options, number, tell) {
+// slice: milliseconds of work between two answers. In the page itself it is short, so that the
+// picture keeps moving.
+export function runHandler(map, options, number, tell, slice = 250) {
   const h = createHandler(map, options),
     known = new Map()
   let told = 0,
@@ -40,7 +42,7 @@ export function runHandler(map, options, number, tell) {
     if (!on) return
     const began = performance.now()
     let going = true
-    while (going && performance.now() - began < 250) going = h.next()
+    while (going && performance.now() - began < slice) going = h.next()
     const tracks = h.live.tracks(0.5, known)
     for (const a of h.live.actors) known.set(a.id, a.parts.length)
     const decisions = h.decisions.slice(told)
@@ -51,7 +53,7 @@ export function runHandler(map, options, number, tell) {
     ]
     flown = [h.launches.length, h.landings.length]
     tell({ handler: number, tracks, decisions, flights, values: h.values(), sure: going ? h.sure : Infinity, zero: h.firstLaunch, launches: h.launches.length, landings: h.landings.length, done: !going, report: going ? null : h.report() })
-    if (going) setTimeout(more)
+    if (going) setTimeout(more, slice < 50 ? 30 : 0)
   }
   setTimeout(more)
   return () => (on = false)

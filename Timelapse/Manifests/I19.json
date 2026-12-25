@@ -2,7 +2,7 @@
   "id": "I19",
   "parent": "I12",
   "track": "integration",
-  "date": "2026-12-25T09:01:46.819447+00:00",
+  "date": "2026-12-25T09:02:36.214569+00:00",
   "summary": "Living deck in 3D from the start: a handler launches, lands, parks, tows and exchanges two waves of aircraft by the rules",
   "camera": "Front quarter",
   "source": "Snapshots/I19.html",
@@ -19,6 +19,6 @@
     "ship": "D18",
     "aircraft": "G05"
   },
-  "bytes": 47405635,
-  "sha256": "203cd3d1748b2e7f437458205ceaab661a02789e684025ed7a0994ae45c54360"
+  "bytes": 47405664,
+  "sha256": "47e212e95a02ebec32c6920488f52d1881f6c23c93263eb21530c458c955b1b5"
 }
