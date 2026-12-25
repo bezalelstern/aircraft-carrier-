@@ -12,6 +12,7 @@ export function qaPanel(app) {
 
   if (location.search.includes('qa'))
     window.flightQA = {
+      THREE, // for apps/film
       audio,
       // Put the camera at a place on the ship, looking at another.
       stand(from, to) {
