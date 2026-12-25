@@ -203,7 +203,7 @@ export function createLive(map, { limits = TIMES, blast = 0 } = {}) {
       b = ways.berth(from, me.type),
       crews = actors.filter((a) => a.kind === 'tractor').sort((p, q) => Math.max(clock, p.end()) - Math.max(clock, q.end()) || Math.hypot(p.last().x - b.x, p.last().z - b.z) - Math.hypot(q.last().x - b.x, q.last().z - b.z))
     // Is there a way at all? That does not depend on the tractor.
-    const first = ways.find('tow', from, to, later([me, crews[0]]), { quick: !deep, type: me.type })
+    const first = ways.find('tow', from, to, later([me, crews[0]]), { quick: !deep, patient: deep, type: me.type })
     if (!first) return null
     for (const crew of crews.slice(0, 3)) {
       const marks = [me, crew].map((a) => [a, a.parts.length]),

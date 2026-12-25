@@ -90,7 +90,7 @@ export const RULES = [
   { id: 'hawkeye_last', kind: 'prefer', on: 'land', grade: 'E', text: 'The E-2D lands last in its wave', check: (a) => (a.jet.type === 'E2D' ? 1e4 : 0) },
   { id: 'rescue_last', kind: 'must', on: 'rescue', grade: 'P', text: 'The rescue helicopter lands when all others are down', check: (a, d) => (d.flying ? 'others still fly' : '') },
 
-  { id: 'behind_foul_line', kind: 'must', on: 'park', grade: 'P', text: 'Parked behind the foul line', check: (a, d) => (d.inStrip(a.place, a.jet.type) ? 'inside the foul line' : '') },
+  { id: 'behind_foul_line', kind: 'must', on: 'park', grade: 'P', text: 'Parked behind the foul line. Only the last one down may stay in the landing area, when nothing else is free', check: (a, d) => (d.inStrip(a.place, a.jet.type) && !d.lastDown ? 'inside the foul line' : '') },
   { id: 'room_for_a_tractor', kind: 'must', on: 'park', grade: 'E', text: 'A tractor fits in front of the nose', check: (a, d) => (d.tractorFits(a.place, a.jet.type) ? '' : 'no room for a tractor') },
   { id: 'deep_spots_first_landing', kind: 'must', on: 'park', grade: 'M', text: 'In a row the innermost empty spot is filled first', check: (a, d) => ((s) => (s ? `spot ${s} lies deeper` : ''))(a.place.spot && d.deeper(a.place)) },
   { id: 'way_out', kind: 'must', on: 'park', late: true, grade: 'E', text: 'A tractor can pull it out again', check: (a, d) => (d.leaves(a.place, a.jet) ? '' : 'no way out of there') },

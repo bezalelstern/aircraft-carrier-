@@ -64,6 +64,19 @@ with sync_playwright() as play:
         page.wait_for_function("mapQA.t > 5 && !mapQA.live.frame(mapQA.t).working")
         assert math.dist(page.evaluate(spot, '207'), (200, -20)) < 1
         assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
+        # The handler decides a small plan while the page shows it, and its rules are on the page.
+        page.select_option('#program', 'handler')
+        page.click('#open')
+        assert page.locator('#book input[type=checkbox]').count() > 15
+        page.locator('#book select').nth(2).select_option('4')
+        page.click('#run')
+        page.wait_for_function('mapQA.wave.report && mapQA.wave.report.launched === 5')
+        report = page.evaluate('mapQA.wave.report')
+        assert not report['fault'] and report['landed'] == 5 and report['rescue'] == 'done', report
+        page.evaluate('mapQA.go(100)')
+        assert 'in the air' in page.inner_text('#why'), page.inner_text('#why')
+        assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
+        page.screenshot(path=str(root / f'Ocean/dist/{name}-Handler.jpg'))
         page.select_option('#program', 'story')
         page.wait_for_function("window.mapQA.program === 'story'")
         assert page.evaluate('mapQA.fault') == '' and page.evaluate('mapQA.log.length') == len(log)

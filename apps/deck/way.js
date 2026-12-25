@@ -365,6 +365,14 @@ export function createWays({ supported, axle, tug }) {
       return done(met)
     }
     if (options.quick) return null
+    // The last way out for a narrow place: look much longer before giving up.
+    if (options.patient) {
+      const slow = search(now, mode, from, ends, { ...options, only: 1, lean: 1.2, limit: 200000, most: 20000 })
+      if (slow) {
+        if (slow.goal) slow.legs.push({ dir: -1, path: slow.goal.path() })
+        return done(slow)
+      }
+    }
     // Or any mixture of both.
     const found = search(now, mode, all[0], [{ ...from, cost: 0 }], options)
     if (found) found.legs = found.legs.reverse().map((l) => ({ ...l, dir: -l.dir }))
@@ -471,7 +479,7 @@ export function createWays({ supported, axle, tug }) {
     }))
   }
   // goals: places to end at, each with what it costs to go on from there.
-  function search(now, mode, from, goals, { spread = 0, limit = 60000, lean = 1.6, only = 0, tail = 0.5, quick = false } = {}) {
+  function search(now, mode, from, goals, { spread = 0, limit = 60000, lean = 1.6, only = 0, tail = 0.5, quick = false, most = quick ? 900 : 1500 } = {}) {
     const M = modeOf(mode, B),
       prims = road(mode, B),
       { ramp } = M
@@ -535,7 +543,7 @@ export function createWays({ supported, axle, tug }) {
           }
       return best_
     }
-    while (open.size && X.length < limit && tries < (quick ? 900 : 1500)) {
+    while (open.size && X.length < limit && tries < most) {
       const id = open.pop(),
         here = key(X[id], Z[id], H[id], K[id], DIR[id])
       if (shut.has(here)) continue

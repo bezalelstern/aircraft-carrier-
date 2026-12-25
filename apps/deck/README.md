@@ -10,16 +10,7 @@ The page opens with [eight aircraft](DECK-CYCLE.md): launch, recovery and respot
 
 ## The handler
 
-`handler.js` runs a whole wave by itself: who launches when and from which catapult, where each one parks after landing, who is towed to which spot, and who has to make room. It decides at every event, from how the deck looks then. Nothing is planned from start to end, and no place or order is written by hand.
-
-It follows `rulebook.js`, which is data. **To teach it a rule, a convention or a limit, add a row there:**
-
-- `LIMITS`: a number, such as the seconds between two launches.
-- `RULES` with `kind: 'must'`: returns the reason why something may not happen yet, and who is in the way. The handler then tries to move them.
-- `RULES` with `kind: 'prefer'`: returns how many seconds worse this choice is than another.
-- `ZONES`: where aircraft may wait after landing.
-
-Every row says where it comes from: published, measured or estimate. The page shows the rulebook under "Rules", where rows can be switched off and numbers changed for the next run.
+`handler.js` runs whole waves by itself, with an E-2D, a rescue helicopter and lifts, by the rules of `rulebook.js`. How it decides, how to add a rule and what is missing: [HANDLER.md](HANDLER.md). On the page: "Handler: runs the deck by the rules", with the flight plan and all rules under "Plan and rules".
 
 ## A deck that takes orders
 
@@ -35,7 +26,7 @@ node tools/deck-page.mjs            # Ocean/dist/Ford-Deck-Map.html, one offline
 node --test tests/deck.test.mjs     # rounds, faults and refusals, a few seconds
 node tools/deck-cycle.mjs           # plan the eight aircraft again, about 12 seconds
 node --test tests/cycle.test.mjs    # contact, times and rules of that plan
-node --test tests/handler.test.mjs  # two waves of the handler, looked at again
+node --test tests/handler.test.mjs  # flight plans of the handler, looked at again, about two minutes
 node --test tests/live.test.mjs     # ways and traffic, sent at random
 python3 tests/deckmap.py            # map against the built viewer
 ```
@@ -73,9 +64,7 @@ The viewer was split for this. `apps/experience/shapes.js` (outlines), `flightpl
 ## Limits
 
 - The eight aircraft follow a plan made before. They do not decide anything while it runs.
-- The handler runs one wave of F/A-18F. No second wave, no other types, no fuel or weapons, no missed wires, no lifts. E-2D and MH-60 stand still.
-- It takes one to two minutes for eight aircraft and up to about five for sixteen. The page plays what is decided already.
-- Which aircraft returns to which spot is free. Real decks also plan by squadron and by the next flight.
+- The handler: see [HANDLER.md](HANDLER.md). Eight aircraft take about 30 to 60 seconds to decide. The page plays what is decided already.
 - An order already given is not changed when a new one comes. Ways can be longer or more winding than a person would choose.
 - People are not in it. Lifts are in the map, but nothing rides on them yet.
 - The ship lies still. In the viewer an aircraft on final approach follows her motion, so its place differs there by a few centimetres.
