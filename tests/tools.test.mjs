@@ -1,18 +1,32 @@
 // node --test tests/tools.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { affected, all } from '../tools/affected.mjs'
+import { affected, all, lanes } from '../tools/affected.mjs'
 import { problems, edited, next, read, onMain } from '../tools/rounds.mjs'
 
 test('documents and Blender files need no browser test', () => {
-  assert.deepEqual(affected(['README.md', 'apps/experience/README.md', 'Models/Ford-F03.blend', 'Ocean/wake.test.mjs', 'Timelapse/Manifests/F03.json', 'config/rounds.json']), [])
+  assert.deepEqual(affected(['README.md', 'apps/experience/README.md', 'Models/Ford-F03.blend', 'Ocean/wake.test.mjs', 'Timelapse/Manifests/F03.json', 'config/rounds/I17.json']), [])
 })
 test('a small part asks for its own tests and for the general one', () => {
-  assert.deepEqual(affected(['apps/experience/story.js']), ['crew', 'experience', 'story'])
+  assert.deepEqual(affected(['apps/experience/story.js']), ['crew', 'deckmap', 'experience', 'story'])
   assert.deepEqual(affected(['tests/lights.py']), ['lights'])
+})
+test('the deck simulation needs no browser on GitHub', () => {
+  assert.deepEqual(affected(['apps/deck/draw.js', 'apps/deck/Cycle.json', 'tools/deck-cycle.mjs', 'tests/deckmap.py', 'tests/cycle.test.mjs']), [])
+  // The viewer still has to agree with the map when its own files change.
+  assert.ok(affected(['apps/deck/draw.js', 'apps/experience/path.js']).includes('deckmap'))
+  assert.deepEqual(affected(['apps/deck/Day.json']), ['livedeck'])
 })
 test('shared and unknown viewer files ask for everything', () => {
   for (const f of ['apps/experience/index.js', 'apps/experience/controls.html', 'apps/experience/new.js', 'Ocean/main.js', 'Web/Ford-F03-web.glb', 'config/versions.json', 'Landing/Web/recovery.js']) assert.deepEqual(affected([f]), all, f)
+})
+test('tests are shared between machines, each once', () => {
+  const l = lanes(all)
+  assert.equal(l.length, 4)
+  assert.deepEqual(l.join(' ').split(' ').sort(), all)
+  assert.ok(l.some((x) => x.startsWith('lights') && x.split(' ').length < 3), 'the longest test has a machine nearly to itself')
+  assert.deepEqual(lanes(['crew']), ['crew'])
+  assert.deepEqual(lanes([]), [])
 })
 
 const made = [

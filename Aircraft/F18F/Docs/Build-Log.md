@@ -111,6 +111,10 @@ To paint another number, run `python markings/build.py OUT.blend 212`.
 
 **Lights.** Every lamp has a strength `k`. The red and green wing tip lights keep 1.0. The others are 0.22 to 0.45: see [Lights-and-Afterburner.md](Lights-and-Afterburner.md).
 
+## G08: new tires
+
+The tires were plain black, the parked ones had straight edges, and all stood about 5 cm deep in the deck. They are now the shared tire of [Aircraft/Tires](../../Tires/README.md): grooves, worn ribs, letters on the side wall, and a flat footprint with bulged sides. Everything else is G07. The main tire is 1 cm larger in radius (32 x 11.5-15), so the stowed main wheel is a little closer to the airframe. That was not checked again for contact.
+
 ## Web export
 
 

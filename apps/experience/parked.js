@@ -2,6 +2,7 @@
 // as something on it has to move, and gives the place back when it is released or when
 // everything is as it was. Several can be out at the same time.
 import { outline, overlap } from './obstacles.js'
+import { deckY } from './contact.js'
 
 const D = Math.PI / 180
 // Seconds for the full travel of what the sliders move.
@@ -55,7 +56,7 @@ export function createParked({ airwing, free }) {
   const eased = (h) => h.spool * h.spool * (3 - 2 * h.spool)
   function draw(h, dy = h.dy || 0) {
     h.dy = dy
-    h.craft.root.position.set(h.at.x, 20 + dy, h.at.z)
+    h.craft.root.position.set(h.at.x, 20 + dy - h.craft.sink, h.at.z)
     h.craft.root.rotation.set(0, h.at.heading, 0)
     const f = eased(h)
     h.craft.pose(
@@ -65,6 +66,8 @@ export function createParked({ airwing, free }) {
       { turns: h.turns, tail: h.tail, dome: h.dome, sweep: (RPM[h.type] / 60 / (heli(h) ? 40 : 60)) * f },
     )
     h.craft.root.updateWorldMatrix(true, true)
+    h.craft.press.level.value = deckY + dy
+    h.craft.shades.stand(h.at.heading, deckY + dy)
   }
   function home(spot) {
     out.get(spot).craft.remove()

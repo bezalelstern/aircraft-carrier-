@@ -1,3 +1,4 @@
+import { SINK } from '../../Ocean/tires.js'
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
 import placement from '../../Aircraft/Layout/Placement.json'
@@ -7,7 +8,7 @@ import { createAudio } from './audio.js'
 import { createMachinery } from './machinery.js'
 import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
-import { box, createObstacles, overlap } from './obstacles.js'
+import { box, createObstacles, measure, overlap } from './obstacles.js'
 import { createTow } from './tow.js'
 import { createAirwing } from './airwing.js'
 import { createParked } from './parked.js'
@@ -25,7 +26,9 @@ import { mastsPanel } from './panels/masts.js'
 import { towPanel } from './panels/tow.js'
 import { lightsPanel } from './panels/lights.js'
 import { dockPanel } from './panels/dock.js'
+import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
+import { livePanel } from './panels/live.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
@@ -81,7 +84,7 @@ registerExperience(async (api) => {
   const crafts = (type) => {
     const f = (flyers[type] ??= airwing.craft(type, NUMBER[type]))
     f.here = () => (f.root.visible = true)
-    f.away = () => (f.root.visible = false)
+    f.away = () => (f.root.visible = f.shades.group.visible = false)
     return f
   }
   const flight = createFlight({
@@ -149,6 +152,7 @@ registerExperience(async (api) => {
   // The rigged jet stands in for one parked F/A-18F while it is under control.
   const manual = { spot: null, at: null, values: {}, target: {}, lights: false, groups: [1, 1, 1], indexer: null }
   app.cleared = new Set()
+  app.shownJets = new Map()
   // Aircraft that were towed away from their spot: spot -> {x, z, heading in degrees}
   const moved = new Map()
   app.parked = null // E-2D and MH-60 under control
@@ -167,6 +171,7 @@ registerExperience(async (api) => {
           dy: height(r.at.x, r.at.z),
           pose: map === jets ? moved.get(r.spot) : undefined,
         })
+    app.shownJets = jets
     fleet.override(jets)
     squad.override(wing)
     shadows.redraw()
@@ -244,7 +249,7 @@ registerExperience(async (api) => {
   Object.assign(app, {
     lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
     machinery, flight, layout, lifts, height, links, manual, moved, overrides, obstructions,
-    padClear, stripClear, same, last, focus, follow, api,
+    padClear, stripClear, same, last, focus, follow, api, crafts,
   })
   viewPanel(app)
   flightPanel(app)
@@ -272,10 +277,10 @@ registerExperience(async (api) => {
     supported,
     links,
   }))
+  const fixed = measure({ model, machinery, tracks: flight.catapults })
   links.obstacles = createObstacles({
-    model,
+    fixed,
     machinery,
-    tracks: flight.catapults,
     tractors: () => tractors.list,
     // Aircraft on deck, in ship coordinates.
     rows: () => {
@@ -328,7 +333,7 @@ registerExperience(async (api) => {
       overrides()
     },
     pose(at, v, { engines, tilt }) {
-      jet.root.position.set(at.x, 20.02, at.z)
+      jet.root.position.set(at.x, 20 - SINK.F18F, at.z)
       jet.root.rotation.set(0, at.heading, tilt)
       jet.pose(v)
       flight.contact.update(at.heading, v.main_compress, v.nose_compress, 0)
@@ -344,15 +349,17 @@ registerExperience(async (api) => {
   const people = await createDeckCrew({ model, supported: onDeck, flight, machinery, tractors, links, lifts, deck: getDeck })
   links.people = people
 
-  Object.assign(app, { tractors, tow, story, people })
+  Object.assign(app, { tractors, tow, story, people, onDeck, fixed })
   crewPanel(app)
   towPanel(app)
   lightsPanel(app)
+  livePanel(app)
   dockPanel(app)
+  soundPanel(app)
 
   const {
     director, grade, choosePlane, paintStory, paintFlight, chase, choose, stop, release, poseManual,
-    hearManual, listOthers, hearParked, stepMasts, stepLights, crowd, job, listTow, dropTow, work, paintTug,
+    hearManual, listOthers, hearParked, stepMasts, stepLights, hearDeck, crowd, job, listTow, dropTow, work, paintTug,
   } = app
 
   machinery.set('deflector_2', getDeck() === 'flight' ? 50 : 0)
@@ -362,6 +369,8 @@ registerExperience(async (api) => {
   paintTug()
   app.tick = tick
   qaPanel(app)
+  // The deck lives from the first moment. The browser tests ask for it by themselves.
+  if (!/[?&](qa|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
 
   // dt is already scaled by the replay speed here, as the sea is.
   function tellStory(dt, paused) {
@@ -402,8 +411,10 @@ registerExperience(async (api) => {
         hearManual(quiet, s.v, s.engines > 0.05)
       }
     }
+    hearDeck(dt, paused || !!s.fault)
   }
   function tick(dt, paused, advanced = false) {
+    if (app.live.on) return app.stepLive(dt, paused)
     if (story.on) return tellStory(dt, paused)
     machinery.step(dt)
     stepMasts(dt)
@@ -485,6 +496,7 @@ registerExperience(async (api) => {
       c.target.add(shift)
       cam.lookAt(c.target)
     }
+    hearDeck(dt, paused)
   }
 
   return {
@@ -525,12 +537,20 @@ registerExperience(async (api) => {
         })
       }
     },
-    locked: () => (flight.mode() || story.on) && app.view !== 'orbit',
+    locked: () => (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
     near: () =>
       ['pilot', 'gear', 'nose', 'belly'].includes(director.active)
         ? 0.025
         : 0.14,
     advance(dt, paused) {
+      if (app.live.on) {
+        // The deck may run fast, but the sea keeps a natural pace.
+        const jump = app.pending,
+          delta = paused ? 0 : Math.min(2, dt * app.rate)
+        app.pending = false
+        app.sea += paused ? 0 : Math.min(dt * app.rate, dt * 2)
+        return { dt: delta, time: app.sea, jump }
+      }
       if (story.on) {
         // One clock for ship, sea, aircraft and sound.
         const delta = paused || story.state().fault ? 0 : Math.min(1, dt * app.rate)
@@ -555,7 +575,7 @@ registerExperience(async (api) => {
     },
     // Close views need a near plane close to the camera.
     tracking: () =>
-      ((flight.mode() || story.on) && app.view !== 'orbit') ||
+      ((flight.mode() || story.on || app.live.on) && app.view !== 'orbit') ||
       cam.position.distanceTo(c.target) < 60,
     tick,
   }

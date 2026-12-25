@@ -1,5 +1,5 @@
 """Aircraft blend -> raw GLB and rig.json (pose tables for every moving node, glTF axes).
-Run: python export_f18.py ../../Models/F18F-G06.blend BUILD_DIR, then node pack.mjs BUILD_DIR/f18raw.glb ../../Web/F18F-G07-web.glb.
+Run: python export_f18.py ../../Models/F18F-G06.blend BUILD_DIR, then node pack.mjs BUILD_DIR/f18raw.glb ../../Web/F18F-G08-web.glb.
 G07 and later: add GEAR_DIR, the folder with gear1.blend from engine/build.py, as the third argument"""
 import bpy,json,os,sys,numpy as np
 from mathutils import Quaternion,Vector
@@ -47,7 +47,8 @@ if 'lamps' in R:
     rig['nozzle']=dict(json.loads(R['nozzle_exit']),mesh='F18F_Nozzle',open='nozzle_open',close='nozzle_close'); print('lamps',len(rig['lamps']))
 json.dump(rig,open(D+'rig.json','w'),separators=(',',':'))
 if len(sys.argv)>3:      # G07: gear drawn for the web, and one shared paint for all plain parts
-    sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../engine')); import lods; G['main_compress']=G['nose_compress']=.8; G.update_tag(); bpy.context.view_layer.update(); lods.swap(1,os.path.abspath(sys.argv[3]),O); lods.engine(1,O); print('plain parts on the palette',lods.flatten(O)); st()
+    sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../engine')); import lods; G['main_compress']=G['nose_compress']=.8; G.update_tag(); bpy.context.view_layer.update(); lods.swap(1,os.path.abspath(sys.argv[3]),O); lods.engine(1,O); print('plain parts on the palette',lods.flatten(O))
+    sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../Tires/Source')); import fit_f18; fit_f18.wheels(1); st()      # G08: the shared tires
 # freeze: drop drivers, keep rest transforms
 for o in tree:
     t,q=P0[o.name]
@@ -66,6 +67,7 @@ for o in O:
 for m in bpy.data.materials:
     if m.name.startswith('F18_Lamp'):
         c=[*m['color']]; m.node_tree.nodes.clear(); b=m.node_tree.nodes.new('ShaderNodeBsdfPrincipled'); q=m.node_tree.nodes.new('ShaderNodeOutputMaterial'); m.node_tree.links.new(b.outputs[0],q.inputs[0]); b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=.5
+if 'Tire' in bpy.data.materials: t=bpy.data.materials['Tire'].node_tree; [t.nodes.remove(n) for n in list(t.nodes) if n.type not in('BSDF_PRINCIPLED','OUTPUT_MATERIAL')]      # the page paints all tires with one set of images
 # compact airframe textures
 import cv2
 for n in('basecolor','normal','roughness','metallic'):

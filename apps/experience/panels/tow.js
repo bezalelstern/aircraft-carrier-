@@ -2,6 +2,7 @@
 import { box } from '../obstacles.js'
 import * as THREE from 'three'
 import { $ } from './ui.js'
+import { TUG } from '../shapes.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
@@ -132,7 +133,7 @@ export function towPanel(app) {
     // Is there room for the bar, and for a tractor at its end?
     const line = [tow.footprint(craft)],
       end = tow.berth(craft, free[0]),
-      block = obstacleAt([...line, box(end.x, end.z, end.heading, free[0].back, 1.85, 0.95)], craft)
+      block = obstacleAt([...line, box(end.x, end.z, end.heading, free[0].back, TUG.front, TUG.half)], craft)
     if (block) return towState('idle', `No room for a tractor: ${block} is in front of the nose.`)
     // Back up to the bar in a straight line, as long as there is room for it.
     const run = (t, d) => [3, 1.5, 0].filter((k) => k <= d).map((k) => tow.berth(craft, t, k))

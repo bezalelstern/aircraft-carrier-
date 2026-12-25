@@ -2,6 +2,9 @@
 // wheels. Everything in front of them follows from it: the nose wheels, the bar that
 // is fixed to them, the hook at its end and the tractor. The same table read
 // backwards is a push back, so an aircraft returns exactly to where it came from.
+export const LENGTH = 6, // Nose axle to tractor hook. The Navy bar comes in four lengths
+  TOW_SPEED = 2,
+  TOW_REVERSE = 1.2
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 // base: nose axle ahead of the main wheels. bar: its length. hook: x of the tractor

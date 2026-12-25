@@ -23,7 +23,7 @@ A task waits as long as a task number in its `waits` is not done. The page works
 
 ## Topics and agents
 
-The board is ordered by topic. Each topic has sub-topics, and each sub-topic has an agent with a model and an effort that Bezalel sets in the page. `agents/<id>`: `topic`, `topicOrder`, `name`, `order`, `stages`, `brief`, `model` (`fable`, `opus`, `sonnet`, `haiku`), `effort` (`low`, `medium`, `high`, `xhigh`, `max`). Only Bezalel changes `model`, `effort` and `brief`.
+The board is ordered by topic. Each topic has sub-topics, and each sub-topic has an agent with a model and an effort that Bezalel sets in the page. `agents/<id>`: `topic`, `topicOrder`, `name`, `order`, `stages`, `brief`, `areas`, `model` (`fable`, `opus`, `sonnet`, `haiku`), `effort` (`low`, `medium`, `high`, `xhigh`, `max`). Only Bezalel changes `model`, `effort` and `brief`.
 
 A task belongs to the agent in its field `agent`, otherwise to the agent that lists its `stage`. A new task gets `agent`.
 
@@ -32,6 +32,10 @@ A task belongs to the agent in its field `agent`, otherwise to the agent that li
 ## The flight deck in the installed app
 
 Some views, such as the page installed as an app, do not run one artifact inside another. The page then shows its own copy of the flight deck from `deck/`. After every update of the flight deck page, publish the same files under `deck/` in this artifact (`publish_files`, mode `patch`) and set `system/environment.deck` to the commit. Until then the page says that its copy is behind. Reviews show a button that opens the version in its own window.
+
+## The Map screen
+
+`map/index.html` in this artifact is the deck map of `apps/deck`. After a change there, run `node tools/deck-page.mjs` and publish `Ocean/dist/Ford-Deck-Map.html` as `map/index.html` (`publish_files`, mode `patch`).
 
 ## A review
 
@@ -45,9 +49,12 @@ Some views, such as the page installed as an app, do not run one artifact inside
   "at": 1798120000000, "status": "open", "tasks": ["401"],
   "changes": ["What is new, one point each", "What to look at", "What is still missing"],
   "checks": [{"name": "Tests on GitHub", "state": "passed", "detail": "optional"}],
-  "model": "crane", "now": "Q02", "old": "Q01"
+  "model": "crane", "now": "Q02", "old": "Q01",
+  "contains": [], "conflicts": [], "paths": ["Simulation/Web/crane.js"]
 }
 ```
+
+- `contains`, `conflicts` and `paths` come from `node tools/chain.mjs` on the pushed branch, after `git fetch origin '+refs/heads/*:refs/remotes/origin/*'`. Copy them as printed, and `commit` too. They are needed for every review.
 
 - `state` of a check is `passed`, `failed` or `open`. Say in `detail` what did not run on GitHub. A failed check blocks the approval.
 - Open a pull request first, so that the browser tests are done before the review.
@@ -58,13 +65,23 @@ Some views, such as the page installed as an app, do not run one artifact inside
 
 A round in `models`: `id`, `file`, `bytes`, `triangles`, `draws`, `summary`, `state` (`main`, `review` or `old`), and for aircraft `rig`. `paint` is a second GLB that holds the materials, as for the air wing. The model has `name`, `order`, `kind` (`ship`, `aircraft` or `tractors`) and `rounds`, newest first. A new kind of rig needs code in `apps/dashboard/rigs.js`.
 
+## Chains of rounds
+
+A round that stands on another round that is not merged contains it. The page then shows one card for the whole chain, and its approval covers every round in it: `decisions.covers` lists them as `{review, branch, commit}`. An older version of a round inside a chain blocks the approval.
+
+- Start from `main` when the task allows it. Stand on an open round only when the task needs it.
+- Before the start, compare the files of the task with `paths` of every open review and with `writes` of every running task. If they meet and the task does not need that round, wait. The page does not start an agent whose `areas` (folders or files in `agents/<id>`) meet them.
+- A review in `conflicts` with `main` cannot be approved. The page offers to let an agent update it. While another review that is in conflict with it is being merged, it waits.
+- After each merge the merge agent runs `tools/chain.mjs` for every open review and writes the three fields again, and `commit` stays as it was.
+- An update of a branch changes its commit, so it needs a new `commit` in the review and a new approval.
+
 ## If it was sent back
 
 `decisions` holds a document with `action: "return"` and the reason in `note`. Notes on parts are in `notes`, with model, round and part.
 
 ## Merge agent
 
-A scheduled task without a schedule, "Ford merge agent". The page starts it after an approval. Its rules are in its own prompt: the approved commit only, one merge at a time, green tests, no force push, no conflict solved by itself. It then updates the flight deck page and the task.
+A scheduled task without a schedule, "Ford merge agent". The page starts it after an approval. Its rules are in its own prompt: the approved commit and the rounds it covers, one merge at a time, green tests, no force push, no conflict solved by itself. It then updates the flight deck page and the task.
 
 ## Change the page
 

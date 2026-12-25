@@ -8,6 +8,13 @@ import { deckSound } from '../../Simulation/Web/deck.js'
 import idle from '../../Aircraft/F18F/Viewer/sound/idle.mp3'
 import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
 
+import { createDeck } from './sound/deck.js'
+import diesel from './sound/recordings/diesel.mp3'
+import wind from './sound/recordings/wind.mp3'
+import clang1 from './sound/recordings/clang1.mp3'
+import clang2 from './sound/recordings/clang2.mp3'
+import pipe from './sound/recordings/pipe.mp3'
+
 export function createAudio(button) {
   const audio = { ctx: null, engine: null, deck: null, on: false }
   let loud = null,
@@ -52,6 +59,12 @@ export function createAudio(button) {
     })
     restart = false
   }
+  // How much the flying aircraft covers everything else, 0..1.
+  let jetOver = 0,
+    rotorOver = 0,
+    jetOpen = false
+  audio.over = () => (jetOpen ? Math.max(jetOver, rotorOver) : 0)
+  const near = (d) => (13 / (Math.max(d, 2.5) + 1.5)) ** 0.45
   async function build(c) {
     const [i, j] = await Promise.all(
       [idle.buffer, turbine.buffer].map((b) => c.decodeAudioData(b.slice(0))),
@@ -71,25 +84,95 @@ export function createAudio(button) {
     loud = c.createGain()
     loud.gain.value = level
     pre.connect(end).connect(loud).connect(c.destination)
-    audio.engine = jetSound(c, pre, { idle: i, turbine: j })
-    audio.deck = deckSound(
-      c,
-      audio.engine.bus,
-      audio.engine.noise,
-      audio.engine,
-      true,
+    const names = { idle, turbine, diesel, wind, clang1, clang2, pipe },
+      recordings = { idle: i, turbine: j }
+    await Promise.all(
+      Object.keys(names).map(async (k) => (recordings[k] ||= await c.decodeAudioData(names[k].buffer.slice(0)))),
     )
-    audio.rotor = rotorSound(c, audio.engine.bus, audio.engine.noise)
+    const world = (audio.world = createDeck(c, pre, recordings))
+    // The jet goes out as before, and a part of it comes back from the island and the sea.
+    const jetOut = c.createGain(),
+      far = c.createGain()
+    // Louder than on the pages of the jet alone: here it stands against a whole deck.
+    jetOut.gain.value = 2.1
+    jetOut.connect(pre)
+    far.gain.value = 0.2
+    jetOut.connect(far).connect(world.world.space)
+    const jet = jetSound(c, jetOut, { idle: i, turbine: j })
+    audio.engine = {
+      ...jet,
+      setVolume(v, at) {
+        jetOpen = v > 0
+        jet.setVolume(v, at)
+      },
+      update(s, at) {
+        const e = s.engines.reduce((m, q) => Math.max(m, q.ab > 0.01 ? 0.75 + 0.25 * q.ab : 0.7 * q.dry ** 2.4), 0)
+        jetOver = Math.min(1, near(s.dist) * e * 1.15)
+        jet.update(s, at)
+      },
+    }
+    const deck = deckSound(c, jet.bus, jet.noise, jet, true)
+    let places = {}
+    audio.deck = {
+      ...deck,
+      update(s, at) {
+        places = s.places
+        world.catapult(s.speeds.shuttle, s.speeds.shuttle > 0.4 ? places.cat : null)
+        deck.update(s, at)
+      },
+      // The computed hit stays as the attack, recorded steel gives the weight.
+      hit(name, where, gain = 1, at = c.currentTime, rate = 1) {
+        const rest = world.impact(name, places[where], gain, at, rate, jet.duck)
+        if (rest) deck.hit(name, where, gain * rest, at, rate)
+      },
+    }
+    const rotor = rotorSound(c, jet.bus, jet.noise)
+    audio.rotor = {
+      ...rotor,
+      update(s, at) {
+        rotorOver = Math.min(0.8, near(s.dist) * s.spool * (0.35 + 0.4 * (s.load || 0)))
+        rotor.update(s, at)
+      },
+      hush(at) {
+        rotorOver = 0
+        rotor.hush(at)
+      },
+    }
     clips = await Promise.all(
       [approach, touch, cable].map((bytes) =>
         c.decodeAudioData(bytes.buffer.slice(0)),
       ),
     )
   }
+  // Play frames into a buffer instead of the loudspeaker, for tests and for listening
+  // samples. frame(time) is called 30 times a second of sound.
+  audio.render = async (seconds, frame, rate = 44100) => {
+    const kept = { ...audio },
+      c = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate)
+    audio.reset()
+    audio.ctx = c
+    await build(c)
+    audio.on = true
+    const plan = (k) => {
+      const at = k / 30
+      if (at < seconds)
+        c.suspend(at).then(() => {
+          frame(at)
+          plan(k + 1)
+          c.resume()
+        })
+    }
+    plan(0)
+    const b = await c.startRendering()
+    playing = []
+    Object.assign(audio, { ctx: null, engine: null, deck: null, rotor: null, world: null }, kept)
+    return b
+  }
   button.onclick = async () => {
     button.disabled = true
     try {
       if (!audio.ctx) {
+        button.textContent = 'Preparing…'
         wake()
         audio.ctx = new AudioContext()
         await audio.ctx.resume()

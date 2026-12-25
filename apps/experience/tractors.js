@@ -3,11 +3,11 @@
 // aircraft, the island or other tractors. This is a visualization, not a handling
 // model.
 import * as THREE from 'three'
-import { DECK as deckLayer } from '../../Ocean/carrier.js'
+import { DECK as deckLayer } from '../../Ocean/layers.js'
 import equipment from '../../Ford/Data/Equipment.json'
-import { box } from './obstacles.js'
+import { box, TUG } from './shapes.js'
 import { createMap, findRoute } from './route.js'
-import { TOW_SPEED, TOW_REVERSE } from './tow.js'
+import { TOW_SPEED, TOW_REVERSE } from './haul.js'
 
 export const FRONT = 0.92,
   REAR = 0.965,
@@ -41,7 +41,7 @@ export function createTractors({ gear, supported, changed, links }) {
   const input = { drive: 0, steer: 0 }
   let current = null
 
-  const body = (t, grow = 0) => [box(t.x, t.z, t.heading, t.back, 1.85, 0.95, grow)]
+  const body = (t, grow = 0) => [box(t.x, t.z, t.heading, t.back, TUG.front, TUG.half, grow)]
   // What would stop a tractor on its way from one place to the next?
   function obstruction(old, t, self) {
     const { obstacles, tow } = links,

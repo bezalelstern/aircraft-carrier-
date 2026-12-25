@@ -1,5 +1,5 @@
 """Measure loaded tire clearance on the actual rig, including missed catches,
-and the spray of a wet deck."""
+the spray of a wet deck, and the tires and smoke of the E-2D and MH-60."""
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
@@ -57,6 +57,28 @@ with sync_playwright() as play:
         }""",wet)
         assert samples[0] == samples[2]
         assert [s[0] for s in samples] == [bool(wet),False,bool(wet),False],samples
+    # The other types. The weight presses each tire by 1 to 6 cm, and none hangs in the air.
+    guests = page.evaluate("""() => {
+      const qa=flightQA, out={}, choose=n=>[...document.querySelectorAll('#plane button')].find(b=>b.textContent===n).click()
+      const wet=document.getElementById('mix');wet.value=0;wet.dispatchEvent(new Event('input'));
+      for(const n of ['F/A-18F','E-2D']){
+        choose(n);document.querySelector('#landing').click()
+        const td=qa.td()
+        out[n+' smoke']=[-.1,.3,8].map(s=>{qa.seek(td+s);return qa.smoking()})
+      }
+      qa.seek(30);out['E-2D']=qa.state().guestContact
+      for(const n of ['MH-60R','MH-60S']){
+        choose(n);document.querySelector('#landing').click();qa.seek(10);out[n]=qa.state().guestContact
+      }
+      return out
+    }""")
+    print(guests,flush=True)
+    for name in ('F/A-18F','E-2D'):
+        assert guests[name+' smoke'] == [False,True,False],guests
+    for name,wheels in (('E-2D',4),('MH-60R',4),('MH-60S',3)):
+        assert len(guests[name]) == wheels
+        for loaded,gap,shadow in guests[name]:
+            assert loaded and shadow and -.06 < gap < -.01,(name,guests[name])
     assert not errors,errors
     for case in summary:
         assert case['samples'] > 0 and not case['missing'] and case['worst'] < .01 and case['deep'] > -.01,case

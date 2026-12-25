@@ -1,6 +1,6 @@
 # E-2D Hawkeye and MH-60 Seahawk
 
-Three types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-60S** of HSC-9. Current round: **W04**. The parked models are those of W02, at sea since film round S46. W03 added a full rig for all three types and their exterior lights. W04 adds the tail hook, elevators and main struts of the E-2D and the turning tailplane of the MH-60. Take-offs and landings run in the [integrated viewer](../../apps/experience/README.md#e-2d-and-mh-60).
+Three types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-60S** of HSC-9. Current round: **W05**, with the [shared tires](../Tires/README.md). Apart from the tires the parked models are those of W02, at sea since film round S46. W03 added a full rig for all three types and their exterior lights. W04 adds the tail hook, elevators and main struts of the E-2D and the turning tailplane of the MH-60. Take-offs and landings run in the [integrated viewer](../../apps/experience/README.md#e-2d-and-mh-60).
 
 ![Wing fold in four steps](Previews/E-2D-Wing-Fold.jpg)
 
@@ -14,18 +14,18 @@ Three types of the air wing: **E-2D** of VAW-124, **MH-60R** of HSM-70 and **MH-
 | `Web/AirWing-W02-web.glb` | The same for Three.js, 4.0 MB, needs the meshopt decoder |
 | `Web/E2D-W02-web.glb`, `Web/E2D-rig.json` | E-2D with moving wings and its pose table. 96,426 triangles, 24 draw calls |
 | `Web/E2D-W02-Geometry-web.glb` | The same E-2D without images, with all three numbers. The integrated viewer uses it with the textures of the parked models |
-| `Models/E2D-W04.blend`, `MH60R-W04.blend`, `MH60S-W04.blend` | Rigged, with one property on the root empty for every movement |
-| `Web/*-W04-Geometry-web.glb`, `Web/*-W04-rig.json` | The same for the integrated viewer: geometry without images, and pose tables with spin axes, blade discs and lamps. 97,318, 65,607 and 62,231 triangles |
-| `Web/AirWing-W04-web.glb` | Copy of W02 |
-| Files with W03 | The round before, for comparison |
+| `Models/E2D-W05.blend`, `MH60R-W05.blend`, `MH60S-W05.blend` | Rigged, with one property on the root empty for every movement |
+| `Web/*-W05-Geometry-web.glb`, `Web/*-W05-rig.json` | The same for the integrated viewer: geometry without images, and pose tables with spin axes, blade discs and lamps. 118,406, 84,591 and 76,482 triangles |
+| `Models/AirWing-W05.blend`, `Web/AirWing-W05-web.glb` | Near and light versions with the new tires |
+| Files with W03 and W04 | Earlier rounds. W04 is the source of W05 |
 | `Web/AirWing-Lamps.json` | Lamps for both parked poses of each type |
 | `Source/build.sh` | Rebuilds everything from the source files |
 | `Models/E2D.blend`, `MH60R.blend`, `MH60S.blend`, `AirWing-W01.blend` | Round W01. `E2D.blend` is also the source of W02, because the original download is not stored here |
 
 | Triangles | Near | Light |
 | --- | ---: | ---: |
-| E-2D, wings folded | 41,399 | 8,664 |
-| MH-60R and MH-60S | 36,000 | about 4,580 |
+| E-2D, wings folded | about 47,900 | about 10,600 |
+| MH-60R and MH-60S | about 41,000 | about 6,300 |
 
 Near and light share the origin, pose and textures. The sea viewer swaps them by size on screen: near above 32 pixels per metre, light below 27.
 

@@ -3,23 +3,23 @@
 // are then a tractor with two trailers, which folds up when it is pushed back.
 // The angles in turns() and MAX_* keep it from doing that.
 import * as THREE from 'three'
-import { DECK } from '../../Ocean/carrier.js'
-import { outline, box } from './obstacles.js'
+import { DECK } from '../../Ocean/layers.js'
+import { outline, box } from './shapes.js'
+import { LENGTH, TOW_SPEED, TOW_REVERSE } from './haul.js'
+
+export { LENGTH, TOW_SPEED, TOW_REVERSE }
 
 const D = Math.PI / 180,
   { clamp } = THREE.MathUtils,
   V = (...args) => new THREE.Vector3(...args)
-export const LENGTH = 6 // Nose axle to tractor hook. The Navy bar comes in four lengths
 const MAX_STEER = 68 * D, // nose wheels, of 75 degrees
   MAX_HITCH = 72 * D, // between tractor and bar
   WHEEL_TRACK = 1.6
-export const TOW_SPEED = 2,
-  TOW_REVERSE = 1.2
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 // The tow bar: a fork to both ends of the nose axle, a tube, two small wheels and
 // a ring for the tractor hook. Drawn along +X from the axle.
-function bar() {
+export function bar() {
   const group = new THREE.Group(),
     paint = new THREE.MeshStandardMaterial({ color: '#c79a1e', roughness: 0.55, metalness: 0.1 }),
     steel = new THREE.MeshStandardMaterial({ color: '#53585c', roughness: 0.4, metalness: 0.8 }),

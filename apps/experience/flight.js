@@ -8,18 +8,16 @@ import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { createAid } from './aid.js'
 import { runwaySpray, rubber } from './runway.js'
-import { wheelContact } from './contact.js'
-import { launch } from '../../Simulation/Web/sim.js'
-import { recover } from '../../Landing/Web/recovery.js'
-import { circuit } from './circuit.js'
-import { E2D, MH60, hawkeye, seahawk } from './takeoff.js'
-import { hawkeyeLanding, seahawkLanding, strutAt } from './touchdown.js'
+import { wheelContact, guestContact } from './contact.js'
+import { tireSmoke } from './smoke.js'
+import { createPlans, sample, KT } from './flightplan.js'
+import { E2D, MH60 } from './takeoff.js'
+import { strutAt } from './touchdown.js'
 import placement from '../../Aircraft/Layout/Placement.json'
 
 const V = (...args) => new THREE.Vector3(...args)
 const { clamp, lerp: mix, smoothstep } = THREE.MathUtils,
   D = Math.PI / 180,
-  KT = 0.514444,
   DECK = 20.02
 
 export function createFlight({ model, jet, machinery, audio, supported, night, lights, crafts, env }) {
@@ -74,8 +72,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       .applyAxisAngle(V(0, 1, 0), TRACK[m].a)
       .add(TRACK[m].p)
 
-  const effects = new THREE.Group(),
-    puffs = []
+  const effects = new THREE.Group()
   model.add(effects)
   // Evaluate from absolute playback time so rewind never carries a previous pull.
   function updateWires(S) {
@@ -136,103 +133,15 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       ? null
       : val('ball')
   }
-  const puffT = (() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 64
-    const x = c.getContext('2d'),
-      g = x.createRadialGradient(32, 32, 2, 32, 32, 31)
-    g.addColorStop(0, 'rgba(255,255,255,.8)')
-    g.addColorStop(1, 'rgba(255,255,255,0)')
-    x.fillStyle = g
-    x.fillRect(0, 0, 64, 64)
-    return new THREE.CanvasTexture(c)
-  })()
-  for (let i = 0; i < 14; i++) {
-    const s = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: puffT,
-        color: '#cfd4d6',
-        transparent: true,
-        depthWrite: false,
-      }),
-    )
-    s.visible = false
-    effects.add(s)
-    puffs.push(s)
-  }
-  const contact = wheelContact(model, jet, supported, puffT),
+  const contact = wheelContact(model, jet, supported),
     streaks = rubber(effects),
-    spray = runwaySpray(effects, contact.wheels, puffT)
+    spray = runwaySpray(effects),
+    smoke = tireSmoke(effects)
   effects.visible = false
   effects.traverse((o) => o.layers.set(deckLayer))
 
-  // Conditions the panel can change. Wind is over the deck, in knots.
-  const settings = {
-    catapult: 2,
-    launch: { mass: 26000, wind: 25 },
-    // rough: gusts and swell, 0..1. pass: another number is another set of gusts.
-    hawk: { mass: 23500, wind: 25 },
-    helo: { mass: 9500, wind: 25, type: 'MH60R' },
-    landing: { mass: 19500, wind: 25, aim: 0, off: 0, rough: 0.3, pass: 1, waveAt: null },
-    trap: { mass: 20000, wind: 25, aim: 0, off: 0, rough: 0.3, pass: 1, waveAt: null },
-    touch: { mass: 9000, wind: 25, rough: 0.3, pass: 1 },
-  }
-  const cache = new Map()
-  // The launch bar of the E-2D reaches this much farther ahead of its origin than the
-  // one of the F/A-18F, so it stands that much farther back on the same shuttle.
-  const REACH = E2D.bar - 6.62
-  function solve(mode, s = settings[mode]) {
-    const key = [mode, settings.catapult, ...Object.values(s)].join()
-    if (cache.size > 40) cache.clear()
-    if (!cache.has(key))
-      cache.set(
-        key,
-        mode === 'launch'
-          ? launch({
-              mass: s.mass,
-              wind: s.wind * KT,
-              deckEnd: catapults[settings.catapult].end,
-            })
-          : mode === 'hawk'
-            ? hawkeye({ mass: s.mass, wind: s.wind * KT, deckEnd: catapults[settings.catapult].end + REACH })
-            : mode === 'helo'
-              ? seahawk({ mass: s.mass, wind: s.wind * KT })
-              : mode === 'touch'
-                ? seahawkLanding({ mass: s.mass, wind: s.wind * KT, rough: s.rough, seed: s.pass })
-                : pass(s, mode),
-      )
-    return cache.get(key)
-  }
-  function pass(s, mode) {
-    const r = (mode === 'trap' ? hawkeyeLanding : recover)({
-        mass: s.mass,
-        wind: s.wind * KT,
-        aim: s.aim,
-        off: s.off,
-        rough: s.rough,
-        seed: s.pass,
-        waveAt: s.waveAt,
-        wires: WIRE,
-        half: first.m.half,
-        yc: YC,
-        xs: center.x,
-        lens: LENS,
-      }),
-      S = r.sum
-    // Without a touchdown every later event stays in the future.
-    S.td ??= Infinity
-    // When the wheels would have touched, so that a wave-off changes nothing before it.
-    S.due = Number.isFinite(S.td) ? S.td : s.waveAt == null ? 13.1 : solve(mode, { ...s, waveAt: null }).sum.due
-    if (S.hit != null) {
-      let i = r.hz.length - 1
-      while (i > 0 && !(r.hz[i] > 0)) i--
-      S.let = i / 60
-      S.left = r.run[i]
-      S.leftY = r.hy[i] - YC
-      S.up = r.hz[i]
-    }
-    return r
-  }
+  const gear = { wires: WIRE, half: first.m.half, yc: YC, xs: center.x, lens: LENS },
+    { settings, solve, spot, snapshot, pattern, REACH } = createPlans({ catapults, recovery: TRACK.landing, gear })
 
   // A launch on its own begins with the last metres of taxiing: the director beckons the
   // aircraft over the lowered deflector onto the shuttle. t is 0 when it stops there.
@@ -251,58 +160,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     cat = 2,
     prevT = 0,
     prevRun = null
-  const val = (k, s = t) => {
-    const a = run[k]
-    if (!a) return 0 // the landing has no gear or launch bar travel
-    const x = clamp((s - (run.sum.begin || 0)) * 60, 0, a.length - 1.001),
-      i = Math.floor(x)
-    return mix(a[i], a[i + 1], x - i)
-  }
+  const val = (k, s = t) => sample(run, k, s)
 
-  // Where a solved flight is at one moment, in ship coordinates.
-  function spot(key, s) {
-    const r = solve(key),
-      T = key === 'launch' ? catapults[settings.catapult] : TRACK.landing,
-      i = Math.round(s * 60),
-      x = r.x[i],
-      y = r.y?.[i] || 0 // to port
-    return {
-      x: T.p.x + Math.cos(T.a) * x - Math.sin(T.a) * y,
-      z: T.p.z - Math.sin(T.a) * x - Math.cos(T.a) * y,
-      heading: T.a + (r.yaw?.[i] || 0),
-    }
-  }
-  // The state of a solved flight at one moment, in ship coordinates, for the circuit.
-  function snapshot(key, s) {
-    const r = solve(key),
-      T = key === 'launch' ? catapults[settings.catapult] : TRACK.landing,
-      i = Math.round(s * 60),
-      a = Math.max(0, i - 3),
-      b = Math.min(r.x.length - 1, i + 3),
-      rate = (k) => ((r[k][b] - r[k][a]) * 60) / (b - a),
-      state = {
-        ...spot(key, i / 60),
-        heading: T.a,
-        yaw: r.yaw?.[i] || 0,
-        bank: r.ail ? -r.roll[i] : 0,
-        height: r.z[i],
-        climb: rate('z'),
-        speed: rate('x'),
-        air: r.vair[i],
-        accel: key === 'launch' ? rate('vair') : 0,
-      }
-    for (const k of ['th', 'al', 'thr', 'ab', 'gear', 'flaps', 'hook', 'pitch', 'rudder']) state[k] = r[k]?.[i] || 0
-    state.roll = (r.ail || r.roll)[i] // the ailerons
-    return state
-  }
-  // From this moment of the launch, or from the start of a broken off approach, to
-  // the start of the approach.
-  const pattern = (from, again) =>
-    circuit(again ? snapshot('landing', 0) : snapshot('launch', from), snapshot('landing', 0), {
-      wind: settings.landing.wind * KT,
-      mass: settings.landing.mass,
-      again,
-    })
   // Play a flight as a part of the deck story: nothing on deck is reset.
   function cue(key, own) {
     mode = key
@@ -313,6 +172,39 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     duration = own ? own.seconds : run.x.length / 60
     effects.visible = jet.root.visible = true
     apply()
+  }
+  // The living deck: many aircraft, of which this one flies now. own: its solved flight.
+  function ride(key, own, { number, catapult }) {
+    if (guest) guest = null
+    jet.root.visible = false
+    mode = key
+    if (cats()) TRACK.launch = catapults[(cat = catapult)]
+    TRACK.hawk = { a: TRACK.launch.a, p: at('launch', -REACH, 0, -DECK) }
+    TRACK.trap = TRACK.landing
+    run = own
+    t = begin = 0
+    prevRun = null
+    duration = run.x.length / 60
+    effects.visible = true
+    if (key === 'hawk' || key === 'trap') guest = crafts('E2D')
+    else {
+      jet.number(number)
+      jet.root.visible = true
+    }
+  }
+  function alight() {
+    if (!mode) return
+    mode = null
+    guest = null
+    effects.visible = jet.root.visible = false
+    contact.hide()
+    updateWires(null)
+    updateBall(null)
+  }
+  // The controls of an F/A-18F at one second of a solved launch or landing.
+  function controls(own, s, launching) {
+    const v = (k) => sample(own, k, s)
+    return { gear: v('gear'), main_compress: v('mc'), nose_compress: v('nc'), launch_bar: v('bar'), hook: v('hook'), flaps: v('flaps'), pitch: v('pitch'), roll: v(launching ? 'roll' : 'ail'), rudder: v('rudder'), wing_fold: v('fold') }
   }
   // Hand the aircraft over to the next part of the story, where it is now.
   function leave() {
@@ -448,7 +340,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     let th = val('th')
     // The nose strut of the model does not move, so its wheel stays on the deck instead.
     if (mode === 'trap' && z < 0.3 && t > S.td) th = Math.max(th, Math.asin(-z / 7.14))
-    root.position.copy(at(mode, x, val('y'), z))
+    root.position.copy(at(mode, x, val('y'), z - guest.sink - (DECK - 20)))
     root.rotation.set(val('roll') * (hawk ? 0 : 1), TRACK[mode].a + val('yaw'), th)
     if (mode === 'trap') {
       const clock = t + 40,
@@ -463,15 +355,17 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       )
       updateWires(S)
       updateBall(S)
-      smoke(S, [0, 2.94])
-      loosen(root, Math.max(
+      const free = Math.max(
         1 - smoothstep(t, S.due - 4, S.due - 0.1),
         S.off ? smoothstep(t, S.off, S.off + 3) : 0,
         S.wave != null ? smoothstep(t, S.wave + 0.5, S.wave + 5) : 0,
-      ))
+      )
+      touchdown(S, free, guestContact(guest, supported)(root.rotation.y, free), 2.94, 7.14)
+      loosen(root, free)
       root.updateWorldMatrix(true, true)
       return
     }
+    let free
     if (hawk) {
       const clock = t + 40
       guest.pose(
@@ -480,7 +374,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       )
       machinery.set('deflector_' + cat, 0)
       machinery.set('shuttle_' + cat, val('shut'))
-      loosen(root, smoothstep(t, S.off, S.off + 3))
+      free = smoothstep(t, S.off, S.off + 3)
     } else {
       const lean = clamp(-val('th') * 0.10, -0.03, 0.03) * val('spool')
       guest.pose(
@@ -488,34 +382,58 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
         { rotor_fold: val('fold'), cone: val('cone'), stabilator: mode === 'touch' ? val('stabilator') : val('spool') * (1 - 0.85 * smoothstep(val('vair'), 15, 37)) },
         { turns: val('turns'), tail: val('tail'), sweep: 1.5 * exposure(MH60.rpm) * val('spool'), lean: [lean, clamp(val('roll') * 0.12, -0.03, 0.03) * val('spool')] },
       )
-      loosen(root, mode === 'touch' ? 1 - smoothstep(t, S.beside - 8, S.over) : smoothstep(t, S.lift + 1, S.lift + 6))
+      free = mode === 'touch' ? 1 - smoothstep(t, S.beside - 8, S.over) : smoothstep(t, S.lift + 1, S.lift + 6)
     }
+    guestContact(guest, supported)(root.rotation.y, free)
+    loosen(root, free)
+    touchdown(null)
     updateWires(null)
     updateBall(null)
-    for (const p of puffs) p.visible = false
     root.updateWorldMatrix(true, true)
   }
-  // Tire smoke at touchdown. wheel: metres ahead of the origin and to each side of it.
-  function smoke(S, [ahead, side]) {
-    const weather = env()
-    puffs.forEach((p, i) => {
-      const k = !(t > S.td) ? -1 : t - S.td - Math.floor(i / 2) * 0.035,
-        sd = i % 2 ? 1 : -1
-      p.visible = k > 0 && k < 1.3
-      if (!p.visible) return
-      p.position.copy(at(mode, val('x', S.td) + ahead + Math.floor(i / 2) * 1.7 - k * (2.5 + 0.55 * S.wind), val('y', S.td) + sd * side + Math.sin(i * 7) * k * 0.5, 0.25 + k * 1.1))
-      p.scale.setScalar(0.7 + k * 3.4)
-      p.material.opacity = 0.42 * (1 - k / 1.3) * (1 - 0.85 * weather.wet)
-      p.material.color.setHex(0xcfd4d6).multiplyScalar(1 - 0.8 * weather.night + 0.2 * weather.flash)
+  // What the wheels leave behind when they land: smoke, rubber streaks and spray of a wet
+  // deck. The same for the F/A-18F and the E-2D, with the wheels of each.
+  // side: main wheels to each side of the center line. nose: nose wheels ahead of them.
+  const pressedAt = new WeakMap()
+  function touchdown(S, free, wheels, side, nose) {
+    if (!S || !(t > S.td)) {
+      streaks(null)
+      smoke.hide()
+      if (!S) spray.hide()
+    }
+    if (!S) return
+    const weather = env(),
+      a = TRACK[mode].a,
+      x0 = val('x', S.td),
+      y0 = val('y', S.td)
+    spray(wheels, t, a + val('yaw'), val('vdeck'), weather, S.wind, t - S.td)
+    if (!(t > S.td)) return
+    streaks(at(mode, x0, y0, 0), a + val('yaw', S.td), Math.max(0, val('x') - x0), weather.wet, side)
+    // The nose comes down a little later, or not at all.
+    if (!pressedAt.has(run)) {
+      let i = Math.ceil(S.td * 60)
+      while (i < run.nc.length && !(run.nc[i] > 0.02)) i++
+      pressedAt.set(run, i < run.nc.length ? i / 60 - S.td : Infinity)
+    }
+    const main = [-1, 1].map((k) => ({ x: 0, y: k * side, at: 0, size: 1 })),
+      late = pressedAt.get(run)
+    smoke(t - S.td, {
+      // Of every five puffs one belongs to the nose wheels.
+      wheels: [...main, ...main, { x: nose, y: 0, at: late, size: 0.6 }],
+      track: (s) => val('x', S.td + s) - x0,
+      speed: val('vdeck', S.td),
+      place: (ahead, port) => at(mode, x0 + ahead, y0 + port, 0),
+      wind: S.wind,
+      weather,
     })
   }
 
   function apply() {
     if (mode === 'circuit' || guest) {
       contact.hide()
-      spray.hide()
-      streaks(null)
-      return guest ? flyGuest() : fly()
+      if (guest) return flyGuest()
+      touchdown(null)
+      return fly()
     }
     const S = run.sum,
       L = mode === 'launch',
@@ -548,11 +466,12 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
           S.off ? smoothstep(t, S.off, S.off + 3) : 0,
           S.wave != null ? smoothstep(t, S.wave + 0.5, S.wave + 5) : 0,
         )
-    const weather = env(),
-      heading = TRACK[mode].a + val('yaw')
+    const heading = TRACK[mode].a + val('yaw')
     contact.update(heading, val('mc'), val('nc'), free)
-    spray(t, heading, val('vdeck'), weather, S.wind, L ? t - S.t0 : t - S.td)
-    streaks(L || !(t > S.td) ? null : at(mode, val('x', S.td), val('y', S.td), 0), TRACK[mode].a + val('yaw', S.td), roll_m, weather.wet)
+    if (L) {
+      touchdown(null)
+      spray(contact.wheels, t, heading, val('vdeck'), env(), S.wind, t - S.t0)
+    } else touchdown(S, free, contact.wheels, 1.605, 5.815)
     // The starboard burner lights 0.16 s after the port one. The flash comes from how
     // fast it grows, so that seeking back and forth shows the same picture.
     jet.engines(
@@ -567,25 +486,6 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     )
     updateWires(L ? null : S)
     updateBall(L ? null : S)
-    puffs.forEach((p, i) => {
-      const k = L || S.td == null ? -1 : t - S.td - Math.floor(i / 2) * 0.035,
-        sd = i % 2 ? 1 : -1
-      p.visible = k > 0 && k < 1.3
-      if (p.visible) {
-        p.position.copy(
-          at(
-            mode,
-            val('x', S.td) + Math.floor(i / 2) * 1.7 - k * (2.5 + 0.55 * S.wind),
-            val('y', S.td) + sd * 1.6 + Math.sin(i * 7) * k * 0.5,
-            0.25 + k * 1.1,
-          ),
-        )
-        p.scale.setScalar(0.7 + k * 3.4)
-        // Wet steel makes less smoke, and at night it is not lit.
-        p.material.opacity = 0.42 * (1 - k / 1.3) * (1 - 0.85 * weather.wet)
-        p.material.color.setHex(0xcfd4d6).multiplyScalar(1 - 0.8 * weather.night + 0.2 * weather.flash)
-      }
-    })
     loosen(root, free)
     if (L) {
       machinery.set('deflector_' + cat, 50 * val('jbd'))
@@ -794,13 +694,19 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     settings,
     contact,
     spraying: () => effects.visible && spray.visible,
+    smoking: () => effects.visible && smoke.visible,
     catapults,
     recovery: TRACK.landing,
+    gear,
     solve,
     spot,
     snapshot,
     pattern,
     cue,
+    ride,
+    alight,
+    controls,
+    loosen,
     leave,
     hush,
     shown: () => shown,

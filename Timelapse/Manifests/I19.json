@@ -1,0 +1,24 @@
+{
+  "id": "I19",
+  "parent": "I12",
+  "track": "integration",
+  "date": "2026-12-25T09:02:36.214569+00:00",
+  "summary": "Living deck in 3D from the start: a handler launches, lands, parks, tows and exchanges two waves of aircraft by the rules",
+  "camera": "Front quarter",
+  "source": "Snapshots/I19.html",
+  "image": "Frames/I19.jpg",
+  "frame_sha256": "8c111f627bf2da100addc92f51b394d66e47e66285c03de65fc0a2a7143f336c",
+  "experience": "I19",
+  "ship": "F03",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 47405664,
+  "sha256": "47e212e95a02ebec32c6920488f52d1881f6c23c93263eb21530c458c955b1b5"
+}

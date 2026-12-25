@@ -11,7 +11,7 @@ export function viewPanel(app) {
     cam,
     c,
     model,
-    subject: () => flight.subject(),
+    subject: () => app.liveSubject || flight.subject(),
     pad: () => flight.pad(),
     canvas: api.renderer.domElement,
     tug: () => app.tractors.list.find((t) => t.id === TRACTOR_ID),
@@ -28,6 +28,8 @@ export function viewPanel(app) {
   app.rate = 1
   app.ended = false
   function chase() {
+    if (app.live?.on) return app.chaseLive()
+    app.liveSubject = null
     if (app.story?.on) {
       const s = app.story.state(),
         shot = app.view === 'director' ? app.story.shot() : app.view,
@@ -57,7 +59,7 @@ export function viewPanel(app) {
     director.release()
     app.view = key
     $('framing').value = key
-    c.enabled = !(flight.mode() || app.story?.on) || app.view === 'orbit'
+    c.enabled = !(flight.mode() || app.story?.on || app.live?.on) || app.view === 'orbit'
     mark(['follow', 'pilot', 'side', 'orbit', 'director'].map($), $(key))
     chase()
   }
@@ -118,7 +120,7 @@ export function viewPanel(app) {
     app.seek(x)
   }
   function frameStep(n) {
-    if (flight.mode() && !app.story.on) scrub((Math.round(flight.time() * 30) + n) / 30)
+    if (flight.mode() && !app.story.on && !app.live.on) scrub((Math.round(flight.time() * 30) + n) / 30)
   }
   $('backFrame').onclick = () => frameStep(-1)
   $('nextFrame').onclick = () => frameStep(1)
@@ -126,7 +128,7 @@ export function viewPanel(app) {
     if (e.target.matches('input,select,button') || e.ctrlKey || e.metaKey)
       return
     if (e.key === 'p') app.capture = true
-    if (!flight.mode() && !app.story.on) return
+    if (!flight.mode() && !app.story.on && !app.live.on) return
     if (e.key === ' ') {
       e.preventDefault()
       $('pause').click()

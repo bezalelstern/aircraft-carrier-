@@ -99,6 +99,15 @@ with sync_playwright() as p:
     pg.click('#lists .task:visible >> nth=0'); pg.wait_for_selector('dialog[open]'); shot('task'); pg.keyboard.press('Escape')
     pg.select_option('#by', 'topics')
 
+    # The deck map is a page of its own. It loads once and stays where it was.
+    if (site / 'map/index.html').is_file():
+        assert not js("!!document.querySelector('#screen-map iframe')")
+        pg.click('nav a[href="#map"]'); pg.wait_for_selector('#screen-map iframe')
+        chart = next(f for f in (pg.wait_for_timeout(1500), pg.frames)[1] if f.url.endswith('map/index.html'))
+        chart.wait_for_function("document.querySelectorAll('#log li').length===16"); shot('map')
+        pg.click('nav a[href="#main"]'); pg.click('nav a[href="#map"]')
+        assert js("document.querySelectorAll('#screen-map iframe').length") == 1
+
     pg.goto('http://page.test/index.html?qa#models')
     ready()
     for card in range(js("document.querySelectorAll('#shelf .card').length")):
@@ -127,7 +136,29 @@ with sync_playwright() as p:
         assert js("document.querySelector('.note').textContent.includes('<b>Test</b>')")
     else: print('no part under the pointer')
 
+    # An agent whose files are in an open review waits, and says for what.
+    chained = next((r for r in seed['reviews'].values() if r.get('contains')), None)
+    if chained:
+        pg.click('nav a[href="#main"]'); pg.wait_for_selector('.topic')
+        js("document.querySelectorAll('#topics details').forEach(d=>d.open=true)")
+        panel = pg.locator('details.agent-box', has=pg.locator('[aria-label="Model for Panel and page"]'))
+        assert panel.locator('.agent-set .go').is_disabled() and chained['title'] in panel.inner_text(), panel.inner_text()
     pg.click('nav a[href="#review"]'); pg.wait_for_selector('.verdict')
+    if chained:
+        # The rounds inside a chain have no card of their own. A review that does not fit main cannot be approved.
+        cards = pg.locator('#queue .card'); inner = next(r for r in seed['reviews'].values() if r['branch'] == chained['contains'][0]['branch'])
+        assert not cards.filter(has_text=inner['title']).count() and '2 rounds together' in cards.filter(has_text=chained['title']).inner_text()
+        cards.filter(has_text='Deck sound').click(); pg.wait_for_selector('.stop'); shot('blocked')
+        assert pg.locator('.act .go').is_disabled()
+        pg.click('text=Let an agent update it'); pg.wait_for_selector('#run-note'); assert 'solve the conflicts' in pg.input_value('#run-note'); shot('update'); pg.keyboard.press('Escape')
+        cards.filter(has_text=chained['title']).click(); pg.wait_for_selector('text=This approval also covers'); shot('chain')
+        pg.locator('.verdict .link', has_text=inner['title']).click(); pg.wait_for_selector('text=Part of'); pg.locator('.verdict .link', has_text=chained['title']).click()
+        pg.click('text=Approve 2 rounds'); pg.wait_for_selector('dialog[open]'); shot('approve'); pg.click('dialog .go'); pg.wait_for_timeout(500)
+        d = js('Object.values(STORE.decisions||{})')[0]
+        assert d['covers'] == [{'review': 'i14', 'branch': inner['branch'], 'commit': inner['commit']}], d
+        pg.click('nav a[href="#review"]'); pg.wait_for_selector('.verdict'); js('STORE.decisions={}')
+        assert not cards.filter(has_text=inner['title']).count(), 'a round of an approved chain came back'
+        cards.filter(has_text='Dashboard').first.click()
     pg.wait_for_timeout(1000); shot('review')
     pg.click('text=Approve merge'); pg.wait_for_selector('dialog[open]'); pg.click('dialog .go'); pg.wait_for_timeout(500)
     d = js('Object.values(STORE.decisions||{})'); assert d and d[0]['action'] == 'approve' and len(d[0]['commit']) == 40, d

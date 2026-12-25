@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       tests: ${{ steps.need.outputs.tests }}
+      lanes: ${{ steps.need.outputs.lanes }}
       key: ${{ steps.need.outputs.key }}
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +76,7 @@ jobs:
             *) tests= ;;
           esac
           # A small artifact marks content that passed, so main does not repeat its pull request.
-          content=$(git ls-tree -r HEAD apps Ocean Crew Landing Simulation Aircraft Ford Web config tests tools | grep -vE '\.md$|config/rounds\.json$' | sha256sum | cut -c1-20)
+          content=$(git ls-tree -r HEAD apps Ocean Crew Landing Simulation Aircraft Ford Web config tests tools | grep -vE '\.md$|config/rounds/' | sha256sum | cut -c1-20)
           key="passed-$content-$(echo "$tests" | sha256sum | cut -c1-8)"
           seen=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$key" --jq '[.artifacts[] | select(.expired | not)] | length')
           echo "Browser tests: ${tests:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -84,13 +85,19 @@ jobs:
             tests=
           fi
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          echo "lanes=$(node tools/affected.mjs --lanes $tests)" >> "$GITHUB_OUTPUT"
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
-  browser:
+  # The tests run on up to four machines at the same time.
+  lane:
     needs: fast
     if: needs.fast.outputs.tests != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: ${{ fromJSON(needs.fast.outputs.lanes) }}
     env:
       CHROMIUM: /usr/bin/google-chrome
       TEST_TIMEOUT_MS: '600000'
@@ -107,7 +114,7 @@ jobs:
           node-version: 22
       - name: Build and test
         env:
-          TESTS: ${{ needs.fast.outputs.tests }}
+          TESTS: ${{ matrix.tests }}
         run: |
           npm ci --prefix Ocean
           node Ocean/experience.mjs > /dev/null
@@ -121,16 +128,29 @@ jobs:
             echo "$t $result in $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
           done
           [ -z "$failed" ]
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failed-test-pictures-${{ strategy.job-index }}
+          path: Ocean/dist/*.jpg
+          retention-days: 3
+          if-no-files-found: ignore
+
+  # One result for all of them.
+  browser:
+    needs: [fast, lane]
+    if: always() && needs.fast.outputs.tests != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      TESTS: ${{ needs.fast.outputs.tests }}
+    steps:
+      - run: |
+          echo "Browser tests: ${{ needs.lane.result }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${{ needs.lane.result }}" = success ]
           echo "$TESTS" > tested.txt
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.fast.outputs.key }}
           path: tested.txt
           retention-days: 14
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: failed-test-pictures
-          path: Ocean/dist/*.jpg
-          retention-days: 3
-          if-no-files-found: ignore

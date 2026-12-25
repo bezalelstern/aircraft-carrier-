@@ -1,6 +1,6 @@
 # Mechanics, motions and sounds
 
-24 December 2026, integrated viewer I17, ship F03, F/A-18F G07, air wing W04, tractors Q01, crew C02. "In the viewer" means that it moves or is heard in [apps/experience](../apps/experience/README.md). One row counts each independent moving part of a type. The three MH-60 variants and all copies of an aircraft count once.
+Versions: [config/versions.json](../config/versions.json). "In the viewer" means that it moves or is heard in [apps/experience](../apps/experience/README.md). One row counts each independent moving part of a type. The three MH-60 variants and all copies of an aircraft count once.
 
 | Group | Exists | In the viewer | Missing there |
 | --- | ---: | ---: | --- |
@@ -12,8 +12,8 @@
 | Deck crew clips | 24 | 18 | `idle`, `salute`, turn left and right (2 hands, 2 wands) |
 | Ship in the sea | 6 | 6 | |
 | **Total** | **111** | **84** | **27** |
-| Sounds on `main` | 24 | 22 | Computed landing blow and wire ping. Mixed clips replace them |
-| Sounds in I12, waiting for approval by ear | 13 | 0 | All 13 |
+| Sounds before I12 | 24 | 22 | Computed landing blow and wire ping. Mixed clips replace them |
+| Deck sounds of I12, approved by ear | 13 | 13 | |
 
 ## Ship machinery
 
@@ -71,9 +71,9 @@ The weapon mounts stay at rest in the integrated viewer. They move in the ship v
 | Mixed landing clips: approach, touchdown, cable (3) | Yes |
 | Computed landing blow, wire ping (2) | No, only on the simulation page |
 
-## Sounds in I12, branch `feature/deck-sound`
+## Deck sounds of I12
 
-Wind for each ear, whistling antennas, water along the sides, bow wave, wake, island fans, two F/A-18F at idle, tractor diesels, start unit, chains and tools, shuttle in its slot, recorded steel under the hits, echo from island and sea. See `apps/experience/SOUND.md` on that branch.
+Wind for each ear, whistling antennas, water along the sides, bow wave, wake, island fans, two F/A-18F at idle, tractor diesels, start unit, chains and tools, shuttle in its slot, recorded steel under the hits, echo from island and sea. In the cockpit, a push in the back at both ends of the launch. See `apps/experience/SOUND.md`.
 
 ## Not built anywhere
 

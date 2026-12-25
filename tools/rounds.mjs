@@ -1,10 +1,11 @@
 // Round IDs. A finished round has a manifest in Timelapse/Manifests. A round that a
-// chat is working on has a claim in config/rounds.json on main.
+// chat is working on has a claim, one file for each round in config/rounds/. Two rounds
+// therefore never change the same file.
 //   node tools/rounds.mjs                          latest rounds, open claims, next free IDs
 //   node tools/rounds.mjs claim I14 I13 BRANCH "Short title"
 //   node tools/rounds.mjs check [COMMIT]           used by GitHub. Finished rounds of
 //                                                  COMMIT (origin/main) must be unchanged
-// Push a claim to main by itself, before the work starts.
+// Push the claim to the branch of the round before the work starts. Other chats see it there.
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
@@ -36,18 +37,18 @@ export function problems(manifests, claims, base = null) {
     if (child.has(r.parent)) out.push(`${child.get(r.parent)} and ${r.id} both follow ${r.parent}`)
     else child.set(r.parent, r.id)
   }
-  if (base) for (const m of manifests) if (!base.has(m.id) && !seen.has(m.id)) out.push(`${m.id} is new and has no claim in config/rounds.json`)
+  if (base) for (const m of manifests) if (!base.has(m.id) && !seen.has(m.id)) out.push(`${m.id} is new and has no claim in config/rounds/`)
   return out
 }
 
 const root = new URL('../', import.meta.url),
-  file = new URL('config/rounds.json', root),
+  folder = new URL('config/rounds/', root),
   git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1e8 })
 export function read() {
   const dir = new URL('Timelapse/Manifests/', root)
   return {
     manifests: fs.readdirSync(dir).map((f) => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'))),
-    claims: JSON.parse(fs.readFileSync(file, 'utf8')).claims,
+    claims: fs.readdirSync(folder).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(fs.readFileSync(new URL(f, folder), 'utf8'))),
   }
 }
 export function onMain() {
@@ -62,7 +63,7 @@ function everywhere() {
   const ids = new Set()
   try {
     for (const b of git('for-each-ref', '--format=%(refname)', 'refs/remotes/origin').split('\n').filter(Boolean))
-      for (const id of git('ls-tree', '-r', '--name-only', b, 'Timelapse/Manifests').match(/[^/\n]+(?=\.json)/g) || []) ids.add(id)
+      for (const id of git('ls-tree', '-r', '--name-only', b, 'Timelapse/Manifests', 'config/rounds').match(/[^/\n]+(?=\.json)/g) || []) ids.add(id)
   } catch {}
   return ids
 }
@@ -100,13 +101,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (what === 'claim') {
     if (!title) throw Error('claim ID PARENT BRANCH "Title"')
     if (used.has(id)) throw Error(`${id} is taken. Next free: ${next(id[0], used)}`)
-    const list = [...claims, { id, parent, branch, title, date: new Date().toISOString().slice(0, 10) }],
-      bad = problems(manifests, list)
+    const claim = { id, parent, branch, title, date: new Date().toISOString().slice(0, 10) },
+      bad = problems(manifests, [...claims, claim])
     if (bad.length) throw Error(bad.join('\n'))
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'))
-    data.claims = list
-    fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n')
-    console.log(`Claimed ${id}. Commit config/rounds.json and push it to main by itself.`)
+    fs.writeFileSync(new URL(id + '.json', folder), JSON.stringify(claim, null, 2) + '\n')
+    console.log(`Claimed ${id}. Commit config/rounds/${id}.json and push the branch before the work starts.`)
   } else {
     const parents = new Set(manifests.map((m) => m.parent))
     for (const t of ['model', 'sea', 'integration']) console.log(t.padEnd(12), 'latest', manifests.filter((m) => m.track === t && !parents.has(m.id)).map((m) => m.id).join(', '))
