@@ -75,7 +75,7 @@ export function lightsPanel(app) {
         lit = burning(key, s)
       ;[...seg.children].forEach((b, i) => press(b, s.mode === MODES[i]))
       const left = lenses.filter(([id]) => !s.circuits[id] && id !== 'searchlight').length
-      status.textContent = (s.mode === 'off' ? 'Off' : lit ? 'Lit' : key === 'tractors' && s.level > 0.05 ? 'Lit while one works' : key === 'crew' ? 'Dark until night' : 'Dark until evening') + (left ? `, ${left} circuit${left > 1 ? 's' : ''} off` : '')
+      status.textContent = (s.mode === 'off' ? 'Off' : lit && lamps.hidden(key) ? 'Lit for launch and landing' : lit ? 'Lit' : key === 'tractors' && s.level > 0.05 ? 'Lit while one works' : key === 'crew' ? 'Dark until night' : 'Dark until evening') + (left ? `, ${left} circuit${left > 1 ? 's' : ''} off` : '')
       for (const [id, b] of lenses) {
         press(b, s.circuits[id])
         b.classList.toggle('lit', s.circuits[id] && (id === 'searchlight' ? s.mode !== 'off' : lit))
@@ -99,7 +99,7 @@ export function lightsPanel(app) {
     stepLights() {
       deckLamps.update(lamps.state, env(), cam.fov, works)
       // The evening changes what is lit without a press.
-      const now = MODELS.map(([k]) => +burning(k, lamps.state[k])).join('')
+      const now = MODELS.map(([k]) => +burning(k, lamps.state[k]) + +lamps.hidden(k)).join('')
       if (now !== shown) {
         shown = now
         paint()

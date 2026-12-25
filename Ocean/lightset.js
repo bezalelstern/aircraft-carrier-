@@ -13,6 +13,9 @@ export const AIRCRAFT=['F18F','E2D','MH60R','MH60S']
 const KEY='ford-lights-v1',SPARE=new Set(['searchlight']) // off until someone asks for it
 export function lightset(){
  const state={},heard=new Set()
+ // The rule of a working flight deck, for the living deck of the viewer: between sunset and
+ // sunrise an aircraft on deck is dark. It shows its lights for the launch and the landing.
+ let dark=false
  let store=null
  for(const m in MODELS)state[m]={mode:'auto',level:0,circuits:Object.fromEntries(MODELS[m].map(c=>[c,!SPARE.has(c)]))}
  // Read the saved settings and keep later changes. A private page may refuse storage,
@@ -27,12 +30,15 @@ export function lightset(){
  }
  return {
   state,keep,
+  set dark(on){dark=on},
+  // Does the rule keep an aircraft of this type dark on deck? 'on' and 'off' overrule it.
+  hidden(type){return dark&&AIRCRAFT.includes(type)&&state[type].mode==='auto'},
   mode(model,value){for(const m of model==='all'?Object.keys(MODELS):[model].flat())state[m].mode=value;tell()},
   circuit(model,name,on){state[model].circuits[name]=on;tell()},
   onchange(f){heard.add(f)},
   // Move every model towards its level. auto: 0 to 1, how much the hour asks for light.
   step(auto,k){for(const m in state){const s=state[m],want=s.mode==='auto'?auto:+(s.mode==='on');s.level+=(want-s.level)*k}},
   // For the lamps of one aircraft type. every: strobes flash without running engines.
-  aircraft(type){const {mode,level,circuits:c}=state[type];return {on:level,groups:[+c.position,+c.formation,+c.strobe],every:mode==='on',taxi:c.taxi&&mode!=='off',approach:c.approach&&mode!=='off'}}
+  aircraft(type){const {mode,level,circuits:c}=state[type];return {on:level,parked:dark&&mode==='auto'?0:level,groups:[+c.position,+c.formation,+c.strobe],every:mode==='on',taxi:c.taxi&&mode!=='off',approach:c.approach&&mode!=='off'}}
  }
 }

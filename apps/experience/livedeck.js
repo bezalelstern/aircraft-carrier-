@@ -22,17 +22,22 @@ const D = Math.PI / 180,
   { clamp, smoothstep } = THREE.MathUtils,
   UP = new THREE.Vector3(0, 1, 0)
 const HOT = new Set(['starting', 'ready', 'hold', 'taxi', 'spreading', 'catapult', 'power', 'launch', 'away', 'flight', 'final', 'landing', 'taxi_in', 'stopping'])
+// When an aircraft shows its lights in the dark. The pilot turns them on at full power: that is
+// the salute, and the catapult officer answers it. After a landing they go off with the first roll.
+const SHOWS = new Set(['launch', 'away', 'flight', 'final', 'landing', 'rotor', 'hover', 'guard flight', 'guard']),
+  SALUTE = 4.6 // seconds before the catapult fires
 export const HELO = '613',
   HAWK = '600'
 
-export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machinery, tractors, shadows, changed }) {
+export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machinery, tractors, shadows, lamps, changed }) {
   let on = false,
     t = 0,
     ready = false, // is there anything to play yet?
     news = null,
     decisions = [],
     flights = [],
-    drawn = NaN
+    drawn = NaN,
+    lamped = ''
   const page = createLivePage(map, () => {}, (n) => {
     if (!ready) {
       ready = true
@@ -80,6 +85,13 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   holder.rotation.order = 'YZX'
   const rows = new Map()
 
+  function lit(type, p, id) {
+    if (!lamps.hidden(type) || SHOWS.has(p.state)) return true
+    if (p.state !== 'power') return false
+    const f = flights.find((q) => q.jet === id && q.cat && q.at + 20 > t)
+    return !!f && t > f.at + solve(f).sum.t0 - SALUTE
+  }
+
   // Everything at second t.
   function draw() {
     const f = current()
@@ -104,6 +116,9 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       r.active = HOT.has(p.state)
       r.drawn = flying?.jet !== a.id
       r.p = p
+      // The rigged jet of the flight has its own lamps.
+      r.lit = r.drawn && lit('F18F', p, a.id)
+      if (!r.drawn) flying.lit = lit('F18F', p, a.id)
       r.feet = r.drawn && Math.abs(p.y) < 0.5
       list.push(r)
       if (r.drawn && p.fold < 0.985) open.push(r)
@@ -166,7 +181,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
         gone = p.state === 'away' && t >= a.parts.findLast((q) => q.t0 <= t).t1
       craft.root.visible = !gone
       if (gone) craft.shades.hide()
-      const g = { craft, p, type, id, hot: type === 'E2D' ? HOT.has(p.state) : ['rotor', 'hover', 'guard', 'guard flight'].includes(p.state) }
+      const g = { craft, p, type, id, hot: type === 'E2D' ? HOT.has(p.state) : ['rotor', 'hover', 'guard', 'guard flight'].includes(p.state), lit: lit(type, p, id) }
       if (!gone) guests.push(g)
       if (gone || flying?.jet === id) continue
       const { turned, rate } = spin(a, type)
@@ -307,7 +322,9 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       }
       const soon = flights.find((f) => !f.run && f.from > t && f.from < t + 90)
       if (soon) solve(soon)
-      if (dt || drawn !== t || flying) draw()
+      const rule = ['F18F', 'E2D', 'MH60S'].map(lamps.hidden).join()
+      if (dt || drawn !== t || flying || rule !== lamped) draw()
+      lamped = rule
     },
     draw,
     go(x) {
@@ -347,6 +364,8 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     ids: () => [...page.all.values()].filter((a) => a.kind).map((a) => a.id),
     at: (id) => page.at(id, t),
     guests: () => guests,
+    // Whose lamps are allowed to burn now, for the tests.
+    shows: () => [...[...rows.values()].filter((r) => r.lit).map((r) => r.id), ...(flying?.lit ? [flying.jet] : []), ...guests.filter((g) => g.lit).map((g) => g.id)],
     // For the cameras: an aircraft that is followed, as an object in the scene.
     focus(id) {
       const p = page.at(id, t)

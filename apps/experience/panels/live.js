@@ -12,7 +12,7 @@ const PLANS = { preset: 'day', waves: 2, jets: 8, hawkeye: true, rescue: true, e
 
 export function livePanel(app) {
   const { cam, shadows, play, fleet, squad, jet, audio, machinery, tractors, flight, layout, height, manual, moved, director, choose, modeButtons, stop, model, env, api } = app
-  const live = (app.live = createLiveDeck({ model, jet, flight, crafts: app.crafts, fleet, squad, machinery, tractors, shadows, changed: () => paint(true) }))
+  const live = (app.live = createLiveDeck({ model, jet, flight, crafts: app.crafts, fleet, squad, machinery, tractors, shadows, lamps: app.lamps, changed: () => paint(true) }))
   const plan = { ...PLANS }
 
   // ------------------------------------------------------------ flight plan
@@ -73,6 +73,7 @@ export function livePanel(app) {
   }
   function end() {
     live.stop()
+    app.lamps.dark = false
     Object.assign(flight.settings, settings)
     layout(app.original)
     tractors.reset(true)
@@ -185,18 +186,21 @@ export function livePanel(app) {
     app.clock += dt
     app.stepMasts(dt)
     app.stepLights()
-    live.step(dt, cam)
     const sky = env(),
-      { lamps } = app,
-      set = lamps.aircraft('F18F'),
+      { lamps } = app
+    // From sunset to sunrise.
+    lamps.dark = sky.dusk > 0.35
+    live.step(dt, cam)
+    const set = lamps.aircraft('F18F'),
       f = live.flight(),
       mine = f && !flight.guest()
-    jet.light(mine ? set.on : 0, true, sky, cam.fov, app.clock, true, set.groups)
-    jet.taxi(!!mine && set.taxi && flight.rolling(), dt, sky, cam)
+    jet.light(mine && f.lit ? set.on : 0, true, sky, cam.fov, app.clock, true, set.groups)
+    // Nobody blinds the deck crew at night.
+    jet.taxi(!!mine && set.taxi && !lamps.hidden('F18F') && flight.rolling(), dt, sky, cam)
     jet.indexer(!!mine && set.approach && flight.indexer(), dt, sky, cam)
     for (const g of live.guests()) {
       const own = lamps.aircraft(g.type)
-      g.craft.light(own.on, sky, cam.fov, app.clock, g.hot || own.every, own.groups)
+      g.craft.light(g.lit ? own.on : 0, sky, cam.fov, app.clock, g.hot || own.every, own.groups)
     }
     flight.aid.update()
     paint()
