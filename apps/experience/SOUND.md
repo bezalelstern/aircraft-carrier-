@@ -1,0 +1,72 @@
+# Deck sound
+
+Round I12, 24 December 2026. Before it, the deck was silent unless a jet flew, because all sound ran through the engine volume. Now the deck has its own mixer. Any number of things on it can make a sound, each with a place.
+
+**Status:** steps 0 to 2 of the plan are done and approved by ear: base, living deck, launch. Bezalel listened on 24 December 2026. Approved: catapult 2, bow, island, deck edge, tractor, engine start. Sent back: the hit at the end of the catapult (he did not like it, on deck and in the director's cut) and the blow in the cockpit (too weak). Both were changed, and at 19:42 he chose version A of each, which is what the code plays. The director's cut with it was not rated again.
+
+The first version of that hit was recorded steel at half speed over a deep blow with a long echo. It stayed at its peak for more than a second. Now it is over after about 0.3 s. In the cockpit the two pushes stand 8 to 12 dB above the engines, before it was 1 and 5 dB.
+
+## What is heard
+
+| Sound | Made from | Follows | Based on |
+| --- | --- | --- | --- |
+| Wind over the deck, one voice for each ear | Recording of strong wind, computed buffeting | Ship speed, weather, height, shelter behind the island, direction of the head | Estimate |
+| Whistling antennas | Computed | Strong wind only | Estimate |
+| Water along both sides, bow wave, wake | Computed | Ship speed, weather, distance to the edge. The deck hides it until the edge is near | Estimate |
+| Fans at the foot of the island | Computed | Distance | Estimate |
+| Two F/A-18F at idle, on and behind catapult 2 | The engine recordings of the jet page | Viewing angle: whine in front, exhaust behind | They are the aircraft whose strobes flash in this layout |
+| Tractors, the three nearest | Recording of a marine diesel | Speed, acceleration, towing. T1 and T6 wait with a running engine during flight operations | The tractor has a diesel. Tone and the two waiting ones are estimates |
+| Start unit beside an aircraft that starts its engines | Computed gas turbine | Engine speed in the deck story | The tractors carry MSU-200 type start units. Tone is an estimate |
+| Chains, tools, a hatch | Recorded metal hits | People within 70 m, when no jet covers them | Estimate |
+| Launch: shuttle in its slot | Computed | Shuttle speed | The Navy names the noise of the shuttle as what remains without steam |
+| Launch: deflector, launch bar, holdback | The computed attack of before, with recorded steel and a deep blow | Event times of the flight model | Same |
+| Launch: stop of the shuttle | Computed: a short dull blow and the falling growl of the motor | Same | The motor itself brakes the shuttle on this ship. There is no water brake to crash into. The tone is an estimate |
+| Launch in the cockpit: pull and release | Computed push in the back with a rattle. The engines drop for a tenth of a second, and it goes past the limiter | Same | Estimate, made stronger at Bezalel's request |
+| Echo from the island and the sea | Computed | Every hit and the flying jet | Estimate |
+
+The Ford has electromagnetic catapults, so there is no steam in any sound.
+
+The engine, afterburner, touchdown and wire are the ones of before. The jet is 6.4 dB louder in this viewer, because it stands against a whole deck now.
+
+## How it works
+
+| File | Contents |
+| --- | --- |
+| `sound/bank.js` | Loops and hits. Recordings are cut into overlapping pieces, so no repeat is noticed |
+| `sound/world.js` | The mixer: distance, delay at 343 m/s, left and right, dulling, up to 24 voices at once, echo |
+| `sound/deck.js` | What sounds where, from the state of the scene |
+| `sound/recordings/` | Five short recordings, 0.2 MB, with [sources and licenses](sound/recordings/SOURCES.md) |
+
+- `index.js` calls `hearDeck()` once per frame.
+- A jet at power pushes the bed down, as it covers it on a real deck. Hits are not pushed down.
+- `Simulation/Web/deck.js` and `Aircraft/F18F/Viewer/sound.js` are unchanged. Other pages use them.
+- `audio.render(seconds, frame)` plays the page into a buffer. The test and the listening samples use it.
+
+## Measured
+
+| Place or moment | Level |
+| --- | ---: |
+| Between the idling jets and the island | -28.5 dB |
+| At the island | -30.4 dB |
+| At the port edge | -31.0 dB |
+| Deck with parked aircraft only | -33.6 dB |
+| Launch seen from the deck: idle | -25.7 dB |
+| Launch: end of the stroke | -12.4 dB |
+
+RMS of the output, volume at 100%. The real range is far larger. The sound takes about 1 s to prepare on the test machine and 0.13 ms per frame.
+
+## Limits
+
+- **Not heard by the author.** Claude measures level, spectrum and timing. Whether it sounds right needs a person.
+- No recording was made on a carrier.
+- Lifts, barricade, deflectors moved by hand, announcements and voices are silent. Landing has only the new echo and bed.
+- Pause fades everything out. Slow motion keeps the bed at normal pitch.
+- Not tested on a real phone or with headphones.
+
+## Check
+
+```sh
+python3 tests/sound.py
+```
+
+It renders fixed scenes and checks that the deck is never silent, that places differ, that a launch rises at least 10 dB, that the stop of the shuttle is heard on time, that nothing clips and that no more than 24 voices play.

@@ -1,0 +1,24 @@
+{
+  "id": "I12",
+  "parent": "I18",
+  "track": "integration",
+  "date": "2026-12-24T17:44:00.010870+00:00",
+  "summary": "Living deck and launch sound",
+  "camera": "Deck",
+  "source": "Snapshots/I12.html",
+  "image": "Frames/I12.jpg",
+  "frame_sha256": "2157ee3f65fdc9cfd2fffc516df02d2d213c30e40a5a183a7c4504687c8752b8",
+  "experience": "I12",
+  "ship": "F02",
+  "equipment": "Q01",
+  "aircraft": "G07",
+  "airwing": "W03",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 46649380,
+  "sha256": "275d71b04603557fcb28a9ac7292b9232069932acb85a153ff5811b9327e3bf0"
+}

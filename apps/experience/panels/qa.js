@@ -6,12 +6,21 @@ const D = Math.PI / 180
 
 export function qaPanel(app) {
   const {
-    model, cam, env, squad, jet, audio, machinery, flight, manual, director, choose, playStory, stop,
+    model, cam, c, env, squad, jet, audio, machinery, flight, manual, director, choose, playStory, stop,
     start, seek, tractors, tow, story, people, crowd, tugPoint, job,
   } = app
 
   if (location.search.includes('qa'))
     window.flightQA = {
+      audio,
+      // Put the camera at a place on the ship, looking at another.
+      stand(from, to) {
+        const [p, q] = [from, to].map((v) => model.localToWorld(V(...v)))
+        cam.position.copy(p)
+        c.target.copy(q)
+        cam.lookAt(q)
+        cam.updateMatrixWorld()
+      },
       start,
       choose,
       stop,
@@ -44,6 +53,7 @@ export function qaPanel(app) {
         contact: flight.contact.wheels.map((w) => [w.loaded, w.gap, w.mesh.visible]),
         slide: machinery.parts['shuttle_' + flight.catapult()].value,
         audio: audio.ctx?.state,
+        sound: audio.world?.state(),
         parts: Object.fromEntries(
           Object.values(machinery.parts).map((p) => [p.id, p.value]),
         ),

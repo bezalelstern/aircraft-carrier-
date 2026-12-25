@@ -28,7 +28,7 @@ The rail on the right has one button for each subject and opens a drawer with it
 | Lights | [Lights of every model](LIGHTS.md): ship, F/A-18F, E-2D, MH-60R, MH-60S, tractors and deck crew, each automatic, on or off, and each circuit by itself |
 | Scene | [People on deck](#people-on-deck): 60, 25 or none. Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
-Sound starts muted and requires a user gesture. Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
+Sound starts muted and requires a user gesture. What is heard, and what it is based on: [Deck sound](SOUND.md). Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
 
 ## E-2D and MH-60
 
@@ -64,7 +64,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | File | Contents |
 | --- | --- |
 | index.js | Puts the parts together, and one step of the scene |
-| panels/ | One file per part of the panel: view (camera, photo), flight, story, jet, airwing (parked E-2D and MH-60), deck (lifts, catapults, wires), masts (radars, antennas, searchlight), crew, lights, tow (tractors), dock (rail, drawer, frame counter), qa (test hooks) and ui (small helpers). They share one `app` object: `app.name` is a value that changes, or a function of a panel that starts later |
+| panels/ | One file per part of the panel: view (camera, photo), flight, story, jet, airwing (parked E-2D and MH-60), deck (lifts, catapults, wires), masts (radars, antennas, searchlight), crew, lights, tow (tractors), sound (who is heard), dock (rail, drawer, frame counter), qa (test hooks) and ui (small helpers). They share one `app` object: `app.name` is a value that changes, or a function of a panel that starts later |
 | camera.js | Camera transforms, cockpit look and event-based cuts |
 | contact.js, runway.js | Wheels on the deck, spray, rubber marks |
 | lens.js | Optional screen effects after rendering |
@@ -86,6 +86,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | crew.js | The people on deck: places, tasks, launch script, stepping aside. The figures come from [Crew](../../Crew/README.md) |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
+| sound/ | The sounds of the deck itself: [Deck sound](SOUND.md) |
 
 For these controls the shared renderer gained small additions: `override` on the parked aircraft groups (hide or lower one), `release` and `restore` for single tractors, and `stand` to hold a camera aboard. The standalone ocean viewer behaves as before.
 

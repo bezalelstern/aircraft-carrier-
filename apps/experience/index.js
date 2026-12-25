@@ -26,6 +26,7 @@ import { mastsPanel } from './panels/masts.js'
 import { towPanel } from './panels/tow.js'
 import { lightsPanel } from './panels/lights.js'
 import { dockPanel } from './panels/dock.js'
+import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
 import { livePanel } from './panels/live.js'
 
@@ -151,6 +152,7 @@ registerExperience(async (api) => {
   // The rigged jet stands in for one parked F/A-18F while it is under control.
   const manual = { spot: null, at: null, values: {}, target: {}, lights: false, groups: [1, 1, 1], indexer: null }
   app.cleared = new Set()
+  app.shownJets = new Map()
   // Aircraft that were towed away from their spot: spot -> {x, z, heading in degrees}
   const moved = new Map()
   app.parked = null // E-2D and MH-60 under control
@@ -169,6 +171,7 @@ registerExperience(async (api) => {
           dy: height(r.at.x, r.at.z),
           pose: map === jets ? moved.get(r.spot) : undefined,
         })
+    app.shownJets = jets
     fleet.override(jets)
     squad.override(wing)
     shadows.redraw()
@@ -352,10 +355,11 @@ registerExperience(async (api) => {
   lightsPanel(app)
   livePanel(app)
   dockPanel(app)
+  soundPanel(app)
 
   const {
     director, grade, choosePlane, paintStory, paintFlight, chase, choose, stop, release, poseManual,
-    hearManual, listOthers, hearParked, stepMasts, stepLights, crowd, job, listTow, dropTow, work, paintTug,
+    hearManual, listOthers, hearParked, stepMasts, stepLights, hearDeck, crowd, job, listTow, dropTow, work, paintTug,
   } = app
 
   machinery.set('deflector_2', getDeck() === 'flight' ? 50 : 0)
@@ -407,6 +411,7 @@ registerExperience(async (api) => {
         hearManual(quiet, s.v, s.engines > 0.05)
       }
     }
+    hearDeck(dt, paused || !!s.fault)
   }
   function tick(dt, paused, advanced = false) {
     if (app.live.on) return app.stepLive(dt, paused)
@@ -491,6 +496,7 @@ registerExperience(async (api) => {
       c.target.add(shift)
       cam.lookAt(c.target)
     }
+    hearDeck(dt, paused)
   }
 
   return {

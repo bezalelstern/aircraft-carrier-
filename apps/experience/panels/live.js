@@ -213,6 +213,7 @@ export function livePanel(app) {
         flight.hush(cam)
       }
     }
+    app.hearDeck(dt, paused || app.rate > 4)
   }
 
   Object.assign(app, { startLive: start, endLive: end, stepLive: step, chaseLive: chase })
