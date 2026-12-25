@@ -112,6 +112,9 @@ _w('Island Number','Marking White','Island',(.56,.55,.53),'photos 7694413 and 76
 _w('Island Warning','Marking Yellow','Island',(.40,.27,.13),'photos 7694413 and 7694418: warning text faded to tan');M['Island Warning']=('P',)+M['Island Warning'][1:]
 M['Anchor Gold']=('P',(.36,.235,.055),.5,0,'est, gold anchors in photos from 2017, 2023 and 2026')
 M['Rusted Steel']=('P',(.205,.088,.040),.85,0,'photo 7694412, lift guides')
+M['Hangar White']=('P',(.52,.52,.49),.55,0,'est, F04: light paint of walls, beams and overhead in public hangar photos')
+M['Hangar Deck']=('N',(.105,.108,.112),.75,0,'est, F04: dark working deck of the hangar')
+M['Hangar Light']=(None,(.82,.82,.78),.4,0,'est, F04: overhead lamps, lit by the viewer')
 _build=build
 def build(name):
  m=bpy.data.materials.get(name)

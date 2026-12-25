@@ -20,7 +20,7 @@ for o in s.objects:
  for seq,field,n,dtype in [(m.vertices,'co',3,'f'),(m.loops,'vertex_index',1,'i'),(m.polygons,'loop_total',1,'i')]:
   a=np.empty(len(seq)*n,dtype=dtype);seq.foreach_get(field,a)
   h.update(a.tobytes())
- data[uid]=dict(name=o.name,mesh=h.hexdigest(),matrix=np.round(np.array(o.matrix_world)[:3],5).ravel().tolist(),faces=len(m.polygons),color=list(o.color),group=o.users_collection[0].name,replaces=o.get('tl_replaces',''))
+ data[uid]=dict(name=o.name,mesh=h.hexdigest(),matrix=np.round(np.array(o.matrix_world,dtype=float)[:3],5).ravel().tolist(),faces=len(m.polygons),color=list(o.color),group=o.users_collection[0].name,replaces=o.get('tl_replaces',''))
  if tuple(o.color)==(1,1,1,1):
   c=o.users_collection[0].name[:2]
   o.color=(*{'02':(.18,.21,.25),'03':(.11,.14,.17),'04':(.15,.19,.23)}.get(c,(.44,.51,.57)),1)

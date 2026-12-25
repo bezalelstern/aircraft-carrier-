@@ -24,7 +24,27 @@ After a change in the handler, its rules or `Map.json`, record the day again. `t
 | Others with open wings | Up to three rigged doubles with the same geometry, the closest to the camera first. The rest are light copies with open wings |
 | E-2D 600 and MH-60S 613 | Their rigged models whenever they do something |
 | Tractors, tow bars, lifts, deflectors, shuttles, wires | From the plan |
-| People | Those around the deck step aside for whatever moves. The launch crew goes to the catapult in use |
+| People | 74, from the plan. See below |
+| Below deck | `apps/deck/hangar.js` fills the minutes while a lift is down. See below |
+
+## People
+
+`apps/deck/people.js` plans where everybody walks, after the handler and from its movements. Nobody has to jump aside, because everybody knows what comes: a place is given up nine seconds before something needs it, the way there goes around everything that stands or moves at that time, and they come back when the place is free again. They keep out of the catapults that fire, the landing area during a recovery, raised deflectors, lifts from the horn on, the exhaust and the propellers.
+
+- Two launch crews: one for the bow, one for the waist. They walk from catapult to catapult. Director and holdback man meet each aircraft when it rolls onto the catapult. At the waist each catapult has its own, because two aircraft can arrive at once.
+- `posts.js` lists the jobs, `follow.js` turns the plan into steps, turns and signals. Every pose is a function of the second.
+- `tests/people.test.mjs` looks at the drawn steps of the recorded day and of a plan that is still being decided: nobody inside an aircraft or a tractor, off the deck, or in the way, and nobody jumps.
+- A person who would come too late is left out. In the recorded day that is one holdback man, once.
+
+## Lights in the dark
+
+With **Lights → Auto** an aircraft on deck is dark from sunset to sunrise, parked, towed or taxiing. The pilot turns the lights on at full power, 4.6 s before the catapult fires: that is the salute, and the catapult officer answers it. After a landing they go out when the aircraft starts to roll. **On** shows all lights as before. The time of 4.6 s follows the launch script of the crew, no source gives it. The quiet deck without the living deck is unchanged.
+
+## Below deck
+
+The hangar is ship round [F04](../../Docs/Ford-F04.md). While a lift is down: chains off, the broken aircraft is towed in nose first and to the left, the ready one is pushed out tail first from the right, chains on. That takes 231 of the 300 s of the rulebook. Beside the forward lift the crew then takes the broken aircraft away and brings the next ready one, so this lift can work twice a day. The other two work once. Two cameras belong to it, **Hangar** and **Hangar opening**, and Auto uses them.
+
+`tests/hangar.test.mjs` checks the whole choreography for contact with the frame, the walls, and each other.
 
 - Hours without movement are skipped, and the player says so. After the last aircraft the day starts again.
 - The sea runs at most at double speed, however fast the deck runs. Above 4× there is no sound.
@@ -32,9 +52,9 @@ After a change in the handler, its rules or `Map.json`, record the day again. `t
 
 ## Limits
 
-- The launch crew appears at the next catapult, it does not walk there. Nobody walks in front of a tractor or a taxiing aircraft.
+- Nobody walks beside a towed aircraft, and nobody is seen in the hangar. The tractors there have no drivers, as on deck.
+- People keep clear of aircraft and machines, but two of them may pass closely.
 - Aircraft that wait with running engines show no heat or nozzle movement. Only the one that launches has an afterburner.
-- Lights on deck are not dark while taxiing at night, as they would be in service.
-- An aircraft that goes below disappears at the bottom of the lift. There is no hangar.
+- Speeds, places and the order of the work below deck are estimates.
 - A light copy and a rigged double differ slightly when one replaces the other.
-- About as many triangles as a single launch before (5.5 million at the most). Not measured on a real graphics card or phone.
+- About 2% more draw calls and 3% more triangles than round I19 at a launch (1,848 and 6.1 million). Not measured on a real graphics card or phone.

@@ -16,6 +16,7 @@ export function viewPanel(app) {
     canvas: api.renderer.domElement,
     tug: () => app.tractors.list.find((t) => t.id === TRACTOR_ID),
     person: (id) => links.people?.spot(id),
+    bay: () => app.liveBay,
   })
   const grade = lens(api.renderer)
   app.quality = innerWidth < 720 ? 'mobile' : 'cinema'

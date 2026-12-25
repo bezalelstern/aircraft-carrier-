@@ -133,7 +133,7 @@ function update(t,dt,elapsed,jump=false){
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
  for(const type of AIRCRAFT){const {on,parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(type==='F18F'?on:parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
- lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),time:t,pixels:scale,storm})}
+ lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
 let arrange
 async function start(){
  const model=await carrier(renderer)

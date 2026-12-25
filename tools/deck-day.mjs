@@ -21,7 +21,7 @@ export async function record({ runHandler, map }) {
       }
       day.decisions.push(...n.decisions)
       day.flights.push(...n.flights)
-      Object.assign(day, { values: n.values, zero: n.zero, report: n.report })
+      Object.assign(day, { rides: n.rides, values: n.values, zero: n.zero, report: n.report })
       if (n.done) done()
     }, true),
   )

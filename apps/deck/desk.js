@@ -31,7 +31,7 @@ export function createDesk(map) {
 // The handler, a little at a time, so that the page can play what is decided already.
 // tell(news) gets {handler: number of this run, tracks: new parts, decisions: new ones,
 // flights: launches and landings that a viewer can solve again, people: new ways and tasks of
-// everybody on deck (people.js), values, sure: seconds up to which all is decided, zero, done, report}.
+// everybody on deck (people.js), rides: all exchanges by lift, values, sure: seconds up to which all is decided, zero, done, report}.
 // whole: plan the people at the end, with everything known. The result is then the same every time.
 export function runHandler(map, options, number, tell, whole = false) {
   const h = createHandler(map, options),
@@ -58,7 +58,7 @@ export function runHandler(map, options, number, tell, whole = false) {
       ...h.landings.slice(flown[1]).map((l) => ({ jet: l.jet, key: l.type === 'E2D' ? 'trap' : 'landing', pass: l.pass, at: l.t0, from: l.t0, td: l.td })),
     ]
     flown = [h.launches.length, h.landings.length]
-    tell({ handler: number, tracks, decisions, flights, people: people.tracks(seen), values: h.values(), sure: going ? Math.min(h.sure, people.until) : Infinity, zero: h.firstLaunch, launches: h.launches.length, landings: h.landings.length, done: !going, report: going ? null : h.report() })
+    tell({ handler: number, tracks, decisions, flights, people: people.tracks(seen), rides: h.rides, values: h.values(), sure: going ? Math.min(h.sure, people.until) : Infinity, zero: h.firstLaunch, launches: h.launches.length, landings: h.landings.length, done: !going, report: going ? null : h.report() })
     if (going) setTimeout(more)
   }
   setTimeout(more)

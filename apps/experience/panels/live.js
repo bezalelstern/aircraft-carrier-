@@ -171,9 +171,10 @@ export function livePanel(app) {
       flies = f?.jet === id
     app.liveSubject = flies ? null : live.focus(id)
     if (flies) return director.aim(app.view, flight.time(), f.key, f.run.sum, app.quality)
-    const p = live.at(id),
-      far = p.y > 30 || ['away', 'guard flight', 'guard'].includes(p.state)
-    director.aim(app.view === 'director' ? (far ? 'ship' : CUTS[look.shot % CUTS.length]) : ['pilot', 'signal', 'marshal', 'officer', 'hook', 'belly', 'gear', 'nose'].includes(app.view) ? 'quarter' : app.view, live.t, 'landing', { td: -99, t0: -99 }, app.quality)
+    const p = live.at(id)
+    app.liveBay = live.bay(id)
+    const far = p.y > 30 || ['away', 'guard flight', 'guard'].includes(p.state)
+    director.aim(app.view === 'director' ? (app.liveBay ? (look.shot % 2 ? 'bay' : 'hangar') : far ? 'ship' : CUTS[look.shot % CUTS.length]) : ['pilot', 'signal', 'marshal', 'officer', 'hook', 'belly', 'gear', 'nose'].includes(app.view) ? 'quarter' : app.view, live.t, 'landing', { td: -99, t0: -99 }, app.quality)
   }
   app.liveSubject = null
   // Dragging the picture takes the camera.

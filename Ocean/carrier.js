@@ -61,6 +61,8 @@ function equipment(scene,anisotropy){
  }
  rebuild()
  group.tractors={
+  // One more set of the same tractor, for places away from the flight deck.
+  copies:count=>copies(all[0],count),
   list:all.map(t=>({id:t.name,position:t.position.clone(),quaternion:t.quaternion.clone()})),
   loose,
   release(id){
@@ -80,6 +82,19 @@ function equipment(scene,anisotropy){
   }
  }
  return group
+}
+// Many of one object, in one draw call for each of its meshes. place(i,matrix), then show(n).
+export function copies(source,count){
+ source.updateMatrixWorld(true)
+ const group=new T.Group(),back=source.matrixWorld.clone().invert(),list=[],M=new T.Matrix4()
+ source.traverse(o=>{
+  if(!o.isMesh||o.isShade||/Chains/.test(o.name))return
+  const m=new T.InstancedMesh(o.geometry,o.material,count);m.frustumCulled=false;m.count=0;m.receiveShadow=true;m.layers.set(DECK)
+  list.push([m,new T.Matrix4().multiplyMatrices(back,o.matrixWorld)]);group.add(m)
+ })
+ return {group,
+  place(i,matrix){for(const [m,own] of list)m.setMatrixAt(i,M.multiplyMatrices(matrix,own))},
+  show(n){for(const [m] of list){m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true}}}
 }
 // Undo integer quantization before baking a world transform into positions.
 function plain(o){
