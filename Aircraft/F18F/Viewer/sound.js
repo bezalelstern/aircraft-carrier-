@@ -24,6 +24,12 @@ export const SPEED=343
 export function jetSound(ctx,out,rec){                    // rec: {idle, turbine} as decoded AudioBuffers
  const R=ctx.sampleRate,G=(v=0)=>{const g=ctx.createGain();g.gain.value=v;return g},F=(type,f,q=.7)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b},S=(b,at=0)=>{const s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.start(0,at);return s}
  const n=Math.round(R*9),B={idle:buffer(ctx,grains(rec.idle.getChannelData(0),R,n,3),.1),turb:buffer(ctx,grains(rec.turbine.getChannelData(0),R,n,5),.1),roar:buffer(ctx,jetNoise(R,9.7,330,1.1,11),.1),burn:buffer(ctx,jetNoise(R,10.9,175,2.1,17),.1),low:buffer(ctx,jetNoise(R,7.3,48,0,23),.1),air:buffer(ctx,jetNoise(R,8.1,620,0,29),.1)}
+ // Optional carrier recording. Preserve the original standalone mix without it.
+ if(rec.exhaust){
+  const flight=rec.exhaust.getChannelData(0)
+  B.roar=buffer(ctx,grains(flight,R,n,41),.115)
+  B.exhaust=buffer(ctx,grains(flight,R,n,89),.1)
+ }
  // master: volume, gentle saturation so small speakers still suggest the deep part, limiter
  const vol=G(0),sat=ctx.createWaveShaper(),lim=ctx.createDynamicsCompressor(),c=new Float32Array(2049);for(let i=0;i<2049;i++){const x=i/1024-1;c[i]=Math.tanh((x+.06)*1.5)/1.5-Math.tanh(.09)/1.5}sat.curve=c;sat.oversample='2x';const dip=G(1)
  Object.assign(lim.threshold,{value:-9});lim.ratio.value=14;lim.knee.value=4;lim.attack.value=.003;lim.release.value=.18
@@ -31,7 +37,7 @@ export function jetSound(ctx,out,rec){                    // rec: {idle, turbine
  const E=[0,1].map(i=>{
   const pan=ctx.createStereoPanner?ctx.createStereoPanner():G(1),del=ctx.createDelay(1.2),air=F('lowpass',16000,.3);air.connect(del).connect(pan).connect(muf)
   const L={};const add=(k,b,...fx)=>{const s=S(B[b],i*3.1+.7),g=G();let p=s;for(const f of fx)p=p.connect(f);p.connect(g).connect(air);L[k]={s,g}}
-  const wf=F('peaking',2600,.8);wf.gain.value=3;add('idle','idle',F('highpass',180));add('turb','turb',wf);add('roar','roar');const bf=F('highshelf',1800);bf.gain.value=3;add('burn','burn',bf);add('low','low')
+  const wf=F('peaking',2600,.8);wf.gain.value=3;add('idle','idle',F('highpass',180));add('turb','turb',wf);add('roar','roar');const bf=F('highshelf',1800);bf.gain.value=3;add('burn','burn',bf);add('low','low');if(B.exhaust)add('exhaust','exhaust',F('lowpass',2400))
   return{pan,del,air,L,ab:0}})
  const wind=G();S(B.air).connect(F('bandpass',520,.5)).connect(wind).connect(muf)
  let V=.7;const to=(p,v,at,k=.06)=>p.setTargetAtTime(v,at,k)
@@ -53,6 +59,13 @@ export function jetSound(ctx,out,rec){                    // rec: {idle, turbine
     to(L.roar.g.gain,k*jet*(1.05*x**2.4*(1-.35*b)),at);to(L.roar.s.playbackRate,.80+.22*x,at)
     const f=b>0?.34+.66*Math.sqrt(b):0;to(L.burn.g.gain,k*jet*1.95*f,at,.05);to(L.burn.s.playbackRate,1.10-.12*b,at)
     to(L.low.g.gain,near*h*(.10*x*x+1.0*f)*(.55+.45*jet),at,.08)
+    if(L.exhaust){
+     // Throttle changes lead the wash. Keep the light-off transient separate.
+     to(L.exhaust.g.gain,k*jet*(.29*x+.92*f),at,.18)
+     to(L.exhaust.s.playbackRate,.65+.27*x+.065*b+i*.009,at,.22)
+     to(L.burn.g.gain,k*jet*1.32*f,at,.06)
+     to(L.low.g.gain,k*(.31*x*x+.86*f)*(.55+.45*jet),at,.12)
+    }
     if(b>.01&&q.ab<=.01&&!s.quiet)pop(q,at,k*(.5+.5*jet));q.ab=b})
   }}
 }

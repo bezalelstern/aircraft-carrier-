@@ -77,6 +77,14 @@ with sync_playwright() as play:
       L.go(B + 30); check(L.at(ride.down).y < -10 && L.bay(ride.down), 'the broken one is not below')
       const z0 = Math.abs(L.at(ride.down).z); L.go(B + 130); check(z0 - Math.abs(L.at(ride.down).z) > 25, 'it is not towed in')
       L.go(B + 200); check(Math.abs(Math.abs(L.at(ride.up).z) - z0) < 0.1, 'the ready one is not on the platform')
+      // On the way down and up the wheels stay on the platform.
+      const top = Q.parts[ride.lift]
+      for (const [id, from] of [[ride.down, ride.t0 + 5], [ride.up, ride.t1 - 15]])
+        for (let s = 0.05; s < 15; s += 0.35) {
+          L.go(from + s)
+          const gap = L.at(id).y * 10.52 / 11 + top.value
+          check(L.at(id).state === 'lift' && Math.abs(gap) < 0.01, `${id} is ${gap.toFixed(2)} m off the lift at ${s.toFixed(1)}`)
+        }
       // The clock runs, steps over hours without movement, and the cameras find something.
       L.go(L.zero + 560)
       for (let i = 0; i < 200; i++) app.tick(0.25, false)

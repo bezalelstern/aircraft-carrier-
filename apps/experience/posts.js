@@ -20,11 +20,12 @@ export const LAUNCH = [
   // Returns the salute, touches the deck and points down the track as the catapult fires.
   { id: 'officer', jersey: 'yellow', label: 'CATAPULT', u: 9.5, v: 10.4, face: 0, rest: 'wait', script: (s) => [
     [-99, 'wait', { loop: 1 }], [s.t0 - 3.35, 'launch'], [s.t0 + 4, 'wait', { loop: 1 }] ] },
-  // Fits the holdback at the nose gear, then runs clear.
+  // Fits the holdback at the nose gear, then runs clear. In a single launch his glove reaches the
+  // wheel (0.91 m). On the living deck he keeps 1.7 m, clear of the outline of the aircraft.
   { id: 'holdback', jersey: 'green', label: 'CATAPULT', u: 6.4, v: -4.9, rest: 'shift', end: [10.5, -9.8], from: 7, at: [10.5, -9.8],
     meet: { before: -1.5, after: 12, end: [10.5, -9.8], rows: [[-99, 'shift', { loop: 1 }], [2, 'jog', { to: [6.1, -1.7] }], [3.9, 'kneel', { from: 1.4, rate: 1.45 }], [5.9, 'jog', { to: [10.5, -9.8] }], [10, 'wait2', { loop: 1 }]] },
     script: (s) => [
-    [-99, 'shift', { loop: 1 }], [0, 'jog', { to: [6.1, -1.7] }], [1.9, 'kneel', { from: 1.4, rate: 1.45 }], [3.9, 'jog', { to: [10.5, -9.8] }], [7.2, 'brace', { loop: 1 }], [s.t0 + 2, 'wait2', { loop: 1 }] ] },
+    [-99, 'shift', { loop: 1 }], [0, 'jog', { to: [6.1, -.91] }], [1.9, 'kneel', { from: 1.4, rate: 1.45 }], [3.9, 'jog', { to: [10.5, -9.8] }], [7.2, 'brace', { loop: 1 }], [s.t0 + 2, 'wait2', { loop: 1 }] ] },
   { id: 'checker port', jersey: 'white', label: 'SAFETY', u: -3.5, v: 9.4, rest: 'hips', script: (s) => [[-99, 'wait2', { loop: 1 }], [5.4, 'thumb'], [s.t0 + 0.6, 'wait2', { loop: 1 }]] },
   { id: 'checker starboard', jersey: 'white', label: 'SAFETY', u: -3, v: -9.4, rest: 'wait2', script: (s) => [[-99, 'wait', { loop: 1 }], [5.8, 'thumb'], [s.t0 + 0.4, 'wait', { loop: 1 }]] },
   { id: 'observer', jersey: 'white', label: 'SAFETY', u: 21, v: -9.8, rest: 'arms', script: (s) => crouch(s, 'arms', 5.6) },

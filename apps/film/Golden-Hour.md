@@ -1,6 +1,6 @@
 # Cinematic Golden Hour
 
-I22 development branch · based on the open I21 film work at `6f5bf1c7e2f6739b3e372a908ce8146ec4659325` (PR #20, which contains #19). The separate close-up crew proposal #21 is independent. Keep the I21 camera and shot list. No sea, aircraft, deck layout, audio, or crew assets need to be replaced.
+I24 development branch · based on I23 at `50167a594b17095e40536b52a75b986d1e7e8b8e` (#23), including the I22 crew integration (#22) and the I21 film work (#20). Keep the I21 camera and shot list. No sea, aircraft, deck layout, audio, or crew assets need to be replaced.
 
 ## Use the preset
 
@@ -35,6 +35,6 @@ The renderer records the preset, degrees, exposure offset and resolved shot sett
 
 ## Evidence and review gates
 
-The isolated controls passed toggling from day, sunset and night, restoration, optional URL activation, switching with Film look, slider inputs and state updates in Chromium. The six targeted Node tests passed. Python controls and grading were smoke-tested with synthetic pixels. The composition studies use I10 ship scenery, the separate pass-21 crew and the I21 lens with the new golden shader, on software WebGL. They do not demonstrate F04, the new PMREM lobe or the complete I22 build. No physical GPU or phone test is implied.
+The isolated controls passed toggling from day, sunset and night, restoration, optional URL activation, switching with Film look, slider inputs and state updates in Chromium. The six targeted Node tests passed. Python controls and grading were smoke-tested with synthetic pixels. The composition studies use I10 ship scenery, the separate pass-21 crew and the I21 lens with the new golden shader, on software WebGL. They do not demonstrate F04, the new PMREM lobe or the complete I24 build. No physical GPU or phone test is implied.
 
-Before promotion, run the integrated build and browser suite against the latest approved parent. Check rigged aircraft and people against the sky at both elevation limits. In the wide shot look for preserved hull contrast, stable reflections and no abrupt haze transitions. Scrub the eight shots, cover the solar disc with the island, compare storm and calm, and confirm restoring Sunset and Home. Review a multi-sample export and device performance. Then update the integration version and generate the genuine I22 timelapse checkpoint from that tested build following Timelapse/README.md. The development claim is reserved, the shared version and completed history remain unchanged. Register the final tested SHA and dependencies in the dashboard for approval.
+Before promotion, run the integrated build and browser suite against the latest approved parent. Check rigged aircraft and people against the sky at both elevation limits. In the wide shot look for preserved hull contrast, stable reflections and no abrupt haze transitions. Scrub the eight shots, cover the solar disc with the island, compare storm and calm, and confirm restoring Sunset and Home. Review a multi-sample export and device performance. Then update the integration version and generate the genuine I24 timelapse checkpoint from that tested build following Timelapse/README.md. The development claim is reserved, the shared version and completed history remain unchanged. Register the final tested SHA and dependencies in the dashboard for approval.

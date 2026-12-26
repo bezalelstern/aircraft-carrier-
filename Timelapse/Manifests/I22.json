@@ -1,0 +1,24 @@
+{
+  "id": "I22",
+  "parent": "I21",
+  "track": "integration",
+  "date": "2026-12-26T21:22:16.191542+00:00",
+  "summary": "People up close: feet on the deck, hands, gaze and kit",
+  "camera": "Follow",
+  "source": "Snapshots/I22.html",
+  "image": "Frames/I22.jpg",
+  "frame_sha256": "612786e8c6106a13660edb0c5a727d23b1e7aa37584e324a12549d7f6be559b8",
+  "experience": "I22",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49005808,
+  "sha256": "5a5c52e74341ee08106065dc8ba9ffe3f495735d943073b8b7497ac4d75bc1ad"
+}

@@ -7,13 +7,13 @@ const D = Math.PI / 180
 
 export function soundPanel(app) {
   const {
-    model, cam, fleet, env, getDeck, audio, flight, director, story, tow, tractors, people,
+    model, cam, fleet, env, getDeck, audio, flight, director, story, tow, tractors, people, jet, manual, flyers,
   } = app
 
   // Everything on deck that makes a sound by itself, once per frame.
   const STANDBY = ['T1', 'T6'], // tractors that wait with a running engine during flight operations
     lastTug = new Map(),
-    ear = { cam: V(), right: V(), ahead: V(), turn: new THREE.Quaternion() }
+    ear = { at: V(), cam: V(), right: V(), ahead: V(), turn: new THREE.Quaternion() }
   function hearDeck(dt, paused) {
     if (!audio.on || !audio.world) return
     model.updateWorldMatrix(true, false)
@@ -53,6 +53,37 @@ export function soundPanel(app) {
       starting: s && s.engines > 0 && s.engines < 1 && s.state === 'starting' ? { x: s.at.x - 2, z: s.at.z + 6, spool: s.engines } : null,
       people: people.places(),
     })
+    hearCrafts(dt, paused, live)
+    // The loudspeaker of the island: metres forward, up and to starboard.
+    const horn = ear.at.set(85, 35, 19).sub(ear.cam),
+      far = horn.length()
+    audio.pa.update(far, horn.dot(ear.right) / Math.max(1, far), paused || (!!flight.mode() && director.active === 'pilot'))
+  }
+
+  // Wing fold, gear, hook, canopy and flaps of every aircraft that is drawn with moving parts.
+  // The sound follows the pose, so a jump of the clock must not sound like a movement.
+  let source = null,
+    second = 0
+  function hearCrafts(dt, paused, live) {
+    const now = live ? 'live' : story.on ? 'story' : flight.mode() || manual.spot,
+      jumped = app.jumped || now !== source || (live && Math.abs(live.t - second - dt) > 0.5)
+    source = now
+    second = live ? live.t : 0
+    app.jumped = false
+    if (jumped || paused || (!live && flight.mode() && app.ended)) audio.mechanisms.reset()
+    if (paused) return
+    const crafts = new Map()
+    if (live) for (const { id, craft } of live.rigged()) crafts.set(id, craft)
+    else for (const craft of [...(flight.mode() || manual.spot || story.on ? [jet] : []), ...Object.values(flyers), ...app.parked.list().map((h) => h.craft)]) crafts.set(craft.root, craft)
+    const mine = director.active === 'pilot' && flight.mode() ? flight.subject().root : null,
+      rows = []
+    for (const [id, craft] of crafts) {
+      if (!craft.root.visible) continue
+      const at = model.worldToLocal(craft.root.getWorldPosition(ear.at)).sub(ear.cam),
+        distance = at.length()
+      rows.push({ id, type: craft.type || 'F18F', pose: craft.values, distance, pan: at.dot(ear.right) / Math.max(distance, 4), inside: craft.root === mine })
+    }
+    audio.mechanisms.frame(rows, dt)
   }
 
   Object.assign(app, { hearDeck })

@@ -30,7 +30,9 @@ export function createFollowers({ rig, catapults, clips }) {
       const r = LAUNCH.find((q) => q.id === act.role),
         T = catapults[act.cat],
         nose = place(T, 4.5, 0),
-        facing = (q) => (r.face === 0 ? atan2(sin(T.a) * act.side, cos(T.a) * act.side) : face(q, nose)),
+        axle = place(T, 6.1, 0),
+        // The man at the nose gear faces the wheels, everybody else the aircraft.
+        facing = (q) => (r.face === 0 ? atan2(sin(T.a) * act.side, cos(T.a) * act.side) : face(q, r.id === 'holdback' && hypot(q.x - axle.x, q.z - axle.z) < 2.5 ? axle : nose)),
         meet = act.what === 'meet',
         base = meet ? act.arrive : act.script,
         rows = meet ? r.meet.rows : r.script({ t0: act.zero }).filter((row, i, a) => (!i || row[0] > a[i - 1][0]) && row[0] >= (r.from ?? -100)),

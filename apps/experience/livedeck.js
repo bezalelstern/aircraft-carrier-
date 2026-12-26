@@ -148,7 +148,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       // The rigged jet of the flight has its own lamps.
       r.lit = r.drawn && lit('F18F', p, a.id)
       if (!r.drawn) flying.lit = lit('F18F', p, a.id)
-      r.feet = r.drawn && (Math.abs(p.y) < 0.5 || below.jets.has(a.id))
+      r.feet = r.drawn && (Math.abs(p.y) < 0.5 || p.state === 'lift' || below.jets.has(a.id))
       list.push(r)
       if (r.drawn && p.fold < 0.985) open.push(r)
     }
@@ -395,7 +395,24 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     // The launch crew: catapult and second of the launch, from the moment it takes its places.
     crew() {
       const f = flights.find((q) => q.cat && t > q.at - 14 && t < q.at + 22)
-      return f && { cat: f.cat, script: t - f.at, side: [...page.people().values()].flatMap((p) => (p.role === 'director' ? p.acts : [])).find((a) => a.what === 'launch' && Math.abs(a.script - f.at) < 1)?.side }
+      return f && { cat: f.cat, script: t - f.at, release: t - f.at - solve(f).sum.t0, side: [...page.people().values()].flatMap((p) => (p.role === 'director' ? p.acts : [])).find((a) => a.what === 'launch' && Math.abs(a.script - f.at) < 1)?.side }
+    },
+    // Aircraft with moving parts that are drawn now, each with the number that it has on this deck.
+    rigged: () => [
+      ...(flying && !flight.guest() ? [{ id: flying.jet, craft: jet }] : []),
+      ...doubles.filter((d) => d.id && d.root.visible).map((d) => ({ id: d.id, craft: d })),
+      ...guests.map((g) => ({ id: g.id, craft: g.craft })),
+    ],
+    // The nose axle of the F/A-18F that stands here, for the man at its gear.
+    axle(at, out) {
+      for (const r of shown) {
+        if (Math.abs(r.at.y - DECK) > 0.5) continue
+        const h = r.heading * D
+        out.copy(nose).applyAxisAngle(UP, h).add(r.at)
+        out.y -= SINK.F18F
+        if (Math.hypot(out.x - at.x, out.z - at.z) < 2.5) return out
+      }
+      return null
     },
     events,
     // How long nothing happened before the last jump of the clock, once.

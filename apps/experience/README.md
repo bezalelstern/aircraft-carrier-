@@ -89,6 +89,8 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
 | sound/ | The sounds of the deck itself: [Deck sound](SOUND.md) |
+| actuators.js | Moving parts of aircraft, from their pose: [Mechanisms](ACTUATORS.md) |
+| deck-pa.js | Loudspeaker calls near the island |
 
 For these controls the shared renderer gained small additions: `override` on the parked aircraft groups (hide or lower one), `release` and `restore` for single tractors, and `stand` to hold a camera aboard. The standalone ocean viewer behaves as before.
 

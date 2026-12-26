@@ -8,6 +8,14 @@ import { deckSound } from '../../Simulation/Web/deck.js'
 import idle from '../../Aircraft/F18F/Viewer/sound/idle.mp3'
 import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
 
+import { deckPA } from './deck-pa.js'
+import announcements from './deck-pa.mp3'
+import { mechanismMixer } from './actuators.js'
+import actuators from './actuators.mp3'
+import fan from './fan.mp3'
+import thrust from './thrust.mp3'
+import props from './props.mp3'
+import blades from './rotor.mp3'
 import { createDeck } from './sound/deck.js'
 import diesel from './sound/recordings/diesel.mp3'
 import wind from './sound/recordings/wind.mp3'
@@ -28,6 +36,7 @@ export function createAudio(button) {
     loud?.gain.setTargetAtTime(v, audio.ctx.currentTime, 0.03)
   }
   audio.reset = () => {
+    audio.mechanisms?.reset()
     audio.rotor?.hush()
     for (const src of playing) src.stop()
     playing = []
@@ -66,8 +75,8 @@ export function createAudio(button) {
   audio.over = () => (jetOpen ? Math.max(jetOver, rotorOver) : 0)
   const near = (d) => (13 / (Math.max(d, 2.5) + 1.5)) ** 0.45
   async function build(c) {
-    const [i, j] = await Promise.all(
-      [idle.buffer, turbine.buffer].map((b) => c.decodeAudioData(b.slice(0))),
+    const [i, j, fanBank, thrustBank, propeller, helicopter, travel, calls] = await Promise.all(
+      [idle, turbine, fan, thrust, props, blades, actuators, announcements].map((b) => c.decodeAudioData(b.buffer.slice(0))),
     )
     // last stage: linear up to 0.7, then a soft knee that never passes 0.95
     const pre = c.createGain(),
@@ -98,7 +107,11 @@ export function createAudio(button) {
     jetOut.connect(pre)
     far.gain.value = 0.2
     jetOut.connect(far).connect(world.world.space)
-    const jet = jetSound(c, jetOut, { idle: i, turbine: j })
+    // The aircraft that flies has cuts of real flights. Those that idle on deck keep the first recordings.
+    const jet = jetSound(c, jetOut, { idle: fanBank, turbine: thrustBank, exhaust: thrustBank })
+    // Beside the engine volume, so that a parked aircraft is heard when it moves something.
+    audio.mechanisms = mechanismMixer(c, pre, travel)
+    audio.pa = deckPA(c, pre, calls)
     audio.engine = {
       ...jet,
       setVolume(v, at) {
@@ -126,7 +139,7 @@ export function createAudio(button) {
         if (rest) deck.hit(name, where, gain * rest, at, rate)
       },
     }
-    const rotor = rotorSound(c, jet.bus, jet.noise)
+    const rotor = rotorSound(c, jet.bus, jet.noise, { propeller, helicopter })
     audio.rotor = {
       ...rotor,
       update(s, at) {
@@ -148,6 +161,7 @@ export function createAudio(button) {
   // samples. frame(time) is called 30 times a second of sound.
   audio.render = async (seconds, frame, rate = 44100) => {
     const kept = { ...audio },
+      out = loud,
       c = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate)
     audio.reset()
     audio.ctx = c
@@ -165,7 +179,8 @@ export function createAudio(button) {
     plan(0)
     const b = await c.startRendering()
     playing = []
-    Object.assign(audio, { ctx: null, engine: null, deck: null, rotor: null, world: null }, kept)
+    Object.assign(audio, { ctx: null, engine: null, deck: null, rotor: null, world: null, mechanisms: null, pa: null }, kept)
+    loud = out
     return b
   }
   button.onclick = async () => {
@@ -179,6 +194,7 @@ export function createAudio(button) {
         await build(audio.ctx)
       }
       audio.reset()
+      if (audio.on) audio.pa?.quiet()
       audio.on = !audio.on
       await (audio.on ? audio.ctx.resume() : audio.ctx.suspend())
       button.setAttribute('aria-pressed', audio.on)
@@ -192,6 +208,7 @@ export function createAudio(button) {
     }
   }
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden) audio.pa?.quiet()
     if (audio.on) document.hidden ? audio.ctx.suspend() : audio.ctx.resume()
   })
   return audio

@@ -2,6 +2,7 @@
 // the graphics card reads the bones from one small texture that is filled in every frame.
 // Model space: metres, +Y up, the person faces +Z, the deck is at y 0.
 import * as T from 'three'
+import { fitKit } from './kit.js'
 import { createRig } from './rig.js'
 
 export const JERSEY = { yellow: 0xe0a800, green: 0x1e7a3c, blue: 0x1c3f9e, red: 0xb3161b, purple: 0x5a2a86, brown: 0x5d3a20, white: 0xd9d9d2, black: 0x1a1a1c }
@@ -31,11 +32,21 @@ attribute vec4 look; attribute vec4 wear; attribute vec4 kind;
 attribute vec4 joint; attribute vec4 share; attribute vec2 gear;
 bool hidden() { return gear.x > .5 && mod(floor(look.w / exp2(floor(gear.x + .5) - 1.) + .01), 2.) < .5; }
 uniform highp sampler2D motion; uniform float time, wind;
-varying vec4 vWear, vKind; varying vec3 vRest; varying float vDirt;
+varying vec4 vWear, vKind; varying vec3 vRest; varying float vDirt, vFinish;
 // Build: broader or narrower shoulders, more or less around the waist
-vec3 build(vec3 p) { float a = abs(p.x), s = sign(p.x), t = smoothstep(1.5, 1.42, p.y) * max(smoothstep(1., 1.3, p.y), smoothstep(.2, .26, a));
+vec3 build(vec3 p) { float a = abs(p.x), s = sign(p.x), t = (1. - smoothstep(.32,.435,a)) * (1. - smoothstep(1.42,1.5,p.y)) * max(smoothstep(1., 1.3, p.y), smoothstep(.2, .26, a));
+  // Slim the end of the glove along the local thumb axis. Keep the
+  // knuckle blend continuous and leave neighbouring fingers alone.
+  if (a > .386 && a < .486 && p.z > .235) {
+    vec3 axis=normalize(vec3(-.014*s,-.016,.034));
+    vec3 d=p-vec3(.454*s,1.028,.268);
+    float u=dot(d,axis);
+    vec3 radial=d-u*axis;
+    float w=smoothstep(-.016,.033,u)*(1.-smoothstep(.032,.054,length(radial)));
+    p-=radial*w*.39;
+  }
   p.x += s * min(a, .17) * .085 * kind.x * t;
-  float b = exp(-pow((p.y - 1.03) / .13, 2.)) * smoothstep(.25, .2, a); p.x += s * min(a, .15) * .16 * kind.y * b; p.z += (smoothstep(.0, .1, p.z) * .060) * kind.y * b; return p; }
+  float b = exp(-pow(abs(p.y - 1.03) / .13, 2.)) * smoothstep(.25, .2, a); p.x += s * min(a, .15) * .16 * kind.y * b; p.z += (smoothstep(.0, .1, p.z) * .060) * kind.y * b; return p; }
 mat4 bone(float b) { int x = int(b) * 3, y = int(look.x);
   vec4 p = texelFetch(motion, ivec2(x, y), 0), q = texelFetch(motion, ivec2(x + 1, y), 0), r = texelFetch(motion, ivec2(x + 2, y), 0);
   return mat4(p.x, q.x, r.x, 0., p.y, q.y, r.y, 0., p.z, q.z, r.z, 0., p.w, q.w, r.w, 1.); }
@@ -43,9 +54,11 @@ mat4 pose() { mat4 m = mat4(0.); for (int i = 0; i < 4; i++) if (share[i] > 0.) 
 // Loose fabric: trouser legs and the hem of the coat
 vec3 flutter(vec3 p, vec3 n) { float leg = smoothstep(.17, .32, p.y) * smoothstep(.98, .70, p.y), hem = smoothstep(1.06, .95, p.y) * smoothstep(.92, .95, p.y), sleeve = smoothstep(.22, .3, abs(p.x)) * smoothstep(.47, .40, abs(p.x));
   float t = time * (9. + 5. * wind) + look.y * 40., k = (leg + .7 * hem + .55 * sleeve * step(1., p.y)) * wind;
-  return n * k * .007 * (sin(t + p.y * 23. + p.x * 31.) + .6 * sin(t * 1.7 + p.y * 41. - p.z * 37.)); }
+  // Keep the rigid accessories and boots out of the wind displacement.
+  if (gear.y > 1.5 || gear.x > 1.5) return vec3(0.);
+  return n * k * .004 * (sin(t + p.y * 23. + p.x * 31.) + .6 * sin(t * 1.7 + p.y * 41. - p.z * 37.)); }
 `
-const NORMAL = /* glsl */ `mat4 poseM = pose(); vec3 objectNormal = mat3(poseM) * normal; vWear = wear; vKind = kind; vRest = position; vDirt = look.z;`
+const NORMAL = /* glsl */ `mat4 poseM = pose(); vec3 objectNormal = mat3(poseM) * normal; vWear = wear; vKind = kind; vRest = position; vDirt = look.z; vFinish = gear.y;`
 const POSITION = /* glsl */ `vec3 transformed = (poseM * vec4(build(position) + flutter(position, normal), 1.)).xyz; if (hidden()) transformed = vec3(0., -.5, 0.);`
 
 /** files: { model: glTF object, motion: ArrayBuffer, info: motion JSON, color, normal, surface, tint: images } */
@@ -63,7 +76,7 @@ export function createCrew(files, max = 64) {
     Object.assign(s.uniforms, shared, { palette: head.palette, surfaceMap: head.surfaceMap, tintMap: head.tintMap, labelMap: head.labelMap, weaveMap: head.weaveMap })
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <beginnormal_vertex>', NORMAL).replace('#include <begin_vertex>', POSITION)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform vec3 palette[${COLORS.length}]; uniform sampler2D surfaceMap, tintMap, labelMap, weaveMap; varying vec4 vWear, vKind; varying vec3 vRest; varying float vDirt; bool has(float bit) { return mod(floor((vKind.z + .02) / bit), 2.) > .5; }`)
+      uniform float time; uniform vec3 palette[${COLORS.length}]; uniform sampler2D surfaceMap, tintMap, labelMap, weaveMap; varying vec4 vWear, vKind; varying vec3 vRest; varying float vDirt, vFinish; bool has(float bit) { return mod(floor((vKind.z + .02) / bit), 2.) > .5; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       vec3 part = texture2D(tintMap, vMapUv).rgb; float bare = min(part.r, min(part.g, part.b)); part -= bare;
       diffuseColor.rgb *= max(0., 1. - part.r - part.g - part.b - bare) + part.r * palette[int(vWear.x + .5)] + part.g * palette[int(vWear.y + .5)] * .62 + part.b * palette[int(vWear.z + .5)] + bare * palette[int(vWear.w + .5)];
@@ -73,15 +86,113 @@ export function createCrew(files, max = 64) {
       if (vKind.w > .5 && rest.z < -.02 && part.g > .4) { vec2 q = vec2((.105 - rest.x) / .21, (1.268 - rest.y) / .068);
         if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { float ink = texture2D(labelMap, vec2(q.x, (floor(vKind.w) + q.y) / 16.)).r; vec3 base = palette[int(vWear.y + .5)]; diffuseColor.rgb = mix(diffuseColor.rgb, dot(base, vec3(.3, .6, .1)) > .3 ? vec3(.025) : vec3(.62), ink * .9); } }`)
       .replace('#include <roughnessmap_fragment>', `vec3 surf = texture2D(surfaceMap, vMapUv).rgb; float roughnessFactor = clamp(surf.g, .05, 1.); diffuseColor.rgb *= mix(1., smoothstep(.0, 1., surf.r), .15 + .75 * vDirt);
-      float lens = 1. - smoothstep(.10, .16, surf.g), cloth = smoothstep(.66, .84, surf.g); vec3 thread = ${relief ? 'texture2D(weaveMap, vMapUv * 150.).rgb' : 'vec3(.5)'};
+      float lens = (1. - smoothstep(.10, .16, surf.g)) * step(1.55, rest.y) * step(.094, rest.z) * (1. - step(1.5, vFinish)), cloth = smoothstep(.66, .84, surf.g); vec3 thread = ${relief ? 'texture2D(weaveMap, vMapUv * 150.).rgb' : 'vec3(.5)'};
       diffuseColor.rgb *= 1. + cloth * (thread.b - .52) * .42;
+      // Vest edging and double rows of contrasting topstitch in bind space.
+      if (part.g > .35 && rest.y > .92 && rest.y < 1.45) {
+        float at = side - .132 + .048 * smoothstep(1.23,1.44,rest.y);
+        float aa = max(fwidth(at), .00025);
+        float seam = 1. - smoothstep(.006, .006 + aa, abs(at));
+        float stitch = (1. - smoothstep(.00045,.00045+aa,abs(abs(at)-.0036))) * step(.28,fract(rest.y*195.));
+        diffuseColor.rgb *= 1. + part.g * (stitch * .68 - seam * .42) * (1. - smoothstep(.001,.004,aa));
+      }
+      if (vFinish > 1.5) {
+        diffuseColor.rgb = vFinish < 2.5 ? vec3(.021,.023,.026) * (.9 + .12*sin(rest.y*1850.)) :
+          vFinish < 3.5 ? vec3(.012,.014,.017) : vFinish < 4.5 ? mix(vec3(.26,.25,.22),palette[int(vWear.z+.5)],.56) : vec3(.28);
+        roughnessFactor = vFinish < 2.5 ? .85 : .42;
+        surf.r = .91;
+      }
+      if (vFinish > 5.5) {
+        vec3 leather = has(2.) ? vec3(.024,.022,.020) : vec3(.235,.162,.095);
+        diffuseColor.rgb = vFinish > 6.5 ? leather*.44 : leather;
+        roughnessFactor = .73;
+      }
+      // Grain follows the rest pose. Mipmapped texture filtering keeps it
+      // stable when pulled back. Dampen finger highlights at the joints.
+      float glove=smoothstep(.397,.463,side)*plain*(1.-step(1.5,vFinish));
+      if (side > .39 && vFinish < 1.5 && rest.z > .20) {
+        float end=smoothstep(.218,.251,rest.z);
+        vec3 hideColor=has(2.) ? vec3(.021,.018,.016) : vec3(.26,.184,.115);
+        diffuseColor.rgb=mix(diffuseColor.rgb,hideColor*mix(.65,1.22,surf.r),end*.86);
+        glove=max(glove,end);
+      }
+      float boot=(1.-smoothstep(.11,.18,rest.y))*plain;
+      vec2 grainUv=vec2(rest.z+rest.x*.69,rest.y-rest.x*.51);
+      vec3 grain=texture2D(weaveMap,grainUv*18.).rgb-.5;
+      float leather=max(glove,boot);
+      diffuseColor.rgb *= 1.+leather*(grain.b*.49+.14);
+      roughnessFactor = mix(roughnessFactor,.67+grain.r*.15,leather);
+      if(vFinish > 5.5){
+        float stitch=abs(fract(rest.z*188.)-.5);
+        diffuseColor.rgb*=1.+.32*grain.b+.18*(1.-smoothstep(.04,.22,stitch));
+      }
+      // Matte, lightly abraded shell and retroreflective tape. The tape
+      // reacts to the incident light rather than glowing in the dark.
+      float shell = part.b*smoothstep(1.59,1.65,rest.y)*(1.-step(1.5,vFinish));
+      float tape = smoothstep(.57,.76,dot(diffuseColor.rgb,vec3(.25,.63,.12))) *
+         (1.-step(1.5,vFinish))*plain*step(1.14,rest.y);
+      roughnessFactor = mix(roughnessFactor,.48+.13*grain.r,shell);
+      roughnessFactor = mix(roughnessFactor,.31+.09*thread.g,tape);
+      diffuseColor.rgb *= 1. + shell*.11*grain.b + tape*.18*thread.b;
       if (lens > .5) { float k = fract(vKind.w), ex = side - .0315, ey = rest.y - 1.601; vec3 skin = palette[int(vWear.w + .5)];
-        if (k < .36) { // clear goggles: the eyes show, darker towards the rim
-          vec3 c = skin * (.62 - .34 * exp(-pow(ex / .021, 2.) - pow((ey - .002) / .013, 2.))); c = mix(c, skin * .16, exp(-pow((ey - .0155 + ex * ex * 9.) / .0032, 2.)) * smoothstep(.024, .018, abs(ex)));
-          float lid = smoothstep(1.08, .82, length(vec2(ex / .0125, (ey + ex * ex * 14.) / .0036))); c = mix(c, mix(vec3(.30, .28, .265), vec3(.024, .016, .011), smoothstep(.0054, .0042, length(vec2(ex, ey - .0006)))), lid); c *= 1. - .55 * exp(-pow((ey - .0038 + ex * ex * 14.) / .0014, 2.)) * smoothstep(.0145, .011, abs(ex));
-          diffuseColor.rgb = c * (.55 + .35 * smoothstep(.086, .05, side)); }
+        if (k < .36) {
+          // Painted face behind transparent goggles. Correlated lids with
+          // person-specific blink cadence and short, held eye movements.
+          float t=time+vDirt*51.+k*8.;
+          float beat=mod(t,3.3+2.*k);
+          float blink=smoothstep(.01,.085,beat)*(1.-smoothstep(.09,.215,beat));
+          float glance=sin(floor(t*.61)*13.31+k*4.);
+          glance=mix(sin((floor(t*.61)-1.)*13.31+k*4.),glance,smoothstep(0.,.052,fract(t*.61)));
+          vec2 e=vec2(ex,ey-.0012+ex*.082);
+          vec2 pupil=e-vec2(.0023*glance*sign(rest.x),.0008);
+          float orbit=length(e/vec2(.022,.014));
+          vec3 c=skin*(.76-.43*exp(-orbit*orbit));
+          float brow=abs(e.y-.014+e.x*e.x*10.);
+          c*=1.-.69*(1.-smoothstep(.0015,.004,brow))*(1.-smoothstep(.016,.024,abs(e.x)));
+          float curve=max(0.,1.-e.x*e.x*5800.);
+          float top=.0049*curve*(1.-blink)-.0028*blink;
+          float bottom=-.0029*curve;
+          float lid=smoothstep(bottom-.00055,bottom+.00032,e.y)*(1.-smoothstep(top-.00032,top+.00055,e.y))*(1.-blink);
+          lid*=smoothstep(0.,.17,curve);
+          float r=length(pupil);
+          vec3 iris=mix(vec3(.021,.014,.01),vec3(.17,.083,.038),smoothstep(.002,.004,r));
+          iris*=1.-.78*smoothstep(.0037,.005,r);
+          iris+=vec3(.6)*(1.-smoothstep(.00025,.00085,length(pupil-vec2(.0014*sign(rest.x),.0018))));
+          vec3 eye=mix(iris,vec3(.40,.35,.30),smoothstep(.0045,.0052,r));
+          c=mix(c,eye,lid);
+          c*=1.-.7*(1.-smoothstep(.0004,.0014,abs(e.y-top)))*smoothstep(.0,.32,curve);
+          diffuseColor.rgb=c*(.93-.31*smoothstep(.052,.086,side)); }
         else if (k < .50) diffuseColor.rgb = mix(vec3(.20, .085, .012), vec3(.08, .03, .008), smoothstep(1.575, 1.63, rest.y)); }`)
-      .replace('#include <normal_fragment_maps>', relief ? `vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.; mapN.xy *= normalScale; mapN.xy += (thread.xy * 2. - 1.) * .34 * cloth; normal = normalize(tbn * mapN);` : '#include <normal_fragment_maps>')
+      .replace('#include <normal_fragment_maps>', relief ? `vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.; mapN.xy *= normalScale; mapN.xy += (thread.xy * 2. - 1.) * .34 * cloth; mapN.xy += grain.xy * (.29 * leather + .065*shell); if (vFinish < 1.5) normal = normalize(tbn * mapN);
+      // Folds in bind space. Derive the perturbed surface from neighbouring
+      // fragments so that the ridges follow the leg and sleeve during posing.
+      float sleeve = smoothstep(.23,.34,side)*(1.-smoothstep(.39,.44,side))*part.r;
+      float trouser = (1.-smoothstep(.23,.29,side))*smoothstep(.18,.29,rest.y)*(1.-smoothstep(.67,.84,rest.y));
+      float phase = 104.*rest.y + 24.*rest.z + 2.3*sin(41.*rest.x+rest.y*9.);
+      float fold = sin(phase) + .31*sin(phase*2.21+rest.z*27.);
+      float fade = 1. - smoothstep(.45,2.1,fwidth(phase));
+      float height = fold * .0019 * (trouser+sleeve);
+      vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
+      vec3 rx = cross(dy,normal), ry = cross(normal,dx);
+      float det = dot(dx,rx);
+      vec3 grad = dFdx(height)*rx + dFdy(height)*ry;
+      normal = normalize(normal - fade*sign(det)*grad/max(abs(det),1e-10));
+      diffuseColor.rgb *= 1. + fade*(trouser+sleeve)*fold*.09;` : '#include <normal_fragment_maps>')
+      .replace('#include <opaque_fragment>', `
+      // A curved visor reflects a moving sky/deck boundary. Use incident
+      // lighting for brightness so a night watch never carries a luminous visor.
+      if (lens > .01) {
+        vec3 V = normalize(vViewPosition);
+        vec3 R = inverseTransformDirection(reflect(-V,normal),viewMatrix);
+        float h = R.y + (rest.y - 1.602) * 8. - .085;
+        float edge = pow(1. - clamp(dot(V,normal),0.,1.),3.);
+        float lightLevel = clamp(dot(irradiance,vec3(.10,.20,.05)),0.,1.);
+        vec3 horizon = mix(vec3(.012,.016,.021),vec3(.12,.21,.3),smoothstep(-.07,.11,h));
+        horizon += vec3(.5,.36,.21)*exp(-abs(h)*11.);
+        outgoingLight += horizon * lens * mix(.23,1.,step(.36,fract(vKind.w))) * lightLevel * (.35 + edge + .18*step(.5,fract(vKind.w)));
+      }
+      outgoingLight += tape * .22 * reflectedLight.directDiffuse;
+      #include <opaque_fragment>`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= surf.r; reflectedLight.indirectSpecular *= surf.r; reflectedLight.directDiffuse *= mix(1., surf.r, .35);`)
   }
   return material }
@@ -94,23 +205,29 @@ export function createCrew(files, max = 64) {
   const group = new T.Group(); group.name = 'Crew'
   const levels = ['Near', 'Mid', 'Far'].map(k => {
     let mesh; files.model.traverse(o => { if (o.isMesh && o.name.startsWith('Crew_' + k)) mesh = o })
-    const g = mesh.geometry.clone(), a = n => { const b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b }
+    let g = mesh.geometry.clone()
+    const a = n => { const b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b }
     g.setAttribute('joint', new T.Float32BufferAttribute(Float32Array.from(g.attributes.skinIndex.array), 4)); g.setAttribute('share', g.attributes.skinWeight); g.setAttribute('gear', g.attributes.uv1); for (const k of ['skinIndex', 'skinWeight', 'uv1']) g.deleteAttribute(k)
+    if (k === 'Near') g = fitKit(g, rig.id)
     const m = new T.InstancedMesh(g, k === 'Far' ? plain : material, max); m.name = 'Crew_' + k; m.frustumCulled = false; m.count = 0; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depth; m.instanceMatrix.setUsage(T.DynamicDrawUsage)
     Object.assign(m.userData, { look: a('look'), wear: a('wear'), kind: a('kind'), tris: g.index.count / 3 }); group.add(m); return m
   })
+  rig.bindSoles(levels[0].geometry)
   const wand = (() => {
     const parts = ['l', 'r'].map(k => { const [at, up] = info.grip[k], g = new T.CapsuleGeometry(.021, .30, 4, 10).translate(0, .19, 0), h = new T.CylinderGeometry(.017, .017, .13, 10).translate(0, -.01, 0), out = []
-      for (const [q, lit] of [[g, 1], [h, 0]]) { const n = q.toNonIndexed().applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...up).normalize())).translate(...at), c = n.attributes.position.count; out.push([n, new Float32Array(c * 4).map((_, i) => (i % 4 ? 0 : info.bones.indexOf('hand_' + k))), new Float32Array(c * 4).map((_, i) => (i % 4 ? 0 : 1)), new Float32Array(c).fill(lit)]) } return out }).flat()
+      const collar = new T.CylinderGeometry(.023,.022,.018,16).translate(0,.052,0)
+      const cap = new T.CylinderGeometry(.02,.02,.012,16).translate(0,-.075,0)
+      const rings = Array.from({length:7},(_,i)=>[new T.CylinderGeometry(.0185,.0185,.003,12).translate(0,-.06+i*.015,0),-1])
+      for (const [q, lit] of [[g, 1], [h, 0],[cap,-1],[collar,-1],...rings]) { const n = q.toNonIndexed().applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...up).normalize())).translate(...at), c = n.attributes.position.count; out.push([n, new Float32Array(c * 4).map((_, i) => (i % 4 ? 0 : info.bones.indexOf('hand_' + k))), new Float32Array(c * 4).map((_, i) => (i % 4 ? 0 : 1)), new Float32Array(c).fill(lit)]) } return out }).flat()
     const g = new T.BufferGeometry(), join = (f, n) => { const a = new Float32Array(parts.reduce((s, p) => s + f(p).length, 0)); let o = 0; for (const p of parts) { a.set(f(p), o); o += f(p).length } return new T.BufferAttribute(a, n) }
     g.setAttribute('position', join(p => p[0].attributes.position.array, 3)); g.setAttribute('normal', join(p => p[0].attributes.normal.array, 3)); g.setAttribute('joint', join(p => p[1], 4)); g.setAttribute('share', join(p => p[2], 4)); g.setAttribute('lit', join(p => p[3], 1))
     const attr = n => { const b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b }
-    const m = new T.MeshBasicMaterial(); m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, { glow: uniforms.glow }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lit; varying float vLit;\n' + HEAD).replace('#include <begin_vertex>', 'mat4 poseM = pose(); vLit = lit; vec3 transformed = (poseM * vec4(position, 1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit; uniform float glow;').replace('#include <color_fragment>', 'diffuseColor.rgb = vLit > .5 ? mix(vec3(.75, .42, .10), vec3(2.6, .82, .07), glow) : vec3(.02);') }
+    const m = new T.MeshBasicMaterial(); m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, { glow: uniforms.glow }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lit; varying float vLit;\n' + HEAD).replace('#include <begin_vertex>', 'mat4 poseM = pose(); vLit = lit; vec3 transformed = (poseM * vec4(position, 1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit; uniform float glow;').replace('#include <color_fragment>', 'diffuseColor.rgb = vLit > .5 ? mix(vec3(.75, .42, .10), vec3(2.6, .82, .07), glow) : vLit < -.5 ? vec3(.12,.11,.09) : vec3(.02);') }
     const w = new T.InstancedMesh(g, m, max); w.name = 'Crew_Wands'; w.frustumCulled = false; w.count = 0; w.instanceMatrix.setUsage(T.DynamicDrawUsage); Object.assign(w.userData, { look: attr('look'), wear: attr('wear'), kind: attr('kind') }); group.add(w); return w
   })()
   // Shadows of people, laid flat on the deck along the sun. One draw call. The shadow map of a
   // whole ship is too coarse for a person and would have to be drawn again in every frame.
-  const ground = { sunDir: { value: new T.Vector3(0, 1, 0) }, plane: { value: new T.Vector3() } }, LIFT = .014
+  const ground = { sunDir: { value: new T.Vector3(0, 1, 0) }, plane: { value: new T.Vector3() } }, LIFT = .002
   const shade = (() => {
     const g = levels[2].geometry.clone(), m = new T.ShadowMaterial({ opacity: .5, side: T.DoubleSide, transparent: true, depthWrite: true, depthFunc: T.LessDepth }), attr = n => { const b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b }
     m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, ground)
