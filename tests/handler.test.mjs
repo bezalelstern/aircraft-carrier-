@@ -39,6 +39,11 @@ test('a broken aircraft goes down by lift and a ready one comes up', () => {
   assert.equal(h.rides.length, 1)
   assert.equal(h.live.who(ride.down).where, 'hangar')
   assert.ok(h.onSpot(h.live.who(ride.up)))
+  // The aircraft and the platform under it move as one, also between two rows of the recording.
+  const rows = h.values().lifts[map.lifts.findIndex((l) => l.id === ride.lift)],
+    depth = (t) => ((i) => rows[i][1] + ((rows[i + 1][1] - rows[i][1]) * (t - rows[i][0])) / (rows[i + 1][0] - rows[i][0]))(rows.findLastIndex((r, i) => r[0] <= t && i < rows.length - 1))
+  for (const [id, from] of [[ride.down, ride.t0 + 5], [ride.up, ride.t1 - 15]])
+    for (let s = 0; s < 15; s += 0.1) assert.ok(Math.abs(h.live.who(id).at(from + s).y + depth(from + s)) < 0.03, `${id} leaves the lift at ${s.toFixed(1)} s`)
 })
 
 test('another rulebook gives another wave, and it is kept', () => {

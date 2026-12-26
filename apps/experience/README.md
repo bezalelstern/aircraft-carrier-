@@ -26,7 +26,7 @@ The rail on the right has one button for each subject and opens a drawer with it
 | Ship | Three lifts, which carry what stands on them. Four blast deflectors and a shot without an aircraft on each catapult. The barricade, the three arresting wires and the red wave-off lights by hand. Both navigation radars turn, two tall antennas fold outward, the searchlight turns |
 | Tractors | [Tow an F/A-18F](TOWING.md): a tractor drives to it by itself and takes the tow bar. Drive any of the nine tractors with the on-screen pad or W A S D / arrow keys |
 | Lights | [Lights of every model](LIGHTS.md): ship, F/A-18F, E-2D, MH-60R, MH-60S, tractors and deck crew, each automatic, on or off, and each circuit by itself |
-| Scene | [People on deck](#people-on-deck): 60, 25 or none. Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
+| Scene | [Cinematic mode](../film/README.md): play the film, or put the film look on any camera. [People on deck](#people-on-deck): 60, 25 or none. Ship views, favorite view, photo, lens quality, speed, light, sea, deck layout and rendering comparisons |
 
 Sound starts muted and requires a user gesture. What is heard, and what it is based on: [Deck sound](SOUND.md). Pause stops playback. Performance measurements and the plan are in [Optimization](OPTIMIZATION.md).
 
@@ -84,10 +84,13 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | livedeck.js, panels/live.js | [The living deck](LIVING-DECK.md): plays in 3D what the handler of `apps/deck` decides |
 | story.js, rules.js | The deck story: coordinator, states and safety rules |
 | path.js, haul.js, circuit.js | Planned paths on deck, tractor and bar along them, flight between launch and approach |
+| posts.js, follow.js, curve.js | Who works where, and the steps of the people of the living deck |
 | crew.js | The people on deck: places, tasks, launch script, stepping aside. The figures come from [Crew](../../Crew/README.md) |
 | ground.js | Half metre grid of the flight deck for tractors and catapult lengths |
 | audio.js | Sound setup and playback of the existing approach, touchdown and cable clips from the offline landing mix |
 | sound/ | The sounds of the deck itself: [Deck sound](SOUND.md) |
+| actuators.js | Moving parts of aircraft, from their pose: [Mechanisms](ACTUATORS.md) |
+| deck-pa.js | Loudspeaker calls near the island |
 
 For these controls the shared renderer gained small additions: `override` on the parked aircraft groups (hide or lower one), `release` and `restore` for single tractors, and `stand` to hold a camera aboard. The standalone ocean viewer behaves as before.
 

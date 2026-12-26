@@ -53,6 +53,8 @@ const { frames, log, fault } = run(createDeck(map))
 | `cycle.js`, `Cycle.json` | The planner for eight aircraft and its result |
 | `tracks.js` | Writes and reads that result |
 | `handler.js`, `rulebook.js` | The handler, and the rules it follows |
+| `people.js` | Where everybody on deck walks, planned from the movements of the handler |
+| `hangar.js` | What moves below deck while a lift is down |
 | `pattern.js` | The flight to the wires |
 | `way.js`, `turns.js` | Finds a way for an aircraft, a tow or a tractor |
 | `live.js`, `desk.js`, `worker.js` | The deck that takes orders |

@@ -15,7 +15,7 @@ export const all = fs
 
 // What the viewer is built from. Nothing else can change it.
 const viewer =
-  /^(apps\/experience\/|Ocean\/|Crew\/Web\/|Landing\/Web\/|Simulation\/Web\/|Ford\/Data\/|Web\/[^/]*-(web|light)\.glb$|Aircraft\/(F18F|AirWing)\/(Web|Viewer)\/|Aircraft\/Layout\/Placement|config\/versions\.json$)/
+  /^(apps\/experience\/|apps\/film\/|Ocean\/|Crew\/Web\/|Landing\/Web\/|Simulation\/Web\/|Ford\/Data\/|Web\/[^/]*-(web|light)\.glb$|Aircraft\/(F18F|AirWing)\/(Web|Viewer)\/|Aircraft\/Layout\/Placement|config\/versions\.json$)/
 const aside = /(\.md|\.test\.mjs|\.py|\.html)$|\/LICENSE|\/Source\/|^config\/rounds\/|^Ford\/Data\/Published\.json$/
 const simulation = /^(apps\/deck\/|tools\/deck-|tests\/deckmap\.py$)/
 
@@ -24,10 +24,12 @@ const parts = [
   [/^apps\/experience\/sound\//, ['sound', 'director']],
   [/^apps\/experience\/(story|rules|path|haul|circuit)\.js$/, ['story', 'crew', 'deckmap']],
   [/^apps\/experience\/panels\/masts\.js$/, ['masts']],
+  [/^(apps\/film\/|apps\/experience\/panels\/film\.js$)/, ['film']],
   [/^apps\/experience\/(livedeck|panels\/live)\.js$/, ['livedeck']],
   [/^(apps\/experience\/(decklamps|panels\/lights)|Ocean\/lightset)\.js$/, ['lights', 'layout']],
   [/^apps\/experience\/(contact|runway)\.js$/, ['contact', 'story']],
-  [/^(apps\/experience\/crew\.js|Crew\/)/, ['crew', 'story']],
+  [/^apps\/experience\/(follow|curve)\.js$/, ['livedeck']],
+  [/^(apps\/experience\/(crew|posts)\.js|Crew\/)/, ['crew', 'story', 'livedeck']],
   [/^(apps\/experience\/(airwing|takeoff|touchdown|parked|rotorsound)\.js|Aircraft\/AirWing\/|Ocean\/wing\.js)/, ['airwing', 'controls', 'experience']],
   [/^(Ocean\/(shiplights|floods|lamps)\.js|Ford\/Data\/Lights\.json)/, ['lights', 'experience']],
   [/^Ocean\/(sea|foam|breaking|spray|whitecaps|kelvin|optics|contact|wake\.glsl|impact|draft|rain|weather)\.js$/, ['experience', 'director', 'lights']],
@@ -37,7 +39,7 @@ export function affected(files) {
   const need = new Set()
   for (const f of files) {
     // What the living deck of the viewer plays.
-    if (/^apps\/deck\/(Day|Map)\.json$|^apps\/deck\/(livepage|tracks)\.js$/.test(f)) need.add('livedeck')
+    if (/^apps\/deck\/(Day|Map)\.json$|^apps\/deck\/(livepage|tracks|hangar|people)\.js$/.test(f)) need.add('livedeck')
     // The rest of the deck simulation is not part of the viewer. Its Node tests run on every push, and
     // tests/deckmap.py runs here in the working chat. No browser on GitHub waits for it.
     if (simulation.test(f)) continue
@@ -57,7 +59,7 @@ export function affected(files) {
 
 // Seconds that each test took on GitHub, to share the tests between machines that work at
 // the same time. The longest one decides how long a check takes.
-const SECONDS = { lights: 841, controls: 615, quality: 379, airwing: 300, experience: 187, masts: 143, story: 136, sound: 120, contact: 66, director: 58, layout: 52, crew: 39, deckmap: 240, livedeck: 150, dimensions: 40 }
+const SECONDS = { lights: 841, controls: 615, quality: 379, airwing: 300, experience: 187, masts: 143, story: 136, sound: 120, contact: 66, director: 58, layout: 52, crew: 39, deckmap: 240, film: 120, livedeck: 240, dimensions: 40 }
 export function lanes(tests, most = 4) {
   const cost = (t) => SECONDS[t] ?? 200,
     out = Array.from({ length: Math.min(most, tests.length) }, () => ({ time: 0, tests: [] }))

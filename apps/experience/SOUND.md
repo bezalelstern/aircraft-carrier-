@@ -28,6 +28,21 @@ The Ford has electromagnetic catapults, so there is no steam in any sound.
 
 The engine, afterburner, touchdown and wire are the ones of before. The jet is 6.4 dB louder in this viewer, because it stands against a whole deck now.
 
+## Aircraft and loudspeaker, round I23
+
+Added on 26 December 2026. **Waits for approval by ear.** Sources and estimates: [mechanisms](ACTUATORS.md), [engines, propellers and rotors](PROPULSION.md), [handoff](AUDIO-INTEGRATION.md).
+
+| Sound | Follows |
+| --- | --- |
+| Canopy, wing fold, gear, hook, launch bar, flaps, rotor fold, stabilator | The pose of every aircraft that is drawn with moving parts, within 115 m, engines on or off. On the living deck, too |
+| Flying F/A-18F, E-2D, MH-60 | As before, with cuts of real flight for the jet and generated loops for the others |
+| Five loudspeaker calls | Real time: the first after 9 s, then every 53 to 89 s, within 260 m of the island. Silent in the cockpit, on pause and faster than 4x |
+
+- Aircraft that idle on the living deck keep the recordings of I12. Only the one that flies has the new ones.
+- One propeller or rotor is heard at a time.
+- The hits at fixed times of a flight are still there. Listen for a latch that is heard twice.
+- The loudspeaker is not dulled behind the island.
+
 ## How it works
 
 | File | Contents |
@@ -39,7 +54,7 @@ The engine, afterburner, touchdown and wire are the ones of before. The jet is 6
 
 - `index.js` calls `hearDeck()` once per frame.
 - A jet at power pushes the bed down, as it covers it on a real deck. Hits are not pushed down.
-- `Simulation/Web/deck.js` and `Aircraft/F18F/Viewer/sound.js` are unchanged. Other pages use them.
+- `Simulation/Web/deck.js` is unchanged. `Aircraft/F18F/Viewer/sound.js` takes one more recording if it is given. Other pages use both as before.
 - `audio.render(seconds, frame)` plays the page into a buffer. The test and the listening samples use it.
 
 ## Measured
@@ -59,7 +74,7 @@ RMS of the output, volume at 100%. The real range is far larger. The sound takes
 
 - **Not heard by the author.** Claude measures level, spectrum and timing. Whether it sounds right needs a person.
 - No recording was made on a carrier.
-- Lifts, barricade, deflectors moved by hand, announcements and voices are silent. Landing has only the new echo and bed.
+- Lifts, barricade, deflectors moved by hand and voices of people are silent. Landing has only the new echo and bed.
 - Pause fades everything out. Slow motion keeps the bed at normal pitch.
 - Not tested on a real phone or with headphones.
 

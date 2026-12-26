@@ -76,6 +76,15 @@ with sync_playwright() as p:
     assert s['tractors'] == 3, s
     js("()=>document.querySelector('[data-drive=\"1\"]').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}))")
 
+    # A parked aircraft is heard when it folds its wings, with its engines off, and not before or after.
+    here = deck('parked') + "document.querySelector('#jetTake').click();const r=Q0.app.jet.root,p=r.position;flightQA.stand([p.x+4,p.y+2.5,p.z+9],[p.x,p.y+2,p.z]);"
+    fold = "if(Math.abs(t-1)<.01)[...document.querySelectorAll('#presets button')].find(b=>b.textContent==='Pilot boarding').click()"
+    still, _ = render(4, here.replace('Q0', 'flightQA'))
+    moved, _ = render(4, here.replace('Q0', 'flightQA'), fold)
+    print('canopy', round(level(still, 2, 3.5), 1), round(level(moved, 2, 3.5), 1))
+    assert level(moved, 2, 3.5) > level(still, 2, 3.5) + 3
+    js("()=>{document.querySelector('#jetTake').click()}")
+
     # The launch: quiet before, loud after, and the stop of the shuttle on time.
     x, s = render(20, deck('flight') + "flightQA.start('launch');flightQA.choose('deck');",
         "const s=Q.state();(self.log||=[]).push([t,s.t,s.slide])")

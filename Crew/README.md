@@ -87,3 +87,8 @@ python3 motion.py OUT AnimationLibrary_Godot_Standard.gltf CMU_DIR
 - Night light in the viewer is only for judging the wands. It is not the lighting of the ship
 - Checked in software WebGL on a desktop and a phone-sized window. **Not tested** on a real graphics card or phone
 - No Timelapse checkpoint: parts built alone are recorded when they join the ship
+
+## Crew close-up review handoff
+
+For the cumulative crew improvements and footage/contact checks, see [Crew pass 21 integration handoff](Review/crew-21/README.md). That document records the exact baseline, concurrent-branch reconciliation, QA commands, viewer and photos. The review pass number is independent of the project's official integration round IDs.
+

@@ -1,0 +1,62 @@
+"""Cinematic mode: the film plays its eight shots, cuts by itself, and leaves everything as it was."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+dist = Path(__file__).resolve().parents[1] / 'Ocean/dist'
+with sync_playwright() as play:
+    browser = play.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+        args=['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-dev-shm-usage'])
+    page = browser.new_page(viewport={'width': 640, 'height': 400})
+    page.set_default_timeout(int(os.getenv('TEST_TIMEOUT_MS', '400000')))
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)[:400]))
+    page.on('console', lambda m: errors.append(m.text[:400]) if m.type in ('error', 'warning') and 'Performance' not in m.text and ('GL' in m.text or 'THREE' in m.text or 'shader' in m.text.lower()) else None)
+    page.goto((dist / 'Ford-Experience.html').as_uri() + '?qa&deck=flight&time=day')
+    page.wait_for_function('!!window.flightQA')
+    page.evaluate("""() => {
+      window.check = (ok, msg) => { if (!ok) throw Error(msg) }
+      window.film = flightQA.app.film
+      // Mean brightness of the picture, and of the bar above it
+      window.look = () => { const g = flightQA.app.api.renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, p = new Uint8Array(w * h * 4)
+        g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, p); const mean = (y0, y1) => { let s = [0, 0, 0], n = 0; for (let y = y0; y < y1; y++) for (let x = 0; x < w; x += 3) { const i = (y * w + x) * 4; s[0] += p[i]; s[1] += p[i + 1]; s[2] += p[i + 2]; n++ } return s.map(v => v / n) }
+        return { bar: mean(h - 8, h), mid: mean(Math.round(h * .25), Math.round(h * .75)) } }
+    }""")
+    before = page.evaluate("""() => { shot(null, 5); const A = flightQA.app
+      return { aspect: A.cam.aspect, modes: Object.values(A.lamps.state).map(s => s.mode).join(), catapult: A.flight.settings.catapult } }""")
+    # Every shot: its own camera, a picture that is not empty, black bars, gold in the evening
+    rows = page.evaluate("""() => { document.getElementById('filmPlay').click(); lightQA(1); check(film.on, 'the film does not start')
+      check(!document.getElementById('cine').hidden, 'no film controls'); check(getComputedStyle(document.getElementById('ops')).display === 'none', 'the panel stays')
+      return film.shots.map((s, i) => { film.go(i, (s.start + s.end) / 2); shot(null); shot(null); const l = look(), c = flightQA.app.cam
+        check(Math.abs(c.aspect - 2.39) < 1e-6, s.id + ': aspect'); check(isFinite(c.position.x + film.focus) && film.focus > .1, s.id + ': focus ' + film.focus)
+        check(Math.max(...l.bar) < 1, s.id + ': bar ' + l.bar); check(l.mid[0] > 12, s.id + ': dark ' + l.mid); check(l.mid[0] > l.mid[2] * 1.3, s.id + ': not gold ' + l.mid)
+        return [s.id, +c.fov.toFixed(1), +film.focus.toFixed(1), l.mid.map(Math.round).join()] }) }""")
+    for r in rows: print(*r)
+    assert len({(r[1], r[2]) for r in rows}) == len(rows), 'two shots have the same camera'
+    # The film cuts by itself, in order, and starts again. The clock never runs past the end of a shot.
+    order = page.evaluate("""() => { const A = flightQA.app, seen = []; film.go(0)
+      for (let n = 0; n < 420 && seen.length < 9; n++) { film.advance(1 / 24, false); if (seen.at(-1) !== film.shot) seen.push(film.shot); if (!A.pending) A.flight.advance(1 / 24); A.pending = false
+        const s = film.shots[film.shot]; check(A.flight.time() <= s.end + .05, s.id + ' runs over') }
+      return seen }""")
+    assert order == [0, 1, 2, 3, 4, 5, 6, 7, 0], order
+    # Keys, pause and end
+    page.keyboard.press('ArrowRight'); assert page.evaluate('film.shot') == 1
+    page.keyboard.press('Escape')
+    after = page.evaluate("""() => { check(!film.on, 'Escape does not end the film'); shot(null, 5); const A = flightQA.app
+      check(document.getElementById('cine').hidden, 'controls stay'); check(document.getElementById('day').getAttribute('aria-pressed') === 'true', 'the time of day is not back')
+      return { aspect: A.cam.aspect, modes: Object.values(A.lamps.state).map(s => s.mode).join(), catapult: A.flight.settings.catapult } }""")
+    assert after == before, (before, after)
+    # The film look on an ordinary camera: whole window, no bars
+    page.evaluate("""() => { lightQA(1); shot('Golden', 5); const a = look(); document.getElementById('filmLook').click(); shot('Golden', 5); shot(null, 5); const b = look()
+      check(film.look && Math.max(...b.bar) > 5, 'bars in the film look'); check(JSON.stringify(a.mid) !== JSON.stringify(b.mid), 'the look changes nothing')
+      document.getElementById('filmLook').click(); shot('Golden', 5); const c = look(); check(Math.abs(c.mid[0] - a.mid[0]) < 2, 'the old picture is not back: ' + a.mid + ' ' + c.mid) }""")
+    # An upright phone shows the whole width
+    page.set_viewport_size({'width': 390, 'height': 780})
+    size = page.evaluate("() => { flightQA.app.film.play(); shot(null); return film.lens.size() }")
+    assert abs(size[0] / size[1] - 2.39) < 0.02, size
+    wide = page.evaluate("() => [document.documentElement.scrollWidth, document.getElementById('cine').getBoundingClientRect().right]")
+    assert max(wide) <= 391, wide
+    page.screenshot(path=os.getenv('SHOT_DIR', '/tmp') + '/film-phone.png')
+    browser.close()
+assert not errors, errors
+print('PASS')

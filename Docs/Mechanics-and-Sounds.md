@@ -31,7 +31,7 @@ Versions: [config/versions.json](../config/versions.json). "In the viewer" means
 | Folding antennas | 2 | Yes |
 | Searchlight | 1 | Yes |
 
-The weapon mounts stay at rest in the integrated viewer. They move in the ship viewer `Web/Ford-F03-Viewer.html`.
+The weapon mounts stay at rest in the integrated viewer. They move in the ship viewer `Web/Ford-F04-Viewer.html`.
 
 ## Aircraft
 
@@ -67,7 +67,10 @@ The weapon mounts stay at rest in the integrated viewer. They move in the ship v
 | Turbofan, afterburner (2) | Yes |
 | Propellers, rotor (2) | Yes |
 | Hits: nose wheel or gear thump, shuttle brake, clank, latch, tire chirp (5) | Yes |
-| Running: catapult motor, shuttle track, deflector hydraulics, gear and flap motors, wheels, hook scrape, wire paying out, wind, sea, cabin air (10) | Yes |
+| Running: catapult motor, shuttle track, deflector hydraulics, wheels, hook scrape, wire paying out, wind, sea, cabin air (9) | Yes |
+| Moving parts of aircraft: canopy, wing fold, gear, hook, launch bar, flaps, rotor fold, stabilator (8) | Yes, they follow the pose |
+| Loudspeaker calls near the island (5) | Yes |
+| The common gear and flap motor (1) | No, only on the simulation page |
 | Mixed landing clips: approach, touchdown, cable (3) | Yes |
 | Computed landing blow, wire ping (2) | No, only on the simulation page |
 
@@ -78,4 +81,4 @@ Wind for each ear, whistling antennas, water along the sides, bow wave, wake, is
 ## Not built anywhere
 
 - **Motion:** hangar and its doors, weapons lifts, anchors, propellers and rudders of the ship, a catch in the barricade.
-- **Sound:** lifts, barricade, deflectors moved by hand, announcements, voices, weapons.
+- **Sound:** lifts, barricade, deflectors moved by hand, voices of people, weapons.

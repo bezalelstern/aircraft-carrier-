@@ -1,0 +1,13 @@
+{
+ "title": "One launch", "fps": 24,
+ "shots": [
+  {"id": "wheel", "name": "Nose wheel", "mode": "launch", "start": -2.5, "frames": 48, "space": "deck", "look": "jet", "eye": [[-2.5, [237, 20.38, 0.4]], [-0.5, [236.4, 20.38, 0.2]]], "to": [5.1, 0.62, 0], "mm": 85, "iris": 0.05},
+  {"id": "signal", "name": "Director gives tension", "mode": "launch", "start": 0.9, "frames": 36, "space": "crew:launch director", "eye": [[0.9, [11.5, 0.95, 1.8]], [2.4, [11.2, 0.95, 2.4]]], "to": [-0.4, 1.35, 0.25], "mm": 82, "iris": 0.07, "samples": 10},
+  {"id": "gear", "name": "Launch bar", "mode": "launch", "start": 1.95, "frames": 40, "space": "jet", "eye": [[1.95, [12.5, 0.43, 4.6]], [3.65, [11.9, 0.47, 4.1]]], "to": [5.3, 0.7, 0.1], "mm": 78, "iris": 0.05, "samples": 10, "focus": ["jet", [[1.95, [4.4, 0.6, 1.2]], [2.9, [5.6, 0.4, 0.1]]]]},
+  {"id": "burner", "name": "Burner lights", "mode": "launch", "start": 5.3, "frames": 32, "space": "jet", "eye": [-17, 1.5, 8.5], "to": [-7.2, 1.75, 0], "mm": 85, "iris": 0.05, "wind": [-20, 1, 1]},
+  {"id": "salute", "name": "Pilot", "mode": "launch", "start": 6.5, "frames": 36, "space": "jet", "eye": [[6.5, [16.5, 3.7, 7.6]], [8, [16.1, 3.75, 7.3]]], "to": [5.7, 3.02, 0], "mm": 135, "iris": 0.05},
+  {"id": "officer", "name": "Launch officer", "mode": "launch", "start": 8, "frames": 36, "space": "crew:launch officer", "eye": [3.0, 0.55, 1.5], "to": [-0.1, 0.72, 0], "mm": 50, "iris": 0.045},
+  {"id": "stroke", "name": "Launch", "mode": "launch", "start": 9.5, "frames": 60, "space": "deck", "look": "jet", "eye": [266, 21.4, 9], "to": [[9.5, [4, 1.6, 0]], [11.0, [0, 1.8, 0]], [11.4, [-1.5, 1.8, 0]], [12, [-3, 2, 0]]], "mm": [[9.5, 66], [11, 41], [11.4, 25], [12, 40]], "iris": 0.05, "shake": 0.8, "samples": 16, "puff": [[-14, 1.6, 0], [-75, 6, 0], 2.2, [[9.5, 0.02], [10.6, 0.1]]], "grade": {"exposure": 0.82, "contrast": 1.4}},
+  {"id": "ship", "name": "The ship", "mode": "launch", "start": 12.5, "frames": 72, "space": "jet", "mount": true, "buzz": 0.5, "eye": [-0.5, 3.5, 0], "to": [-30, 0.6, 0], "mm": 24, "iris": 0.01, "haze": [0.0001, 0, 4, 300]}
+ ]
+}

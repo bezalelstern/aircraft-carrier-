@@ -110,23 +110,23 @@ export async function jets(anisotropy){
   }
   settle(list)
  }
- function settle(lit){
+ function settle(there,lit=there){
   shadow.count=0;list.filter(r=>!r.spread).forEach((r,i)=>{shadow.setMatrixAt(i,M.multiplyMatrices(r.matrix,shadow.userData.base));shadow.count=i+1})
   shadow.instanceMatrix.needsUpdate=true
-  fill(sets.catapult,list.filter(r=>r.spread));lights.show(lit);feet.userData.show(lit.filter(r=>r.feet!==false).map(r=>({matrix:M.clone().copy(r.matrix).setPosition(r.at),type:'F18F'})));stale=true
+  fill(sets.catapult,list.filter(r=>r.spread));lights.show(lit);feet.userData.show(there.filter(r=>r.feet!==false).map(r=>({matrix:M.clone().copy(r.matrix).setPosition(r.at),type:'F18F'})));stale=true
  }
  // The living deck of the integrated viewer says where every aircraft is:
- // [{id,modex,matrix,at,heading in degrees,spread,active,drawn}]. drawn: false leaves only its
- // lamps, because a rigged model stands there. feet: draws the shade under its wheels.
+ // [{id,modex,matrix,at,heading in degrees,spread,active,drawn,lit}]. drawn: false leaves only
+ // its lamps, because a rigged model stands there. lit: false leaves those out too. feet: draws the shade under its wheels.
  const known=new Map()
  function live(rows){
   all=rows.map(r=>{
    let q=known.get(r.id)
    if(!q)known.set(r.id,q={spot:r.id,modex:r.modex,near:false,offset:cell(numbers.numbers.indexOf(r.modex)),home:{x:r.at.x,z:r.at.z,heading:r.heading}})
-   return Object.assign(q,{at:r.at,heading:r.heading,matrix:r.matrix,spread:r.spread,active:r.active,drawn:r.drawn,feet:r.feet})
+   return Object.assign(q,{at:r.at,heading:r.heading,matrix:r.matrix,spread:r.spread,active:r.active,drawn:r.drawn,feet:r.feet,lit:r.lit!==false})
   })
   list=all.filter(r=>r.drawn);over=new Map()
-  settle(all)
+  settle(all,all.filter(r=>r.lit))
  }
  // Called once per frame, before rendering. pixels is the drawn height.
  function update(cam,pixels){

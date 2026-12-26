@@ -14,6 +14,7 @@ Round I15. **Lights** in the rail. Each model has Auto, On and Off, and the arro
 - **On** also works by day, and strobes and beacons then flash on every aircraft of the type.
 - Taxi, landing and approach lights still follow the aircraft: they burn when it rolls or approaches. Their circuits can keep them dark.
 - A single aircraft under control in the Aircraft tab keeps its own switches. When its exterior lights are off there, it follows this tab. Until I14 it went dark.
+- On the [living deck](LIVING-DECK.md) Auto keeps aircraft on deck dark from sunset to sunrise. They show their lights for the launch and the landing.
 - The settings stay in the browser.
 
 ## Files

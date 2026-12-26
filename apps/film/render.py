@@ -1,0 +1,39 @@
+"""Render shots of Shots.json as pictures. Build the viewer first: node Ocean/experience.mjs
+python3 apps/film/render.py OUT [--shots a,b] [--size 1280x536] [--samples N] [--still SHOT:FRAME] [--every K]
+A finished picture is kept and skipped next time, unless its shot, size, number of samples or the viewer changed."""
+import argparse,base64,hashlib,json,os,subprocess,sys,time
+from pathlib import Path
+import numpy as np,cv2
+from playwright.sync_api import sync_playwright
+HERE=Path(__file__).resolve().parent;REPO=HERE.parents[1];sys.path.insert(0,str(HERE));from grade import grade
+a=argparse.ArgumentParser();a.add_argument('out');a.add_argument('--shots');a.add_argument('--samples',type=int);a.add_argument('--size',default='1280x536');a.add_argument('--still',action='append');a.add_argument('--every',type=int,default=1);a=a.parse_args()
+W,H=map(int,a.size.split('x'));LIST=json.loads((HERE/'Shots.json').read_text());out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
+page=REPO/'Ocean/dist/Ford-Experience.html';build=hashlib.sha256(page.read_bytes()).hexdigest()[:16];git=lambda *x:subprocess.run(['git','-C',str(REPO),*x],capture_output=True,text=True).stdout.strip()
+book=out/'Manifest.json';M=json.loads(book.read_text()) if book.exists() else {'frames':{}}
+M.update(title=LIST['title'],fps=LIST['fps'],size=[W,H],versions=json.loads((REPO/'config/versions.json').read_text()),commit=git('rev-parse','HEAD'),changed=bool(git('status','--porcelain','apps','Ocean','Crew')),viewer=build,shots=LIST['shots'])
+work=[(s,k) for s in LIST['shots'] if not a.shots or s['id'] in a.shots.split(',') for k in range(0,s['frames'],a.every)]
+if a.still:work=[(next(s for s in LIST['shots'] if s['id']==q.split(':')[0]),int(q.split(':')[1])) for q in a.still]
+# The same seed for every frame, so that a frame does not depend on the ones before it
+SEED="(()=>{let s=1;window.__seed=n=>{s=n>>>0||1};Math.random=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})()"
+with sync_playwright() as play:
+    b=p=None
+    def boot():
+        global b,p
+        b=play.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/google-chrome'),args=['--no-sandbox','--disable-dev-shm-usage',*(os.getenv('FILM_GPU') and ['--headless=new','--enable-gpu','--ignore-gpu-blocklist'] or ['--enable-unsafe-swiftshader','--use-angle=swiftshader'])])
+        p=b.new_page(viewport={'width':min(W,1280),'height':min(H,720)});p.set_default_timeout(900000)
+        p.on('pageerror',lambda e:print('ERROR',str(e)[:400]));p.on('console',lambda m:print('ERROR',m.text[:600]) if m.type=='error' and 'ERR_' not in m.text else None)
+        p.add_init_script(SEED);p.goto(page.as_uri()+'?qa&live=0&deck=flight&time=sunset');p.wait_for_function('!!window.flightQA')
+        M['graphics']=p.evaluate("(()=>{window.film=flightQA.film();const g=flightQA.app.api.renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''})()")
+    last=None
+    for s,k in work:
+        n=a.samples or s.get('samples',12);name=f"{s['id']}-{k:04d}";f=out/(name+'.png');key=hashlib.sha256(json.dumps([s,W,H,n,build],sort_keys=True).encode()).hexdigest()[:16]
+        if f.exists() and M['frames'].get(name,{}).get('key')==key:continue
+        if not p:boot()
+        t0=time.time()
+        if last!=s['id']:p.evaluate('([i,w,h])=>{film.begin(i,w,h)}',[s['id'],W,H]);last=s['id']
+        r=p.evaluate('([i,k,n])=>{__seed(k+1);return film.frame(i,k,n)}',[s['id'],k,n]);u=np.frombuffer(base64.b64decode(r),'<u2').reshape(H,W,3)[::-1]
+        cv2.imwrite(str(f),u[...,::-1]);cv2.imwrite(str(f.with_suffix('.jpg')),grade((u.astype('f')/65535)**2*16,s,k),[1,94])
+        M['frames'][name]=dict(key=key,samples=n,seconds=round(time.time()-t0,1),sha=hashlib.sha256(u.tobytes()).hexdigest()[:16]);book.write_text(json.dumps(M,indent=1));print(name,'%.1f s'%(time.time()-t0),flush=True)
+    book.write_text(json.dumps(M,indent=1))
+    if b:b.close()
+total=sum(s['frames'] for s in LIST['shots']);have=sum((out/f"{s['id']}-{k:04d}.png").exists() for s in LIST['shots'] for k in range(s['frames']));print(have,'of',total,'frames')

@@ -152,6 +152,20 @@ nav,#weather{display:none}
  #ops.min footer{display:block;padding:8px 10px}
  #ops .towing .spare{display:none}
 }
+/* Cinematic mode */
+.filming #ops,.filming nav,.filming #weather,.filming #toggle{display:none!important}
+#cine{position:fixed;left:0;right:0;bottom:0;padding:0 max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:#f1f4f2;font:500 14px system-ui;transition:opacity .4s;z-index:6;text-shadow:0 1px 3px #000}
+#cine.quiet{opacity:0;pointer-events:none}
+#cine .line{display:flex;align-items:center;gap:12px}
+#cine .line b{font-weight:650;color:#f1f4f2;letter-spacing:0}#cine #cineNow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d5dde0}
+#cine #cineTime{font-variant-numeric:tabular-nums;white-space:nowrap}
+#cine .line button{min-height:40px;padding:0 14px;border:0;border-radius:6px;background:#182126cc;color:#f1f4f2;font:600 14px system-ui;cursor:pointer}
+#cineShots{display:flex;gap:3px;margin-top:4px}
+#cineShots button{flex:1 1 0;min-width:0;height:28px;padding:11px 0;border:0;background:none;cursor:pointer}
+#cineShots button i{display:block;height:6px;background:#ffb64d;transform-origin:0 50%;transform:scaleX(0)}
+#cineShots button{background:linear-gradient(#ffffff4d,#ffffff4d) center/100% 6px no-repeat}
+#cine button:focus-visible{outline:2px solid #ffb64d;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#cine{transition:none}}
 </style>
 <section id="ops" aria-label="Flight deck controls">
 <div id="rail">
@@ -161,6 +175,7 @@ nav,#weather{display:none}
   <button id="audio" aria-pressed="false">Sound off</button>
   <span id="pauseSlot"></span>
   <button id="still">Photo</button>
+  <button id="filmRail" title="Play the film">Film</button>
  </div>
 </div>
 <div id="drawer">
@@ -238,6 +253,10 @@ nav,#weather{display:none}
   <div id="speedSlot"></div>
   <div id="stormSlot"></div>
  </div></details>
+ <details open><summary>Cinematic</summary><div>
+  <div class="row"><button id="filmPlay">Play the film</button><button id="filmLook" aria-pressed="false">Film look off</button></div>
+  <small>The film is one launch in eight shots. The film look works with every camera.</small>
+ </div></details>
  <details open><summary>On deck</summary><div>
   <div class="field"><span>Aircraft</span><div class="seg" id="sceneDeck" role="group" aria-label="Aircraft on deck"></div></div>
   <div class="field"><span>People</span><div class="seg" id="crewCount" role="group" aria-label="People on deck"><button data-n="60" aria-pressed="true">60</button><button data-n="25" aria-pressed="false">25</button><button data-n="0" aria-pressed="false">None</button></div></div>
@@ -271,3 +290,4 @@ nav,#weather{display:none}
  <p id="result"></p>
 </footer>
 </section>
+<div id="cine" hidden><div class="line"><b id="cineTitle"></b><span id="cineNow"></span><span id="cineTime"></span><button id="cinePause">Pause</button><button id="cineEnd">End film</button></div><div id="cineShots" role="group" aria-label="Shots"></div></div>

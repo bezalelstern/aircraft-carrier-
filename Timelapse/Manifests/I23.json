@@ -1,0 +1,24 @@
+{
+  "id": "I23",
+  "parent": "I22",
+  "track": "integration",
+  "date": "2026-12-26T21:24:37.677306+00:00",
+  "summary": "Aircraft mechanisms, engines and loudspeaker calls heard on the living deck",
+  "camera": "Follow",
+  "source": "Snapshots/I23.html",
+  "image": "Frames/I23.jpg",
+  "frame_sha256": "a491eef3c53c740c4747c93defada9b837ecf952e2940df395a7485d6b8a7528",
+  "experience": "I23",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49674812,
+  "sha256": "a7305d492acbdf76a25f0cdd4c24c44cc6feaaaddc2e64825f925865753cbbe9"
+}

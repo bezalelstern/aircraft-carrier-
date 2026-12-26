@@ -1,0 +1,24 @@
+{
+  "id": "I21",
+  "parent": "I20",
+  "track": "integration",
+  "date": "2026-12-25T12:47:20.659526+00:00",
+  "summary": "Cinematic mode: film of one launch, film look",
+  "camera": "The ship",
+  "source": "Snapshots/I21.html",
+  "image": "Frames/I21.jpg",
+  "frame_sha256": "7817e8785e101f2bfad5faffebdbb61f60a3ff17b684dd3ed704fc3ee39265ea",
+  "experience": "I21",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 48986397,
+  "sha256": "1d69263eaf060bb6c4810dab10afc648a9f3552d57fdaf7d04d72cfa84e68569"
+}

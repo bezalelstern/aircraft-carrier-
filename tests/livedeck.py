@@ -48,6 +48,43 @@ with sync_playwright() as play:
       }
       check(Object.values(worst).every((d) => d < 0.6), 'away from the plan: ' + JSON.stringify(worst))
       check(['launch', 'hawk', 'landing', 'trap', 'lift 0', 'lift 1'].every((k) => seen.has(k)), 'seen: ' + [...seen])
+      // People walk to their next place. Nobody appears there, nobody waits in the way of an aircraft.
+      const inside = (h, x, z) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.heading), k = Math.sin(h.heading), u = dx * c - dz * k, v = Math.abs(-dx * k - dz * c)
+        return h.y > -1 && h.y < 4 && ((u > -7 && u < 6 && v < 1.7) || (u > 6 && u < 11 && v < 0.5)) }
+      let old = null, walked = 0, near = 0
+      for (let s = -10; s < 130; s += 0.25) {
+        L.go(L.zero + s); app.crowd(0)
+        const jets = L.ids().filter((id) => /^2/.test(id)).map((id) => L.at(id)), now = new Map(Q.people().people.map((p) => [p.key, p]))
+        for (const p of now.values()) {
+          walked += p.walks
+          const q = old?.get(p.key)
+          if (q) check(Math.hypot(p.x - q.x, p.z - q.z) < 1.4, `${p.key} jumps at ${s}`)
+          if (!/holdback/.test(p.key) && jets.some((h) => inside(h, p.x, p.z))) near++
+        }
+        old = now
+      }
+      check(old.size >= 70 && walked > 300, `people: ${old.size}, steps ${walked}`)
+      check(near === 0, `inside an aircraft: ${near}`)
+      // Dark on deck after sunset. The lights come on at full power, before the catapult fires.
+      const first = L.flights()[0], lit = (s) => { L.go(first.fire + s); app.tick(0.001, false); return L.shows().filter((id) => /^2/.test(id)) }
+      lightQA(2, 0); shot(null, 1); app.tick(0.01, false)
+      check(!lit(-20).length, 'lights on deck at night: ' + lit(-20)); check(lit(-2).join() === first.jet, 'no lights for the launch: ' + lit(-2))
+      lightQA(0, 0); shot(null, 1); app.tick(0.01, false)
+      check(lit(-20).length > 10, 'the rule holds by day, too')
+      lightQA(1, 0)
+      // Below deck one aircraft goes in and another one comes out, on the same platform.
+      const ride = L.rides()[0], B = ride.t0 + 20
+      L.go(B + 30); check(L.at(ride.down).y < -10 && L.bay(ride.down), 'the broken one is not below')
+      const z0 = Math.abs(L.at(ride.down).z); L.go(B + 130); check(z0 - Math.abs(L.at(ride.down).z) > 25, 'it is not towed in')
+      L.go(B + 200); check(Math.abs(Math.abs(L.at(ride.up).z) - z0) < 0.1, 'the ready one is not on the platform')
+      // On the way down and up the wheels stay on the platform.
+      const top = Q.parts[ride.lift]
+      for (const [id, from] of [[ride.down, ride.t0 + 5], [ride.up, ride.t1 - 15]])
+        for (let s = 0.05; s < 15; s += 0.35) {
+          L.go(from + s)
+          const gap = L.at(id).y * 10.52 / 11 + top.value
+          check(L.at(id).state === 'lift' && Math.abs(gap) < 0.01, `${id} is ${gap.toFixed(2)} m off the lift at ${s.toFixed(1)}`)
+        }
       // The clock runs, steps over hours without movement, and the cameras find something.
       L.go(L.zero + 560)
       for (let i = 0; i < 200; i++) app.tick(0.25, false)
@@ -55,7 +92,7 @@ with sync_playwright() as play:
       L.go(L.zero + 5790)
       app.tick(0.05, false)
       const people = Q.people()
-      check(people.people.length > 45, 'people')
+      check(people.people.length > 65, 'people')
       Q.stop()
       check(!L.on && !app.flight.mode(), 'it does not stop')
       const after = app.fleet.rows().map((r) => [r.spot, r.at.x, r.at.z].join()).join('|')

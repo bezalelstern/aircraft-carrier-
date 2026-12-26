@@ -13,6 +13,7 @@ import { pace, read } from '../experience/path.js'
 import { outline, box, TUG } from '../experience/shapes.js'
 import { createLive, running } from './live.js'
 import { inbound, rollout } from './pattern.js'
+import { HANGAR, ROOM } from './hangar.js'
 import { createRulebook, places } from './rulebook.js'
 import { meet } from './way.js'
 
@@ -633,7 +634,8 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     if (world.enginesOn || world.toLand || world.towing() >= limits.tractors) return false
     for (const jet of jets.filter((a) => a.broken && a.where === 'deck' && !a.lift && a.end() <= T() && !running(a.last()))) {
       const list = lifts
-        .filter((l) => !l.with && l.shut.end() <= T())
+        // Below deck there must be room for one more, and the next ready one in its place.
+        .filter((l) => !l.with && l.shut.end() <= T() && l.runs.length / 2 < ROOM[l.id] && !(l.runs.length && T() < l.runs[0][0] + limits.lift + HANGAR.ready))
         .map((l) => ({ l, c: Math.hypot(l.place.x - jet.last().x, l.place.z - jet.last().z) + book.cost('lift', { jet, lift: l }, world) }))
         .sort((p, q) => p.c - q.c)
       for (const { l } of list) {
@@ -918,7 +920,8 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
           }),
       ]),
       wires = [0, 1, 2].map((i) => [[-1e4, 0], ...landings.filter((l) => l.wire === i).flatMap((l) => Array.from({ length: 121 }, (_, k) => [l.t0 + l.run.sum.td + k / 3 - 0.3, pulled(l.run, i, l.run.sum.td + k / 3 - 0.3, 18)]))])
-    const depths = lifts.map((l) => [[-1e4, 0], ...l.runs.flatMap(([t, d, down]) => [[t, down ? 0 : 11], [t + d, down ? 11 : 0]])])
+    // In small steps, like the aircraft that stands on it. Both start and stop softly together.
+    const depths = lifts.map((l) => [[-1e4, 0], ...l.runs.flatMap(([t, d, down]) => Array.from({ length: 31 }, (_, i) => [t + (d * i) / 30, 11 * (down ? ease(i / 30) : 1 - ease(i / 30))]))])
     return { deflectors, shuttles, wires, lifts: depths, foul: landings.map((l) => [l.td - 15, l.clear]) }
   }
   return {

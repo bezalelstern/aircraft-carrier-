@@ -22,9 +22,9 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   beamMap0:{value:eyes[0].map.texture},beamMap1:{value:eyes[1].map.texture},
   beamView:{value:eyes.map(e=>e.view)},beamEye:{value:eyes.map(e=>e.at)},
   intoModel:{value:new T.Matrix4()},outOfModel:{value:new T.Matrix4()},
-  roomGlow:{value:new T.Vector3()},lampGlow:{value:new T.Vector4()},ballGlow:{value:new T.Vector3()},datumGlow:{value:0}
+  hangarGlow:{value:new T.Vector3()},roomGlow:{value:new T.Vector3()},lampGlow:{value:new T.Vector4()},ballGlow:{value:new T.Vector3()},datumGlow:{value:0}
  }
- const head=`varying vec3 beamSpot;uniform float beamOn;uniform vec4 beamAt[${N}],beamAim[${N}];uniform vec2 beamCone[${N}];uniform vec3 beamColor[${N}],beamEye[2],roomGlow;
+ const head=`varying vec3 beamSpot;uniform float beamOn;uniform vec4 beamAt[${N}],beamAim[${N}];uniform vec2 beamCone[${N}];uniform vec3 beamColor[${N}],beamEye[2],roomGlow,hangarGlow;
   uniform mat4 beamView[2],outOfModel;uniform sampler2D beamMap0,beamMap1;uniform vec4 lampGlow;uniform vec3 ballGlow;uniform float datumGlow;
   float beamHit(sampler2D map,mat4 look,vec3 eye,vec3 p,float slope){
    vec4 q=look*vec4(p,1.);
@@ -58,9 +58,32 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
     RE_Direct(beam,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
    }
   }`
+ // The hangar, ship round F04. Its own lamps light it, and the sky only near the three openings.
+ // The numbers are those of Source/D/f04.py: 40 to 222 m along, 13.75 m to each side.
+ const hangar=`
+  if(beamSpot.y<17.45&&beamSpot.y>9.2&&abs(beamSpot.z)<23.&&beamSpot.x>39.&&beamSpot.x<223.){
+   float side=beamSpot.z>0.?min(abs(beamSpot.x-104.),abs(beamSpot.x-179.7)):abs(beamSpot.x-61.);
+   // 1 inside, 0 outside the openings. The light of the sky fades over some metres.
+   float deep=13.-abs(beamSpot.z),room=smoothstep(-7.5,-1.,deep)*(1.-(1.-smoothstep(9.,11.5,side))*(1.-smoothstep(-6.,-.5,deep)));
+   float sky=(1.-smoothstep(4.,15.,side))*(1.-smoothstep(-3.,17.,deep));
+   if(abs(beamSpot.z)>14.05)room*=1.-smoothstep(9.4,9.6,side);
+   vec3 up=normalize(geometryNormal*(mat3(viewMatrix)*mat3(outOfModel)));
+   float keep=mix(1.,.05+.5*sky,room);
+   reflectedLight.indirectDiffuse*=keep;reflectedLight.indirectSpecular*=keep;reflectedLight.directDiffuse*=mix(1.,sky,room);reflectedLight.directSpecular*=mix(1.,sky,room);
+   // Four rows of lamps under the overhead, one lamp in 4.8 m.
+   float lamp=0.;
+   for(int i=0;i<4;i++){
+    vec3 d=vec3((fract((beamSpot.x-42.4)/4.8+.5)-.5)*4.8,16.8-beamSpot.y,(float(i)*7.33-11.)-beamSpot.z);
+    float far=dot(d,d)+1.4;lamp+=max(0.,dot(up,vec3(-d.x,d.y,d.z))*step(0.,d.y))/sqrt(far)*d.y/far;
+   }
+   float edge=.62+.38*smoothstep(0.,1.6,13.75-abs(beamSpot.z)),high=smoothstep(17.4,15.6,beamSpot.y);
+   float e=(.38+.18*up.y*high+min(lamp,1.6)*1.45)*edge;
+   reflectedLight.indirectDiffuse+=hangarGlow*e*room*BRDF_Lambert(material.diffuseColor);
+  }`
  // Lit glass, found by its place on the ship. x: 1 inside the box, else 0.
  const inside='float within(vec3 a,vec3 b){vec3 s=step(a,beamSpot)*step(beamSpot,b);return s.x*s.y*s.z;}'
  const glow={
+  Hangar_Light:`totalEmissiveRadiance+=hangarGlow*1.7;`,
   Glass:`totalEmissiveRadiance+=roomGlow*within(vec3(77.,36.2,19.2),vec3(87.7,38.2,28.2))*(.55+.45*sin(beamSpot.x*2.3+beamSpot.z*1.7))*1.2;`,
   Lamp_Glass:`totalEmissiveRadiance+=lampGlow.x*vec3(${COLOR.sodium})*6.*within(vec3(82.,40.6,24.),vec3(85.2,41.7,36.))+lampGlow.y*vec3(${COLOR.cyan})*5.*max(within(vec3(85.2,41.9,27.),vec3(86.,42.6,33.2)),max(within(vec3(86.6,38.,21.),vec3(88.,39.,27.2)),within(vec3(77.6,47.6,23.),vec3(78.6,48.5,35.2))));`,
   Lens_Green:`totalEmissiveRadiance+=datumGlow*vec3(${COLOR.green})*2.2*step(beamSpot.y,19.6);`,
@@ -91,8 +114,9 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       ${lit}`)
       .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>${body}`)
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>${hangar}`)
     }
-    m.customProgramCacheKey=()=>'beams '+m.name.replace(/^(?!Glass|Lamp_Glass|Lens_).*/,'')+' '+(key?key.call(m):edit?edit.toString():'')
+    m.customProgramCacheKey=()=>'beams '+m.name.replace(/^(?!Glass|Lamp_Glass|Lens_|Hangar_Light).*/,'')+' '+(key?key.call(m):edit?edit.toString():'')
     m.needsUpdate=true
    }
   })
@@ -129,15 +153,15 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   after?.()
  }
  let count=0
- function update({amber,blue,rest,red,aid,datum,low,waveoff}){
+ function update({amber,blue,rest,red,aid,datum,low,waveoff,hangar}){
   const on=Math.max(amber,blue,rest)>.004
-  uniforms.beamOn.value=+on
-  uniforms.lampGlow.value.set(amber,blue,0,waveoff);uniforms.ballGlow.value.fromArray(low?COLOR.red:COLOR.amber).multiplyScalar(aid);uniforms.datumGlow.value=aid*datum;uniforms.roomGlow.value.set(.10,.06,1).multiplyScalar(.9*rest)
-  if(!on)return
+  uniforms.beamOn.value=+on;uniforms.hangarGlow.value.fromArray(hangar)
+  uniforms.outOfModel.value.copy(model.matrixWorld);uniforms.intoModel.value.copy(model.matrixWorld).invert()
   // Models that joined later, such as an aircraft that is taken over.
   if(count++%20===0)adopt(model)
+  uniforms.lampGlow.value.set(amber,blue,0,waveoff);uniforms.ballGlow.value.fromArray(low?COLOR.red:COLOR.amber).multiplyScalar(aid);uniforms.datumGlow.value=aid*datum;uniforms.roomGlow.value.set(.10,.06,1).multiplyScalar(.9*rest)
+  if(!on)return
   rows.forEach((r,i)=>uniforms.beamColor.value[i].fromArray(COLOR[r.color]).multiplyScalar(r.power*(r.color==='sodium'?amber:r.color==='cyan'?blue:red)))
-  uniforms.outOfModel.value.copy(model.matrixWorld);uniforms.intoModel.value.copy(model.matrixWorld).invert()
   if(wanted)draw()
  }
  return {adopt,update,redraw(){wanted=true}}
