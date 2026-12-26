@@ -168,7 +168,7 @@ export function createRig(info, buffer, max_ = 64) {
     mul(D, b * 4, axis, 0, D, b * 4)
   }
   /** Bring a foot to its place and let the knee keep the side it bends to. */
-  function leg(g, t) {
+  function solveLimb(g, t, kneel = 0) {
     const h = g.thigh * 3,
       k = g.calf * 3,
       f = g.foot * 3
@@ -207,6 +207,37 @@ export function createRig(info, buffer, max_ = 64) {
     kx -= kn * dx
     ky -= kn * dy
     kz -= kn * dz
+    // The technician's raised left knee occupies the default elbow path.
+    // Lead with the forearm above the knee, then settle the fingers on the hub.
+    if (t.clearance) {
+      const u=t.clearance, scale=(1-u)/max(1e-6,hypot(kx,ky,kz))
+      const along=.48*dx+dz
+      kx=kx*scale+u*(.48-along*dx)
+      ky=ky*scale-u*along*dy
+      kz=kz*scale+u*(1-along*dz)
+    }
+    // Solve a supported knee on the intersection circle of hip and ankle
+    // spheres. Measure the height at the joint, leaving space for trousers.
+    if (kneel) {
+      const along = (g.l1*g.l1 + L*L - g.l2*g.l2) / (2*L)
+      const radius = sqrt(max(0, g.l1*g.l1 - along*along))
+      const horizontal = hypot(dx,dz)
+      if (radius * horizontal > 1e-5) {
+        const down = max(-1,(H[h+1] + along*dy - .090)/(radius*horizontal))
+        // Interpolate angles in that plane to avoid the knee snapping
+        // through the deck as the officer stands up again.
+        const sign = Math.sign(kneel)
+        const from = Math.atan2(-sign * (kx*dz - kz*dx), -ky)
+        const to = down < .91 ? Math.acos(down) : Math.acos(.91)*max(0, 1-(down-.91)/.355)**2
+
+        const turn = from + abs(kneel)*(to - from)
+        const angle = turn
+        const radial = cos(angle), lateral = sign * sin(angle)
+        kx = (dx*dy*radial - dz*lateral) / horizontal
+        ky = -horizontal*radial
+        kz = (dz*dy*radial + dx*lateral) / horizontal
+      }
+    }
     const m = 1 / max(1e-6, hypot(kx, ky, kz)),
       along = (g.l1 * g.l1 + L * L - g.l2 * g.l2) / (2 * L),
       side = sqrt(max(0, g.l1 * g.l1 - along * along)) * m,
@@ -242,6 +273,132 @@ export function createRig(info, buffer, max_ = 64) {
    * n: row in the texture. p: { clip, time, clipB, timeB, mix, over, overTime, overMix, yaw, pitch, steps }.
    * steps, from gait.js: where both feet are, in the space of the person.
    */
+  // C01's gloved fingertips miss the deck by 33 mm. Bend above the
+  // pelvis for the brief contact, preserving leg IK and the mirrored signal.
+  function reachDeck(clip, time) {
+    if (clip !== 'launch' && clip !== 'launchR') return 0
+    return .057 * ease((time - 2.62) / .52) * ease((3.67 - time) / .33)
+  }
+  // Straighten the pointing finger as the wrist finishes its arc. The
+  // mirrored clip curls around the opposite Z axis. Leave the salute alone.
+  function point(clip, time) {
+    if (clip !== 'launch' && clip !== 'launchR') return 0
+    const side = clip === 'launch' ? 1 : -1
+    return side * ease((time - 3.46) / .45) * ease((5.76 - time) / .37)
+  }
+  const stance = [foot(),foot()]
+  // A shorter step onto the lead foot and a pivot onto the trailing knee.
+  // Blend in while the boot moves, hold each footprint during the signal.
+  function lunge(clip, t) {
+    if (clip !== 'launch' && clip !== 'launchR') return 0
+    const side = clip === 'launch' ? 1 : -1
+    const step = ease((t-1.96)/.83)*ease((6.75-t)/1.33)
+    const pivot = ease((t-2.19)/.64)*ease((6.3-t)/.75)
+    const knee = ease((t-2.14)/.65)*ease((6.36-t)/.69)
+    if (!step) return 0
+    feet(clip,t,stance)
+    const lead = stance[side>0 ? 0 : 1], rear = stance[side>0 ? 1 : 0]
+    lead.x -= side * .212 * step
+    rear.x += side * .207 * pivot
+    rear.z -= .145 * pivot
+    return side * (1 + knee)
+  }
+  // The same two-bone geometry works for a shoulder, elbow and wrist.
+  // Preserve wrist rotation and solve for a fingertip on the exposed wheel.
+  const arms = ['l','r'].map(side => {
+    const thigh=id['upperarm_'+side], calf=id['lowerarm_'+side], foot=id['hand_'+side]
+    const length = i => hypot(off[i*3],off[i*3+1],off[i*3+2])
+    return {thigh,calf,foot,l1:length(calf),l2:length(foot),tip:id['middle_03_'+side],end:id['thumb_03_'+side]}
+  })
+  const wrist = {...foot(),yaw:0}
+  function inspect(hit) {
+    const g = arms[hit.x < 0 ? 1 : 0], f = 3*g.foot, tip = 3*g.tip
+    for (let i=0;i<4;i++) wrist.q[i]=D[4*g.foot+i]
+    wrist.x=H[f]+(hit.x-H[tip])*hit.weight
+    wrist.y=H[f+1]+(hit.y-H[tip+1])*hit.weight
+    wrist.z=H[f+2]+(hit.z-H[tip+2])*hit.weight
+    wrist.clearance = hit.x > 0 ? (hit.clearance ?? hit.weight) : 0
+    solveLimb(g,wrist)
+    for(let b=g.foot+1;b<=g.end;b++) place(A,b)
+  }
+
+  // For signal batons, take the finger rotations only from the closed
+  // grip. The wrist, elbows and shoulders retain their own clip timing.
+  const gripPose=pose()
+  sample('comeW',.7,gripPose)
+  // Oppose the thumbs to the fingers around the grip in hand space.
+  // Each handset has its own mirrored rest offsets.
+  const localAxis=new Float32Array(3), origin=new Float32Array(3), worldAxis=new Float32Array(3)
+  function curlThumb(b,hand,sign,tip) {
+    const n=b*3, prev=n-3, q=b-1
+    localAxis[0]=sign*(tip ? .017:-.033)
+    localAxis[1]=tip?-.008:-.022
+    localAxis[2]=tip ? .029:.013
+    reach(worldAxis,0,origin,0,D,hand*4,localAxis,0)
+    const len=hypot(...worldAxis), l=hypot(off[n],off[n+1],off[n+2])
+    swing(q,(H[n]-H[prev])/l,(H[n+1]-H[prev+1])/l,(H[n+2]-H[prev+2])/l,
+          worldAxis[0]/len,worldAxis[1]/len,worldAxis[2]/len)
+    place(A,b)
+  }
+  // Sole support in character metres. Cache the bind positions and weights
+  // once from C01, so choosing a different render LOD never moves the hips.
+  const soles = [[], []], ankle = [foot(),foot()]
+  function bindSoles({attributes:a}) {
+    for (const list of soles) list.length=0
+    for (let v=0; v<a.position.count; v++) {
+      const x=a.position.getX(v), y=a.position.getY(v), z=a.position.getZ(v)
+      if (y>.169 || a.gear.getX(v)>.5) continue
+      const list=soles[x>0 ? 0 : 1]
+      list.push(x,y,z)
+      for(let i=0;i<4;i++) list.push(12*a.joint.getComponent(v,i)+4,a.share.getComponent(v,i))
+    }
+  }
+  function low(list,offset) {
+    let h=Infinity
+    for(let i=0;i<list.length;i+=11) {
+      let y=0
+      for(let j=i+3;j<i+11&&list[j+1]>0;j+=2) {
+        const k=offset+list[j]
+        y+=list[j+1]*(out[k]*list[i]+out[k+1]*list[i+1]+out[k+2]*list[i+2]+out[k+3])
+      }
+      h=min(h,y)
+    }
+    return h
+  }
+  function ground(n,p,shift,kneeMix,blend) {
+    if(!soles[0].length || p.airborne) return
+    const offset=n*N*12
+    const heights=[low(soles[0],offset),low(soles[1],offset)]
+    const running=p.over==='jog'?p.overMix:p.clip==='jog'?1:0
+    const walk=p.over==='walk'?p.overMix:p.clip==='walk'?1:0
+    const weight=(name)=>(p.clip===name?1-blend:0)+(p.clipB===name?blend:0)
+    const rest=(1-(p.overMix||0))*(weight('wait')+weight('wait2')+weight('arms')+weight('idle')+weight('hips'))
+    const kt=p.clip==="kneel"?p.time:p.timeB||0
+    const kneel=kneeMix*ease((kt-.49)/.34)*ease((4.48-kt)/.44)
+    const lowest=min(...heights)
+    let drop=0,adjust=false
+    for(let i=0;i<2;i++){
+      const g=LEG[i], h=3*g.thigh, t=ankle[i], floor=heights[i]
+      read(g,t)
+      // In a walk the lower boot carries the load. Preserve swing clearance
+      // and the unsupported flight interval of a jog.
+      const support=(1-ease((floor-lowest)/.011))*max(kneeMix,walk,1-ease((floor-.026)/.04))*(1-running)
+      const planted=max(support,rest*(1-ease((floor-.02)/.022)),kneel)
+      const correction=floor<0 ? -floor : -min(.13,floor)*planted
+      if(abs(correction)>.00012) adjust=true
+      t.y+=correction
+      const reach=(g.l1+g.l2)*.9998, dx=t.x-H[h], dz=t.z-H[h+2]
+      drop=max(drop,H[h+1]-t.y-sqrt(max(0,reach*reach-dx*dx-dz*dz)))
+    }
+    if(!adjust)return
+    if(drop>0) for(let k=4;k<H.length;k+=3) H[k]-=drop
+    for(let i=0;i<2;i++){
+      const g=LEG[i]
+      solveLimb(g,ankle[i],shift>0&&i===1?shift-1:shift<0&&i===0?shift+1:0)
+      reach(H,g.ball*3,H,g.foot*3,D,g.foot*4,off,g.ball*3)
+    }
+    write(n)
+  }
   function solve(n, p) {
     const blend = p.clipB && p.mix > 0 ? min(1, p.mix) : 0
     sample(p.clip, p.time, A)
@@ -271,6 +428,8 @@ export function createRig(info, buffer, max_ = 64) {
     // A walk on top of the standing motions
     if (p.over && p.overMix > 0) mix(A, sample(p.over, p.overTime, B), p.overMix)
     plant = p.steps || plant
+    const shift = !plant && !p.over ? lunge(p.clip,p.time) : 0
+    if (shift) plant = stance
     if (plant) {
       // The hips come down when a foot would be out of reach.
       place(A, 0)
@@ -293,19 +452,57 @@ export function createRig(info, buffer, max_ = 64) {
       }
       A.p[1] -= drop
     }
+    if(p.wands) for(const arm of arms) {
+      const a=(arm.foot+1)*4
+      A.q.set(gripPose.q.subarray(a,(arm.end+1)*4),a)
+    }
     const yaw = p.yaw || 0,
-      pitch = p.pitch || 0
+      pitch = p.pitch || 0,
+      chest = .14 * (1 - (p.headOnly || 0)),
+      contact = ((1 - blend) * reachDeck(p.clip, p.time) + (blend ? blend * reachDeck(p.clipB, p.timeB) : 0)) * (1 - (p.over ? p.overMix || 0 : 0)),
+      bend = contact + (p.lean || 0),
+      aim = ((1 - blend) * point(p.clip, p.time) + (blend ? blend * point(p.clipB, p.timeB) : 0)) * (1 - (p.over ? p.overMix || 0 : 0)),
+      index = aim > 0 ? id.index_01_r : id.index_01_l
     for (let b = 0; b < N; b++) {
       place(A, b)
+      if(p.wands) {
+        if(b===id.thumb_02_l || b===id.thumb_03_l) curlThumb(b,id.hand_l,1,b===id.thumb_03_l)
+        if(b===id.thumb_02_r || b===id.thumb_03_r) curlThumb(b,id.hand_r,-1,b===id.thumb_03_r)
+      }
       // Looking around starts in the chest and ends in the head.
-      if (b === SPINE && yaw) twist(b, yaw * 0.14, 0)
-      else if (b === NECK && (yaw || pitch)) twist(b, yaw * 0.32, pitch * 0.35)
+      if (b === id.spine_02 && bend) twist(b, 0, bend)
+      if (b === SPINE && yaw) twist(b, yaw * chest, 0)
+      else if (b === NECK && (yaw || pitch)) twist(b, yaw * (.46 - chest), pitch * 0.35)
       else if (b === HEAD && (yaw || pitch)) twist(b, yaw * 0.54, pitch * 0.65)
+      if (aim && (b === index || b === index + 1 || b === index + 2)) {
+        const half = aim * (b === index ? .144 : b === index + 1 ? .16 : .09)
+        extra[0] = extra[1] = 0
+        extra[2] = sin(half)
+        extra[3] = cos(half)
+        mul(D, b * 4, extra, 0, D, b * 4)
+      }
+      // Rest the thumb along the curled fingers instead of hanging below
+      // the fist. The turn is signed in world Z for opposite hands.
+      if (aim && b === (aim > 0 ? id.thumb_01_r : id.thumb_01_l)) {
+        const half = aim * .413
+        extra[0] = extra[1] = 0
+        extra[2] = sin(half)
+        extra[3] = cos(half)
+        mul(D, b * 4, extra, 0, D, b * 4)
+      }
       if (plant)
         for (let i = 0; i < 2; i++)
-          if (b === LEG[i].foot) leg(LEG[i], plant[i])
+          if (b === LEG[i].foot) solveLimb(LEG[i], plant[i], shift > 0 && i === 1 ? shift - 1 : shift < 0 && i === 0 ? shift + 1 : 0)
     }
+    const kneeMix = ((p.clip === 'kneel' ? 1-blend : 0) + (p.clipB === 'kneel' ? blend : 0))*(1-(p.overMix||0))
+    if(kneeMix>0){
+      const t = p.clip === 'kneel' ? p.time : p.timeB
+      const clear = ease((t-.43)/.67)*ease((4.85-t)/.78)*kneeMix
+      if(clear>0) inspect({x:1,y:0,z:0,weight:0,clearance:clear})
+    }
+    if(p.touch?.weight > 0) inspect(p.touch)
     write(n)
+    ground(n,p,shift,kneeMix,blend)
   }
   // Rows of the matrix that takes a point of the rest pose to its place.
   function write(n) {
@@ -369,5 +566,5 @@ export function createRig(info, buffer, max_ = 64) {
       i = floor(x)
     return table[i][k] + (table[i + 1][k] - table[i][k]) * (x - i)
   }
-  return { solve, feet, curve, read: read3, slerp, out, bones: N, foot, id, joint: (b) => [H[b * 3], H[b * 3 + 1], H[b * 3 + 2]], ease, PI }
+  return { bindSoles, solve, feet, curve, read: read3, slerp, out, bones: N, foot, id, joint: (b) => [H[b * 3], H[b * 3 + 1], H[b * 3 + 2]], ease, PI }
 }

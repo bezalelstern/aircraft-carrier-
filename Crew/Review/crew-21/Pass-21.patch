@@ -1,0 +1,149 @@
+--- a/Crew/Web/rig.js
++++ b/Crew/Web/rig.js
+@@ -340,6 +340,65 @@
+           worldAxis[0]/len,worldAxis[1]/len,worldAxis[2]/len)
+     place(A,b)
+   }
++  // Sole support in character metres. Cache the bind positions and weights
++  // once from C01, so choosing a different render LOD never moves the hips.
++  const soles = [[], []], ankle = [foot(),foot()]
++  function bindSoles({attributes:a}) {
++    for (const list of soles) list.length=0
++    for (let v=0; v<a.position.count; v++) {
++      const x=a.position.getX(v), y=a.position.getY(v), z=a.position.getZ(v)
++      if (y>.169 || a.gear.getX(v)>.5) continue
++      const list=soles[x>0 ? 0 : 1]
++      list.push(x,y,z)
++      for(let i=0;i<4;i++) list.push(12*a.joint.getComponent(v,i)+4,a.share.getComponent(v,i))
++    }
++  }
++  function low(list,offset) {
++    let h=Infinity
++    for(let i=0;i<list.length;i+=11) {
++      let y=0
++      for(let j=i+3;j<i+11&&list[j+1]>0;j+=2) {
++        const k=offset+list[j]
++        y+=list[j+1]*(out[k]*list[i]+out[k+1]*list[i+1]+out[k+2]*list[i+2]+out[k+3])
++      }
++      h=min(h,y)
++    }
++    return h
++  }
++  function ground(n,p,shift,kneeMix,blend) {
++    if(!soles[0].length || p.airborne) return
++    const offset=n*N*12
++    const heights=[low(soles[0],offset),low(soles[1],offset)]
++    const running=p.over==='jog'?p.overMix:p.clip==='jog'?1:0
++    const walk=p.over==='walk'?p.overMix:p.clip==='walk'?1:0
++    const weight=(name)=>(p.clip===name?1-blend:0)+(p.clipB===name?blend:0)
++    const rest=(1-(p.overMix||0))*(weight('wait')+weight('wait2')+weight('arms')+weight('idle')+weight('hips'))
++    const kt=p.clip==="kneel"?p.time:p.timeB||0
++    const kneel=kneeMix*ease((kt-.49)/.34)*ease((4.48-kt)/.44)
++    const lowest=min(...heights)
++    let drop=0,adjust=false
++    for(let i=0;i<2;i++){
++      const g=LEG[i], h=3*g.thigh, t=ankle[i], floor=heights[i]
++      read(g,t)
++      // In a walk the lower boot carries the load. Preserve swing clearance
++      // and the unsupported flight interval of a jog.
++      const support=(1-ease((floor-lowest)/.011))*max(kneeMix,walk,1-ease((floor-.026)/.04))*(1-running)
++      const planted=max(support,rest*(1-ease((floor-.02)/.022)),kneel)
++      const correction=floor<0 ? -floor : -min(.13,floor)*planted
++      if(abs(correction)>.00012) adjust=true
++      t.y+=correction
++      const reach=(g.l1+g.l2)*.9998, dx=t.x-H[h], dz=t.z-H[h+2]
++      drop=max(drop,H[h+1]-t.y-sqrt(max(0,reach*reach-dx*dx-dz*dz)))
++    }
++    if(!adjust)return
++    if(drop>0) for(let k=4;k<H.length;k+=3) H[k]-=drop
++    for(let i=0;i<2;i++){
++      const g=LEG[i]
++      solveLimb(g,ankle[i],shift>0&&i===1?shift-1:shift<0&&i===0?shift+1:0)
++      reach(H,g.ball*3,H,g.foot*3,D,g.foot*4,off,g.ball*3)
++    }
++    write(n)
++  }
+   function solve(n, p) {
+     const blend = p.clipB && p.mix > 0 ? min(1, p.mix) : 0
+     sample(p.clip, p.time, A)
+@@ -443,6 +502,7 @@
+     }
+     if(p.touch?.weight > 0) inspect(p.touch)
+     write(n)
++    ground(n,p,shift,kneeMix,blend)
+   }
+   // Rows of the matrix that takes a point of the rest pose to its place.
+   function write(n) {
+@@ -506,5 +566,5 @@
+       i = floor(x)
+     return table[i][k] + (table[i + 1][k] - table[i][k]) * (x - i)
+   }
+-  return { solve, feet, curve, read: read3, slerp, out, bones: N, foot, id, joint: (b) => [H[b * 3], H[b * 3 + 1], H[b * 3 + 2]], ease, PI }
++  return { bindSoles, solve, feet, curve, read: read3, slerp, out, bones: N, foot, id, joint: (b) => [H[b * 3], H[b * 3 + 1], H[b * 3 + 2]], ease, PI }
+ }
+--- a/Crew/Web/crew.js
++++ b/Crew/Web/crew.js
+@@ -212,6 +212,7 @@
+     const m = new T.InstancedMesh(g, k === 'Far' ? plain : material, max); m.name = 'Crew_' + k; m.frustumCulled = false; m.count = 0; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depth; m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+     Object.assign(m.userData, { look: a('look'), wear: a('wear'), kind: a('kind'), tris: g.index.count / 3 }); group.add(m); return m
+   })
++  rig.bindSoles(levels[0].geometry)
+   const wand = (() => {
+     const parts = ['l', 'r'].map(k => { const [at, up] = info.grip[k], g = new T.CapsuleGeometry(.021, .30, 4, 10).translate(0, .19, 0), h = new T.CylinderGeometry(.017, .017, .13, 10).translate(0, -.01, 0), out = []
+       const collar = new T.CylinderGeometry(.023,.022,.018,16).translate(0,.052,0)
+@@ -226,7 +227,7 @@
+   })()
+   // Shadows of people, laid flat on the deck along the sun. One draw call. The shadow map of a
+   // whole ship is too coarse for a person and would have to be drawn again in every frame.
+-  const ground = { sunDir: { value: new T.Vector3(0, 1, 0) }, plane: { value: new T.Vector3() } }, LIFT = .014
++  const ground = { sunDir: { value: new T.Vector3(0, 1, 0) }, plane: { value: new T.Vector3() } }, LIFT = .002
+   const shade = (() => {
+     const g = levels[2].geometry.clone(), m = new T.ShadowMaterial({ opacity: .5, side: T.DoubleSide, transparent: true, depthWrite: true, depthFunc: T.LessDepth }), attr = n => { const b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b }
+     m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, ground)
+--- a/apps/experience/crew.js
++++ b/apps/experience/crew.js
+@@ -22,7 +22,6 @@
+ 
+ const { clamp, lerp, smoothstep } = THREE.MathUtils,
+   D = Math.PI / 180,
+-  DECK = 20.02,
+   R = 0.45, // room that a person takes
+   WALK = info.clips.walk.speed,
+   BLEND = (clip) => (CALM.includes(clip) ? 1 : 0.55) // seconds from one motion to the next
+@@ -87,6 +86,28 @@
+ }
+ const CALM = ['wait', 'wait2', 'shift', 'arms', 'hips', 'talk']
+ 
++// Sample the non-skid surface once, in carrier space. Ignore paint, studs,
++// crew shadows, vehicles and moving elevators. Keep the original fallback
++// when a different carrier has no matching deck geometry.
++function deckSurface(model) {
++  model.updateWorldMatrix(true,true)
++  const meshes=[]
++  model.traverse(m=>{
++    if(m.isMesh && /^FlightDeck/.test(m.name) && /^Non-Skid/.test(m.material?.name)) meshes.push(m)
++  })
++  const ray=new THREE.Raycaster()
++  ray.layers.enableAll()
++  ray.far=.4
++  const samples=[]
++  for (const [x,z] of [[62.3,-14.92],[63,-14.12],[61,-13.98]]) {
++    ray.set(model.localToWorld(new THREE.Vector3(x,20.2,z)),new THREE.Vector3(0,-1,0).transformDirection(model.matrixWorld))
++    const hit=ray.intersectObjects(meshes,false)[0]
++    if(hit)samples.push(model.worldToLocal(hit.point).y)
++  }
++  samples.sort((a,b)=>a-b)
++  return samples.length ? samples[Math.floor(samples.length/2)] : 20.02
++}
++
+ export async function createDeckCrew({ model, supported, flight, machinery, tractors, links, lifts, deck }) {
+   const files = await Promise.all([color, normal, surface, tint].map(picture)),
+     crew = createCrew(
+@@ -94,6 +115,7 @@
+       64,
+     ),
+     group = crew.group
++  const DECK = deckSurface(model)
+   group.position.y = DECK
+   model.add(group)
+   group.traverse((o) => {
