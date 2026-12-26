@@ -3,6 +3,7 @@
 // moment of the open shutter. That gives focus and motion blur for everything. Light is kept above
 // display white, for the grade. A frame depends on its shot and number only, not on the frames before.
 import * as T from 'three'
+import { goldenShot } from './golden.mjs'
 import { vertexShader, optics } from './glsl.js'
 import { uniforms, airOf, picture } from './lens.js'
 import { shots, aim, key, places, ASPECT, fps } from './shots.js'
@@ -36,6 +37,16 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
   const text = (px) => { const b = new Uint8Array(px.buffer); let x = ''; for (let i = 0; i < b.length; i += 32768) x += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(x) }
   return {
     shots, fps,
+    // Offline capture owns the grade and render target. Only turn on the
+    // physical sun here, keeping the live lens out of the sampling loop.
+    golden(degrees, ev) {
+      const g = app.api.golden
+      g.degrees = degrees
+      g.ev = ev
+      g.set(true)
+      g.offline = true
+      return shots.map(s => goldenShot(s, app.env().storm, ev))
+    },
     begin(id, w, h) {
       const s = shots.find((x) => x.id === id)
       if (!s) throw Error('no shot ' + id)
@@ -45,7 +56,8 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
       return s
     },
     frame(id, k, n) {
-      const s = shots.find((x) => x.id === id), t = s.start + k / fps, shutter = (s.shutter ?? 180) / 360 / fps
+      const original = shots.find((x) => x.id === id)
+      const s = app.api.golden.offline ? goldenShot(original, app.env().storm, app.api.golden.ev) : original, t = s.start + k / fps, shutter = (s.shutter ?? 180) / 360 / fps
       n ??= s.samples ?? 12; pose(s, t)
       // The page's own frame moves the sea and draws the shadows. Its camera decides the detail of people and aircraft.
       app.cam.fov = cam.fov; app.cam.position.copy(cam.position); app.cam.quaternion.copy(cam.quaternion); app.api.c.target.copy(place(s.look ?? s.space, key(s.to, t))); app.cam.updateProjectionMatrix(); app.cam.updateMatrixWorld()

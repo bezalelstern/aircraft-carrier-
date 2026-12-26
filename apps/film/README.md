@@ -11,6 +11,8 @@ One shot list, [Shots.json](Shots.json), for two uses. Round I21, 25 December 20
 
 ## In the viewer
 
+For the optional low sun, per-shot exposure, haze and flare controls, see [Cinematic Golden Hour](Golden-Hour.md).
+
 - **Play the film:** one launch in eight shots, 15 seconds, in a loop. Picture 2.39 to 1. It sets sunset, switches the lamps off, and puts everything back at the end.
 - **Film look:** focus, motion blur, haze and glow on every other camera. The gold color comes with the evening. Focus follows the flying aircraft while it is in the picture.
 - Keys in the film: space pauses, left and right change the shot, Escape ends. The controls fade after 2.6 seconds.
