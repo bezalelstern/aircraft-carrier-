@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "kind": "source-handoff",
+  "branch": "feature/crew-passes-05-21",
+  "base": {
+    "ref": "main",
+    "sha": "fbb1e6882ca40cf8770265fdf0ccd1d0f6f1dd89",
+    "experience": "I19",
+    "ship": "F03",
+    "aircraft": "G08",
+    "airwing": "W05",
+    "equipment": "Q01",
+    "layout": "D21",
+    "sea": "S51"
+  },
+  "localCrewPass": 21,
+  "officialIntegrationRound": null,
+  "sourcePaths": [
+    "Crew/Web/crew.js",
+    "Crew/Web/rig.js",
+    "Crew/Web/kit.js",
+    "Crew/Web/reaction.js",
+    "Crew/Web/team.js",
+    "Crew/Source/body.py",
+    "apps/experience/crew.js"
+  ],
+  "unchangedAssets": [
+    {
+      "name": "Crew-C01-Color.webp",
+      "sha": "de6c3691cefbe7fd44fb10f09367224926e53e69",
+      "size": 274608
+    },
+    {
+      "name": "Crew-C01-Normal.webp",
+      "sha": "fc0a6c299ba8a1b5ef37ea6395012110e1af74b5",
+      "size": 614514
+    },
+    {
+      "name": "Crew-C01-Surface.webp",
+      "sha": "6f61aed1f883c7abaacab588b4c0a59fd15816a0",
+      "size": 146858
+    },
+    {
+      "name": "Crew-C01-Tint.webp",
+      "sha": "b3d5ccec75999f7a4920128dd62eb28a7c865610",
+      "size": 240756
+    },
+    {
+      "name": "Crew-C01-web.glb",
+      "sha": "e30cf3545971b5dbba7b01ddd7851afa4eef996b",
+      "size": 1635260
+    },
+    {
+      "name": "Crew-Motion.bin",
+      "sha": "312e3947bebeaa0906e47e78cd52c768ef10ed02",
+      "size": 1513296
+    },
+    {
+      "name": "Crew-Motion.json",
+      "sha": "301149ec43e3d414b01d86766c1dcd1dfc7cf65d",
+      "size": 3580
+    }
+  ],
+  "pendingPRs": [
+    {
+      "number": 20,
+      "branch": "feature/film-look",
+      "headSHA": "6f5bf1c7e2f6739b3e372a908ce8146ec4659325",
+      "base": "main",
+      "title": "I21: cinematic mode and film renderer"
+    },
+    {
+      "number": 19,
+      "branch": "feature/deck-polish",
+      "headSHA": "1f11493913e3524b4d00394fb48df15d5c62ce79",
+      "base": "main",
+      "title": "F04 and I20: people walk by a plan, dark deck at night, hangar"
+    }
+  ],
+  "checks": {
+    "cumulativePatch": "applied against I19 source values and matched delivered code",
+    "rig": "passed locally",
+    "buildStandalone": "passed locally",
+    "bootVertexScan": {
+      "clips": 24,
+      "seeds": [
+        101,
+        301,
+        501
+      ],
+      "sampleHz": 60,
+      "samples": 22591,
+      "minimumPenetrationThresholdMm": -5,
+      "nonJogFlightThresholdMm": 5,
+      "result": "pass in software WebGL on isolated viewer"
+    },
+    "deckProbe": {
+      "stage": "I10",
+      "surfaceMetres": 20.002036567966464,
+      "previousMetres": 20.02
+    },
+    "fullIntegratedBuild": "pending GitHub CI and project agent",
+    "physicalGPU": "not tested",
+    "phone": "software viewport only",
+    "mergeAgainstI20": {
+      "conflictFile": "apps/experience/crew.js",
+      "conflictBlocks": 4
+    }
+  },
+  "viewerSHA256": "b45b141f48b2ac66e2c303e40e35454f611f01441c9136ba7696de0feebd4db2",
+  "integrationInstructions": "Crew/Review/crew-21/README.md",
+  "reviewStatus": "handoff; pending integration, dashboard review and approval"
+}

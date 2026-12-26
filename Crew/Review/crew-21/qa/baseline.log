@@ -1,0 +1,10 @@
+wait 1365 [-19.4 -16.4  -8.8] max foot [-8.8 17.6] float >5 0 through >5 1365
+idle 447 [-0.1  0.   0.1] max foot [0.7 0.1] float >5 0 through >5 0
+arms 1977 [-0.1  0.   0.2] max foot [10.7  2.9] float >5 0 through >5 0
+kneel 927 [-13.2  58.9  69.3] max foot [118.9  69.3] float >5 705 through >5 19
+brace 525 [-0.1  0.   0.1] max foot [0.1 4.4] float >5 0 through >5 0
+launch 1383 [-5.3  0.   0.4] max foot [86.8 16.3] float >5 0 through >5 8
+launchR 1383 [-5.3  0.   0.4] max foot [16.3 86.8] float >5 0 through >5 8
+come 657 [-0.1  0.   0.1] max foot [0.1 6.3] float >5 0 through >5 0
+walk 1249 [-19.5  -1.3  18.2] max foot [ 45.7 103.3] float >5 200 through >5 293
+jog 726 [-24.6   7.2  23.2] max foot [227.9 268. ] float >5 410 through >5 126

@@ -6,6 +6,8 @@ import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { assets } from '../../Ocean/assets.js'
 import { createCrew } from '../../Crew/Web/crew.js'
+import { partners, exchange, wheelContact } from '../../Crew/Web/team.js'
+import { react } from '../../Crew/Web/reaction.js'
 import { planWalk } from '../../Crew/Web/gait.js'
 import { box, outline } from './obstacles.js'
 import { TUG } from './shapes.js'
@@ -20,7 +22,6 @@ import tint from '../../Crew/Web/Crew-C01-Tint.webp'
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils,
   D = Math.PI / 180,
-  DECK = 20.02,
   R = 0.45, // room that a person takes
   WALK = info.clips.walk.speed,
   BLEND = (clip) => (CALM.includes(clip) ? 1 : 0.55) // seconds from one motion to the next
@@ -54,7 +55,7 @@ const LAUNCH = [
     [-99, 'wait', { loop: 1 }], [s.t0 - 3.35, 'launch'], [s.t0 + 4, 'wait', { loop: 1 }] ] },
   // Fits the holdback at the nose gear, then runs clear.
   { id: 'holdback', jersey: 'green', label: 'CATAPULT', u: 6.4, v: -4.9, rest: 'shift', script: (s) => [
-    [-99, 'shift', { loop: 1 }], [0, 'jog', { to: [6.1, -1.7] }], [1.9, 'kneel', { from: 1.4, rate: 1.45 }], [3.9, 'jog', { to: [10.5, -9.8] }], [7.2, 'brace', { loop: 1 }], [s.t0 + 2, 'wait2', { loop: 1 }] ] },
+    [-99, 'shift', { loop: 1 }], [0, 'jog', { to: [6.1, -.91] }], [1.9, 'kneel', { from: 1.4, rate: 1.45 }], [3.9, 'jog', { to: [10.5, -9.8] }], [7.2, 'brace', { loop: 1 }], [s.t0 + 2, 'wait2', { loop: 1 }] ] },
   { id: 'checker port', jersey: 'white', label: 'SAFETY', u: -3.5, v: 9.4, rest: 'hips', script: (s) => [[-99, 'wait2', { loop: 1 }], [5.4, 'thumb'], [s.t0 + 0.6, 'wait2', { loop: 1 }]] },
   { id: 'checker starboard', jersey: 'white', label: 'SAFETY', u: -3, v: -9.4, rest: 'wait2', script: (s) => [[-99, 'wait', { loop: 1 }], [5.8, 'thumb'], [s.t0 + 0.4, 'wait', { loop: 1 }]] },
   { id: 'observer', jersey: 'white', label: 'SAFETY', u: 21, v: -9.8, rest: 'arms', script: (s) => crouch(s, 'arms', 5.6) },
@@ -85,6 +86,28 @@ const TEAMS = {
 }
 const CALM = ['wait', 'wait2', 'shift', 'arms', 'hips', 'talk']
 
+// Sample the non-skid surface once, in carrier space. Ignore paint, studs,
+// crew shadows, vehicles and moving elevators. Keep the original fallback
+// when a different carrier has no matching deck geometry.
+function deckSurface(model) {
+  model.updateWorldMatrix(true,true)
+  const meshes=[]
+  model.traverse(m=>{
+    if(m.isMesh && /^FlightDeck/.test(m.name) && /^Non-Skid/.test(m.material?.name)) meshes.push(m)
+  })
+  const ray=new THREE.Raycaster()
+  ray.layers.enableAll()
+  ray.far=.4
+  const samples=[]
+  for (const [x,z] of [[62.3,-14.92],[63,-14.12],[61,-13.98]]) {
+    ray.set(model.localToWorld(new THREE.Vector3(x,20.2,z)),new THREE.Vector3(0,-1,0).transformDirection(model.matrixWorld))
+    const hit=ray.intersectObjects(meshes,false)[0]
+    if(hit)samples.push(model.worldToLocal(hit.point).y)
+  }
+  samples.sort((a,b)=>a-b)
+  return samples.length ? samples[Math.floor(samples.length/2)] : 20.02
+}
+
 export async function createDeckCrew({ model, supported, flight, machinery, tractors, links, lifts, deck }) {
   const files = await Promise.all([color, normal, surface, tint].map(picture)),
     crew = createCrew(
@@ -92,6 +115,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       64,
     ),
     group = crew.group
+  const DECK = deckSurface(model)
   group.position.y = DECK
   model.add(group)
   group.traverse((o) => {
@@ -103,6 +127,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     o.isPerson = o.name !== 'Crew_Shade' && o.name !== 'Crew_Wands'
   })
 
+  let pairs = []
   let wanted = 60,
     signature = '',
     people = [],
@@ -184,6 +209,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     people = [...people, ...old.filter((p) => !p.role)].slice(0, wanted)
     crew.clear()
     for (const p of people) p.body = crew.add({ x: p.x, z: p.z, heading: p.heading, jersey: p.jersey, label: p.label, seed: Math.floor(chance(p.key) * 997) })
+    pairs = partners(people)
   }
   function settle(plans, crewOnly = false) {
     obstacles(plans && swept(plans))
@@ -215,6 +241,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       p.body = crew.add({ x: p.x, z: p.z, heading: p.heading, jersey: p.jersey, label: p.label, seed })
       kept.set(p.key, { x: p.x, z: p.z })
     })
+    pairs = partners(people)
   }
   function teams() {
     const rows = links.obstacles.parked(),
@@ -293,14 +320,15 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
   const loopAt = (p, t) => t * p.body.pace + p.body.phase
   const clipTime = (p, row, k, clock) => (row[2]?.loop ? loopAt(p, clock) : (row[2]?.from || 0) + Math.max(0, k) * (row[2]?.rate || 1))
   // The script of one person with every walk planned, from the place where they stand now.
+  const launchTiming = () => flight.solve(flight.mode() === 'hawk' ? 'hawk' : 'launch').sum
   function plot(p) {
     const c = flight.catapults[cat],
       r = p.role,
-      sum = flight.solve('launch').sum,
+      sum = launchTiming(),
       key = `${cat} ${side} ${sum.t0} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`
     if (p.plot?.key === key) return p.plot
     const rows = r.script(sum).filter((x, i, a) => i === 0 || x[0] > a[i - 1][0]),
-      facing = (q) => (r.face === 0 ? faceTo({ x: 0, z: 0 }, dir(c, 0, -side)) : faceTo(q, place(c, 4.5, 0)))
+      facing = (q) => (r.face === 0 ? faceTo({ x: 0, z: 0 }, dir(c, 0, -side)) : faceTo(q, place(c, r.id === 'holdback' ? 6.1 : 4.5, 0)))
     let at = { x: p.x, z: p.z }
     const list = rows.map((row, i) => {
       const o = { from: { ...at, heading: facing(at) } }
@@ -458,6 +486,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
 
   // ---------------------------------------------------------------- every frame
   const eye = new THREE.Vector3(),
+    cockpit = new THREE.Vector3(), gearPoint = new THREE.Vector3(),
     jetAt = new THREE.Vector3(),
     light = new THREE.Vector3(),
     Q = new THREE.Quaternion()
@@ -478,10 +507,21 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       settle(plans)
     }
     const busy = movers(live)
-    if (watch) jetAt.copy(watch.position)
+    let axle = null
+    if (watch) {
+      jetAt.copy(watch.position)
+      // Match the pilot camera in aircraft coordinates. Apply the root
+      // transform once per frame and keep all gaze calculations ship-local.
+      const subject = flight.subject()
+      cockpit.set(...(subject.sight?.pilot || [6.42,3.05,0])).applyQuaternion(watch.quaternion).add(jetAt)
+      if(subject.axle) axle = gearPoint.copy(subject.axle)
+      else gearPoint.set(6.1,.26,0)
+      gearPoint.applyQuaternion(watch.quaternion).add(jetAt)
+    }
+    const release = script == null ? null : script - launchTiming().t0
     for (const p of people) {
       const b = p.body
-      b.wands = p.jersey === 'yellow' && night > 0.4
+      b.wands = !!lit && p.role?.id === 'director'
       if (p.role && script != null) launchPose(p, script, clock)
       else if (p.errand) errand(p, clock)
       else rest(p, clock)
@@ -492,21 +532,38 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
         mixed = (f) => lerp(lerp(f(b.clip), f(b.clipB || b.clip), b.mix), b.over ? f(b.over) : 0, b.over ? b.overMix : 0),
         calm = mixed((c) => (CALM.includes(c) || c === 'walk' ? 1 : c === 'jog' ? 0.25 : 0)),
         free = mixed((c) => (CALM.includes(c) || ['walk', 'brace', 'thumb'].includes(c) ? 1 : c === 'jog' ? 0.5 : 0))
+      let watching = 0
       let yaw = calm * Math.sin(s * 2.1) * Math.sin(s * 0.83 + 1) * 0.7,
         pitch = calm * Math.sin(s * 1.6) * 0.06
-      if (watch && free) {
-        const dx = jetAt.x - b.at.x,
-          dz = jetAt.z - b.at.z,
+      // While signalling, keep arms on their authored path. Only the
+      // neck tracks the cockpit. The technician looks down at the gear.
+      const pilot = p.role?.id === 'director' && script != null
+      const tech = p.role?.id === 'holdback' && script != null
+      const signal = pilot ? mixed(c => ['come','comeW','stop','tension','tensionR'].includes(c) ? 1 : 0) : 0
+      const inspecting = tech ? mixed(c => c === 'kneel' ? 1 : 0) : 0
+      b.touch = tech && b.clip === 'kneel' && !b.steps && !b.over
+        ? wheelContact(b,axle,DECK,inspecting) : null
+      b.headOnly = Math.max(signal, inspecting)
+      if (watch && (free || signal || inspecting)) {
+        const target = tech ? gearPoint : pilot ? cockpit : jetAt,
+          dx = target.x - b.at.x,
+          dz = target.z - b.at.z,
           far = Math.hypot(dx, dz),
           rel = turn(Math.atan2(dx, dz) - b.heading),
           // Most look, a few keep working. Nobody turns the head past the shoulder.
-          k = (1 - smoothstep(Math.abs(rel), 1.5, 2.1)) * (1 - smoothstep(far, 260, 420)) * (p.role || chance(p.key + 'look') < 0.72 ? 1 : 0) * free
+          k = (1 - smoothstep(Math.abs(rel), 1.5, 2.1)) * (1 - smoothstep(far, 260, 420)) * (p.role || chance(p.key + 'look') < 0.72 ? 1 : 0) * Math.min(1, free + signal + inspecting)
+        watching = k
         yaw = lerp(yaw, clamp(rel, -1.15, 1.15), k)
-        pitch = lerp(pitch, clamp(-Math.atan2(jetAt.y + 1.8 - DECK - 1.6, far), -0.5, 0.25), k)
+        const eye = (1.60 - inspecting * .76) * b.tall
+        const height = target.y + (target === jetAt ? 1.8 : 0) - DECK - eye
+        pitch = lerp(pitch, clamp(-Math.atan2(height, far), -.48, .32), k)
       }
+      b.busy = Math.max(watching, 1-calm, b.overMix || 0)
       b.yaw = yaw
       b.pitch = pitch
+      react(b, clock, p.role ? release : null, calm, mixed(c => c === 'brace' ? 1 : 0), watching)
     }
+    for(const [a,b,phase] of pairs) exchange(a.body,b.body,clock,phase)
     crew.wind.value = 0.55 + 0.75 * storm
     crew.glow.value = lit ? Math.max(0.6, night) : 0
     was = clock
@@ -546,6 +603,8 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       side,
       people: people.map((p) => ({ key: p.key, jersey: p.jersey, x: p.body.at.x, z: p.body.at.z, heading: p.body.heading, clip: p.body.overMix > 0.5 ? p.body.over : p.body.mix > 0.5 ? p.body.clipB : p.body.clip, yaw: p.body.yaw, level: p.body.level, walks: !!p.errand })),
       blocked: people.filter((p) => !p.role && !p.errand && blocked(p.x, p.z, R - 0.05)).map((p) => p.key),
+      pairCount: pairs.length,
+      touch: find('holdback')?.body.touch,
       drawn: crew.levels.map((l) => l.count),
       // Places of joints in ship coordinates, [person][joint] = [x, height above the deck, z]
       joints: (names) =>
