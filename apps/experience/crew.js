@@ -531,19 +531,19 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       const kneels = role === 'holdback' && (live || script != null) ? mixed(c => c === 'kneel' ? 1 : 0) : 0
       const gear = live ? kneels && live.axle(b.at, wheel) : axle
       const tech = role === 'holdback' && (live ? !!gear : script != null)
-      const signal = pilot ? mixed(c => ['come','comeW','stop','tension','tensionR','tensionW'].includes(c) ? 1 : 0) : 0
+      const cue = pilot ? mixed(c => ['come','comeW','stop','tension','tensionR','tensionW'].includes(c) ? 1 : 0) : 0
       const inspecting = tech ? kneels : 0
       b.touch = tech && b.clip === 'kneel' && !b.steps && !b.over
         ? wheelContact(b,gear,DECK,inspecting) : null
-      b.headOnly = Math.max(signal, inspecting)
-      if ((watch || tech) && (free || signal || inspecting)) {
+      b.headOnly = Math.max(cue, inspecting)
+      if ((watch || tech) && (free || cue || inspecting)) {
         const target = tech ? (live ? wheel : gearPoint) : pilot ? cockpit : jetAt,
           dx = target.x - b.at.x,
           dz = target.z - b.at.z,
           far = Math.hypot(dx, dz),
           rel = turn(Math.atan2(dx, dz) - b.heading),
           // Most look, a few keep working. Nobody turns the head past the shoulder.
-          k = (1 - smoothstep(Math.abs(rel), 1.5, 2.1)) * (1 - smoothstep(far, 260, 420)) * (p.role || chance(p.key + 'look') < 0.72 ? 1 : 0) * Math.min(1, free + signal + inspecting)
+          k = (1 - smoothstep(Math.abs(rel), 1.5, 2.1)) * (1 - smoothstep(far, 260, 420)) * (p.role || chance(p.key + 'look') < 0.72 ? 1 : 0) * Math.min(1, free + cue + inspecting)
         watching = k
         yaw = lerp(yaw, clamp(rel, -1.15, 1.15), k)
         const eye = (1.60 - inspecting * .76) * b.tall
