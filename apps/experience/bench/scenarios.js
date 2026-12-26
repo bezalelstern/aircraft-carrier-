@@ -1,0 +1,102 @@
+// What the benchmark shows, one scenario at a time. Each starts from the same state.
+import * as THREE from 'three'
+import { $ } from '../panels/ui.js'
+
+const D = Math.PI / 180
+const click = (selector) => document.querySelector(selector).click()
+
+// Back to: parked aircraft, sunset, gentle swell, golden camera, nothing moving.
+export function reset(app) {
+  const { api, cam } = app
+  app.film.end()
+  if (app.live.on || app.story.on || app.flight.mode()) app.stop()
+  app.film.setLook(false)
+  app.watch = null
+  click('[data-deck=parked]')
+  click('#crewCount [data-n="60"]')
+  $('sunset').click()
+  $('swell').click()
+  app.lamps.mode('all', 'auto')
+  app.speed(1)
+  api.play()
+  app.choose('orbit')
+  app.c.enabled = true
+  // Before the view: it chooses its lens by the shape of the picture.
+  cam.aspect = 16 / 9
+  cam.clearViewOffset()
+  cam.up.set(0, 1, 0)
+  cam.near = 0.25
+  app.cameraView('Golden')
+}
+
+// The nose wheel of the first parked F/A-18F, seen from a few metres away.
+function wheel(app) {
+  const r = app.fleet.rows()[0],
+    h = r.heading * D,
+    ahead = new THREE.Vector3(Math.cos(h), 0, -Math.sin(h)),
+    target = new THREE.Vector3(r.at.x, r.at.y + 0.6, r.at.z).addScaledVector(ahead, 5.6).add(app.model.position),
+    side = new THREE.Vector3(Math.cos(h + 65 * D), 0, -Math.sin(h + 65 * D)),
+    eye = target.clone().addScaledVector(side, 4.5)
+  eye.y += 0.5
+  app.api.stand(eye, target, 34)
+}
+
+export const scenarios = [
+  { id: 'ship', name: 'Whole ship', all: true, setup: () => {} },
+  { id: 'deck', name: 'Flight deck, parked aircraft', all: true, setup: (app) => app.cameraView('Deck') },
+  { id: 'wheel', name: 'Close-up of a nose wheel', setup: wheel },
+  {
+    id: 'launch',
+    name: 'Launch with afterburner',
+    all: true,
+    setup(app) {
+      app.start('launch')
+      app.seek(4)
+      app.choose('director')
+    },
+  },
+  {
+    id: 'landing',
+    name: 'Landing approach',
+    setup(app) {
+      app.start('landing')
+      app.seek(app.flight.solve('landing').sum.td - 9)
+      app.choose('director')
+    },
+  },
+  {
+    id: 'living',
+    name: 'Living deck',
+    async setup(app, until) {
+      app.startLive()
+      await until(() => app.live.ready, 60)
+      app.live.go(app.live.zero - 5)
+    },
+  },
+  {
+    id: 'night',
+    name: 'Night, all lights',
+    setup(app) {
+      app.cameraView('Deck')
+      $('night').click()
+      app.lamps.mode('all', 'on')
+    },
+  },
+  {
+    id: 'storm',
+    name: 'Storm',
+    setup(app) {
+      app.cameraView('Low')
+      $('gale').click()
+    },
+  },
+  { id: 'film', name: 'The film, eight shots', kind: 'film', seconds: 15, setup: (app) => app.film.play() },
+]
+
+// Everything on medium, three scenarios also on light and high, and the first once more.
+export function plan() {
+  const runs = scenarios.map((s) => ({ ...s, quality: 'medium' }))
+  for (const quality of ['light', 'high']) runs.push(...scenarios.filter((s) => s.all).map((s) => ({ ...s, quality })))
+  runs.push({ ...scenarios[0], quality: 'medium', again: true })
+  return runs
+}

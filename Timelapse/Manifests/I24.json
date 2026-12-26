@@ -1,0 +1,24 @@
+{
+  "id": "I24",
+  "parent": "I23",
+  "track": "integration",
+  "date": "2026-12-26T23:25:34.767029+00:00",
+  "summary": "A benchmark button that times fixed scenes and makes a report",
+  "camera": "Follow",
+  "source": "Snapshots/I24.html",
+  "image": "Frames/I24.jpg",
+  "frame_sha256": "612786e8c6106a13660edb0c5a727d23b1e7aa37584e324a12549d7f6be559b8",
+  "experience": "I24",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49685067,
+  "sha256": "bed885fd3930919348c9f99750b343d1c10431629886d0dff3402064665989e2"
+}

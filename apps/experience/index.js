@@ -30,6 +30,7 @@ import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
 import { filmPanel } from './panels/film.js'
 import { livePanel } from './panels/live.js'
+import { benchPanel } from './bench/panel.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
@@ -371,8 +372,9 @@ registerExperience(async (api) => {
   app.tick = tick
   filmPanel(app)
   qaPanel(app)
+  benchPanel(app)
   // The deck lives from the first moment. The browser tests ask for it by themselves.
-  if (!/[?&](qa|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
+  if (!/[?&](qa|bench|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
 
   // dt is already scaled by the replay speed here, as the sea is.
   function tellStory(dt, paused) {

@@ -25,7 +25,10 @@ document.body.append(renderer.domElement)
 // Only the ship uses tone mapping. Sky, sea and spray write final colors.
 renderer.toneMapping=T.ACESFilmicToneMapping
 cam.layers.enable(DECK)
-const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+// The benchmark holds the picture at its own size and watches each frame.
+let held=null,watcher=null
+const tall=()=>held?held[1]:innerHeight
+const size=()=>{const [w,h]=held||[innerWidth,innerHeight];cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h,!held)}
 size()
 scene.background=new T.Color(0x9cc9eb)
 const sun=new T.DirectionalLight(0xfff4df,2.1)
@@ -64,7 +67,7 @@ document.getElementById('mesh').onclick=()=>look(true)
 document.getElementById('through').onclick=()=>look(true,!(mesh.on&&mesh.through))
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
- onresize=()=>{size();view(document.querySelector("#camera").value||"Golden")}
+ onresize=()=>{if(held)return;size();view(document.querySelector("#camera").value||"Golden")}
 let fps=0,sparkle=1,store=null
 try{store=params.has('qa')?null:localStorage}catch{}
 // Lights come on by themselves in the evening and in bad weather, as navigation rules
@@ -74,6 +77,7 @@ const sharp=sharpness(params.has('qa')?+params.get('ratio')||1:devicePixelRatio,
 let drawn=0
 function frame(ms){
  drawn++
+ watcher?.begin(ms)
  sharp.frame(ms-last)
  if(ms>last&&ms-last<1000)fps+=(1000/(ms-last)-fps)*(fps?.06:1)
  const elapsed=Math.max(0,(ms-last)*.001),dt=Math.min(.24,elapsed);last=ms
@@ -86,7 +90,7 @@ function frame(ms){
  const near=flight?.tracking()?flight.near():T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  if(fittings.length){const far=cam.position.length()>models[grade.state.models].fittings;for(const o of fittings)o.visible=!far}
- fleet?.update(cam,innerHeight*sharp.ratio);squad?.update(cam,innerHeight*sharp.ratio)
+ fleet?.update(cam,tall()*sharp.ratio);squad?.update(cam,tall()*sharp.ratio)
  if(mesh.on)mesh.render(cam)
  else{
   flight?.before(scene)
@@ -97,6 +101,7 @@ function frame(ms){
  // The mesh view leaves out the weather, so no rain drops on its lens either.
  flight?.finish(t,mesh.on?0:storm)
  grade.tick(ms)
+ watcher?.end(ms)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
@@ -118,7 +123,7 @@ function update(t,dt,elapsed,jump=false){
  const hour=clock.advance(elapsed),d=Math.min(1,hour),n=Math.max(0,hour-1),veil=T.MathUtils.smoothstep(storm,.08,.96)
  assets.dusk.value=d;assets.night.value=n;assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
- drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle);air(t,storm,flash)
+ drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall());air(t,storm,flash)
  sea.uniforms.flash.value=flash
  relight(storm,d,n);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(3.3-2.9*storm,4.9*(1-veil)+.45*veil,d)+1.5*flash
@@ -129,7 +134,7 @@ function update(t,dt,elapsed,jump=false){
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
  scene.fog.color.lerp(dark,n)
  scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
- const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
+ const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
  for(const type of AIRCRAFT){const {on,parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(type==='F18F'?on:parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
@@ -164,7 +169,8 @@ async function start(){
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
   fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
+  bench:{hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false)}})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')

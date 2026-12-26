@@ -1,0 +1,255 @@
+// The Benchmark button, or ?bench in the address: draws fixed scenarios at 1920 x 1080 through the
+// normal drawing loop, times them and shows a report. See apps/experience/BENCHMARK.md.
+import versions from '../../../config/versions.json'
+import { $, make, button } from '../panels/ui.js'
+import { reset, plan } from './scenarios.js'
+import { summary, software, drift } from './stats.js'
+
+const SIZE = [1920, 1080],
+  // The lens that goes with each quality. Medium is the viewer as it opens on a computer.
+  LENS = { light: 'mobile', medium: 'cinema', high: 'cinema' }
+const STOP = Symbol('stop')
+
+function seeded(seed) {
+  let s = seed
+  return () => {
+    s = (s + 0x6d2b79f5) | 0
+    let t = Math.imul(s ^ (s >>> 15), 1 | s)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+// Sits around each drawn picture: time between pictures, in JavaScript and on the graphics card.
+function probe(renderer) {
+  const gl = renderer.getContext(),
+    ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'),
+    pending = []
+  let samples = null, last = null, from = 0, query = null, waiting = null
+  const collect = () => {
+    while (pending.length && gl.getQueryParameter(pending[0].q, gl.QUERY_RESULT_AVAILABLE)) {
+      const { q, into } = pending.shift()
+      if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) into.gpu.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6)
+      gl.deleteQuery(q)
+    }
+  }
+  return {
+    timer: !!ext,
+    begin() {
+      renderer.info.reset()
+      from = performance.now()
+      if (ext && samples) {
+        query = gl.createQuery()
+        gl.beginQuery(ext.TIME_ELAPSED_EXT, query)
+      }
+    },
+    end(ms) {
+      if (query) {
+        gl.endQuery(ext.TIME_ELAPSED_EXT)
+        pending.push({ q: query, into: samples })
+        query = null
+      }
+      if (samples) {
+        samples.cpu.push(performance.now() - from)
+        samples.calls.push(renderer.info.render.calls)
+        samples.triangles.push(renderer.info.render.triangles)
+        if (last != null) samples.intervals.push(ms - last)
+      }
+      if (ext) collect()
+      const dt = last == null ? 0 : ms - last
+      last = ms
+      waiting?.(dt / 1000)
+    },
+    record() {
+      return (samples = { intervals: [], cpu: [], gpu: [], calls: [], triangles: [] })
+    },
+    rest() {
+      samples = null
+    },
+    // Resolves in the frame loop, once done(seconds since the last picture) says yes.
+    wait: (done) =>
+      new Promise((resolve, reject) => {
+        waiting = (dt) => {
+          try {
+            if (done(dt)) (waiting = null), resolve()
+          } catch (e) {
+            waiting = null
+            reject(e)
+          }
+        }
+      }),
+  }
+}
+
+export function benchPanel(app) {
+  const { api } = app,
+    { renderer, bench } = api,
+    params = new URLSearchParams(location.search),
+    ready = () => Math.round((performance.now() / 1000) * 10) / 10
+  let running = false,
+    loaded = null
+
+  async function run() {
+    if (running) return
+    running = true
+    loaded ??= params.has('bench') ? ready() : null
+    const warm = +(params.get('warm') ?? 3),
+      length = params.has('secs') ? +params.get('secs') : null,
+      only = params.get('only')?.split(','),
+      runs = plan().filter((r) => !only || only.includes(r.id)),
+      random = Math.random,
+      // A smaller picture for the tests on computers without a graphics card. The report says so.
+      size = params.get('size')?.split('x').map(Number) || SIZE
+    let stopped = false, hidden = false
+    const state = make('span', { id: 'benchState', role: 'status' }),
+      box = make('div', { id: 'bench' }, make('div', { className: 'bar' }, state, button('Stop', () => (stopped = true), { id: 'benchStop' })))
+    document.body.append(box)
+    document.body.classList.add('benching')
+    // The camera and the deck stay as the scenario set them.
+    const keys = (e) => {
+      if (e.key === 'Escape') stopped = true
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
+    addEventListener('keydown', keys, true)
+    const watch = () => document.hidden && (hidden = true)
+    document.addEventListener('visibilitychange', watch)
+
+    const meter = probe(renderer)
+    renderer.info.autoReset = false
+    bench.hold(...size, 1)
+    bench.watch(meter)
+    const check = () => {
+      if (stopped) throw STOP
+    }
+    // Draw for so many seconds, and at least three pictures.
+    const play = (seconds) => {
+      let t = 0, n = 0
+      return meter.wait((dt) => (check(), (t += dt), ++n >= 3 && t >= seconds))
+    }
+    const until = (ready, most) => {
+      let t = 0
+      return meter.wait((dt) => (check(), (t += dt) > most || ready()))
+    }
+
+    const results = [], errors = []
+    try {
+      for (let i = 0; i < runs.length; i++) {
+        const s = runs[i],
+          seconds = length ?? s.seconds ?? 10
+        state.textContent = `Benchmark ${i + 1} of ${runs.length}: ${s.name}, ${s.quality}`
+        try {
+          let samples, tries = 0
+          do {
+            // A hidden page draws nothing. Wait until it shows and start this scenario again.
+            if (document.hidden) await play(0)
+            hidden = false
+            Math.random = seeded(1 + i)
+            bench.quality(s.quality)
+            app.quality = $('quality').value = LENS[s.quality]
+            reset(app)
+            await s.setup(app, until)
+            await play(warm)
+            samples = meter.record()
+            await play(seconds)
+            meter.rest()
+            // Times of the graphics card arrive a few pictures later.
+            await play(0)
+          } while (hidden && ++tries < 3)
+          const m = renderer.info.memory
+          results.push({
+            id: s.id, name: s.name, quality: s.quality, lens: app.quality, again: !!s.again, valid: !hidden,
+            ...summary(samples, s.kind),
+            textures: m.textures, geometries: m.geometries, programs: renderer.info.programs?.length ?? null,
+            heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
+          })
+        } catch (e) {
+          if (e === STOP) throw e
+          console.warn('benchmark', s.id, e)
+          errors.push({ id: s.id, quality: s.quality, message: String(e?.message || e) })
+          meter.rest()
+        }
+      }
+    } catch (e) {
+      if (e !== STOP) errors.push({ message: String(e?.message || e) })
+    } finally {
+      Math.random = random
+      bench.watch(null)
+      renderer.info.autoReset = true
+      removeEventListener('keydown', keys, true)
+      document.removeEventListener('visibilitychange', watch)
+    }
+    show(box, report(results, errors, { warm, size, stopped, timer: meter.timer }))
+  }
+
+  function report(results, errors, extra) {
+    const gl = renderer.getContext(),
+      e = gl.getExtension('WEBGL_debug_renderer_info'),
+      gpu = gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
+    return {
+      kind: 'ford-benchmark', format: 1, date: new Date().toISOString(), versions,
+      graphics: gpu, software: software(gpu), gpuTimer: extra.timer,
+      browser: navigator.userAgent, cores: navigator.hardwareConcurrency ?? null,
+      screen: [screen.width, screen.height], window: [innerWidth, innerHeight], pixelRatio: devicePixelRatio,
+      size: extra.size, loadSeconds: loaded, warmSeconds: extra.warm, stopped: extra.stopped,
+      drift: drift(results.find((r) => r.id === 'ship' && !r.again && r.quality === 'medium'), results.find((r) => r.again)),
+      scenarios: results, errors,
+    }
+  }
+
+  function show(box, data) {
+    app.benchReport = data
+    const text = JSON.stringify(data, null, 1),
+      area = make('textarea', { readOnly: true, value: text, rows: 6, ariaLabel: 'Report' }),
+      note = make('small', { role: 'status' })
+    const row = (cells, tag = 'td') => make('tr', {}, ...cells.map((c) => make(tag, { textContent: c ?? '—' })))
+    const table = make(
+      'table', {},
+      row(['Scenario', 'Quality', 'Frames/s', 'Median ms', '95% ms', 'JS ms', 'GPU ms', 'M triangles', 'Calls', 'Target'], 'th'),
+      ...data.scenarios.map((r) =>
+        row([r.name + (r.again ? ' (again)' : ''), r.quality, r.fps, r.ms.median, r.ms.p95, r.cpu?.median, r.gpu?.median, (r.triangles / 1e6).toFixed(2), r.calls, !r.valid ? 'invalid' : r.meets ? 'met' : 'slow']),
+      ),
+    )
+    const warnings = [
+      data.software && 'Drawn by software, not by a graphics card. These times do not count.',
+      data.stopped && 'Stopped before the end.',
+      Math.abs(data.drift ?? 0) > 10 && `The first scenario changed by ${data.drift}% when repeated. Close other programs and run again.`,
+      data.errors.length && `${data.errors.length} scenarios failed. See the report.`,
+    ].filter(Boolean)
+    async function copy() {
+      area.select()
+      let done = false
+      try {
+        await navigator.clipboard.writeText(text)
+        done = true
+      } catch {
+        done = document.execCommand('copy')
+      }
+      note.textContent = done ? 'Report copied' : 'Select the text below and copy it'
+    }
+    function save() {
+      const filename = `Ford-Benchmark-${data.date.slice(0, 16).replaceAll(':', '-')}.json`,
+        blob = new Blob([text], { type: 'application/json' })
+      if (app.store) return void app.store.save({ filename, data: blob }).catch(() => (note.textContent = 'Saving did not work. Copy the report.'))
+      const a = make('a', { href: URL.createObjectURL(blob), download: filename })
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+    }
+    box.classList.add('done')
+    box.replaceChildren(
+      make('h2', { textContent: 'Benchmark, ' + data.versions.experience }),
+      make('p', { textContent: `${data.graphics} • ${data.size.join(' × ')}${data.loadSeconds ? ` • loaded in ${data.loadSeconds} s` : ''}` }),
+      ...warnings.map((w) => make('p', { className: 'warn', textContent: w })),
+      make('div', { className: 'scroll' }, table),
+      make('div', { className: 'row' }, button('Copy report', copy, { id: 'benchCopy' }), button('Download', save), button('Close and reload', () => location.reload()), note),
+      area,
+    )
+  }
+
+  $('benchRun').onclick = run
+  // With ?bench the run starts by itself, once the page has finished loading.
+  if (params.has('bench')) {
+    const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run())
+    setTimeout(start)
+  }
+}

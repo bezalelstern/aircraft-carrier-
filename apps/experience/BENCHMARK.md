@@ -1,0 +1,17 @@
+# Benchmark
+
+**Picture and sound → Benchmark** in the panel, or `?bench` after the address. It takes about four minutes. Keep the window in front.
+
+Nine scenarios on medium, the whole ship, flight deck and launch also on light and high, and the whole ship once more. Code: `bench/scenarios.js`.
+
+- Drawn at 1920 x 1080 with pixel ratio 1, whatever the window. The automatic resolution is off.
+- The normal drawing loop runs. A fixed random seed per scenario. The simulation follows the real clock, so every run covers the same seconds of the scene.
+- The screen caps the loop at its refresh rate. JavaScript time and graphics card time show what is left.
+- **Targets** (proposed, `bench/stats.js`): median 33.3 ms and 95% 50 ms. The film: 41.7 ms and 50 ms.
+- Software drawing (no graphics card) is marked. Its times do not count.
+- `?bench` also reports the load time.
+- Closing the report reloads the page. The saved quality choice is not changed.
+
+Address options for tests: `warm=` and `secs=` seconds, `only=ship,film`, `size=640x360`.
+
+Plan and next stages (switches that find the limit, counter budgets, history): `claude/benchmark-plan.md` in the project.
