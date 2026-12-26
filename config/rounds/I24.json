@@ -1,0 +1,7 @@
+{
+  "id": "I24",
+  "parent": "I23",
+  "branch": "feature/benchmark",
+  "title": "Performance benchmark in the viewer",
+  "date": "2026-12-26"
+}
