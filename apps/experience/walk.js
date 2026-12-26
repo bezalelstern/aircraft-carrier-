@@ -56,11 +56,12 @@ export function createDeckWalk(app, { supported }) {
   const s = motion.state
   function clear() {
     keys.clear()
-    Object.assign(touch, { forward: 0, side: 0, run: false, crouch: false, jump: false })
+    Object.assign(touch, { forward: 0, side: 0, run: false, crouch: false, jump: false, jumpQueued: false })
     drag = null
   }
   function releaseInput() {
     ui.resetInput()
+    s.vx = s.vz = 0
   }
   function aim() {
     model.updateWorldMatrix(true, false)
@@ -137,7 +138,10 @@ export function createDeckWalk(app, { supported }) {
     event.stopImmediatePropagation() // Don't drive a tractor or step the flight timeline.
     if (code === 'Escape') leave(true)
     else if (code === 'KeyR' && !event.repeat) reset()
-    else keys.add(code)
+    else {
+      if (code === 'Space' && !keys.has(code)) touch.jumpQueued = true
+      keys.add(code)
+    }
   }, true)
   // Keyup can also clear a pre-existing held tractor key.
   addEventListener('keyup', (event) => keys.delete(event.code), true)
@@ -177,9 +181,10 @@ export function createDeckWalk(app, { supported }) {
       side: touch.side + axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']),
       run: touch.run || held('ShiftLeft', 'ShiftRight'),
       crouch: touch.crouch || held('ControlLeft', 'ControlRight'),
-      jump: touch.jump || held('Space'),
+      jump: touch.jumpQueued || touch.jump || held('Space'),
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     })
+    if (dt > 0) touch.jumpQueued = false
     if (s.respawns !== lastRespawns) {
       message = 'Returned to a clear deck spot'
       lastRespawns = s.respawns

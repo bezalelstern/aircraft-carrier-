@@ -85,7 +85,7 @@ export function createWalkUI({ enter, exit, reset, input, clear }) {
   const jump = $('walkJump')
   jump.onpointerdown = (event) => {
     jump.setPointerCapture(event.pointerId)
-    input.jump = true
+    input.jump = input.jumpQueued = true
   }
   jump.onpointerup = jump.onpointercancel = jump.onlostpointercapture = () => (input.jump = false)
   function resetInput() {
