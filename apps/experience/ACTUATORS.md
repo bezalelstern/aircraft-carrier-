@@ -1,5 +1,7 @@
 # Aircraft mechanisms | I17 audio review
 
+**Integration on current main:** see [Audio integration handoff](AUDIO-INTEGRATION.md) for source commits, live-deck/mixer compatibility and review instructions.
+
 Audio-only branch from 013825405596860431891b1215e4e0bc342e4be7. No model or timeline revision.
 Open Aircraft, select the F/A-18F, enable sound, stay within 10 m and keep playback running. Try Gear retract, Wing fold, Canopy, Tail hook and Launch bar. Stop a slider halfway, reverse it, move the camera, then try the same with engines off. Test an E-2D fold and MH-60 spread. The new bus follows the master volume and limiter independently of engine power.
 
