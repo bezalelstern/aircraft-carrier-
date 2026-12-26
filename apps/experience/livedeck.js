@@ -397,6 +397,12 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       const f = flights.find((q) => q.cat && t > q.at - 14 && t < q.at + 22)
       return f && { cat: f.cat, script: t - f.at, release: t - f.at - solve(f).sum.t0, side: [...page.people().values()].flatMap((p) => (p.role === 'director' ? p.acts : [])).find((a) => a.what === 'launch' && Math.abs(a.script - f.at) < 1)?.side }
     },
+    // Aircraft with moving parts that are drawn now, each with the number that it has on this deck.
+    rigged: () => [
+      ...(flying && !flight.guest() ? [{ id: flying.jet, craft: jet }] : []),
+      ...doubles.filter((d) => d.id && d.root.visible).map((d) => ({ id: d.id, craft: d })),
+      ...guests.map((g) => ({ id: g.id, craft: g.craft })),
+    ],
     // The nose axle of the F/A-18F that stands here, for the man at its gear.
     axle(at, out) {
       for (const r of shown) {

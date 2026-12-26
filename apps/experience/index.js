@@ -250,7 +250,7 @@ registerExperience(async (api) => {
   Object.assign(app, {
     lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
     machinery, flight, layout, lifts, height, links, manual, moved, overrides, obstructions,
-    padClear, stripClear, same, last, focus, follow, api, crafts,
+    padClear, stripClear, same, last, focus, follow, api, crafts, flyers,
   })
   viewPanel(app)
   flightPanel(app)
@@ -555,6 +555,7 @@ registerExperience(async (api) => {
         const jump = app.pending,
           delta = paused ? 0 : Math.min(2, dt * app.rate)
         app.pending = false
+        if (jump) app.jumped = true
         app.sea += paused ? 0 : Math.min(dt * app.rate, dt * 2)
         return { dt: delta, time: app.sea, jump }
       }
@@ -571,6 +572,7 @@ registerExperience(async (api) => {
           : Math.min(flight.duration() - flight.time(), dt * app.rate)
       const jump = app.pending
       app.pending = false
+      if (jump) app.jumped = true
       if (delta) flight.advance(delta)
       if (flight.ended()) {
         app.ended = true
