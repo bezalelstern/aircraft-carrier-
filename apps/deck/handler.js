@@ -920,7 +920,8 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
           }),
       ]),
       wires = [0, 1, 2].map((i) => [[-1e4, 0], ...landings.filter((l) => l.wire === i).flatMap((l) => Array.from({ length: 121 }, (_, k) => [l.t0 + l.run.sum.td + k / 3 - 0.3, pulled(l.run, i, l.run.sum.td + k / 3 - 0.3, 18)]))])
-    const depths = lifts.map((l) => [[-1e4, 0], ...l.runs.flatMap(([t, d, down]) => [[t, down ? 0 : 11], [t + d, down ? 11 : 0]])])
+    // In small steps, like the aircraft that stands on it. Both start and stop softly together.
+    const depths = lifts.map((l) => [[-1e4, 0], ...l.runs.flatMap(([t, d, down]) => Array.from({ length: 31 }, (_, i) => [t + (d * i) / 30, 11 * (down ? ease(i / 30) : 1 - ease(i / 30))]))])
     return { deflectors, shuttles, wires, lifts: depths, foul: landings.map((l) => [l.td - 15, l.clear]) }
   }
   return {

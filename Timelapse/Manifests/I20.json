@@ -2,7 +2,7 @@
   "id": "I20",
   "parent": "I19",
   "track": "integration",
-  "date": "2026-12-25T12:17:14.924792+00:00",
+  "date": "2026-12-26T20:52:23.347741+00:00",
   "summary": "Living deck: people walk by a plan, dark deck at night, hangar",
   "camera": "Hangar",
   "source": "Snapshots/I20.html",
@@ -19,6 +19,6 @@
     "ship": "D18",
     "aircraft": "G05"
   },
-  "bytes": 48962456,
-  "sha256": "d93745cc6d08a10723c43f34a65b34d5c25a3fa45d8d7d5f2ebf1cf90ebd33be"
+  "bytes": 48964466,
+  "sha256": "afc88b5f78d2bc90cbd72c839e112be369db3a79e20db930e7b4a1cd58479101"
 }
