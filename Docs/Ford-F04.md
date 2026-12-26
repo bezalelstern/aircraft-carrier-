@@ -51,4 +51,5 @@ Run [f04.py](../Source/D/f04.py) on Ford-F03.blend, then `export_mat.py F04 web`
 - Lifts, deflectors, wires, barricade and weapons: [results](../Checks/F04), same contacts as F03.
 - No opening beside a lift shows the hangar where the hull should be. Rays every 0.2 m along and 0.3 m up.
 - All visible meshes are closed and correctly oriented. No glTF Validator errors.
+- References for a better look, and what differs from them: [Hangar-References.md](Hangar-References.md).
 - **Not tested:** frame rate on a real graphics card or phone, and Unreal import.

@@ -148,7 +148,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       // The rigged jet of the flight has its own lamps.
       r.lit = r.drawn && lit('F18F', p, a.id)
       if (!r.drawn) flying.lit = lit('F18F', p, a.id)
-      r.feet = r.drawn && (Math.abs(p.y) < 0.5 || below.jets.has(a.id))
+      r.feet = r.drawn && (Math.abs(p.y) < 0.5 || p.state === 'lift' || below.jets.has(a.id))
       list.push(r)
       if (r.drawn && p.fold < 0.985) open.push(r)
     }
