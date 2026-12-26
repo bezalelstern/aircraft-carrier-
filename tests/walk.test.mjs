@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { box, outline } from '../apps/experience/shapes.js'
-import { createWalker, penetration, WALK } from '../apps/experience/walk-motion.js'
+import { createWalker, penetration, obstacleDepth, WALK } from '../apps/experience/walk-motion.js'
 
 const walk = (options = {}) => createWalker({
   supported: () => true, obstacles: () => [], anchor: [150, 0], ...options,
@@ -52,6 +52,47 @@ test('a moving obstacle can be escaped after overlapping the standing player', (
   drive(w, 2, { forward: 1 })
   assert(w.state.x > 151.5)
 })
+test('crew circles block new contact and allow escape when a moving crowd overlaps the player', () => {
+  let boxes = []
+  const w = walk({ obstacles: () => boxes })
+  w.respawn()
+  const person = (x, z) => ({ label: 'crew member', kind: 'person', circle: { x, z, radius: WALK.personRadius } })
+  boxes = [person(152, 0)]
+  drive(w, 3, { forward: 1 })
+  assert.equal(w.state.block, 'crew member')
+  assert(obstacleDepth(w.state.x, w.state.z, boxes[0]) <= 1e-5)
+  assert(w.state.x <= 152 - WALK.personRadius - WALK.radius + 1e-5)
+  // Two people overlap from opposite sides: escaping one initially deepens
+  // the other. The player must not get wedged between them.
+  boxes = [person(w.state.x - 0.2, w.state.z), person(w.state.x + 0.2, w.state.z)]
+  drive(w, 1.5, { forward: -1 })
+  assert(boxes.every((o) => obstacleDepth(w.state.x, w.state.z, o) <= 0))
+  const x = w.state.x
+  drive(w, 2, { forward: 1 })
+  assert(w.state.x > x && w.state.x < boxes[0].circle.x)
+  assert.equal(w.state.block, 'crew member')
+})
+test('spawn and reset keep crew and aircraft clearance and face an aircraft', () => {
+  const aircraft = { label: 'aircraft', kind: 'aircraft', box: box(155, 6, 0, -3, 3, 2) }
+  const person = (x, z) => ({ label: 'crew member', kind: 'person', circle: { x, z, radius: WALK.personRadius } })
+  let boxes = [aircraft, person(150, 0)]
+  const w = walk({ obstacles: () => boxes })
+  const check = () => {
+    for (const o of boxes) {
+      const margin = o.kind === 'aircraft' ? WALK.aircraftClearance : WALK.personClearance
+      assert(obstacleDepth(w.state.x, w.state.z, o, WALK.radius + margin) <= 0)
+    }
+    const { x, z, yaw, pitch } = w.state
+    assert(Math.abs(yaw - Math.atan2(aircraft.box.z - z, aircraft.box.x - x)) < 1e-9)
+    assert.equal(pitch, 0)
+  }
+  assert(w.respawn()); check()
+  const { x, z } = w.state
+  boxes.push(person(x, z))
+  w.look(1, .5)
+  assert(w.respawn()); check()
+  assert(Math.hypot(w.state.x - x, w.state.z - z) >= WALK.personClearance)
+})
 test('jump is one impulse per press, returns to the deck and does not auto-repeat', () => {
   const w = walk()
   w.respawn()
@@ -73,10 +114,10 @@ test('falling off the edge respawns at a clear deck position', () => {
   assert(w.state.x < 153)
 })
 test('reset finds an alternate clear spot instead of spawning in an aircraft', () => {
-  const aircraft = outline('F18F_spread', 'high', 150, 0, 0).map((box) => ({ label: 'aircraft', box }))
+  const aircraft = outline('F18F_spread', 'high', 150, 0, 0).map((box) => ({ label: 'aircraft', kind: 'aircraft', box }))
   const w = walk({ obstacles: () => aircraft })
   assert(w.respawn())
-  assert(aircraft.every(({ box }) => penetration(w.state.x, w.state.z, box, 0.97) <= 0))
+  assert(aircraft.every(({ box }) => penetration(w.state.x, w.state.z, box, WALK.radius + WALK.aircraftClearance) <= 0))
   const none = walk({ supported: () => false })
   assert.equal(none.respawn(), false)
 })

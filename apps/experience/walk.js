@@ -7,7 +7,7 @@ import { createWalker, WALK } from './walk-motion.js'
 import { createWalkUI } from './walk-ui.js'
 
 const V = () => new THREE.Vector3()
-const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'Space'])
+const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyC', 'Space'])
 const editable = (target) => target?.matches?.('input,select,textarea,[contenteditable=true]')
 
 export function createDeckWalk(app, { supported }) {
@@ -22,7 +22,9 @@ export function createDeckWalk(app, { supported }) {
   const walkable = (x, z) =>
     x >= -20 && x < 360 && z >= -60 && z < 60 && height(x, z) > -0.02 && supported(x, z)
   function obstacles() {
-    const list = links.obstacles.around({ part: 'high', dy: 0 })
+    const list = links.obstacles.around({ part: 'high', dy: 0 }).map((o) => ({
+      ...o, kind: o.spot != null || /^(aircraft |E2D |MH60S )/.test(o.label) ? 'aircraft' : 'equipment',
+    }))
     // The shared parked rows know about live F/A-18Fs and tractors. The living
     // E-2D/MH-60 guests instead use their own rig, so replace their parked outline.
     for (const g of app.live?.on ? app.live.guests() : []) {
@@ -31,7 +33,7 @@ export function createDeckWalk(app, { supported }) {
       if (i >= 0) list.splice(i, 1)
       if (Math.abs(g.p.y) < 1.8) {
         const kind = g.type + (g.p.fold > 0.98 ? '_folded' : '_spread')
-        list.push({ label, boxes: outline(kind, 'high', g.p.x, g.p.z, g.p.heading) })
+        list.push({ label, kind: 'aircraft', boxes: outline(kind, 'high', g.p.x, g.p.z, g.p.heading) })
       }
     }
     // The manually flown rig isn't always in the parked rows. Block it while it
@@ -46,11 +48,19 @@ export function createDeckWalk(app, { supported }) {
           direction.set(1, 0, 0).applyQuaternion(rotation)
           const heading = Math.atan2(-direction.z, direction.x)
           const kind = guest ? guest.type + '_spread' : 'F18F_' + (app.flight.spread() ? 'spread' : 'folded')
-          list.push({ label: 'moving aircraft', boxes: outline(kind, 'high', world.x, world.z, heading) })
+          list.push({ label: 'moving aircraft', kind: 'aircraft', boxes: outline(kind, 'high', world.x, world.z, heading) })
         }
       }
     }
-    return list.flatMap(({ label, boxes }) => boxes.map((box) => ({ label, box })))
+    const solid = list.flatMap(({ label, kind, boxes }) => boxes.map((box) => ({ label, kind, box })))
+    // places() exposes ship-local positions owned by the crew. Read only, and
+    // take a numeric snapshot once per player step, never mutate their vectors.
+    const people = app.people?.count?.() === 0 ? [] : app.people?.places?.() || []
+    for (const { x, z } of people) {
+      if (Number.isFinite(x) && Number.isFinite(z))
+        solid.push({ label: 'crew member', kind: 'person', circle: { x, z, radius: WALK.personRadius } })
+    }
+    return solid
   }
   const motion = createWalker({ supported: walkable, obstacles })
   const s = motion.state
@@ -86,7 +96,7 @@ export function createDeckWalk(app, { supported }) {
       ui.entry.textContent = 'No clear deck position — try again'
       return
     }
-    before = { key: app.view, pos: cam.position.clone(), target: c.target.clone(), up: cam.up.clone(), fov: cam.fov, near: cam.near }
+    before = { key: app.view, pos: cam.position.clone(), target: c.target.clone(), up: cam.up.clone(), fov: cam.fov, near: cam.near, skipQuiet: app.live?.skipQuiet }
     app.choose('orbit')
     app.watch = null
     app.fold(true)
@@ -94,7 +104,7 @@ export function createDeckWalk(app, { supported }) {
     active = true
     clear()
     if (app.tractors?.input) Object.assign(app.tractors.input, { drive: 0, steer: 0 })
-    s.yaw = s.pitch = 0
+    if (app.live) app.live.skipQuiet = false
     lastRespawns = s.respawns
     message = ''
     ui.show(true)
@@ -109,6 +119,7 @@ export function createDeckWalk(app, { supported }) {
   function leave(restore = true) {
     if (!active) return
     active = false
+    if (app.live && before.skipQuiet !== undefined) app.live.skipQuiet = before.skipQuiet
     wallDT = undefined
     locked = false
     if (document.pointerLockElement === canvas) document.exitPointerLock?.()
@@ -126,12 +137,13 @@ export function createDeckWalk(app, { supported }) {
   function reset() {
     if (!active) return
     if (motion.respawn()) { message = 'Returned to a clear deck spot'; aim() }
+    else message = 'No clear deck position — try again'
   }
 
   const ui = createWalkUI({ enter, exit: () => leave(true), reset, input: touch, clear })
   clear()
   addEventListener('keydown', (event) => {
-    if (!active || editable(event.target)) return
+    if (!active || editable(event.target) || event.ctrlKey || event.metaKey || event.altKey) return
     const code = event.code
     if (!movement.has(code) && code !== 'Escape' && code !== 'KeyR') return
     event.preventDefault()
@@ -180,7 +192,7 @@ export function createDeckWalk(app, { supported }) {
       forward: touch.forward + axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']),
       side: touch.side + axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']),
       run: touch.run || held('ShiftLeft', 'ShiftRight'),
-      crouch: touch.crouch || held('ControlLeft', 'ControlRight'),
+      crouch: touch.crouch || held('KeyC'),
       jump: touch.jumpQueued || touch.jump || held('Space'),
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     })
@@ -190,7 +202,7 @@ export function createDeckWalk(app, { supported }) {
       lastRespawns = s.respawns
     }
     aim()
-    ui.note(s.falling ? 'Overboard — returning to deck…' : s.block ? 'Blocked by ' + s.block : message || (document.pointerLockElement === canvas ? 'Mouse look active' : 'Drag the view to look around'))
+    ui.note(s.falling ? 'Overboard — returning to deck…' : s.block ? 'Blocked by ' + s.block : message)
     if (s.block || s.falling || Math.hypot(s.vx, s.vz) > 0.1) message = ''
   }
   return {

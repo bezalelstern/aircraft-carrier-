@@ -5,10 +5,16 @@ const css = `
 #walkHud button{pointer-events:auto;border:1px solid #ffffff30;border-radius:8px;background:#182126e8;color:#f1f4f2;padding:10px 14px;font:600 13px system-ui;cursor:pointer;touch-action:none}
 #walkHud button:focus-visible{outline:2px solid #ffb64d;outline-offset:2px}
 #walkHud button[aria-pressed=true]{background:#ffb64d;color:#2a1a02}
-#walkTop{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));padding:10px;background:#182126e8;border-radius:10px;box-shadow:0 0 0 1px #ffffff25;display:grid;gap:8px;max-width:min(70vw,300px)}
+#walkTop{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:grid;gap:8px;max-width:min(70vw,300px)}
 #walkTop>div{display:flex;gap:6px;align-items:center}
+#walkTop>div,#walkHelp,#walkNote:not(:empty){padding:10px;background:#182126e8;border-radius:10px;box-shadow:0 0 0 1px #ffffff25}
+#walkHelp{transition:opacity .4s ease}
+#walkHud.help-faded #walkHelp{opacity:0}
+#walkTouchHelp{display:none}
+@media(prefers-reduced-motion:reduce){#walkHelp{transition:none}}
 #walkTop small{color:#c6d0d4;font-weight:500}
-#walkNote{min-height:1.3em;color:#ffd9a3}
+#walkNote{color:#ffd9a3}
+#walkNote:empty{display:none}
 #walkCross{position:absolute;inset:50% auto auto 50%;width:5px;height:5px;transform:translate(-50%,-50%);border:1px solid #fff9;border-radius:50%;box-shadow:0 0 3px #000}
 #walkTouch{display:none}
 #walkStick{pointer-events:auto;position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(28px,env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:#182126b0;border:1px solid #ffffff54;touch-action:none;user-select:none;display:grid;place-items:center}
@@ -17,7 +23,7 @@ const css = `
 #walkActions button{min-height:46px;min-width:75px}
 body.deck-walking #ops footer{display:none!important}
 body.deck-walking canvas{touch-action:none}
-@media(pointer:coarse),(hover:none){#walkTouch{display:block}#walkHelp{display:none}}
+@media(pointer:coarse),(hover:none){#walkTouch{display:block}#walkDesktopHelp{display:none}#walkTouchHelp{display:inline}}
 @media(max-width:700px) and (orientation:portrait){
  #walkTop{top:max(66px,calc(env(safe-area-inset-top) + 54px));left:10px;max-width:calc(100% - 24px)}
  #walkStick,#walkActions{bottom:calc(80px + env(safe-area-inset-bottom))}#walkActions{right:14px}
@@ -43,7 +49,7 @@ export function createWalkUI({ enter, exit, reset, input, clear }) {
   hud.innerHTML = `
     <div id="walkTop">
       <div><b>On deck · First person</b><button id="walkExit" type="button">Exit</button><button id="walkReset" type="button" title="Return to a clear spot">Reset</button></div>
-      <small id="walkHelp">WASD / arrows · mouse or drag · Shift run · Space jump · Ctrl crouch · Esc exit</small>
+      <small id="walkHelp"><span id="walkDesktopHelp">WASD / arrows · mouse or drag · Shift run · Space jump · C crouch · Esc exit</span><span id="walkTouchHelp">Use the joystick to walk · drag the view to look around</span></small>
       <small id="walkNote" role="status"></small>
     </div>
     <div id="walkCross" aria-hidden="true"></div>
@@ -56,7 +62,7 @@ export function createWalkUI({ enter, exit, reset, input, clear }) {
   $('walkExit').onclick = exit
   $('walkReset').onclick = reset
   const stick = $('walkStick'), knob = $('walkKnob')
-  let pointer = null
+  let pointer = null, helpTimer
   function move(event) {
     if (pointer !== event.pointerId) return
     const r = stick.getBoundingClientRect(), dx = event.clientX - r.left - r.width / 2, dy = event.clientY - r.top - r.height / 2
@@ -94,7 +100,10 @@ export function createWalkUI({ enter, exit, reset, input, clear }) {
     for (const id of ['walkRun', 'walkCrouch']) $(id).setAttribute('aria-pressed', 'false')
   }
   function show(active) {
+    clearTimeout(helpTimer)
+    hud.classList.remove('help-faded')
     hud.hidden = !active
+    if (active) helpTimer = setTimeout(() => hud.classList.add('help-faded'), 6000)
     entry.textContent = active ? 'Return to camera' : 'Walk on the deck'
     entry.setAttribute('aria-pressed', String(active))
     document.body.classList.toggle('deck-walking', active)

@@ -1,8 +1,8 @@
 // Renderer-independent player state, in ship/model metres. +X is the bow, +Z starboard.
-// A small horizontal circle slides against the existing deck obstacle rectangles.
+// A small horizontal circle slides against the existing deck obstacle rectangles and crew circles.
 // Keep feet and look direction independent of any camera, for a future third-person view.
 export const WALK = Object.freeze({
-  deckY: 20, radius: 0.32, eye: 1.7, crouchEye: 1.15,
+  deckY: 20, radius: 0.32, personRadius: 0.35, personClearance: 3, aircraftClearance: 6, eye: 1.7, crouchEye: 1.15,
   speed: 1.55, run: 3.6, crouch: 0.85, gravity: 9.81, jump: 3.0,
 })
 
@@ -18,21 +18,30 @@ export function penetration(x, z, rectangle, radius = WALK.radius) {
   return radius - (Math.hypot(Math.max(0, u), Math.max(0, v)) + Math.min(0, Math.max(u, v)))
 }
 
+// Signed distance for either existing ship footprint rectangles or crew circles.
+export function obstacleDepth(x, z, { box, circle }, radius = WALK.radius) {
+  return circle ? radius + circle.radius - Math.hypot(x - circle.x, z - circle.z) : penetration(x, z, box, radius)
+}
+
 export function createWalker({ supported, obstacles, anchor = [150, 0] }) {
   const state = {
     x: 0, y: WALK.deckY, z: 0, yaw: 0, pitch: 0,
     vx: 0, vy: 0, vz: 0, grounded: true, falling: false,
     eye: WALK.eye, stride: 0, bob: 0, respawns: 0, block: '',
   }
-  const clear = (x, z, boxes, margin = 0) =>
-    boxes.every(({ box }) => penetration(x, z, box, WALK.radius + margin) <= 0)
+  // Clearance is measured from the player's edge to the obstacle's edge, not
+  // to the aircraft centre (which could put the spawn under a wing).
+  const clear = (x, z, boxes) => boxes.every((o) => {
+    const margin = o.kind === 'person' ? WALK.personClearance : o.kind === 'aircraft' ? WALK.aircraftClearance : 0.65
+    return obstacleDepth(x, z, o, WALK.radius + margin) <= 0
+  })
   const floor = (x, z) => supported(x, z)
   function findSpawn(boxes, origin) {
     // Require a modest clear area, not merely a free point in a half-metre cell.
     // Search the deck near a central reference, then the entire deck if needed.
     const suitable = (x, z) =>
       [[0, 0], [0.65, 0], [-0.65, 0], [0, 0.65], [0, -0.65]]
-        .every(([dx, dz]) => floor(x + dx, z + dz)) && clear(x, z, boxes, 0.65)
+        .every(([dx, dz]) => floor(x + dx, z + dz)) && clear(x, z, boxes)
     for (let r = 0; r <= 45; r += 3) {
       const n = r ? Math.ceil(2 * Math.PI * r / 3) : 1
       for (let i = 0; i < n; i++) {
@@ -48,10 +57,18 @@ export function createWalker({ supported, obstacles, anchor = [150, 0] }) {
   }
   let jumpHeld = false, ready = false
   function respawn(origin = anchor, count = true) {
-    const spot = findSpawn(obstacles(), origin)
+    const boxes = obstacles(), spot = findSpawn(boxes, origin)
     if (!spot) return false
+    // Face the nearest aircraft footprint, or the island if the deck is empty.
+    // Keep the initial horizon level and face the bow if neither is present.
+    const targets = boxes.filter((o) => o.kind === 'aircraft')
+    if (!targets.length) targets.push(...boxes.filter((o) => o.label === 'the island'))
+    const distance = (o) => Math.hypot(o.box.x - spot[0], o.box.z - spot[1])
+    const target = targets.reduce((best, o) => !best || distance(o) < distance(best) ? o : best, null)
     Object.assign(state, {
-      x: spot[0], y: WALK.deckY, z: spot[1], vx: 0, vy: 0, vz: 0,
+      x: spot[0], y: WALK.deckY, z: spot[1],
+      yaw: target ? Math.atan2(target.box.z - spot[1], target.box.x - spot[0]) : 0, pitch: 0,
+      vx: 0, vy: 0, vz: 0,
       grounded: true, falling: false, stride: 0, bob: 0, eye: WALK.eye,
       block: '', respawns: state.respawns + Number(count),
     })
@@ -63,13 +80,17 @@ export function createWalker({ supported, obstacles, anchor = [150, 0] }) {
     state.yaw = ((state.yaw + dx + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
     state.pitch = clamp(state.pitch + dy, -Math.PI * 0.47, Math.PI * 0.47)
   }
-  // When a moving box already overlaps us, allow escape rather than trapping the
-  // player. A new overlap, or increasing an existing one, is still rejected.
+  // Crew can move onto the stationary player. Never block movement within an
+  // already overlapping crew circle: this also allows escape from several
+  // intersecting circles. Once outside, re-entry is blocked. Machinery keeps
+  // its existing non-increasing-penetration rule.
   function blocked(x, z, boxes) {
-    for (const { label, box } of boxes) {
-      const after = penetration(x, z, box)
-      if (after > 1e-5 && after > Math.max(0, penetration(state.x, state.z, box)) + 1e-5)
-        return label
+    for (const o of boxes) {
+      const after = obstacleDepth(x, z, o)
+      if (after <= 1e-5) continue
+      const before = obstacleDepth(state.x, state.z, o)
+      if (o.circle ? before <= 1e-5 : after > Math.max(0, before) + 1e-5)
+        return o.label
     }
     return ''
   }
