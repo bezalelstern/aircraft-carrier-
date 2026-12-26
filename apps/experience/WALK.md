@@ -31,3 +31,7 @@ The player uses a circle against the existing conservative aircraft and equipmen
 The scene's existing sound is unchanged; dedicated footsteps and an actual player avatar are not part of this first slice. A third-person camera should read the same player state rather than fork movement logic. Do not update the integration checkpoint or experience version before I24 and I25 settle; the claim is separate and its parent will need reconciliation when recording I26.
 
 Run `node --test tests/walk.test.mjs` for movement checks, then build with `node Ocean/experience.mjs` and run `python3 tests/walk.py`. The normal affected-test selector includes this test and all tests sharing the integration entry point. Keep the PR draft until the integrated checks and checkpoint coordination are complete.
+
+## Development verification
+
+The nine movement tests pass locally (including the measured deck grid). The three new JS modules were bundled with Three.js 0.180 and exercised in a headless Chromium fixture using the measured F04 deck map and real obstacle outlines: desktop movement, jump, crouch, ship-relative eye, drag and exit; portrait touch joystick and exit. The fixture is not the entire viewer. The full offline asset build and affected browser tests are delegated to the draft PR's Checks workflow; real GPU and physical phone verification remain outstanding.
