@@ -12,6 +12,6 @@ Nine scenarios on medium, the whole ship, flight deck and launch also on light a
 - `?bench` also reports the load time.
 - Closing the report reloads the page. The saved quality choice is not changed.
 
-Address options for tests: `warm=` and `secs=` seconds, `only=ship,film`, `size=640x360`.
+Address options for tests: `warm=` and `secs=` seconds, `only=ship,film`, `size=640x360`, `levels=medium`.
 
 Plan and next stages (switches that find the limit, counter budgets, history): `claude/benchmark-plan.md` in the project.

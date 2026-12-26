@@ -96,7 +96,8 @@ export function benchPanel(app) {
     const warm = +(params.get('warm') ?? 3),
       length = params.has('secs') ? +params.get('secs') : null,
       only = params.get('only')?.split(','),
-      runs = plan().filter((r) => !only || only.includes(r.id)),
+      quality = params.get('levels')?.split(','),
+      runs = plan().filter((r) => (!only || only.includes(r.id)) && (!quality || quality.includes(r.quality))),
       random = Math.random,
       // A smaller picture for the tests on computers without a graphics card. The report says so.
       size = params.get('size')?.split('x').map(Number) || SIZE
