@@ -297,11 +297,11 @@ export function createCrew(files, max = 64) {
     p.wear(r(13) < .16 && jersey !== 'yellow' ? 'black' : jersey, coat, helmet); people.push(p); return p   // some wear a dark jacket under the coat
   }
   /** Fill the draw lists. pixels is the drawn height of the picture. */
-  function update(time, camera, pixels, force) {
+  function update(time, camera, pixels, force, coverage) {
     uniforms.time.value = time; levels.forEach(l => (l.count = 0)); wand.count = shade.count = 0; group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))
     const k = pixels / (2 * Math.tan(T.MathUtils.degToRad(camera.fov) / 2))
     people.forEach((p, row) => {
-      const size = 1.8 * k / Math.max(.4, eye.distanceTo(p.at)), n = force ?? (size > 260 ? 0 : size > 95 ? 1 : 2), l = levels[n], i = l.count++, u = l.userData; p.level = n; p.slot = i
+      const size = 1.8 * k / Math.max(.4, eye.distanceTo(p.at)), n = force ?? (size > 260 || coverage?.includes(group, p.at, 2, 1) ? 0 : size > 95 ? 1 : 2), l = levels[n], i = l.count++, u = l.userData; p.level = n; p.slot = i
       l.setMatrixAt(i, M.compose(p.at, Q.setFromAxisAngle(UP, p.heading), S.set(p.wide, p.tall, p.wide)))
       rig.solve(row, p)
       u.look.setXYZW(i, row, p.r(6), p.dirt, p.gear); u.wear.setXYZW(i, ...p.colors); u.kind.setXYZW(i, p.kind[0], p.kind[1], p.kind[2], p.kind[3])

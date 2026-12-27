@@ -516,8 +516,9 @@ registerExperience(async (api) => {
       choose('orbit')
     },
     // The camera is final now, and the picture not drawn yet.
-    before: (scene) => {
-      people.draw(api.renderer, cam, env().pixels, env())
+    padding: () => app.film.padding(),
+    before: (scene, coverage) => {
+      people.draw(api.renderer, cam, env().pixels, env(), coverage)
       jet.burner.before(api.renderer, scene, cam)
       // Cinematic mode draws into its own picture
       app.film.before(scene)
@@ -548,7 +549,7 @@ registerExperience(async (api) => {
     },
     locked: () => app.walk.active || app.film.on || (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
     near: () =>
-      app.walk.active ? 0.06 : app.film.on ? 0.25 :
+      app.walk.active ? 0.06 : app.film.on ? app.film.near() :
       ['pilot', 'gear', 'nose', 'belly'].includes(director.active)
         ? 0.025
         : 0.14,

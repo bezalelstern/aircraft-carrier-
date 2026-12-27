@@ -132,14 +132,17 @@ export async function jets(anisotropy){
   settle(all,all.filter(r=>r.lit))
  }
  // Called once per frame, before rendering. pixels is the drawn height.
- function update(cam,pixels){
+ function update(cam,pixels,coverage){
   if(!list.length&&!stale)return
   group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld))
   const k=pixels/(2*Math.tan(cam.fov*D/2))
   for(const r of list){
-   const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?sharpest*GAP:sharpest)
-   // Keep the full C01 kit for close views, including the light airframe setting.
-   const detail=s>(r.detail?100:125)
+   // Keep both normal thresholds independent of temporary camera coverage.
+   const s=k/Math.max(1,r.at.distanceTo(eye)-8)
+   r.autoNear=s>(r.autoNear?sharpest*GAP:sharpest)
+   r.autoDetail=s>(r.autoDetail?100:125)
+   const covered=!!coverage?.aircraft(group,r.matrix,r.spread?sets.catapult:sets.medium,sets.light)
+   const near=r.autoNear||covered,detail=r.autoDetail||covered
    if(detail!==r.detail){r.detail=detail;stale=true}
    if(near!==r.near){r.near=near;stale=true}
   }

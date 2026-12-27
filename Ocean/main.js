@@ -1,3 +1,4 @@
+import {createCoverage} from './coverage.js'
 import {assets,ready} from './assets.js'
 import {panel,breeze} from "./panel.js"
 import {rain,lightning} from "./weather.js"
@@ -90,6 +91,14 @@ try{store=params.has('qa')?null:localStorage}catch{}
 const lamps=lightset()
 const sharp=sharpness(params.has('qa')?+params.get('ratio')||1:devicePixelRatio,r=>renderer.setPixelRatio(r))
 let drawn=0
+const volume=createCoverage()
+function modelDetail(camera,pixels,padding){
+ const coverage=padding==null?null:volume.update(camera,padding)
+ const far=camera.position.length()>models[grade.state.models].fittings
+ for(const o of fittings)o.visible=!far||!!coverage?.fittings(o)
+ fleet?.update(camera,pixels,coverage);squad?.update(camera,pixels,coverage)
+ return coverage
+}
 function frame(ms){
  drawn++
  watcher?.begin(ms)
@@ -104,13 +113,12 @@ function frame(ms){
  cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
  const near=flight?.tracking()?flight.near():T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
- if(fittings.length){const far=cam.position.length()>models[grade.state.models].fittings;for(const o of fittings)o.visible=!far}
- fleet?.update(cam,tall()*sharp.ratio);squad?.update(cam,tall()*sharp.ratio)
+ const coverage=modelDetail(cam,tall()*sharp.ratio,flight?.padding?.())
  // A benchmark experiment that breaks the picture is reported, and the loop goes on.
  try{
  if(mesh.on)mesh.render(cam)
  else{
-  flight?.before(scene)
+  flight?.before(scene,coverage)
   shadows?.before(clock.direction)
   renderer.render(scene,cam);tally=renderer.info.render.triangles
   shadows?.after()
@@ -191,7 +199,7 @@ async function start(){
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
-  fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
+  fleet,squad,stand,modelDetail,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   // The deck hides the water beside the hull: walk mode turns the spray off there.
   shelter:on=>{sheltered=on},

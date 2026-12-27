@@ -552,10 +552,10 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     was = clock
   }
   // The camera is final now, and the picture not drawn yet.
-  function draw(renderer, cam, pixels, { dusk, night, storm }) {
+  function draw(renderer, cam, pixels, { dusk, night, storm }, coverage) {
     if (!wanted) return
     group.updateWorldMatrix(true, false)
-    crew.update(was, cam, pixels)
+    crew.update(was, cam, pixels, undefined, coverage)
     light.copy(assets.solar.value).applyQuaternion(group.getWorldQuaternion(Q).invert())
     crew.cast(renderer, cam, light, light.y > 0.02 ? lerp(0.62, 0.5, dusk) * (1 - 0.85 * storm) * (1 - 0.45 * night) : 0)
   }

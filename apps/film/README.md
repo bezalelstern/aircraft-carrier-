@@ -1,6 +1,6 @@
 # Cinematic mode and film renderer
 
-One shot list, [Shots.json](Shots.json), for two uses. Round I21, 25 December 2026.
+Use [Shots.json](Shots.json) for the original launch or [Angles.json](Angles.json) for the ten-camera reel. See [camera coverage and integration](Camera-coverage.md).
 
 | Use | Where | Picture |
 | --- | --- | --- |
@@ -66,5 +66,5 @@ Needs Python with playwright, numpy and opencv, Chrome (`CHROMIUM`) and ffmpeg. 
 - **Not tested on a real graphics card or phone.** All tests used software rendering, so the frame rate is unknown.
 - Haze, exhaust and gold are a look, not a calculation of real air.
 - In the viewer, a blurred edge in front of something sharp shows a thin halo, and motion blur treats people as standing still. The renderer has neither.
-- Cockpits are empty and hands hold nothing. The pilot shot shows empty seats.
+- F/A-18F cockpits use the C01 seated pair. The pilot helmet is hidden at the cockpit eye position. See [Seated crew](../experience/SEATED.md).
 - The film has no sound of its own. In the viewer the deck sounds restart at each cut.

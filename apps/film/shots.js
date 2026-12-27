@@ -1,19 +1,24 @@
 // A shot: where the camera stands, what it looks at, lens and focus, for any second of the flight.
-// The viewer (panels/film.js) and the renderer (offline.js) both read Shots.json through this file.
+// The viewer (panels/film.js) and the renderer (offline.js) both read both shot lists through this file.
 import * as T from 'three'
 import film from './Shots.json'
+import angles from './Angles.json'
 
 export const ASPECT = 2.39
 // Vertical angle of a lens in degrees. Millimetres are for a 36 mm wide picture.
 export const angle = (mm, aspect = ASPECT) => (Math.atan(18 / mm / aspect) * 360) / Math.PI
 
-let at = 0
-export const shots = film.shots.map((s) => {
-  const row = { iris: 0.04, fill: 0.35, sun: 1.6, shake: 0.4, haze: [0.0006, 0.009, 3.5, 160], glow: [1.5, 0.82, 0.36], grade: {}, ...s, from: at, end: s.start + s.frames / film.fps }
-  at += row.frames
-  return row
-})
-export const fps = film.fps, length = at, title = film.title
+export function sequence(film) {
+  let at = 0
+  const shots = film.shots.map((s) => {
+    const row = { iris: 0.04, fill: 0.35, sun: 1.6, shake: 0.4, haze: [0.0006, 0.009, 3.5, 160], glow: [1.5, 0.82, 0.36], grade: {}, ...s, from: at, end: s.start + s.frames / film.fps }
+    at += row.frames
+    return row
+  })
+  return { shots, fps: film.fps, length: at, title: film.title }
+}
+export const original = sequence(film), cameras = sequence(angles)
+export const { shots, fps, length, title } = original
 
 const lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k)
 // A value of a shot: a number or list, or keys [[second, value], …]

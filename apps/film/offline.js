@@ -6,9 +6,10 @@ import * as T from 'three'
 import { goldenShot } from './golden.mjs'
 import { vertexShader, optics } from './glsl.js'
 import { uniforms, airOf, picture } from './lens.js'
-import { shots, aim, key, places, ASPECT, fps } from './shots.js'
+import { shots, cameras, aim, key, places, ASPECT, fps } from './shots.js'
 
 export function renderer(app, { start, stop, seek, refresh, root, people }) {
+  const byID = new Map([...shots, ...cameras.shots].map(s => [s.id, s]))
   const R = app.api.renderer, M = app.model
   let ship = M; while (ship.parent.parent) ship = ship.parent
   const scene = ship.parent, sun = scene.children.find((o) => o.isDirectionalLight), mirror = scene.children.find((o) => o.type === 'Reflector'), mirrored = mirror?.onBeforeRender
@@ -33,33 +34,34 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
     sum = new T.WebGLRenderTarget(W, H, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false })
     u.res.value.set(W, H); u.pic.value = raw.texture; u.depth.value = raw.depthTexture; out = new Float32Array(W * H * 4); cam.aspect = W / H
   }
-  const pose = (s, t) => { seek(t); refresh(); M.updateWorldMatrix(true, true); focus = aim(cam, s, t, place) }
+  const pose = (s, t) => { seek(t); refresh(); M.updateWorldMatrix(true, true); cam.near = s.near ?? .25; focus = aim(cam, s, t, place) }
   const text = (px) => { const b = new Uint8Array(px.buffer); let x = ''; for (let i = 0; i < b.length; i += 32768) x += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(x) }
   return {
     shots, fps,
     // Offline capture owns the grade and render target. Only turn on the
     // physical sun here, keeping the live lens out of the sampling loop.
-    golden(degrees, ev) {
+    golden(degrees, ev, angles = false) {
       const g = app.api.golden
       g.degrees = degrees
       g.ev = ev
       g.set(true)
       g.offline = true
-      return shots.map(s => goldenShot(s, app.env().storm, ev))
+      return (angles ? cameras.shots : shots).map(s => goldenShot(s, app.env().storm, ev))
     },
     begin(id, w, h) {
-      const s = shots.find((x) => x.id === id)
+      const s = byID.get(id)
       if (!s) throw Error('no shot ' + id)
       size(w, h)
+      if (s.space.startsWith('crew:') && app.people.count() === 0) app.people.count(60)
       if (mode !== s.mode) { stop(); app.flight.settings.catapult = s.catapult ?? 2; start(s.mode); mode = s.mode }
       app.view = 'orbit'; app.lamps.mode('all', s.lamps ?? 'off')
       return s
     },
     frame(id, k, n) {
-      const original = shots.find((x) => x.id === id)
+      const original = byID.get(id)
       const s = app.api.golden.offline ? goldenShot(original, app.env().storm, app.api.golden.ev) : original, t = s.start + k / fps, shutter = (s.shutter ?? 180) / 360 / fps
       n ??= s.samples ?? 12; pose(s, t)
-      // The page's own frame moves the sea and draws the shadows. Its camera decides the detail of people and aircraft.
+      // The page's own frame moves the sea and draws the shadows. Detail is resolved below for the actual lens.
       app.cam.fov = cam.fov; app.cam.position.copy(cam.position); app.cam.quaternion.copy(cam.quaternion); app.api.c.target.copy(place(s.look ?? s.space, key(s.to, t))); app.cam.updateProjectionMatrix(); app.cam.updateMatrixWorld()
       skip = true; app.shadows.redraw(); window.shot(null, 4 + t); skip = false
       scene.environmentIntensity *= s.fill; sun.intensity *= s.sun
@@ -74,6 +76,11 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
         const p = cam.projectionMatrix.elements, ax = (((i * 0.7548777) % 1) - 0.5) * 2 / W, ay = (((i * 0.5698403) % 1) - 0.5) * 2 / H
         cam.position.add(new T.Vector3(dx, dy, 0).applyQuaternion(cam.quaternion)); p[8] = (-p[0] * dx) / focus + ax; p[9] = (-p[5] * dy) / focus + ay
         cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld()
+        // Resolve after shutter time, camera jitter and lens shift. The viewer
+        // camera can have a different aspect ratio or be looking elsewhere.
+        const coverage = app.api.modelDetail(cam, H, s.padding ?? .08)
+        if (app.jet.root.visible) app.jet.seatView(cam)
+        app.people.draw(R, cam, H, app.env(), coverage)
         if (mirror) mirror.onBeforeRender = i ? () => {} : mirrored
         app.jet.burner.before(R, scene, cam); R.setRenderTarget(raw); R.clear(); draw(scene, cam)
         u.focus.value = focus; u.coc.value = (p[0] * s.iris * W) / 2 * 1.15 / Math.sqrt(n); u.seed.value = (i * 17 + k * 7) % 251

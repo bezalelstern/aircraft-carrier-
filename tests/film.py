@@ -50,6 +50,44 @@ with sync_playwright() as play:
     page.evaluate("""() => { lightQA(1); shot('Golden', 5); const a = look(); document.getElementById('filmLook').click(); shot('Golden', 5); shot(null, 5); const b = look()
       check(film.look && Math.max(...b.bar) > 5, 'bars in the film look'); check(JSON.stringify(a.mid) !== JSON.stringify(b.mid), 'the look changes nothing')
       document.getElementById('filmLook').click(); shot('Golden', 5); const c = look(); check(Math.abs(c.mid[0] - a.mid[0]) < 2, 'the old picture is not back: ' + a.mid + ' ' + c.mid) }""")
+    # The second reel leaves the original film untouched. Force Light so that
+    # a high-detail instance cannot simply be attributed to the saved setting.
+    report = page.evaluate("""() => {
+      const A = flightQA.app, pick = document.getElementById('anglePick')
+      const set = value => { pick.value = value; pick.onchange(); document.getElementById('anglePlay').click() }
+      const light = document.querySelector('[data-quality="models light"]')
+      light.click()
+      document.querySelector('#crewCount [data-n="25"]').click()
+      set('all')
+      check(film.shots.length === 10, 'missing angles')
+      const results = film.shots.map((s, i) => {
+        film.go(i, (s.start + s.end) / 2)
+        shot(null)
+        const people = A.people.state()
+        check(A.cam.near > 0 && Math.abs(A.cam.near - (s.near ?? .25)) < .011, s.id + ' lens clipping')
+        check(film.padding() === s.padding && film.focus > .1, s.id + ' missing coverage')
+        const f = A.fleet.state(), w = A.squad.state()
+        if (s.id === 'aerial') {
+          check(f.near + w.near > 0, 'Light did not promote aircraft')
+          check(people.drawn[0] > 0, 'people stayed low in the aerial')
+        }
+        if (s.space.startsWith('crew:')) {
+          check(people.people.find(p => p.key === s.space.slice(5))?.level === 0, 'crew target ' + s.id)
+        }
+        return [s.id, f.near + w.near, people.drawn[0]]
+      })
+      check(results.some(row => row[1] < A.fleet.state().aircraft + A.squad.state().aircraft), 'all aircraft always high')
+      film.end()
+      set('cockpit')
+      check(film.shots.length === 1 && film.shots[0].from === 0, 'single angle loop')
+      film.end()
+      shot(null)
+      check(A.people.count() === 25 && film.padding() == null, 'coverage or people leaked')
+      check(film.shots.length === 8 && A.fleet.state().near + A.squad.state().near === 0, 'Light not restored')
+      check(light.getAttribute('aria-pressed') === 'true', 'quality control changed')
+      return results
+    }""")
+    print('Angle, detailed aircraft, near crew', report)
     # An upright phone shows the whole width
     page.set_viewport_size({'width': 390, 'height': 780})
     size = page.evaluate("() => { flightQA.app.film.play(); shot(null); return film.lens.size() }")
