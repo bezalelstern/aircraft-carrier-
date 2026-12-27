@@ -56,7 +56,7 @@ with sync_playwright() as p:
         step(2.6)
         s = state()
         print('catapult', n, s['cleared'], 'lowest', round(low, 1), s['guest'])
-        assert s['parts'][f'shuttle_{n}'] > 40 and s['guest']['taxi'] > .9, s
+        assert s['parts'][f'shuttle_{n}'] > 40 and s['guest']['taxi'] == 0, s
         if n == 2:
             shot('air-hawkeye')
         click('#explore')

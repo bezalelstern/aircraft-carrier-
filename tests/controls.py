@@ -232,7 +232,7 @@ with sync_playwright() as p:
     assert draw()['jets']['aircraft'] == total - 1
     pg.keyboard.down('w')
     step(8)
-    assert state()['taxi'] == 1
+    assert state()['taxi'] == 0, 'the taxi light burns on deck'
     pg.keyboard.down('d')
     step(6)
     draw()
@@ -272,7 +272,7 @@ with sync_playwright() as p:
     assert state()['tow'] is None
     js('flightQA.seek(11.5)')
     step(.5)
-    assert state()['taxi'] == 1, state()
+    assert state()['taxi'] == 0, state()
     js('flightQA.seek(20)')
     step(1)
     assert state()['taxi'] == 0, state()

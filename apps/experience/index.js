@@ -1,3 +1,4 @@
+import { approach, identifies } from './lightrules.js'
 import { SINK } from '../../Ocean/tires.js'
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
@@ -407,10 +408,12 @@ registerExperience(async (api) => {
       sky = env(),
       flying = flight.mode()
     const set = lamps.aircraft('F18F')
-    jet.light(set.on, s.v.wing_fold < 0.5, sky, cam.fov, app.clock, s.engines > 0 || set.every, set.groups)
+    jet.light(lamps.hidden('F18F') && !flight.shows() ? 0 : set.on, s.v.wing_fold < 0.5, sky, cam.fov, app.clock, s.engines > 0 || set.every, set.groups)
     jet.taxi(set.taxi && story.rolling(), dt, sky, cam)
-    const slow = flying === 'circuit' && s.v.gear < 0.01 && (flight.shown().vair > 72 ? 'fast' : 'onspeed')
-    jet.indexer(set.approach && (slow || (flying ? flight.indexer() : null)), dt, sky, cam)
+    const down = flying === 'circuit' && s.v.gear < 0.01,
+      slow = down && approach(flight.shown().vair > 72 ? 0 : 8.1, 8.1, flight.shown().hook, app.clock)
+    jet.indexer(set.approach && (down ? slow : flying ? flight.indexer() : null), dt, sky, cam)
+    jet.identify(set.approach && (down ? identifies(true, 0, set.on > 0.05, app.clock) : !!flying && flight.identifies(set.on > 0.05)), dt, sky, cam)
     flight.aid.update()
     paintStory()
     crowd(dt)
@@ -428,6 +431,8 @@ registerExperience(async (api) => {
     }
     hearDeck(dt, paused || !!s.fault)
   }
+  // The approach light under manual control flashes too, until the hook slider is down.
+  const blink = () => !!manual.spot && approach(0, 0, manual.values.hook || 0, app.clock) === null
   function tick(dt, paused, advanced = false) {
     if (app.live.on) return app.stepLive(dt, paused)
     if (story.on) return tellStory(dt, paused)
@@ -472,28 +477,30 @@ registerExperience(async (api) => {
       }
       hearParked(paused)
     }
-    // The taxi light is on while the wheels roll on deck, and a moment longer.
-    const rolls = flight.mode()
-      ? flight.rolling()
-      : !!manual.spot && (manual.taxi || (job.state === 'hooked' && job.still < 1.5))
+    // The taxi light is off on deck. It burns by its own switch, or when the Lights tab says On.
+    const rolls = flight.mode() ? flight.rolling() : !!manual.spot && job.state === 'hooked' && job.still < 1.5,
+      dark = (type) => lamps.hidden(type) && !flight.shows()
     const sky = env(),
       real = paused && !dt ? 0 : dt
     const set = lamps.aircraft('F18F'),
       other = flight.guest() && lamps.aircraft(flight.guest().type)
     if (flight.mode())
-      // In flight the lights follow the evening, as on the parked aircraft.
+      // In the dark they burn from the salute to the trap.
       flight.guest()
-        ? flight.guest().light(other.on, sky, cam.fov, flight.time(), flight.running() || other.every, other.groups)
-        : jet.light(set.on, flight.spread(), sky, cam.fov, flight.time(), true, set.groups)
-    jet.taxi(set.taxi && jet.root.visible && rolls, real, sky, cam)
+        ? flight.guest().light(dark(flight.guest().type) ? 0 : other.on, sky, cam.fov, flight.time(), flight.running() || other.every, other.groups)
+        : jet.light(dark('F18F') ? 0 : set.on, flight.spread(), sky, cam.fov, flight.time(), true, set.groups)
+    jet.taxi(jet.root.visible && ((!flight.mode() && !!manual.spot && manual.taxi) || (set.taxi && rolls)), real, sky, cam)
     // One beam serves all: the aircraft that flies, or the one whose panel is open.
     flight.guest()?.taxi(other.taxi && (rolls || flight.landingLight()), real, sky, cam)
     for (const h of app.parked.list()) {
       const own = lamps.aircraft(h.type)
-      h.craft.light(h.lights ? 1 : own.on, sky, cam.fov, app.clock, h.lights || h.spool > 0.05 || own.every, own.groups)
+      h.craft.light(h.lights ? 1 : own.parked, sky, cam.fov, app.clock, h.lights || h.spool > 0.05 || own.every, own.groups)
       if (h.open) h.craft.taxi(h.taxi, real, sky, cam)
     }
-    jet.indexer(jet.root.visible && (flight.mode() ? set.approach && flight.indexer() : manual.indexer), real, sky, cam)
+    const seen = flight.mode() ? !flight.guest() && set.approach && flight.indexer() : !blink() && manual.indexer
+    jet.indexer(jet.root.visible && seen, real, sky, cam)
+    jet.identify(jet.root.visible && !!flight.mode() && !flight.guest() && set.approach && flight.identifies(set.on > 0.05), real, sky, cam)
+    flight.guest()?.indexer(other.approach && flight.indexer(), real, sky, cam)
     flight.aid.update()
     if (!flight.mode()) {
       if (!paused) app.clock += manual.spot ? 0 : dt

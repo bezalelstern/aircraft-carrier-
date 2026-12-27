@@ -160,9 +160,9 @@ function update(t,dt,elapsed,jump=false){
  const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
  light(scene,sun,warmth)
- for(const type of AIRCRAFT){const {on,parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(type==='F18F'?on:parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
+ for(const type of AIRCRAFT){const {parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
- lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
+ lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,landing:lamps.landing(),dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
 let arrange
 async function start(){
  const model=await carrier(renderer)
@@ -197,7 +197,7 @@ async function start(){
   gear:model.getObjectByName('Equipment').tractors,
   // The deck hides the water beside the hull: walk mode turns the spray off there.
   shelter:on=>{sheltered=on},
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:tall()*sharp.ratio}),
   bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
  // A saved choice also sets the lens, once the flight deck viewer has started.

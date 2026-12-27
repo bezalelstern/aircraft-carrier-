@@ -1,3 +1,4 @@
+import { weatherClips } from './sound/weather-bank.js'
 import approach from './approach.wav'
 import touch from './touch.wav'
 import cable from './cable.wav'
@@ -10,6 +11,7 @@ import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
 
 import { deckPA } from './deck-pa.js'
 import announcements from './deck-pa.mp3'
+import eventCalls from './deck-events.mp3'
 import { mechanismMixer } from './actuators.js'
 import actuators from './actuators.mp3'
 import fan from './fan.mp3'
@@ -17,6 +19,7 @@ import thrust from './thrust.mp3'
 import props from './props.mp3'
 import blades from './rotor.mp3'
 import { createDeck } from './sound/deck.js'
+import { machines } from './sound/machine-bank.js'
 import diesel from './sound/recordings/diesel.mp3'
 import wind from './sound/recordings/wind.mp3'
 import clang1 from './sound/recordings/clang1.mp3'
@@ -93,7 +96,7 @@ export function createAudio(button) {
     loud = c.createGain()
     loud.gain.value = level
     pre.connect(end).connect(loud).connect(c.destination)
-    const names = { idle, turbine, diesel, wind, clang1, clang2, pipe },
+    const names = { ...weatherClips, ...machines, idle, turbine, diesel, wind, clang1, clang2, pipe },
       recordings = { idle: i, turbine: j, fanBank, thrustBank, propeller, helicopter }
     await Promise.all(
       Object.keys(names).map(async (k) => (recordings[k] ||= await c.decodeAudioData(names[k].buffer.slice(0)))),
@@ -114,7 +117,7 @@ export function createAudio(button) {
     const jet = jetSound(c, boost, { idle: fanBank, turbine: thrustBank, exhaust: thrustBank })
     // Beside the engine volume, so that a parked aircraft is heard when it moves something.
     audio.mechanisms = mechanismMixer(c, pre, travel)
-    audio.pa = deckPA(c, pre, calls)
+    audio.pa = deckPA(c, pre, calls, Math.random, await c.decodeAudioData(eventCalls.buffer.slice(0)))
     audio.engine = {
       ...jet,
       setVolume(v, at) {
@@ -200,7 +203,7 @@ export function createAudio(button) {
         await build(audio.ctx)
       }
       audio.reset()
-      if (audio.on) audio.pa?.quiet()
+      if (audio.on) audio.pa?.quiet(), audio.world?.quietMachines()
       audio.on = !audio.on
       await (audio.on ? audio.ctx.resume() : audio.ctx.suspend())
       button.setAttribute('aria-pressed', audio.on)
@@ -214,7 +217,7 @@ export function createAudio(button) {
     }
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) audio.pa?.quiet()
+    if (document.hidden) audio.pa?.quiet(), audio.world?.quietMachines()
     if (audio.on) document.hidden ? audio.ctx.suspend() : audio.ctx.resume()
   })
   return audio
