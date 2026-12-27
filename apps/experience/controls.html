@@ -154,6 +154,18 @@ nav,#weather{display:none}
 }
 /* Cinematic mode */
 .filming #ops,.filming nav,.filming #weather,.filming #toggle{display:none!important}
+body.benching>:not(canvas):not(#bench):not(script){display:none!important}
+body.benching>canvas{width:100vw!important;height:100vh!important;object-fit:contain;background:#000;pointer-events:none}
+#bench{position:fixed;inset:0;z-index:50;font:500 13px system-ui;color:#eef4f8}
+#bench .bar{position:absolute;top:12px;left:12px;display:flex;gap:12px;align-items:center;padding:8px 12px;border-radius:10px;background:#0b1620e6}
+#bench button{font:inherit;color:inherit;background:#ffffff1f;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+#bench.done{overflow:auto;padding:20px;background:#0b1620f2}
+#bench h2{margin:0 0 4px;font-size:20px}#bench .warn{color:#ff8a78}
+#bench .scroll{overflow-x:auto}#bench table{border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+#bench th,#bench td{padding:5px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #ffffff1a}
+#bench th:first-child,#bench td:first-child{text-align:left}
+#bench .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#bench textarea{width:100%;box-sizing:border-box;background:#00000055;color:inherit;border:1px solid #ffffff26;border-radius:8px;font:12px monospace}
 #cine{position:fixed;left:0;right:0;bottom:0;padding:0 max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:#f1f4f2;font:500 14px system-ui;transition:opacity .4s;z-index:6;text-shadow:0 1px 3px #000}
 #cine.quiet{opacity:0;pointer-events:none}
 #cine .line{display:flex;align-items:center;gap:12px}
@@ -275,6 +287,8 @@ nav,#weather{display:none}
   <div class="field"><span>Lens</span><select aria-label="Lens effects" id="quality"><option value="mobile">Mobile</option><option value="high">High</option><option value="cinema">Cinema</option></select></div>
   <div class="row" id="qualitySlot" style="margin-top:8px"></div>
   <div id="qualityRows"></div>
+  <div class="row" style="margin-top:8px"><button id="benchRun">Benchmark</button><button id="benchLimit">Full experiments</button></div>
+  <small>Times fixed scenes for about four minutes and makes a report.</small>
   <div class="field"><span>Water</span><div class="seg" id="sceneWater" role="group" aria-label="Compare ocean rendering"></div></div>
  </div></details>
  <div class="row" id="homeSlot" style="margin-top:6px"></div>

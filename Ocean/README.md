@@ -1,6 +1,6 @@
-# Ford F02 • Sea trials / S51
+# Ford F02 • Sea trials / S52
 
-The current ship at sea: round F02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S51 are described at the end. Open [the S51 snapshot](../Timelapse/Snapshots/S51.html) in a browser to run it without a build.
+The current ship at sea: round F02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S52 are described at the end. Open [the S52 snapshot](../Timelapse/Snapshots/S52.html) in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
@@ -327,6 +327,20 @@ Limits: the colors are read by eye from the photographs. The water does not mirr
 In the flight deck viewer the scene choice also sets the lens effect: Mobile, High or Cinema. The panel shows frames a second and triangles while it is open.
 
 Limits: the ship has one mesh for all levels, about 0.56 M triangles. Edge smoothing cannot change without a reload. The number of people on deck has its own buttons. The gain on a real phone or graphics card is not measured.
+
+## S52 • Flight deck up close
+
+![Left before, right after](../Previews/S52/Before-After.jpg)
+
+The deck had no fine detail near the camera: its wear map has about one pixel for 17 cm. `grit.js` adds a close layer over it: coarse grit, places worn smooth, pale scuffs along the landing direction, rubber, oil drips, weld lines, small rusty spots, a pale worn ring at each tie-down, and chipped paint on the markings.
+
+The far view stays as it was. The layer fades by how many metres of deck fill the picture: full when half the picture height covers 4.5 m, gone at 17 m. `tests/grit.py` compares three far views with the layer on and off. No pixel differs by more than 1 of 255. Up close the mean brightness stays within 1%.
+
+It is on in the Medium and High scene quality and off in Light. The hangar floor and the elevator bays are not changed. On the software renderer a close view took about 5% longer, and a far view the same time.
+
+Photos used, all U.S. Navy, public domain: [Stennis, deck surface](https://www.dvidshub.net/image/5800467), [Stennis, tie-down and markings](https://www.dvidshub.net/image/5806766), [Lincoln, new non-skid](https://www.dvidshub.net/image/9399193), [Ford, 13 June 2023](https://www.dvidshub.net/image/7859420). The first three are Nimitz-class ships. The size of the grains, the plate size (12.2 × 3.05 m) and the amount of wear are estimates.
+
+Limits: the marks are made by a formula and do not follow the real wear of CVN-78. They do not change as aircraft move. Not tested on a real graphics card or phone.
 
 ## Ship lights • I07
 
