@@ -60,6 +60,8 @@ with sync_playwright() as p:
     print('levels', rows)
     assert all(-45 < v < -24 for v in rows.values())
     assert at_mid['jets'] == 2 and at_mid['tractors'] == 2 and at_quiet['jets'] == 0
+    assert len([p for p in at_mid['propulsion'] if p['kind'] == 'jet']) == 2, at_mid
+    assert not at_quiet['propulsion'], at_quiet
     assert rows['mid'] > rows['parked'] + 2
     assert at_edge['voices']['port'] > 2 * at_mid['voices']['port']
     assert at_island['voices']['fans'] > 4 * at_mid['voices']['fans']
@@ -84,6 +86,42 @@ with sync_playwright() as p:
     print('canopy', round(level(still, 2, 3.5), 1), round(level(moved, 2, 3.5), 1))
     assert level(moved, 2, 3.5) > level(still, 2, 3.5) + 3
     js("()=>{document.querySelector('#jetTake').click()}")
+
+    # The actual I23 samples are mixed concurrently through the ambient Web Audio graph.
+    # Synthetic positions isolate the mixer; the Node tests cover the live/parked state adapter.
+    mixed = js("""async()=>{
+      const Q=flightQA, audio=Q.audio, R=44100
+      const run=async(mode)=>{
+        let mid=null, peakVoices=0
+        const b=await audio.render(4,t=>{
+          const rows=[
+            {id:'jet-a',kind:'jet',x:18,y:20,z:10,heading:0,spool:1,load:.12},
+            {id:'jet-b',kind:'jet',x:32,y:20,z:-5,heading:0,spool:1,load:.3},
+            {id:'hawk',kind:'propeller',x:12,y:20,z:-15,heading:0,spool:1,load:.45},
+            {id:'helo',kind:'rotor',x:28,y:20,z:15,heading:0,spool:1,load:.65},
+          ]
+          audio.world.frame({cam:{x:0,y:22,z:0},ahead:{x:1,y:0,z:0},right:{x:0,y:0,z:1},
+            speed:10,storm:0,dt:1/30,inside:false,rate:1,over:0,paused:mode==='pause'&&t>=2,
+            jets:mode==='quiet'?[]:mode==='jet'?rows.slice(0,2):mode==='prop'?rows.slice(2,3):mode==='rotor'?rows.slice(3):rows,
+            tractors:[],people:[]})
+          const s=audio.world.state();peakVoices=Math.max(peakVoices,s.sounding)
+          if(t>1&&t<2)mid=s
+        },R)
+        const a=b.getChannelData(0),z=b.getChannelData(1)
+        function level(from,to){let e=0;for(let i=from*R;i<to*R;i++)e+=a[i]**2+z[i]**2;return 10*Math.log10(e/((to-from)*R*2)+1e-14)}
+        let peak=0,bad=0;for(let i=0;i<a.length;i++){if(!Number.isFinite(a[i]+z[i]))bad++;peak=Math.max(peak,Math.abs(a[i]),Math.abs(z[i]))}
+        return {mode,level:level(1,2),late:level(3,4),peak,bad,peakVoices,mid}
+      }
+      const results=[]; for(const mode of ['quiet','jet','prop','rotor','all','pause'])results.push(await run(mode))
+      return results
+    }""")
+    print('propulsion mixer', [(r['mode'], round(r['level'], 1)) for r in mixed])
+    assert all(not r['bad'] and r['peak'] < .96 and r['peakVoices'] <= 24 for r in mixed), mixed
+    assert all(r['level'] > mixed[0]['level'] for r in mixed[1:5]), mixed
+    assert len(mixed[4]['mid']['propulsion']) == 4, mixed
+    assert mixed[4]['level'] > max(r['level'] for r in mixed[1:4]), mixed
+    # Delay and the existing room return have time to decay.
+    assert mixed[5]['late'] < mixed[5]['level'] - 30, mixed
 
     # The launch: quiet before, loud after, and the stop of the shuttle on time.
     x, s = render(20, deck('flight') + "flightQA.start('launch');flightQA.choose('deck');",

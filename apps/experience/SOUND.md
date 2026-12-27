@@ -38,8 +38,7 @@ Added on 26 December 2026. **Waits for approval by ear.** Sources and estimates:
 | Flying F/A-18F, E-2D, MH-60 | As before, with cuts of real flight for the jet and generated loops for the others |
 | Five loudspeaker calls | Real time: the first after 9 s, then every 53 to 89 s, within 260 m of the island. Silent in the cockpit, on pause and faster than 4x |
 
-- Aircraft that idle on the living deck keep the recordings of I12. Only the one that flies has the new ones.
-- One propeller or rotor is heard at a time.
+- The spatial deck mixer now uses the same I23 jet, propeller and rotor sources as the focal flight. Other active aircraft are mixed independently, including manually started parked aircraft. See [deck propulsion](DECK-PROPULSION.md) for voice limits, state mapping and integration checks.
 - The hits at fixed times of a flight are still there. Listen for a latch that is heard twice.
 - The loudspeaker is not dulled behind the island.
 

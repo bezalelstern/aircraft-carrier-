@@ -94,7 +94,7 @@ export function createAudio(button) {
     loud.gain.value = level
     pre.connect(end).connect(loud).connect(c.destination)
     const names = { idle, turbine, diesel, wind, clang1, clang2, pipe },
-      recordings = { idle: i, turbine: j }
+      recordings = { idle: i, turbine: j, fanBank, thrustBank, propeller, helicopter }
     await Promise.all(
       Object.keys(names).map(async (k) => (recordings[k] ||= await c.decodeAudioData(names[k].buffer.slice(0)))),
     )
@@ -107,7 +107,7 @@ export function createAudio(button) {
     jetOut.connect(pre)
     far.gain.value = 0.2
     jetOut.connect(far).connect(world.world.space)
-    // The aircraft that flies has cuts of real flights. Those that idle on deck keep the first recordings.
+    // The focal flight and the spatial deck mixer share these decoded I23 recordings.
     const jet = jetSound(c, jetOut, { idle: fanBank, turbine: thrustBank, exhaust: thrustBank })
     // Beside the engine volume, so that a parked aircraft is heard when it moves something.
     audio.mechanisms = mechanismMixer(c, pre, travel)
