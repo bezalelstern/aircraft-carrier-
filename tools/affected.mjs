@@ -34,6 +34,7 @@ const parts = [
   [/^(apps\/experience\/(airwing|takeoff|touchdown|parked|rotorsound)\.js|Aircraft\/AirWing\/|Ocean\/wing\.js)/, ['airwing', 'controls', 'experience']],
   [/^(Ocean\/(shiplights|floods|lamps)\.js|Ford\/Data\/Lights\.json)/, ['lights', 'experience']],
   [/^Ocean\/grit\.js$/, ['grit', 'lights']],
+  [/^(Ocean\/stores\.js|Stores\/)/, ['stores', 'crew', 'livedeck']],
   [/^Ocean\/(sea|foam|breaking|spray|whitecaps|kelvin|optics|contact|wake\.glsl|impact|draft|rain|weather)\.js$/, ['experience', 'director', 'lights']],
 ]
 

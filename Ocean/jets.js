@@ -84,6 +84,7 @@ export async function jets(anisotropy){
  for(const mesh of [nearCrew,farCrew]){mesh.layers.set(DECK);group.add(mesh)}
  const feet=shades(37*4);group.add(feet)
  let sharpest=32 // pixels per metre
+ let loaded=null // draws the weapons of the parked aircraft, see stores.js
  let list=[],all=[],over=new Map(),stale=true
  const eye=new T.Vector3(),M=new T.Matrix4()
  function fill(meshes,rows){
@@ -154,11 +155,12 @@ export async function jets(anisotropy){
   nearCrew.instanceMatrix.needsUpdate=farCrew.instanceMatrix.needsUpdate=true
   const parked=list.filter(r=>!r.spread)
   fill(sets.medium,parked.filter(r=>r.near));fill(sets.light,parked.filter(r=>!r.near))
+  loaded?.(list)
  }
  // Paint numbers on the rigged model. Returns a function that sets the number.
  function badge(material){
   const one={value:new T.Vector2()};numbered(material,atlas,0,one);material.needsUpdate=true
   return modex=>one.value.set(...cell(Math.max(0,numbers.numbers.indexOf(modex))))
  }
- return {group,show,live,update,detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,live,update,onload(f){loaded=f;stale=true},detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

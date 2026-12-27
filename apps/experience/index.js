@@ -57,6 +57,7 @@ registerExperience(async (api) => {
     play,
     fleet,
     squad,
+    weapons,
     lights,
     gear,
     env,
@@ -74,6 +75,17 @@ registerExperience(async (api) => {
     },
     audio = createAudio($('audio')),
     airwing = await createAirwing({ model, squad, glow: jet.glow, beam: jet.beam })
+  // The weapons under the wings follow the number of the aircraft that a rigged one stands for.
+  // The copies for the living deck take the parts over from this first one.
+  const armed = (craft) => {
+    const load = weapons.hang(craft.root, '202'),
+      number = craft.number
+    craft.number = (modex) => { number(modex); load.set(modex) }
+    return craft
+  }
+  armed(jet)
+  const { double } = jet
+  jet.double = () => armed(double())
   const onDeck = createGround(model)
   app.dirtyRiders = true
   const machinery = createMachinery(model, move, (id) => {
@@ -102,6 +114,12 @@ registerExperience(async (api) => {
     env,
     supported: onDeck,
   })
+
+  // The holdback bars lie where the nose gear of an F/A-18F stops.
+  weapons.rig([1, 2, 3, 4].map((n) => {
+    const { p, a } = flight.catapults[n]
+    return { x: p.x + Math.cos(a) * 5.71, z: p.z - Math.sin(a) * 5.71, a }
+  }))
 
   // arrange() raises deflector 2 for flight operations; keep the panel in step.
   function layout(name, flying) {
@@ -251,7 +269,7 @@ registerExperience(async (api) => {
   }
 
   Object.assign(app, {
-    lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
+    lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, weapons, env, jet, flameNight, audio,
     machinery, flight, layout, lifts, height, links, manual, moved, overrides, obstructions,
     padClear, stripClear, same, last, focus, follow, api, crafts, flyers,
   })
@@ -285,6 +303,7 @@ registerExperience(async (api) => {
   links.obstacles = createObstacles({
     fixed,
     machinery,
+    carts: weapons.carts.map((c) => ({ name: c.id, x: c.x, z: -c.y, heading: c.heading * D })),
     tractors: () => tractors.list,
     // Aircraft on deck, in ship coordinates.
     rows: () => {
@@ -371,7 +390,7 @@ registerExperience(async (api) => {
   paintAll()
   listTow()
   paintTug()
-  app.tick = (...args) => { tick(...args); app.walk?.update(args[0]) }
+  app.tick = (...args) => { tick(...args); weapons.hold(args[0]); app.walk?.update(args[0]) }
   filmPanel(app)
   app.walk = createDeckWalk(app, { supported })
   qaPanel(app)

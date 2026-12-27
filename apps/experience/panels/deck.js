@@ -1,6 +1,6 @@
 // Lifts, deflectors, catapults, barricade, wires and landing aid.
 import * as THREE from 'three'
-import { $, make, button } from './ui.js'
+import { $, make, mark, button } from './ui.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 
@@ -61,6 +61,14 @@ export function deckPanel(app) {
   $('liftsUp').onclick = () => {
     for (const { part } of lifts) machinery.go(part.id, 0)
   }
+  const loads = [['Mixed', 'mixed'], ['All armed', 'all'], ['None', 'none']].map(([text, mode]) =>
+    button(text, () => {
+      app.weapons.mode = mode
+      mark(loads, loads.find((b) => b.textContent === text))
+    }),
+  )
+  $('loads').append(...loads)
+  mark(loads, loads[0])
   for (const n of [1, 2, 3, 4]) {
     const deflector = machinery.parts['deflector_' + n],
       shuttle = machinery.parts['shuttle_' + n],

@@ -7,6 +7,7 @@ import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
+import {stores} from './stores.js'
 import {wing} from './wing.js'
 import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
@@ -45,7 +46,7 @@ scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
 const mesh=meshView(renderer,scene)
 let lit=null
-let soak=()=>{},fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
+let soak=()=>{},weapons,fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
@@ -105,7 +106,7 @@ function frame(ms){
  const near=flight?.tracking()?flight.near():T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  if(fittings.length){const far=cam.position.length()>models[grade.state.models].fittings;for(const o of fittings)o.visible=!far}
- fleet?.update(cam,tall()*sharp.ratio);squad?.update(cam,tall()*sharp.ratio)
+ fleet?.update(cam,tall()*sharp.ratio);squad?.update(cam,tall()*sharp.ratio);weapons?.update(cam,tall()*sharp.ratio)
  // A benchmark experiment that breaks the picture is reported, and the loop goes on.
  try{
  if(mesh.on)mesh.render(cam)
@@ -166,7 +167,9 @@ async function start(){
  const model=await carrier(renderer)
  const sharpest=Math.min(8,renderer.capabilities.getMaxAnisotropy())
 ;[fleet,squad]=await Promise.all([jets(sharpest),wing(sharpest)])
- model.add(fleet.group,squad.group)
+ weapons=await stores(sea.uniforms.detail)
+ fleet.onload(weapons.park)
+ model.add(fleet.group,squad.group,weapons.group)
  const move=mover(model)
  arrange=(name,flying=false)=>{
   deck=name;fleet.show(name,flying);squad.show(name)
@@ -191,7 +194,7 @@ async function start(){
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
-  fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
+  fleet,squad,weapons,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   // The deck hides the water beside the hull: walk mode turns the spray off there.
   shelter:on=>{sheltered=on},
