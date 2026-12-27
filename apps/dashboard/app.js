@@ -332,7 +332,12 @@ function orderFilm() {
 }
 function endOrder(text) { clearInterval(ordered); ordered = null; filmNote.textContent = text }
 addEventListener('message', (e) => {
-  if (!ordered || e.data?.ford !== 'film' || e.source !== $('env').querySelector('iframe')?.contentWindow) return
+  const deck = $('env').querySelector('iframe')?.contentWindow
+  if (e.data?.ford !== 'film' || !deck || e.source !== deck) return
+  // The copy cannot save files itself. It may show its own button when this page can.
+  if (e.data.state === 'hello') return void (saver && deck.postMessage({ ford: 'save-here' }, '*'))
+  // A film recorded with that button arrives without an order from here
+  if (!ordered && e.data.state !== 'done') return
   if (e.data.state === 'recording') {
     clearInterval(ordered)
     ordered = true

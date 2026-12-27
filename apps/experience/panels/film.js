@@ -149,7 +149,7 @@ export function filmPanel(app) {
   async function tape() {
     const canvas = api.renderer.domElement, type = window.MediaRecorder && TYPES.find((x) => MediaRecorder.isTypeSupported(x))
     if (!type || !canvas.captureStream) throw new Error('This browser cannot record video')
-    const bench = api.bench, ratio = bench.ratio(), wide = app.quality === 'mobile' ? 1280 : 1920
+    const stay = film.on, bench = api.bench, ratio = bench.ratio(), wide = app.quality === 'mobile' ? 1280 : 1920
     let rec, wait, stop
     const hidden = () => document.hidden && abort?.('The recording stops when the page is hidden')
     try {
@@ -178,35 +178,53 @@ export function filmPanel(app) {
       removeEventListener('visibilitychange', hidden)
       abort = finished = null
       if (rec && rec.state !== 'inactive') rec.stop()
-      end()
+      // The film ends after a recording, unless it was already playing before
+      if (!stay) end()
       document.body.classList.remove('recording')
       bench.release(ratio)
+      if (stay && film.on) go(0)
     }
   }
 
-  // The button of this page, and the same order from a page around it (the dashboard)
-  const save = $('filmSave'), note = $('filmNote')
-  let kept = null
-  window.claude?.use?.('downloads').then((d) => d && (save.hidden = false))
+  // Buttons in the panel and on the film itself. A page around this one (the dashboard)
+  // can save the file when this one cannot, and can order a recording.
+  const saves = [$('filmSave'), $('cineSave')], note = $('filmNote')
+  let kept = null, around = false
+  const offer = () => saves.forEach((b) => (b.hidden = false))
+  const label = () => saves.forEach((b, i) => (b.textContent = taping ? 'Recording…' : kept ? 'Save film' : i ? 'Download' : 'Download film'))
+  const tell = (data) => parent.postMessage({ ford: 'film', ...data }, '*')
+  window.claude?.use?.('downloads').then((d) => d && offer())
+  if (parent !== window) tell({ state: 'hello' })
   async function store() {
     try {
-      await app.store.save({ filename: kept.name, data: kept.blob })
+      if (app.store) {
+        await app.store.save({ filename: kept.name, data: kept.blob })
+        note.textContent = 'Saved'
+      } else if (around) {
+        tell({ state: 'done', ...kept })
+        note.textContent = 'Sent to the dashboard to save'
+      } else throw new Error('No way to save')
       kept = null
-      note.textContent = 'Saved'
-    } catch (e) {
+    } catch {
       note.textContent = 'Not saved. Press the button to try again.'
     }
-    save.textContent = kept ? 'Save film' : 'Download film'
+    label()
   }
-  save.onclick = async () => {
+  async function download() {
+    if (taping) return
     if (kept) return store()
     note.textContent = ''
-    try { kept = await film.record() } catch (e) { return void (note.textContent = e.message) }
+    const recording = film.record()
+    label()
+    wake()
+    try { kept = await recording } catch (e) { note.textContent = e.message; return label() }
     await store()
   }
+  saves.forEach((b) => (b.onclick = download))
   addEventListener('message', async (e) => {
-    if (e.source !== parent || parent === window || e.data?.ford !== 'record-film') return
-    const tell = (data) => parent.postMessage({ ford: 'film', ...data }, '*')
+    if (e.source !== parent || parent === window) return
+    if (e.data?.ford === 'save-here') { around = true; return offer() }
+    if (e.data?.ford !== 'record-film') return
     tell({ state: 'recording' })
     if (taping) return
     try { tell({ state: 'done', ...(await film.record()) }) } catch (x) { tell({ state: 'failed', why: x.message }) }
