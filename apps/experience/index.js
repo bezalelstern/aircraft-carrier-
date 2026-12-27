@@ -2,6 +2,7 @@ import { SINK } from '../../Ocean/tires.js'
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
 import placement from '../../Aircraft/Layout/Placement.json'
+import { cockpit } from './cockpit.js'
 import { createJet } from './jet.js'
 import { createGround } from './ground.js'
 import { createAudio } from './audio.js'
@@ -74,6 +75,9 @@ registerExperience(async (api) => {
     audio = createAudio($('audio')),
     airwing = await createAirwing({ model, squad, glow: jet.glow, beam: jet.beam })
   const onDeck = createGround(model)
+  const front = cockpit(jet.root)
+  const inFrontSeat = () => jet.root.visible && !!flight.mode() && !flight.guest() &&
+    !app.film.on && app.view !== 'orbit' && app.director.active === 'pilot'
   app.dirtyRiders = true
   const machinery = createMachinery(model, move, (id) => {
     if (id.startsWith('lift_')) app.dirtyRiders = true
@@ -549,6 +553,7 @@ registerExperience(async (api) => {
     locked: () => app.walk.active || app.film.on || (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
     near: () =>
       app.walk.active ? 0.06 : app.film.on ? 0.25 :
+      inFrontSeat() ? 0.085 :
       ['pilot', 'gear', 'nose', 'belly'].includes(director.active)
         ? 0.025
         : 0.14,
@@ -595,6 +600,7 @@ registerExperience(async (api) => {
     tick(dt, paused, advanced) {
       app.tick(dt, paused, advanced)
       if (jet.root.visible) jet.seatView(cam)
+      front(inFrontSeat(), flight, env)
     },
   }
 })

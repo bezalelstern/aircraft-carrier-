@@ -51,7 +51,8 @@ The ship also surges, sways and turns a little. Wheels stand on the deck to the 
 Choose **Fly → Land** for the approach or **Launch** for departure. Both start in Director on first use. The camera menu also offers 27 manual views, including Free orbit. The active shot appears above the menu.
 
 - **Director** follows event times from the flight solver. **Cut A** switches to a second edit. Portrait layouts use closer longitudinal framing at key points. The bolter and wave-off sequences follow the departing jet.
-- **Cockpit** supports pointer drag to look around and double-click to center. The instrument panels are part of the model. The view has no live avionics.
+- **Cockpit** supports pointer drag to look around and double-click to center. On the F/A-18F, the front station follows the simulation and the light of the scene. Watch the glove during launch and the approach light beside the HUD during recovery. The camera lifts slightly for the approval gesture unless reduced motion or Mobile is active.
+- The HUD reports knots and feet relative to the deck. AX uses the flight solver's acceleration channel. Attitude and heading follow the orientation of the active aircraft in the scene. The gauges derived from throttle, static mirror art, analog dials and keypad are visual approximations. Switches and screens do not control the aircraft.
 - Drag the timeline to freeze the scene. The two outer buttons move by one frame on a 30 fps grid. Play resumes at the selected rate. Replay starts over.
 - **Photo** downloads the current canvas as a PNG without controls. Fold the dock first for centered framing. **Scene → Save view** stores one camera selection or orbit pose. **Recall** restores it. Storage lasts for the session when the browser blocks local storage.
 - **Scene → Mobile** bypasses the screen effects. **High** adds edge shading and storm droplets. **Cinema** adds highlight glow and grain. Mobile and reduced-motion preferences disable cockpit shake.
@@ -66,6 +67,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | index.js | Puts the parts together, and one step of the scene |
 | panels/ | One file per part of the panel: view (camera, photo), flight, story, jet, airwing (parked E-2D and MH-60), deck (lifts, catapults, wires), masts (radars, antennas, searchlight), crew, lights, tow (tractors), sound (who is heard), dock (rail, drawer, frame counter), qa (test hooks) and ui (small helpers). They share one `app` object: `app.name` is a value that changes, or a function of a panel that starts later |
 | camera.js | Camera transforms, cockpit look and event-based cuts |
+| cockpit.js and instruments.js | The G08 front seat and its display textures. Only the F/A-18F pilot camera uses the detailed interior. The first shot creates it, leaving restores the original meshes and a later shot reuses the same geometry. The frame uses millimetres relative to the fascia, then converts to metres at the aircraft root. Check the eye, glass and seat together when changing aircraft versions. |
 | contact.js, runway.js | Wheels on the deck, spray, rubber marks |
 | lens.js | Optional screen effects after rendering |
 | ../../Landing/Web/wire.js | E04 flexible wire renderer shared with the landing viewer |
