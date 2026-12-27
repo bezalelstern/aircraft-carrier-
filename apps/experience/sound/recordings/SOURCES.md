@@ -23,3 +23,6 @@ Checked on 27 December 2026. New cuts are mono at 24 kHz. Times refer to Freesou
 | lift-drive.mp3 | [Table lift by SoundsofTheMachine](https://freesound.org/people/SoundsofTheMachine/sounds/754342/) | CC0 | 2–6.8 s, 105–3200 Hz, 350 ms crossfade |
 | lift-horn.mp3 | [Crane buzzer by qubodup after AstraPLanetshine](https://freesound.org/people/qubodup/sounds/832414/) | CC0 | 0–0.94 s, 130–2550 Hz, fades |
 | jbd-pump.mp3 | [Scissor lift by kyles](https://freesound.org/people/kyles/sounds/637811/) | CC0 | 30–37 s, 90–2900 Hz, 360 ms crossfade |
+| boots.mp3 | [Concrete](https://freesound.org/people/SoftDistortionFX/sounds/465299/) and [metal](https://freesound.org/people/SoftDistortionFX/sounds/398937/) footsteps by SoftDistortionFX | CC0 | 12 pairs of 360 ms cuts from seconds 11–19 and 4–12. Filtered and mixed with delayed metal taps |
+| whistle.mp3 | [Attention whistle by taure](https://freesound.org/people/taure/sounds/411638/) | CC0 | 0.74–1.62 s, 900–3600 Hz, fades |
+| hey.mp3, call.mp3 | [OpenAI Sound](https://openai.com/), original crew effects generated for this project | Generated, no external recording | 0.81 s cuts at 4.774 and 8.81 s. Band limited, faded and levelled |

@@ -55,6 +55,7 @@ export function soundPanel(app) {
       }),
       starting: s && s.engines > 0 && s.engines < 1 && s.state === 'starting' ? { x: s.at.x - 2, z: s.at.z + 6, spool: s.engines } : null,
       people: people.places(),
+      crew: people.soundRows(ear.cam),
     })
     const jump = app.jumped
     hearCrafts(dt, paused, live)

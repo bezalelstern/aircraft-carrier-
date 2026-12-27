@@ -122,3 +122,12 @@ Raise and lower a panel by hand. Listen for a dull stop up and a metal strike do
 The measured angle drives the electric motor, hinge noise and a separate hydraulic pump.
 The pump is an artistic choice requested by Bezalel. Adjust PUMP in sound/machines.js.
 A normal launch owns its panel. Living Deck owns all four and skips the flight JBD loop and strikes.
+
+## Crew
+
+Watch the launch team move clear or follow a walker from within 12 m.
+Read the rig clock and the end of each leg swing. No joint solve. At most four nearby walkers.
+Six samples per foot. Jog uses more gain and speed. A nearby running jet masks the crew.
+Two working people within 7 m of each other and 26 m of the ear can call at 1x.
+After the first 12–28 s, try every 27–72 s. A reply can come from the other worker.
+The calls are synthetic effects, not real orders. Steps and whistle are recording edits.

@@ -4,4 +4,9 @@ import horn from './recordings/lift-horn.mp3'
 
 import pump from './recordings/jbd-pump.mp3'
 
-export const machines = { pump, hoist, drive, horn }
+import boots from './recordings/boots.mp3'
+import hey from './recordings/hey.mp3'
+import call from './recordings/call.mp3'
+import whistle from './recordings/whistle.mp3'
+
+export const machines = { boots, hey, call, whistle, pump, hoist, drive, horn }

@@ -195,6 +195,38 @@ with sync_playwright() as p:
     print("jbd", result)
     assert 0 < result["peak"] < .96 and result["most"] <= 24
     assert min(result["levels"][j] for j in (1,2,4,5)) > -39
+    # people through the real audio graph with synthetic scene inputs.
+    result = js("""async()=>await (async (audio) => {
+  let most = 0
+  const legs = [{lift:0,swing:.43,side:.12}, {lift:.5,swing:.43,side:-.12}]
+  const walk = { legs, T: 1.03 }, jog = { legs, T: .65 }
+  const b = await audio.render(18, t => {
+    const moving = t >= .6 && t < 6.5 || t >= 8 && t < 12.8
+    const run = t >= 8
+    const z = run ? 6 - (t-8)*2.6 : -4.6 + (t-.6)*1.45
+    const crew = [
+      {id:'a',wide:1,heading:run ? Math.PI : 0,x:183,y:20,z,dist:Math.hypot(2,2,z),time:t,curve:moving ? (run ? jog : walk) : null,jog:run},
+      {id:'b',x:187,y:20,z:-3,dist:7,working:true},
+      {id:'c',x:189,y:20,z:3,dist:8.5,working:true},
+    ]
+    const s = { dt: 1/30, rate: 1, speed: 0, storm: 0, over: 0, jets: [], tractors: [], people: [], crew,
+      cam: { x: 181, y: 22, z: 0 }, right: { x: 0, y: 0, z: 1 }, ahead: { x: 1, y: 0, z: 0 } }
+    audio.world.frame(s)
+    most = Math.max(most, audio.world.state().sounding)
+  })
+  const ch = [b.getChannelData(0), b.getChannelData(1)]
+  const levels = [[.2,.55],[1,6.2],[6.8,7.8],[8.5,12.5],[13,17.8]].map(([a,z])=>{
+    let e=0, n=0
+    for(const x of ch) for(let i=Math.round(a*b.sampleRate);i<Math.round(z*b.sampleRate);i++){e+=x[i]*x[i];n++}
+    return 10*Math.log10(e/n+1e-15)
+  })
+  let peak=0
+  for(const x of ch) for(const y of x) peak=Math.max(peak,Math.abs(y))
+  return {levels,peak,most}
+})(flightQA.audio)""")
+    print("people", result)
+    assert 0 < result["peak"] < .96 and result["most"] <= 24
+    assert result["levels"][1] > -46 and result["levels"][3] > -46
     assert not errors, errors
     b.close()
     print('PASS')
