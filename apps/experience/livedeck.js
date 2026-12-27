@@ -14,6 +14,7 @@ import { copies } from '../../Ocean/carrier.js'
 import { createPlans } from './flightplan.js'
 import { DECK_Y, SINK } from '../../Ocean/tires.js'
 import { bar } from './tow.js'
+import { dolly } from './dolly.js'
 import { LENGTH } from './haul.js'
 import { LEAD, recovers, SALUTE, shows } from './lightrules.js'
 
@@ -68,12 +69,12 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       model.add(m)
       return m
     }),
-    // Below deck everything is a copy: tractors, bars and folded aircraft.
+    // Below deck everything is a copy: low tractors without a tow bar, and folded aircraft.
     hangar = createHangar(map),
-    below = { tugs: tractors.copies(12), bars: copies(bar(), 12), jets: new Map() },
+    below = { tugs: copies(dolly(), 12), jets: new Map() },
     // What the cameras look at.
     focus = { root: new THREE.Object3D(), id: null }
-  model.add(focus.root, below.tugs.group, below.bars.group)
+  model.add(focus.root, below.tugs.group)
 
   // The flight that is on now, and the next ones, solved early enough.
   // After a landing the plan takes over when the aircraft starts to roll.
@@ -114,18 +115,13 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     shown = []
   function lower() {
     seen = sees()
-    const { jets, tugs, bars } = seen ? hangar.scene(news?.rides || [], t) : { jets: [], tugs: [], bars: [] }
+    const { jets, tugs } = seen ? hangar.scene(news?.rides || [], t) : { jets: [], tugs: [] }
     below.jets = new Map(jets.map((p) => [p.id, { fold: 1, jet: '', ...p }]))
     tugs.forEach((p, i) => {
       place(holder, p).updateMatrix()
       below.tugs.place(i, holder.matrix)
     })
     below.tugs.show(tugs.length)
-    bars.forEach(({ from, to }, i) => {
-      M.makeRotationFromEuler(new THREE.Euler(0, Math.atan2(-(to.z - from.z), to.x - from.x), Math.asin((0.35 - nose.y) / LENGTH), 'YZX')).setPosition(from.x, DECK - 11 * DEEP + nose.y, from.z)
-      below.bars.place(i, M)
-    })
-    below.bars.show(bars.length)
   }
 
   // Everything at second t.
@@ -322,7 +318,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   let quiet = 0, skipQuiet = true
 
   return {
-    hangarBatches: [below.tugs.group, below.bars.group],
+    hangarBatches: [below.tugs.group],
     get on() {
       return on
     },
@@ -347,7 +343,6 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       for (const d of doubles) (d.id = null), (d.root.visible = false)
       for (const b of bars) b.visible = false
       below.tugs.show(0)
-      below.bars.show(0)
       below.jets = new Map()
       for (const type of ['E2D', 'MH60S']) crafts(type).away()
       squad.override(new Map())
