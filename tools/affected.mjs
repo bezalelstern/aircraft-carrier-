@@ -72,7 +72,7 @@ export function lanes(tests, most = 4) {
   return out.map((l) => l.tests.join(' '))
 }
 // A line of its own, so that two rounds which add a test do not change the same one.
-SECONDS.grit = 60
+SECONDS.grit = 300
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const base = process.argv[2]
