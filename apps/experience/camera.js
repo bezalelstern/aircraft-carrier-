@@ -295,7 +295,7 @@ export function cameras({ cam, c, model, subject, pad, canvas, tug, person, bay 
     cam.fov = clamp(fov * (1 + portrait * (attached ? 0.31 : 0.64)), 2, 98)
     // Preserve the center of the visible area when the dock is open.
     const dock = document.getElementById('ops')
-    if (dock.hidden || document.querySelector('nav').hidden) {
+    if (dock.hidden || document.querySelector('nav').hidden || document.body.classList.contains('benching')) {
       cam.clearViewOffset()
     } else {
       const rect = dock.getBoundingClientRect(),

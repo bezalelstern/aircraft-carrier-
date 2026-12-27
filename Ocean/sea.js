@@ -208,9 +208,9 @@ export function ocean(scene,ship,renderer,params){
  // Mirror the ship alone on a clear background. Its alpha then says exactly
  // where hull is reflected. The water takes its sky from the panorama.
  const mirrorPass=sea.onBeforeRender,clear=new T.Color()
- let skip=1,turn=0,plainMirror=[]
+ let skip=1,turn=0,plainMirror=[],noMirror=false
  sea.onBeforeRender=(gl,world,eye,...rest)=>{
-  if(turn++%skip)return
+  if(noMirror||turn++%skip)return
   const hidden=plainMirror.filter(o=>o.visible);for(const o of hidden)o.visible=false
   const back=world.background,alpha=gl.getClearAlpha();gl.getClearColor(clear)
   const away=world.children.filter(o=>o.userData.sky&&o.visible)
@@ -244,5 +244,7 @@ export function ocean(scene,ship,renderer,params){
   const big=/^(Hull|Island|Sponsons)/
   if(simple)ship.traverse(o=>{if(o.isMesh&&!big.test(o.name)&&!big.test(o.parent.name))plainMirror.push(o)})
  }
- return Object.assign(advance,{uniforms,gpu,refine,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
+ // The benchmark leaves the ship's reflection out, to see what it costs.
+ const mirrorOff=off=>{noMirror=off;if(off){const target=gl=>{const before=gl.getRenderTarget(),color=gl.getClearColor(new T.Color()),a=gl.getClearAlpha();gl.setRenderTarget(sea.getRenderTarget());gl.setClearColor(0,0);gl.clear();gl.setRenderTarget(before);gl.setClearColor(color,a)};return target}}
+ return Object.assign(advance,{uniforms,gpu,refine,mirrorOff,water:sea,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
 }

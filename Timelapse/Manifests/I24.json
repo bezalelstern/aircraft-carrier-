@@ -1,0 +1,24 @@
+{
+  "id": "I24",
+  "parent": "I25",
+  "track": "integration",
+  "date": "2026-12-27T14:50:11.258879+00:00",
+  "summary": "An optional Cinematic Golden Hour light for live cameras and the film",
+  "camera": "Follow",
+  "source": "Snapshots/I24.html",
+  "image": "Frames/I24.jpg",
+  "frame_sha256": "612786e8c6106a13660edb0c5a727d23b1e7aa37584e324a12549d7f6be559b8",
+  "experience": "I24",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49703130,
+  "sha256": "71f70200aeab1facc9c627b86db92fde4daf83f6c69b3acdc7276fa00b3f1527"
+}

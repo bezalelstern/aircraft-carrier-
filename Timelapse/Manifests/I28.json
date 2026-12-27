@@ -1,0 +1,24 @@
+{
+  "id": "I28",
+  "parent": "I27",
+  "track": "integration",
+  "date": "2026-12-27T17:41:22.091341+00:00",
+  "summary": "F/A-18F crew and tractor drivers in their seats, with the pilot's thumbs-up before launch",
+  "camera": "Follow",
+  "source": "Snapshots/I28.html",
+  "image": "Frames/I28.jpg",
+  "frame_sha256": "54f258cbc266bfe6d1783213ca7912ee2b691694ad76cdb87818a148ab53b630",
+  "experience": "I28",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49730778,
+  "sha256": "c992552ddba00910450931fad14e7b9801e58c5b65818a1345f11cfdce87637e"
+}

@@ -6,11 +6,23 @@ from pathlib import Path
 import numpy as np,cv2
 from playwright.sync_api import sync_playwright
 HERE=Path(__file__).resolve().parent;REPO=HERE.parents[1];sys.path.insert(0,str(HERE));from grade import grade
-a=argparse.ArgumentParser();a.add_argument('out');a.add_argument('--shots');a.add_argument('--samples',type=int);a.add_argument('--size',default='1280x536');a.add_argument('--still',action='append');a.add_argument('--every',type=int,default=1);a=a.parse_args()
+a=argparse.ArgumentParser();a.add_argument('out');a.add_argument('--shots');a.add_argument('--samples',type=int);a.add_argument('--size',default='1280x536');a.add_argument('--still',action='append');a.add_argument('--every',type=int,default=1)
+a.add_argument('--golden-hour', action='store_true', help='Use the Cinematic Golden Hour lighting and grade')
+a.add_argument('--elevation', type=float, default=3.5)
+a.add_argument('--ev', type=float, default=0.)
+a=a.parse_args()
+if not 2 <= a.elevation <= 6 or not -1 <= a.ev <= 1:
+    a.error('Elevation must be 2–6 degrees and EV must be between -1 and 1')
+if not a.golden_hour and (a.elevation != 3.5 or a.ev != 0):
+    a.error('Specify --golden-hour when overriding elevation or EV')
 W,H=map(int,a.size.split('x'));LIST=json.loads((HERE/'Shots.json').read_text());out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
 page=REPO/'Ocean/dist/Ford-Experience.html';build=hashlib.sha256(page.read_bytes()).hexdigest()[:16];git=lambda *x:subprocess.run(['git','-C',str(REPO),*x],capture_output=True,text=True).stdout.strip()
 book=out/'Manifest.json';M=json.loads(book.read_text()) if book.exists() else {'frames':{}}
 M.update(title=LIST['title'],fps=LIST['fps'],size=[W,H],versions=json.loads((REPO/'config/versions.json').read_text()),commit=git('rev-parse','HEAD'),changed=bool(git('status','--porcelain','apps','Ocean','Crew')),viewer=build,shots=LIST['shots'])
+lighting=dict(preset='golden',degrees=a.elevation,ev=a.ev) if a.golden_hour else dict(preset='sunset')
+if M['frames'] and M.get('lighting',dict(preset='sunset')) != lighting:
+    a.error('Choose a different output directory for each lighting setup')
+M['lighting']=lighting
 work=[(s,k) for s in LIST['shots'] if not a.shots or s['id'] in a.shots.split(',') for k in range(0,s['frames'],a.every)]
 if a.still:work=[(next(s for s in LIST['shots'] if s['id']==q.split(':')[0]),int(q.split(':')[1])) for q in a.still]
 # The same seed for every frame, so that a frame does not depend on the ones before it
@@ -24,14 +36,20 @@ with sync_playwright() as play:
         p.on('pageerror',lambda e:print('ERROR',str(e)[:400]));p.on('console',lambda m:print('ERROR',m.text[:600]) if m.type=='error' and 'ERR_' not in m.text else None)
         p.add_init_script(SEED);p.goto(page.as_uri()+'?qa&live=0&deck=flight&time=sunset');p.wait_for_function('!!window.flightQA')
         M['graphics']=p.evaluate("(()=>{window.film=flightQA.film();const g=flightQA.app.api.renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''})()")
+        if a.golden_hour:
+            M['shots']=p.evaluate('([degrees,ev])=>film.golden(degrees,ev)',[a.elevation,a.ev])
+    if a.golden_hour:
+        boot()
     last=None
     for s,k in work:
-        n=a.samples or s.get('samples',12);name=f"{s['id']}-{k:04d}";f=out/(name+'.png');key=hashlib.sha256(json.dumps([s,W,H,n,build],sort_keys=True).encode()).hexdigest()[:16]
+        n=a.samples or s.get('samples',12);name=f"{s['id']}-{k:04d}";f=out/(name+'.png');key=hashlib.sha256(json.dumps([s,W,H,n,build,lighting],sort_keys=True).encode()).hexdigest()[:16]
         if f.exists() and M['frames'].get(name,{}).get('key')==key:continue
         if not p:boot()
         t0=time.time()
         if last!=s['id']:p.evaluate('([i,w,h])=>{film.begin(i,w,h)}',[s['id'],W,H]);last=s['id']
         r=p.evaluate('([i,k,n])=>{__seed(k+1);return film.frame(i,k,n)}',[s['id'],k,n]);u=np.frombuffer(base64.b64decode(r),'<u2').reshape(H,W,3)[::-1]
+        if a.golden_hour:
+            s=next(row for row in M['shots'] if row['id']==s['id'])
         cv2.imwrite(str(f),u[...,::-1]);cv2.imwrite(str(f.with_suffix('.jpg')),grade((u.astype('f')/65535)**2*16,s,k),[1,94])
         M['frames'][name]=dict(key=key,samples=n,seconds=round(time.time()-t0,1),sha=hashlib.sha256(u.tobytes()).hexdigest()[:16]);book.write_text(json.dumps(M,indent=1));print(name,'%.1f s'%(time.time()-t0),flush=True)
     book.write_text(json.dumps(M,indent=1))
