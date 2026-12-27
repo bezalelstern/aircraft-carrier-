@@ -61,20 +61,41 @@ vec3 flutter(vec3 p, vec3 n) { float leg = smoothstep(.17, .32, p.y) * smoothste
 const NORMAL = /* glsl */ `mat4 poseM = pose(); vec3 objectNormal = mat3(poseM) * normal; vWear = wear; vKind = kind; vRest = position; vDirt = look.z; vFinish = gear.y;`
 const POSITION = /* glsl */ `vec3 transformed = (poseM * vec4(build(position) + flutter(position, normal), 1.)).xyz; if (hidden()) transformed = vec3(0., -.5, 0.);`
 
-/** files: { model: glTF object, motion: ArrayBuffer, info: motion JSON, color, normal, surface, tint: images } */
-export function createCrew(files, max = 64) {
-  const { info } = files, rig = createRig(info, files.motion, max), uniforms = { time: { value: 0 }, wind: { value: .5 }, glow: { value: 0 } }
-  const motion = new T.DataTexture(rig.out, rig.bones * 3, max, T.RGBAFormat, T.FloatType); motion.needsUpdate = true
+const surfaces = new WeakMap()
+function loadSurface(files) {
   const tex = (img, srgb) => { const t = new T.Texture(img); t.flipY = false; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return t }
   const maps = { map: tex(files.color, true), normalMap: tex(files.normal), surface: tex(files.surface), tint: tex(files.tint) }
-  const shared = { motion: { value: motion }, ...uniforms }
   const head = { name: 'crew', palette: { value: COLORS }, surfaceMap: { value: maps.surface }, tintMap: { value: maps.tint }, labelMap: { value: lettering() }, weaveMap: { value: weave() } }
-  const paint = relief => {
+  return { maps, head }
+}
+
+export function crewPaint(files, uniforms) {
+  if (!surfaces.has(files.color)) surfaces.set(files.color, loadSurface(files))
+  const { maps, head } = surfaces.get(files.color)
+  const paint = (relief, seat) => {
+  const shared = seat ? { time: seat.time } : uniforms
+  const palette = seat?.colors
+    ? { value: COLORS.map((color, i) => seat.colors[i] == null ? color : new T.Color(seat.colors[i])) }
+    : head.palette
   const material = new T.MeshStandardMaterial({ map: maps.map, normalMap: relief ? maps.normalMap : null, side: T.DoubleSide, roughness: 1, metalness: 0 })
   material.name = relief ? 'Crew' : 'Crew_Far'
+  if (seat) {
+    material.name = seat.name
+    material.userData.dry = true
+    material.customProgramCacheKey = () => seat.name
+  }
   material.onBeforeCompile = s => {
-    Object.assign(s.uniforms, shared, { palette: head.palette, surfaceMap: head.surfaceMap, tintMap: head.tintMap, labelMap: head.labelMap, weaveMap: head.weaveMap })
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <beginnormal_vertex>', NORMAL).replace('#include <begin_vertex>', POSITION)
+    Object.assign(s.uniforms, shared, { palette, surfaceMap: head.surfaceMap, tintMap: head.tintMap, labelMap: head.labelMap, weaveMap: head.weaveMap })
+    if (seat) {
+      // Vehicle geometry is posed on the CPU. Keep the original bind coordinates
+      // for seams, glove grain, goggles and the common C01 material below.
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+        attribute vec4 seatedRest; varying vec4 vWear, vKind;
+        varying vec3 vRest; varying float vDirt, vFinish;`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vWear = vec4(${seat.wear}); vKind = vec4(0.,sign(seatedRest.w),2.,${seat.label});
+          vFinish = abs(seatedRest.w); vRest = seatedRest.xyz; vDirt = .52;`)
+    } else s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <beginnormal_vertex>', NORMAL).replace('#include <begin_vertex>', POSITION)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       uniform float time; uniform vec3 palette[${COLORS.length}]; uniform sampler2D surfaceMap, tintMap, labelMap, weaveMap; varying vec4 vWear, vKind; varying vec3 vRest; varying float vDirt, vFinish; bool has(float bit) { return mod(floor((vKind.z + .02) / bit), 2.) > .5; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -107,6 +128,7 @@ export function createCrew(files, max = 64) {
         diffuseColor.rgb = vFinish > 6.5 ? leather*.44 : leather;
         roughnessFactor = .73;
       }
+      ${seat?.trim || ''}
       // Grain follows the rest pose. Mipmapped texture filtering keeps it
       // stable when pulled back. Dampen finger highlights at the joints.
       float glove=smoothstep(.397,.463,side)*plain*(1.-step(1.5,vFinish));
@@ -196,6 +218,23 @@ export function createCrew(files, max = 64) {
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= surf.r; reflectedLight.indirectSpecular *= surf.r; reflectedLight.directDiffuse *= mix(1., surf.r, .35);`)
   }
   return material }
+  return paint
+}
+
+export function crewGeometry(model, k, id) {
+  let mesh; model.traverse(o => { if (o.isMesh && o.name.startsWith('Crew_' + k)) mesh = o })
+  let g = mesh.geometry.clone()
+  g.setAttribute('joint', new T.Float32BufferAttribute(Float32Array.from(g.attributes.skinIndex.array), 4)); g.setAttribute('share', g.attributes.skinWeight); g.setAttribute('gear', g.attributes.uv1); for (const k of ['skinIndex', 'skinWeight', 'uv1']) g.deleteAttribute(k)
+  if (k === 'Near') g = fitKit(g, id)
+  return g
+}
+
+/** files: { model: glTF object, motion: ArrayBuffer, info: motion JSON, color, normal, surface, tint: images } */
+export function createCrew(files, max = 64) {
+  const { info } = files, rig = createRig(info, files.motion, max), uniforms = { time: { value: 0 }, wind: { value: .5 }, glow: { value: 0 } }
+  const motion = new T.DataTexture(rig.out, rig.bones * 3, max, T.RGBAFormat, T.FloatType); motion.needsUpdate = true
+  const shared = { motion: { value: motion }, ...uniforms }
+  const paint = crewPaint(files, shared)
   const material = paint(true), plain = paint(false)       // the far level has one colour per triangle and no relief
   const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide })
   depth.onBeforeCompile = s => {
@@ -204,11 +243,8 @@ export function createCrew(files, max = 64) {
   }
   const group = new T.Group(); group.name = 'Crew'
   const levels = ['Near', 'Mid', 'Far'].map(k => {
-    let mesh; files.model.traverse(o => { if (o.isMesh && o.name.startsWith('Crew_' + k)) mesh = o })
-    let g = mesh.geometry.clone()
+    const g = crewGeometry(files.model, k, rig.id)
     const a = n => { const b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b }
-    g.setAttribute('joint', new T.Float32BufferAttribute(Float32Array.from(g.attributes.skinIndex.array), 4)); g.setAttribute('share', g.attributes.skinWeight); g.setAttribute('gear', g.attributes.uv1); for (const k of ['skinIndex', 'skinWeight', 'uv1']) g.deleteAttribute(k)
-    if (k === 'Near') g = fitKit(g, rig.id)
     const m = new T.InstancedMesh(g, k === 'Far' ? plain : material, max); m.name = 'Crew_' + k; m.frustumCulled = false; m.count = 0; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depth; m.instanceMatrix.setUsage(T.DynamicDrawUsage)
     Object.assign(m.userData, { look: a('look'), wear: a('wear'), kind: a('kind'), tris: g.index.count / 3 }); group.add(m); return m
   })

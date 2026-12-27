@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {parseModel,DECK} from './carrier.js'
+import {parkedCrew} from './seated.js'
 import file from './aircraft.glb'
 import digits from './assets/numbers.webp'
 import placement from './placement.json' with {type:'json'}
@@ -79,6 +80,8 @@ export async function jets(anisotropy){
   }
  })
  for(const m of sets.catapult)m.castShadow=true
+ const nearCrew=parkedCrew(shadow.instanceMatrix.count,false),farCrew=parkedCrew(shadow.instanceMatrix.count,true)
+ for(const mesh of [nearCrew,farCrew]){mesh.layers.set(DECK);group.add(mesh)}
  const feet=shades(37*4);group.add(feet)
  let sharpest=32 // pixels per metre
  let list=[],all=[],over=new Map(),stale=true
@@ -135,10 +138,20 @@ export async function jets(anisotropy){
   const k=pixels/(2*Math.tan(cam.fov*D/2))
   for(const r of list){
    const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?sharpest*GAP:sharpest)
+   // Keep the full C01 kit for close views, including the light airframe setting.
+   const detail=s>(r.detail?100:125)
+   if(detail!==r.detail){r.detail=detail;stale=true}
    if(near!==r.near){r.near=near;stale=true}
   }
   if(!stale)return
   stale=false
+  // Use the final list so the rigged jet never gets a second set of occupants.
+  nearCrew.count=farCrew.count=0
+  for(const r of list){
+   const crew=r.detail?nearCrew:farCrew
+   crew.setMatrixAt(crew.count++,r.matrix)
+  }
+  nearCrew.instanceMatrix.needsUpdate=farCrew.instanceMatrix.needsUpdate=true
   const parked=list.filter(r=>!r.spread)
   fill(sets.medium,parked.filter(r=>r.near));fill(sets.light,parked.filter(r=>!r.near))
  }

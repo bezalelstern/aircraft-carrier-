@@ -10,6 +10,7 @@ import map from '../deck/Map.json'
 import day from '../deck/Day.json'
 import { createLivePage } from '../deck/livepage.js'
 import { createHangar } from '../deck/hangar.js'
+import { SALUTE } from './approval.js'
 import { copies } from '../../Ocean/carrier.js'
 import { createPlans } from './flightplan.js'
 import { DECK_Y, SINK } from '../../Ocean/tires.js'
@@ -26,8 +27,7 @@ const D = Math.PI / 180,
 const HOT = new Set(['starting', 'ready', 'hold', 'taxi', 'spreading', 'catapult', 'power', 'launch', 'away', 'flight', 'final', 'landing', 'taxi_in', 'stopping'])
 // When an aircraft shows its lights in the dark. The pilot turns them on at full power: that is
 // the salute, and the catapult officer answers it. After a landing they go off with the first roll.
-const SHOWS = new Set(['launch', 'away', 'flight', 'final', 'landing', 'rotor', 'hover', 'guard flight', 'guard']),
-  SALUTE = 4.6 // seconds before the catapult fires
+const SHOWS = new Set(['launch', 'away', 'flight', 'final', 'landing', 'rotor', 'hover', 'guard flight', 'guard'])
 export const HELO = '613',
   HAWK = '600'
 
