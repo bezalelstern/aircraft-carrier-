@@ -170,7 +170,13 @@ async function start(){
   fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
-  bench:{hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false)}})
+  bench:{hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
+   // Takes one part of the picture away, or brings it back.
+   without(part,off){
+    if(part==='mirror')sea.mirrorOff(off)?.(renderer)
+    if(part==='shadows'){sun.castShadow=!off;if(off)sea.uniforms.castOn.value=0;else shadows.redraw()}
+    if(part==='crowd')fleet.group.visible=squad.group.visible=!off
+   }}})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')

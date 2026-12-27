@@ -12,6 +12,10 @@ Nine scenarios on medium, the whole ship, flight deck and launch also on light a
 - `?bench` also reports the load time.
 - Closing the report reloads the page. The saved quality choice is not changed.
 
+## Find the limit
+
+**Find the limit** beside the button, or `?bench=limit`, takes about three minutes. The flight deck, the launch and the night run as they are and then with one thing taken away: three quarters of the pixels, the lens effects, the sea reflection, the shadows, the aircraft and people. **GPU saved** is the graphics card time that each one gave back. The parts overlap, so the savings do not add up. Not yet covered by a test.
+
 Address options for tests: `warm=` and `secs=` seconds, `only=ship,film`, `size=640x360`, `levels=medium`, `frames=1`.
 
 Plan and next stages (switches that find the limit, counter budgets, history): `claude/benchmark-plan.md` in the project.

@@ -100,3 +100,19 @@ export function plan() {
   runs.push({ ...scenarios[0], quality: 'medium', again: true })
   return runs
 }
+
+// Find what limits a slow view: the same scenario with one thing taken away at a time.
+export const switches = [
+  { id: 'base', name: 'as it is' },
+  { id: 'pixels', name: 'a quarter of the pixels' },
+  { id: 'lens', name: 'no lens effects' },
+  { id: 'mirror', name: 'no sea reflection' },
+  { id: 'shadows', name: 'no shadows' },
+  { id: 'crowd', name: 'no aircraft and people' },
+]
+export function limitPlan() {
+  return ['deck', 'launch', 'night'].flatMap((id) => {
+    const s = scenarios.find((x) => x.id === id)
+    return switches.map((w) => ({ ...s, quality: 'medium', seconds: 7, off: w.id, name: `${s.name}: ${w.name}` }))
+  })
+}

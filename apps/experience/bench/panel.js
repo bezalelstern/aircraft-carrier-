@@ -2,13 +2,14 @@
 // normal drawing loop, times them and shows a report. See apps/experience/BENCHMARK.md.
 import versions from '../../../config/versions.json'
 import { $, make, button } from '../panels/ui.js'
-import { reset, plan } from './scenarios.js'
+import { reset, plan, limitPlan } from './scenarios.js'
 import { summary, software, drift } from './stats.js'
 
 const SIZE = [1920, 1080],
   // The lens that goes with each quality. Medium is the viewer as it opens on a computer.
   LENS = { light: 'mobile', medium: 'cinema', high: 'cinema' }
-const STOP = Symbol('stop')
+const STOP = Symbol('stop'),
+  click0 = () => document.querySelector('#crewCount [data-n="0"]').click()
 
 function seeded(seed) {
   let s = seed
@@ -89,7 +90,7 @@ export function benchPanel(app) {
   let running = false,
     loaded = null
 
-  async function run() {
+  async function run(limit = false) {
     if (running) return
     running = true
     loaded ??= params.has('bench') ? ready() : null
@@ -99,7 +100,7 @@ export function benchPanel(app) {
       least = +(params.get('frames') ?? 3),
       only = params.get('only')?.split(','),
       quality = params.get('levels')?.split(','),
-      runs = plan().filter((r) => (!only || only.includes(r.id)) && (!quality || quality.includes(r.quality))),
+      runs = (limit ? limitPlan() : plan()).filter((r) => (!only || only.includes(r.id)) && (!quality || quality.includes(r.quality))),
       random = Math.random,
       // A smaller picture for the tests on computers without a graphics card. The report says so.
       size = params.get('size')?.split('x').map(Number) || SIZE
@@ -150,8 +151,13 @@ export function benchPanel(app) {
             Math.random = seeded(1 + i)
             bench.quality(s.quality)
             app.quality = $('quality').value = LENS[s.quality]
+            for (const part of ['mirror', 'shadows', 'crowd']) bench.without(part, false)
+            bench.hold(...(s.off === 'pixels' ? size.map((x) => x / 2) : size), 1)
             reset(app)
             await s.setup(app, until)
+            if (s.off === 'lens') app.quality = $('quality').value = 'mobile'
+            if (s.off === 'crowd') click0()
+            bench.without(s.off, true)
             await play(warm)
             samples = meter.record()
             await play(seconds)
@@ -161,7 +167,7 @@ export function benchPanel(app) {
           } while (hidden && ++tries < 3)
           const m = renderer.info.memory
           results.push({
-            id: s.id, name: s.name, quality: s.quality, lens: app.quality, again: !!s.again, valid: !hidden,
+            id: s.id, name: s.name, quality: s.quality, off: s.off, lens: app.quality, again: !!s.again, valid: !hidden,
             ...summary(samples, s.kind),
             textures: m.textures, geometries: m.geometries, programs: renderer.info.programs?.length ?? null,
             heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
@@ -176,6 +182,7 @@ export function benchPanel(app) {
     } catch (e) {
       if (e !== STOP) errors.push({ message: String(e?.message || e) })
     } finally {
+      for (const part of ['mirror', 'shadows', 'crowd']) bench.without(part, false)
       Math.random = random
       bench.watch(null)
       renderer.info.autoReset = true
@@ -200,6 +207,12 @@ export function benchPanel(app) {
     }
   }
 
+  // Milliseconds of the graphics card that taking the part away saved.
+  const saved = (data, r) => {
+    const base = r.off && r.off !== 'base' && data.scenarios.find((b) => b.id === r.id && b.off === 'base')
+    return base?.gpu && r.gpu ? Math.round((base.gpu.median - r.gpu.median) * 10) / 10 : null
+  }
+
   function show(box, data) {
     app.benchReport = data
     const text = JSON.stringify(data, null, 1),
@@ -208,9 +221,9 @@ export function benchPanel(app) {
     const row = (cells, tag = 'td') => make('tr', {}, ...cells.map((c) => make(tag, { textContent: c ?? '—' })))
     const table = make(
       'table', {},
-      row(['Scenario', 'Quality', 'Frames/s', 'Median ms', '95% ms', 'JS ms', 'GPU ms', 'M triangles', 'Calls', 'Target'], 'th'),
+      row(['Scenario', 'Quality', 'Frames/s', 'Median ms', '95% ms', 'JS ms', 'GPU ms', 'GPU saved', 'M triangles', 'Calls', 'Target'], 'th'),
       ...data.scenarios.map((r) =>
-        row([r.name + (r.again ? ' (again)' : ''), r.quality, r.fps, r.ms.median, r.ms.p95, r.cpu?.median, r.gpu?.median, (r.triangles / 1e6).toFixed(2), r.calls, !r.valid ? 'invalid' : r.meets ? 'met' : 'slow']),
+        row([r.name + (r.again ? ' (again)' : ''), r.quality, r.fps, r.ms.median, r.ms.p95, r.cpu?.median, r.gpu?.median, saved(data, r), (r.triangles / 1e6).toFixed(2), r.calls, !r.valid ? 'invalid' : r.meets ? 'met' : 'slow']),
       ),
     )
     const warnings = [
@@ -249,10 +262,11 @@ export function benchPanel(app) {
     )
   }
 
-  $('benchRun').onclick = run
+  $('benchRun').onclick = () => run()
+  $('benchLimit').onclick = () => run(true)
   // With ?bench the run starts by itself, once the page has finished loading.
   if (params.has('bench')) {
-    const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run())
+    const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run(params.get('bench') === 'limit'))
     setTimeout(start)
   }
 }
