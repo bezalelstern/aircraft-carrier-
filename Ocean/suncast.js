@@ -17,6 +17,8 @@ export function suncast(renderer,sun,ship,sea,beforeDraw,afterDraw){
   },
   // Direction in world space. Call after the ship has its pose for the frame.
   before(direction){
+   // No sun shadows: draw nothing, and keep the redraw for when they are back.
+   if(!sun.castShadow){sea.castOn.value=0;return}
    if(wanted||direction.angleTo(drawnFor)>.004){
     wanted=false;pending=true;drawnFor.copy(direction)
     sun.position.copy(direction).multiplyScalar(345).applyMatrix4(ship.matrixWorld)
