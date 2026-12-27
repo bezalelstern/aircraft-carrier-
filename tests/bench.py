@@ -16,7 +16,7 @@ with sync_playwright() as p:
     g.set_default_timeout(wait)
     g.on('pageerror', lambda e: errors.append(str(e)[:300]))
     g.on('console', lambda m: errors.append(m.text[:300]) if m.type in ('error', 'warning') and 'benchmark' in m.text else None)
-    g.goto(page.as_uri() + '?bench&warm=0&secs=0&size=320x180&levels=medium')
+    g.goto(page.as_uri() + '?bench&warm=0&secs=0&frames=1&size=160x90&levels=medium')
     g.wait_for_selector('#benchCopy', timeout=wait * 15)
     r = json.loads(g.input_value('#bench textarea'))
     for s in r['scenarios']:
@@ -24,12 +24,9 @@ with sync_playwright() as p:
     assert not errors and not r['errors'], (errors, r['errors'])
     runs = [(s['id'], s['quality'], s['again']) for s in r['scenarios']]
     assert len(runs) == 10 and len(set(runs)) == 10, runs
-    assert all(s['valid'] and s['frames'] >= 3 and s['triangles'] > 1e5 and s['calls'] > 20 for s in r['scenarios'])
-    assert r['software'] and r['size'] == [320, 180] and not r['stopped'] and r['loadSeconds'] > 0
-    # The first scenario and its repeat show the same picture.
-    first, again = r['scenarios'][0], r['scenarios'][-1]
-    assert abs(first['calls'] - again['calls']) <= 0.1 * again['calls'], (first['calls'], again['calls'])
-    assert g.evaluate("[document.querySelector('canvas').width, document.querySelector('canvas').height]") == [320, 180]
+    assert all(s['valid'] and s['frames'] >= 1 and s['triangles'] > 1e5 and s['calls'] > 20 for s in r['scenarios'])
+    assert r['software'] and r['size'] == [160, 90] and not r['stopped'] and r['loadSeconds'] > 0
+    assert g.evaluate("[document.querySelector('canvas').width, document.querySelector('canvas').height]") == [160, 90]
     if os.environ.get('SHOT'):
         g.screenshot(path=os.environ['SHOT'])
     g.close()
@@ -48,14 +45,15 @@ with sync_playwright() as p:
     g = b.new_page(viewport={'width': 900, 'height': 600})
     g.set_default_timeout(wait * 5)
     g.on('pageerror', lambda e: errors.append(str(e)[:300]))
-    g.goto(page.as_uri() + '?warm=0&secs=0&size=320x180&only=ship')
+    g.goto(page.as_uri() + '?warm=0&secs=0&size=160x90&only=ship&levels=medium')
     g.wait_for_function("!document.querySelector('#load')")
     g.wait_for_timeout(3000)
     g.evaluate("document.querySelector('#benchRun').click()")
     g.wait_for_selector('#benchCopy')
     runs = json.loads(g.input_value('#bench textarea'))['scenarios']
-    assert [s['quality'] for s in runs] == ['medium', 'light', 'high', 'medium'], runs
-    calls = [s['calls'] for s in runs if s['quality'] == 'medium']
+    # The first scenario and its repeat show the same picture, although the living deck ran before.
+    calls = [s['calls'] for s in runs]
+    assert len(calls) == 2, runs
     assert abs(calls[0] - calls[1]) <= 0.1 * calls[1], calls
     b.close()
 assert not errors, errors

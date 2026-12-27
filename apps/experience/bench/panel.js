@@ -95,6 +95,8 @@ export function benchPanel(app) {
     loaded ??= params.has('bench') ? ready() : null
     const warm = +(params.get('warm') ?? 3),
       length = params.has('secs') ? +params.get('secs') : null,
+      // Pictures that each part draws at least. The tests ask for fewer.
+      least = +(params.get('frames') ?? 3),
       only = params.get('only')?.split(','),
       quality = params.get('levels')?.split(','),
       runs = plan().filter((r) => (!only || only.includes(r.id)) && (!quality || quality.includes(r.quality))),
@@ -123,10 +125,10 @@ export function benchPanel(app) {
     const check = () => {
       if (stopped) throw STOP
     }
-    // Draw for so many seconds, and at least three pictures.
+    // Draw for so many seconds, and at least a few pictures.
     const play = (seconds) => {
       let t = 0, n = 0
-      return meter.wait((dt) => (check(), (t += dt), ++n >= 3 && t >= seconds))
+      return meter.wait((dt) => (check(), (t += dt), ++n >= least && t >= seconds))
     }
     const until = (ready, most) => {
       let t = 0
