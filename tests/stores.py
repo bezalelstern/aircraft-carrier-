@@ -20,7 +20,7 @@ with sync_playwright() as p:
 
     # What hangs on the rigged jet for a number and a choice in the panel.
     seen = """() => { const { jet, weapons } = flightQA.app, out = new Set()
-      weapons.crafts[0].root.traverse(o => { if (/^Load_/.test(o.name) && o.visible) out.add(o.name.split('_')[1]) }); return [...out] }"""
+      weapons.crafts[0].root.traverse(o => { if (/^Load_(?!bare)/.test(o.name) && o.visible) out.add(o.name.split('_')[1]) }); return [...out] }"""
     choose = "t => [...document.querySelectorAll('#loads button')].find(b => b.textContent === t).click()"
     for number, load in [('202', ['gbu12']), ('201', ['gbu38']), ('203', ['air']), ('200', ['tips']), ('204', [])]:
         js('n => flightQA.app.jet.number(n)', number)
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     js("flightQA.app.jet.number('204')")
     assert js(seen) == ['gbu12']
     js(choose, 'Mixed')
-    parked = js("() => { shot(null, 5); let n = 0; flightQA.app.weapons.group.traverse(o => { if (o.isInstancedMesh) n += o.count }); return [n, flightQA.app.fleet.rows().filter(r => +r.modex % 5 < 4).length] }")
+    parked = js("() => { shot(null, 5); let n = 0; flightQA.app.weapons.group.traverse(o => { if (o.isInstancedMesh && o.name !== 'Parked_bare') n += o.count }); return [n, flightQA.app.fleet.rows().filter(r => +r.modex % 5 < 4).length] }")
     print('parked aircraft with a load', parked)
     assert parked[0] and parked[0] <= parked[1]
     assert js('flightQA.app.weapons.crafts.length') > 1, 'the doubles of the living deck carry nothing'

@@ -2,6 +2,7 @@
 // serves both the flight sequences and the manual controls.
 import * as THREE from 'three'
 import { parseModel, DECK } from '../../Ocean/carrier.js'
+import { twin } from '../../Ocean/twin.js'
 import { createBurner } from './burner.js'
 import { lamps } from '../../Ocean/lamps.js'
 import { pressed } from '../../Ocean/tires.js'
@@ -41,6 +42,10 @@ export async function createJet(model, badge, blockers) {
     own = node,
     { material: rubber, press } = pressed()
   let nozzle, paint
+  jet.updateMatrixWorld(true)
+  jet.traverse((o) => {
+    if (o.isMesh && /Pylons/.test(o.name + o.parent.name)) twin(o.geometry, o.matrixWorld)
+  })
   root.add(jet)
   model.add(root)
   root.visible = false

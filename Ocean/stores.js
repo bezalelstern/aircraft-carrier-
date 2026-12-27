@@ -16,21 +16,24 @@ const D=Math.PI/180,HINGE=[2.236,4.622],FOLD=100*D // F18F-rig.json, wing_fold
 // its own axis in degrees, so that its lugs meet the rail. Each place counts for both sides.
 const at=(x,y0,z0,drop,toe,roll=0)=>({x,y:y0-drop*x,z:z0+toe*x,drop,toe,roll})
 const TIP=at(-.35,2.030,6.600,.055,0,-90),
- OUTER=at(.60,1.569-.0745,4.330,.0725,.0517,-4),
- RAIL_OUT=at(1.20,1.368,3.724,.063,.0524,-80),RAIL_IN=at(1.20,1.368,3.102,.063,.0524,80),
- // The lugs of a bomb sit a little behind its middle.
- INNER=lug=>at(.75-lug,1.6175-.1965,2.2215,.0695,.0524),INNER_AT=at(.75,1.6175-.1965,2.2215,.0695,.0524),PYLON=at(.60,1.6175,2.2215,.0695,.0524)
-const TIPS=[['AIM9X',TIP]],AMRAAM=[['AIM120',RAIL_OUT]]
-// The aircraft model has no inner pylon on the starboard side. It comes with what hangs there.
-const bomb=(name,lug)=>[[name,INNER(lug)],['Sway',INNER_AT],['Pylon',PYLON,'right']]
+ OUTER=at(.60,1.569-.0690,4.330,.0725,.0517,-4),
+ RAIL_OUT=at(1.20,1.368,3.717,.063,.0524,-80),RAIL_IN=at(1.20,1.368,3.109,.063,.0524,80),
+ // Lower edge of each pylon midway between its hooks, where the braces of the model are.
+ HOOKS=1.47,EDGE=[1.615,2.221,.066,.053],INNER=at(HOOKS,...EDGE),MID=at(1.26,1.561,3.4133,.066,.0525),OUT=at(.16,1.7157,4.3082,.073,.052,-4)
+// A store hangs GAP below that edge. r: its radius. ahead: metres from the hooks to its origin.
+const GAP=.035,under=(r,ahead)=>at(HOOKS+ahead,EDGE[0]-GAP-r,...EDGE.slice(1))
+const TIPS=[['AIM9X',TIP]],AMRAAM=[['AIM120',RAIL_OUT]],FITS=[['FitMid',MID],['FitOuter',OUT]]
+// The lugs of a bomb sit a little behind its middle.
+const bomb=(name,lug)=>[[name,under(.1365,-lug)],['Sway',INNER]]
 // Fuel tanks hang under the wings. Under the belly the doors and wheels of the main gear of this
 // model would pass through one.
-const TANK=at(.55,1.6175-.440,2.2215,.0695,.0524),TANKS=[['Tank',TANK],['TankSway',TANK],['Pylon',PYLON,'right']]
+const TANKS=[['Tank',under(.38,-.22)],['TankSway',INNER]]
 const LOADS={
- tips:{tip:TIPS,body:TANKS},
- gbu12:{tip:TIPS,body:[...AMRAAM,...bomb('GBU12',-.098)]},
- gbu38:{tip:TIPS,body:[...AMRAAM,...bomb('GBU38',.082)]},
- air:{tip:TIPS,body:[...AMRAAM,['AIM120',RAIL_IN],['AIM9X',OUTER],...TANKS]},
+ tips:{tip:TIPS,body:[...FITS,...TANKS]},
+ gbu12:{tip:TIPS,body:[...FITS,...AMRAAM,...bomb('GBU12',-.098)]},
+ gbu38:{tip:TIPS,body:[...FITS,...AMRAAM,...bomb('GBU38',.082)]},
+ air:{tip:TIPS,body:[...FITS,...AMRAAM,['AIM120',RAIL_IN],['AIM9X',OUTER],...TANKS]},
+ bare:{tip:[],body:FITS}, // nothing hangs, but the launchers stay
 }
 const MIX=['tips','gbu38','gbu12','air',null]
 // On a cart: metres ahead, up, to starboard and the turn about its own axis.
@@ -94,7 +97,7 @@ export async function stores(noise){
   const X=new T.Vector3(1,-p.drop,p.toe*side).normalize(),Z=new T.Vector3().crossVectors(X,new T.Vector3(0,1,0)).normalize(),Y=new T.Vector3().crossVectors(Z,X)
   return new T.Matrix4().makeBasis(X,Y,Z).multiply(new T.Matrix4().makeRotationX(p.roll*side*D)).setPosition(p.x,p.y,p.z*side)
  }
- const both=rows=>rows.flatMap(([n,p,only])=>(only==='right'?[1]:[-1,1]).map(side=>[n,lean(p,side)]))
+ const both=rows=>rows.flatMap(([n,p])=>[-1,1].map(side=>[n,lean(p,side)]))
  const folded=s=>new T.Matrix4().makeRotationX(-s*FOLD).setPosition(0,HINGE[0],s*HINGE[1]).multiply(M.makeTranslation(0,-HINGE[0],-s*HINGE[1]))
  const mesh=(g,name)=>{const o=new T.Mesh(g,material);o.name=name;o.castShadow=o.receiveShadow=true;o.layers.set(DECK);return o}
  const many=(g,count)=>{const o=new T.InstancedMesh(g,material,count);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.layers.set(DECK);group.add(o);return o}
@@ -103,11 +106,12 @@ export async function stores(noise){
   const body=both(load.body),tip=both(load.tip),up=tip.map(([n,m],i)=>[n,folded(i?1:-1).clone().multiply(m)])
   kits[kind]={near:many(joined([...body,...up]),34),far:many(joined([...body,...up],true),34),spread:many(joined([...body,...tip]),6),
    // For the rigged aircraft: one part on the airframe and one on each outer wing.
-   parts:[['F18F',joined(body)],...[-1,1].map((s,i)=>['F18F_WingOuter_'+(s<0?'L':'R'),joined([[tip[i][0],new T.Matrix4().makeTranslation(0,-HINGE[0],-s*HINGE[1]).multiply(tip[i][1])]])])].filter(p=>p[1])}
+   parts:[['F18F',joined(body)],...[-1,1].map((s,i)=>['F18F_WingOuter_'+(s<0?'L':'R'),tip[i]?joined([[tip[i][0],new T.Matrix4().makeTranslation(0,-HINGE[0],-s*HINGE[1]).multiply(tip[i][1])]]):null])].filter(p=>p[1])}
+  for(const o of [kits[kind].near,kits[kind].far,kits[kind].spread])o.name='Parked_'+kind
   kits[kind].near.castShadow=kits[kind].spread.castShadow=true
  }
  let mode='mixed'
- const loadOf=modex=>{const k=mode==='none'?null:MIX[+modex%5];return mode==='all'&&(!k||k==='tips')?'gbu12':k}
+ const loadOf=modex=>{const k=mode==='none'?null:MIX[+modex%5];return mode==='all'&&(!k||k==='tips')?'gbu12':k||'bare'}
  let shown=[]
  function park(list=shown){
   shown=list
