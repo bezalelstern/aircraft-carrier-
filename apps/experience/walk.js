@@ -15,12 +15,18 @@ export function createDeckWalk(app, { supported }) {
   const canvas = api.renderer.domElement, keys = new Set(), touch = {}
   const local = V(), direction = V(), target = V(), world = V(), rotation = new THREE.Quaternion()
   let active = false, before, wallDT, drag = null, locked = false
-  let lastRespawns = 0, message = ''
+  let lastRespawns = 0, message = '', inland = false
 
   // Ground lookups are in the same metre coordinate system as tractors. Bound the
   // grid first (the existing grid lookup assumes its inputs are in range).
   const walkable = (x, z) =>
     x >= -20 && x < 360 && z >= -60 && z < 60 && height(x, z) > -0.02 && supported(x, z)
+  // Several metres from every edge, the deck hides the water beside the hull.
+  const around = [[4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [3, -3], [-3, 3], [-3, -3]]
+  function shelter(on) {
+    inland = on
+    api.shelter(on)
+  }
   function obstacles() {
     const list = links.obstacles.around({ part: 'high', dy: 0 }).map((o) => ({
       ...o, kind: o.spot != null || /^(aircraft |E2D |MH60S )/.test(o.label) ? 'aircraft' : 'equipment',
@@ -88,6 +94,7 @@ export function createDeckWalk(app, { supported }) {
     const fov = cam.aspect < 0.8 ? 78 : 65
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix() }
     cam.updateMatrixWorld()
+    shelter(!s.falling && around.every(([dx, dz]) => walkable(s.x + dx, s.z + dz)))
   }
   function enter(event) {
     if (active) return leave(true)
@@ -119,6 +126,7 @@ export function createDeckWalk(app, { supported }) {
   function leave(restore = true) {
     if (!active) return
     active = false
+    shelter(false)
     if (app.live && before.skipQuiet !== undefined) app.live.skipQuiet = before.skipQuiet
     wallDT = undefined
     locked = false
@@ -210,6 +218,6 @@ export function createDeckWalk(app, { supported }) {
     enter, leave, reset, update,
     clock: (dt) => { wallDT = active ? dt : undefined },
     // Read-only diagnostics, used by the browser test via the existing QA app.
-    state: () => ({ ...s, active, eyeWorld: cam.position.toArray(), support: walkable(s.x, s.z) }),
+    state: () => ({ ...s, active, eyeWorld: cam.position.toArray(), support: walkable(s.x, s.z), inland }),
   }
 }

@@ -77,6 +77,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#walkEnter').click()")
     s = state(pg)
     assert s['active'] and s['grounded'] and s['support'], s
+    assert s['inland'], s  # the spray beside the hull is off here
     assert abs(s['eye'] - 1.7) < 1e-6
     assert abs(relative_eye(pg)[1] - (s['y'] + s['eye'])) < 1e-4
     assert pg.locator('#walkHud').is_visible()
@@ -167,7 +168,7 @@ with sync_playwright() as p:
     assert not state(pg)['active'] and not pg.locator('#walkHud').is_visible()
     pg.evaluate("document.querySelector('#walkEnter').click()")
     pg.keyboard.press('Escape')
-    assert not state(pg)['active']
+    assert not state(pg)['active'] and not state(pg)['inland']
     # Live deck and walking can coexist; director must not overwrite the walking eye.
     pg.evaluate('flightQA.startLive()')
     pg.wait_for_function('flightQA.live.ready')

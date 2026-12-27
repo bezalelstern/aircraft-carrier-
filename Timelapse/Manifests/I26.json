@@ -2,7 +2,7 @@
   "id": "I26",
   "parent": "I24",
   "track": "integration",
-  "date": "2026-12-27T15:23:45.709869+00:00",
+  "date": "2026-12-27T15:30:23.440117+00:00",
   "summary": "Walk on the deck in first person",
   "camera": "Follow",
   "source": "Snapshots/I26.html",
@@ -19,6 +19,6 @@
     "ship": "D18",
     "aircraft": "G05"
   },
-  "bytes": 49717173,
-  "sha256": "054e3366029dec7136fe803b14c18074ce8aafffc6667f1ecc70b69c3b3e8713"
+  "bytes": 49717422,
+  "sha256": "d2d6859e738e3bc4148cdad7bdec87996bbf00193826a9f81f60ba4ad5b422a2"
 }

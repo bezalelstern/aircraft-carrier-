@@ -14,6 +14,8 @@
 
 The help hints fade after six seconds; Exit and Reset stay visible. Initial eye height is 1.70 m, walking speed 1.55 m/s, running 3.6 m/s and crouching 0.85 m/s. Motion accelerates and decelerates, uses real elapsed time independently of the deck playback rate, and does not move on a hidden or unfocused page. The feet and look angles live in the model's metre coordinates (X forward, Y up, Z starboard); the camera is transformed through the moving model on every frame. The horizon remains level. Reduced-motion disables head bob.
 
+While the walker is at least 4 m from every edge of the deck grid, the deck hides the water beside the hull, so the spray points are not drawn. They return near an edge, in a fall and on leaving the mode. Foam and wake stay. The saving was not measured.
+
 ## Ownership and integration
 
 - `walk-motion.js`: renderer-independent player state, collisions, jump, fall, respawn, and movement constants. The character is independent of the camera so a third-person controller can consume the same state.
