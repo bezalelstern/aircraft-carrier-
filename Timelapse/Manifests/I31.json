@@ -1,0 +1,24 @@
+{
+  "id": "I31",
+  "parent": "I29",
+  "track": "integration",
+  "date": "2026-12-27T22:33:38.895826+00:00",
+  "summary": "F/A-18F front cockpit with live instruments and projected HUD",
+  "camera": "Cockpit",
+  "source": "Snapshots/I31.html",
+  "image": "Frames/I31.jpg",
+  "frame_sha256": "54f258cbc266bfe6d1783213ca7912ee2b691694ad76cdb87818a148ab53b630",
+  "experience": "I31",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 50751743,
+  "sha256": "395b043f5a467b0ca79c6417b47706e3ccf2cb5e43141848ba6d1c0b5d76ce5d"
+}
