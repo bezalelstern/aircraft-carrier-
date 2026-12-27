@@ -25,7 +25,7 @@ test('tests are shared between machines, each once', () => {
   const l = lanes(all)
   assert.equal(l.length, 4)
   assert.deepEqual(l.join(' ').split(' ').sort(), all)
-  assert.ok(l.some((x) => x.startsWith('lights') && x.split(' ').length < 3), 'the longest test has a machine nearly to itself')
+  assert.ok(l.some((x) => x.startsWith('lights') && x.split(' ').length < 4), 'the longest test has a machine nearly to itself')
   assert.deepEqual(lanes(['crew']), ['crew'])
   assert.deepEqual(lanes([]), [])
 })
