@@ -10,10 +10,11 @@ export const models={
 export const scenes={
  // mirror: reflection size. every: draw it once in so many frames.
  // simple: reflect only the hull, the island and the platforms. grid: water mesh.
+ // grit: the close detail of the flight deck.
  // sharp: lowest and highest pixels per screen pixel. Equal means fixed.
- light:{mirror:[320,180],every:3,simple:true,grid:[330,184],shadow:1024,sharp:[.5,1],spray:.6,lens:'mobile'},
- medium:{mirror:[640,360],every:1,simple:false,grid:[500,280],shadow:2048,sharp:[.7,2],spray:1,lens:'high'},
- high:{mirror:[1280,720],every:1,simple:false,grid:[500,280],shadow:4096,sharp:[2,2],spray:1,lens:'cinema'}
+ light:{mirror:[320,180],every:3,simple:true,grid:[330,184],shadow:1024,grit:false,sharp:[.5,1],spray:.6,lens:'mobile'},
+ medium:{mirror:[640,360],every:1,simple:false,grid:[500,280],shadow:2048,grit:true,sharp:[.7,2],spray:1,lens:'high'},
+ high:{mirror:[1280,720],every:1,simple:false,grid:[500,280],shadow:4096,grit:true,sharp:[2,2],spray:1,lens:'cinema'}
 }
 const names=['light','medium','high'],title={light:'Light',medium:'Medium',high:'High'}
 const KEY='ford-quality'

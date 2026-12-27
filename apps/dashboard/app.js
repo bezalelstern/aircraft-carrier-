@@ -441,6 +441,14 @@ function drawModels() {
   chosen.model ||= list[0]?.id
   $('shelf').replaceChildren(h('h2', {}, 'Models'), ...list.map((m) => h('button', { type: 'button', class: 'card', 'aria-pressed': String(m.id === chosen.model), onclick: () => { chosen.model = m.id; drawModels() } }, h('strong', {}, m.name), h('span', {}, `${m.rounds.find((r) => r.state === 'main')?.id || m.rounds[0].id} in use · ${m.rounds.length} ${m.rounds.length === 1 ? 'version' : 'versions'}`))))
   const m = D.models.get(chosen.model)
+  // The people bend and are drawn in their own way, so they bring their own page.
+  const own = $('models-body').querySelector('iframe'), page = screen === 'models' && m?.kind === 'page' ? m.rounds[0].file : null
+  if (own && own.getAttribute('src') !== page) own.remove()
+  if (page) {
+    if (stageAt === $('models-body')) { $('stage').hidden = true; stage?.run(false) }
+    if (!$('models-body').querySelector('iframe')) $('models-body').append(h('iframe', { src: page, title: m.name }))
+    return
+  }
   if (screen === 'models' && m) { if (cur.model === m.id && stageAt === $('models-body')) showModel(m, cur.now, cur.old, $('models-body')); else showModel(m, m.rounds[0].id, '', $('models-body')) }
 }
 const mergeOf = (r) => rows('merges').filter((m) => m.review === r.id).sort((a, b) => (b.at || 0) - (a.at || 0))[0]
@@ -559,7 +567,7 @@ function route() {
   if (stage) stage.run(screen === 'models' || screen === 'review')
   // The stage is one element. Coming back to a screen draws its model again.
   if (screen === 'review') { if (stageAt !== $('review-body').lastChild) $('review-body').dataset.stamp = ''; drawReview() }
-  if (screen === 'models') drawModels()
+  drawModels()
   if (screen === 'merges') drawMerges()
   // The deck map is a page of its own in map/. It starts when it is opened for the first time.
   if (screen === 'map' && !$('screen-map').firstElementChild) $('screen-map').append(h('iframe', { src: 'map/index.html', title: 'Deck map' }))

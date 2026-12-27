@@ -52,6 +52,17 @@ const mix = (...rows) => {
   return o
 }
 
+// Equal-power overlap for blade loops; retaining their rhythm is more important than grain variation.
+function bladeLoop(ctx, b) {
+  const data = b.getChannelData(0), overlap = Math.min(Math.round(ctx.sampleRate * 0.55), data.length >> 2),
+    size = data.length - overlap, x = data.slice(0, size)
+  for (let i = 0; i < overlap; i++) {
+    const a = Math.PI * 0.5 * i / overlap
+    x[i] = data[i + size] * Math.cos(a) + x[i] * Math.sin(a)
+  }
+  return put(ctx, x)
+}
+
 export function createBank(ctx, rec) {
   const R = ctx.sampleRate,
     noise = (sec, f, seed) => jetNoise(R, sec, f, 0, seed),
@@ -63,6 +74,18 @@ export function createBank(ctx, rec) {
   B.turbine = put(ctx, stretch(of(rec.turbine), R, 9, 0.36, 7))
   B.howl = put(ctx, stretch(of(rec.wind), R, 14, 1.8, 9))
   B.exhaust = put(ctx, noise(8.3, 150, 31))
+  // I23 source recordings, decoded once by createAudio and shared by every deck aircraft.
+  B.engineFan = rec.fanBank ? put(ctx, stretch(of(rec.fanBank), R, 9, 0.36, 101)) : B.idle
+  B.engineThrust = rec.thrustBank ? put(ctx, stretch(of(rec.thrustBank), R, 9, 0.36, 103)) : B.turbine
+  B.engineExhaust = rec.thrustBank ? put(ctx, stretch(of(rec.thrustBank), R, 9, 0.36, 107)) : B.exhaust
+  B.propeller = rec.propeller ? bladeLoop(ctx, rec.propeller) : B.turbine
+  // A phase-shifted second propeller avoids two identical in-phase loops.
+  const prop = B.propeller.getChannelData(0), shift = Math.round(R * 2.28) % prop.length,
+    right = new Float32Array(prop.length)
+  right.set(prop.subarray(shift))
+  right.set(prop.subarray(0, shift), prop.length - shift)
+  B.propellerRight = put(ctx, right)
+  B.helicopter = rec.helicopter ? bladeLoop(ctx, rec.helicopter) : B.exhaust
   // Gusts tear at the ears: deep, uneven.
   B.buffet = put(ctx, swell(noise(12.7, 65, 33), R, 2.6, 0.75, 34))
   B.air = put(ctx, swell(noise(11.3, 700, 35), R, 0.7, 0.45, 36))

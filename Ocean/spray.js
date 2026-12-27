@@ -109,5 +109,5 @@ export function spray(scene,sea){
     }`
  }))
  scene.add(mist)
- return (t,k,ratio=1,share=1)=>{g.setDrawRange(Math.round(12400*(1-share)),12400);uniforms.px.value=ratio;uniforms.scale.value=innerHeight*1.52*ratio;mist.visible=k>2||sea.storm.value>.05}
+ return (t,k,ratio=1,share=1,height=innerHeight,hidden=false)=>{g.setDrawRange(Math.round(12400*(1-share)),12400);uniforms.px.value=ratio;uniforms.scale.value=height*1.52*ratio;mist.visible=!hidden&&(k>2||sea.storm.value>.05)}
 }

@@ -1,6 +1,7 @@
 // Cinematic mode. "Film look" puts focus, motion blur, haze and gold color on any camera.
 // "Play the film" runs the shot list of apps/film/Shots.json with its own cameras, in 2.39 to 1.
-import { $, make, button, mark } from './ui.js'
+import { goldenShot } from '../../film/golden.mjs'
+import { $, make, button, mark, slider } from './ui.js'
 import { filmLens } from '../../film/lens.js'
 import { shots, aim, key, places, angle, ASPECT, fps, length, title } from '../../film/shots.js'
 
@@ -40,13 +41,34 @@ export function filmPanel(app) {
     cam.updateMatrixWorld()
     film.frame = s.from + (t - s.start) * fps
   }
-  const active = () => film.on || film.look
+  const golden = api.golden
+  const active = () => !golden.offline && (film.on || film.look || golden.enabled)
+  let preset
+  function setGolden(on) {
+    golden.offline = false
+    golden.set(on)
+    fresh = true
+    if (!active()) lens.drop()
+    $('goldenHour').setAttribute('aria-pressed', String(on))
+    $('goldenSettings').hidden = !on
+  }
+  $('goldenHour').onclick = () => setGolden(!golden.enabled)
+  slider($('goldenSettings'), 'Sun height', { min: 2, max: 6, step: .25, value: golden.degrees, format: v => v + '°' }, v => {
+    golden.degrees = v
+    app.shadows.redraw()
+  })
+  slider($('goldenSettings'), 'Exposure', { min: -1, max: 1, step: .05, value: golden.ev, format: v => v.toFixed(2) + ' EV' }, v => { golden.ev = v })
+  for (const id of ['day', 'sunset', 'night', 'home']) $(id).addEventListener('click', () => {
+    if (golden.enabled) setGolden(false)
+  }, true)
+  if (new URLSearchParams(location.search).get('time') === 'golden') setGolden(true)
   film.active = active
   film.before = (scene) => {
     if (!active() || app.api.mesh?.()) return
     const s = film.on ? shots[film.shot] : free,
       dusk = env().dusk * (1 - env().night)
-    lens.begin(scene, film.quality(), film.on, film.on ? s : { ...s, fill: 1 - (1 - s.fill) * dusk, sun: 1 + (s.sun - 1) * dusk }, ASPECT)
+    preset = golden.enabled ? goldenShot(film.on ? s : { ...s, iris: .018, viewDistance: cam.position.distanceTo(c.target) }, env().storm, golden.ev) : null
+    lens.begin(scene, film.quality(), film.on, preset ?? (film.on ? s : { ...s, fill: 1 - (1 - s.fill) * dusk, sun: 1 + (s.sun - 1) * dusk }), ASPECT)
   }
   film.finish = (time) => {
     const now = performance.now(), dt = Math.min(0.2, (now - wall) / 1000), s = film.on ? shots[film.shot] : free, e = env(), dusk = e.dusk * (1 - e.night)
@@ -60,8 +82,8 @@ export function filmPanel(app) {
       soft += (Math.max(1, d) - soft) * (fresh ? 1 : 1 - Math.exp(-dt * 5)); focus = soft
     }
     lens.finish({
-      shot: film.on ? s : { ...s, haze: s.haze.map((x, i) => (i < 2 ? x * dusk : x)) }, cam, place, key, focus, time, t: flight.time(), hot: jet.burner.haze(cam), jet: flight.subject().root, ship: model, cut: fresh,
-      dt: api.paused?.() ? 0 : dt * (flight.mode() ? app.rate : 1), look: film.on ? {} : { gold: 0.8 * dusk, contrast: 1.12 + 0.2 * dusk, exposure: 1.12, keep: 0.45, vignette: 0.22 },
+      shot: preset ?? (film.on ? s : { ...s, haze: s.haze.map((x, i) => (i < 2 ? x * dusk : x)) }), cam, place, key, focus, time, t: flight.time(), hot: jet.burner.haze(cam), jet: flight.subject().root, ship: model, cut: fresh,
+      dt: api.paused?.() ? 0 : dt * (flight.mode() ? app.rate : 1), look: preset || film.on ? {} : { gold: 0.8 * dusk, contrast: 1.12 + 0.2 * dusk, exposure: 1.12, keep: 0.45, vignette: 0.22 },
     })
     fresh = false
     if (film.on) timeline()
@@ -76,7 +98,7 @@ export function filmPanel(app) {
     const time = ['day', 'sunset', 'night'].findIndex((id) => $(id).getAttribute('aria-pressed') === 'true')
     before = { live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.state().people.length }
     if (app.live.on || app.story.on || flight.mode()) app.stop()
-    $('sunset').click()
+    if (!golden.enabled) $('sunset').click()
     flight.settings.catapult = shots[0].catapult ?? 2
     document.querySelector('#crewCount [data-n="60"]').click()
     app.start(shots[0].mode)
@@ -105,7 +127,7 @@ export function filmPanel(app) {
     if (before.time !== 1 && before.time >= 0) $(['day', 'sunset', 'night'][before.time]).click()
     if (before.live) app.startLive()
     app.speed(before.rate)
-    if (!film.look) lens.drop()
+    if (!active()) lens.drop()
     fresh = true
     paint()
   }
@@ -118,7 +140,10 @@ export function filmPanel(app) {
   Object.assign(film, { play, end, go, setLook: look, lens, shots })
 
   // ---- controls
-  $('filmLook').onclick = () => look(!film.look)
+  $('filmLook').onclick = () => {
+    if (golden.enabled) setGolden(false)
+    look(!film.look)
+  }
   $('filmPlay').onclick = $('filmRail').onclick = () => play()
   $('cineEnd').onclick = end
   $('cinePause').onclick = () => $('pause').click()
