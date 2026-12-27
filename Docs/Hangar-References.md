@@ -2,6 +2,8 @@
 
 26 December 2026. For a later round that improves the look of the hangar (after [F04](Ford-F04.md)).
 
+**Used by [F05](Ford-F05.md)** on 27 December 2026. The table at the end compares the photos with F04, before that round. Open after F05: people, two aircraft on one lift, moving doors.
+
 **How F04 was built:** without a photo beside it. It follows a general impression from two image searches and one photo in the old list of `Source/pack.py` (9405395). The photos below were looked at after the round, so the differences at the end are real and still open.
 
 All photos: USS Gerald R. Ford, U.S. Navy, public domain, from DVIDS. The pictures here are small copies of the web pages. The full size is behind each link, after a free sign-in.
@@ -54,5 +56,7 @@ In the order in which it would show most. "Seen" is in a photo above, "guess" is
 | Lift | Two folded aircraft at once (seen) | One |
 | People | White vests marked HGR DK, light wands, whistle, several around each tow (seen) | None |
 | Doors | They move, with treads on the deck | Always open |
+
+The tractor is the **A/S32A-32**, the "spotting dolly". It lifts the nose wheels with two arms and is steered with a stick ([Navy training text](https://navyaviation.tpub.com/14014/css/14014_217.htm)). Overall height 30 inches, from a study card, not from a manual.
 
 Still without a source: length, width and height of the hangar, where the division door stands, and the number and spacing of the lamps.

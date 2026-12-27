@@ -1,0 +1,24 @@
+{
+  "id": "I33",
+  "parent": "I32",
+  "track": "integration",
+  "date": "2026-12-27T21:58:57.957372+00:00",
+  "summary": "Hangar after photos: walls, goods, wear, amber night light, spotting dolly",
+  "camera": "Hangar",
+  "source": "Snapshots/I33.html",
+  "image": "Frames/I33.jpg",
+  "frame_sha256": "95631e12bdfcfc9a5260a67f7f05d629d77b454a616713bb73a55c3641be8a94",
+  "experience": "I33",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 50872745,
+  "sha256": "c02a85f6d66c824fd150e7858d2982e68fed6b897d6859e301ae03578fb28134"
+}
