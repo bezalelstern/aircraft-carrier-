@@ -20,6 +20,8 @@ const { clamp, lerp: mix } = THREE.MathUtils,
 export const TYPES = {
   E2D: {
     name: 'E-2D Hawkeye', file: e2dFile, rig: e2dRig, fold: 'wing_fold', seconds: 14, spool: 9,
+    // Lamps of the approach light: metres to starboard, color.
+    approach: { slow: [-0.08, '#2cff5a'], onspeed: [0, '#ffab30'], fast: [0.08, '#ff3020'] },
     sight: { pilot: [6.36, 2.71, -0.42], nose: [9.2, 1.7, 0], gear: [4.6, 0.75, 1.5], gearAt: [-0.6, 1.2, 2.6], belly: [-4.5, 0.62, 1.2], tail: [-10.5, 6.6, 2.2], wing: [-3.2, 4.4, 10.4], hook: [-12.6, 1.05, 4.2], chase: 1.35, look: 2.6, prop: [6.9, 3.3, 5.6], propAt: [3.4, 2.7, 2.4] },
   },
   MH60R: {
@@ -348,12 +350,41 @@ export async function createAirwing({ model, squad, glow, beam }) {
       ahead.y -= 0.1
       beam.target.position.copy(at).addScaledVector(ahead, 20).applyMatrix4(root.matrix)
     }
+    // The approach light of the E-2D: three small lamps under the nose. That they are there is
+    // known, their exact place on the model is an estimate.
+    const signs = T.approach && Object.fromEntries(Object.entries(T.approach).map(([k, [z, color]]) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })),
+        lens = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ toneMapped: false }))
+      s.position.set(8.17, 1.38, z)
+      lens.position.set(8.13, 1.395, z)
+      s.visible = false
+      root.add(s, lens)
+      return [k, { s, lens, color: new THREE.Color(color), burning: 0 }]
+    }))
+    // which: 'slow', 'onspeed', 'fast' or nothing. Seen from ahead.
+    function indexer(which, dt, env, cam) {
+      const dark = Math.max(env.dusk, 0.75 * env.storm)
+      for (const k in signs || {}) {
+        const l = signs[k]
+        l.burning = clamp(l.burning + (k === which ? dt / 0.12 : -dt / 0.2), 0, 1)
+        l.lens.material.color.copy(l.color).multiplyScalar(0.07 + 0.93 * l.burning)
+        l.s.visible = l.burning > 0.02
+        if (!l.s.visible) continue
+        eye.copy(cam.position)
+        root.worldToLocal(eye).sub(l.s.position)
+        const far = eye.length(),
+          facing = Math.max(0, eye.normalize().x)
+        l.s.scale.setScalar(0.8 * (0.35 + 1.5 * facing ** 6 * (0.55 + 0.45 * dark)) * Math.max(1, far / 90))
+        l.s.material.opacity = l.burning * (0.12 + 0.88 * facing ** 3) * (0.5 + 0.5 * dark)
+      }
+    }
     root.traverse((o) => o.layers.set(DECK))
     pose({ [T.fold]: 1 })
     const wheel = (n) => node[type + '_' + n],
       shades = wheelShades(model, type, type === 'E2D' ? [wheel('MainWheel_L'), wheel('MainWheel_R'), wheel('NoseWheel'), null] : [1, 2, 3, 4].map((i) => wheel('Wheel_' + i)).filter(Boolean))
     return {
-      type, number, root, node, spec: T, pose, light, taxi, shades, press,
+      type, number, root, node, spec: T, pose, light, taxi, indexer, shades, press,
+      signal: () => Object.keys(signs || {}).find((k) => signs[k].burning > 0.5) || null,
       // The weight on the tires lowers it by this much.
       sink: SINK[type],
       values: v,

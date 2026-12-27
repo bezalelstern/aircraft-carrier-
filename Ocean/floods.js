@@ -22,9 +22,9 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   beamMap0:{value:eyes[0].map.texture},beamMap1:{value:eyes[1].map.texture},
   beamView:{value:eyes.map(e=>e.view)},beamEye:{value:eyes.map(e=>e.at)},
   intoModel:{value:new T.Matrix4()},outOfModel:{value:new T.Matrix4()},
-  hangarGlow:{value:new T.Vector3()},roomGlow:{value:new T.Vector3()},lampGlow:{value:new T.Vector4()},ballGlow:{value:new T.Vector3()},datumGlow:{value:0}
+  hangarGlow:{value:new T.Vector3()},roomGlow:{value:0},lampGlow:{value:new T.Vector4()},ballGlow:{value:new T.Vector3()},datumGlow:{value:0}
  }
- const head=`varying vec3 beamSpot;uniform float beamOn;uniform vec4 beamAt[${N}],beamAim[${N}];uniform vec2 beamCone[${N}];uniform vec3 beamColor[${N}],beamEye[2],roomGlow,hangarGlow;
+ const head=`varying vec3 beamSpot;uniform float beamOn;uniform vec4 beamAt[${N}],beamAim[${N}];uniform vec2 beamCone[${N}];uniform vec3 beamColor[${N}],beamEye[2],hangarGlow;uniform float roomGlow;
   uniform mat4 beamView[2],outOfModel;uniform sampler2D beamMap0,beamMap1;uniform vec4 lampGlow;uniform vec3 ballGlow;uniform float datumGlow;
   float beamHit(sampler2D map,mat4 look,vec3 eye,vec3 p,float slope){
    vec4 q=look*vec4(p,1.);
@@ -83,8 +83,12 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
  // Lit glass, found by its place on the ship. x: 1 inside the box, else 0.
  const inside='float within(vec3 a,vec3 b){vec3 s=step(a,beamSpot)*step(beamSpot,b);return s.x*s.y*s.z;}'
  const glow={
+  // Windows of the island. Flight control glows a faint violet, as in photos of the ship, but
+  // much weaker. The other rooms are a dim yellow, each a little different. Set by eye.
+  Glass:`float tower=within(vec3(77.,36.2,19.2),vec3(87.7,38.2,28.2)),room=within(vec3(60.,20.8,17.),vec3(93.,42.,42.))*(1.-tower);
+   vec3 which=floor(beamSpot/vec3(3.1,2.6,3.1));float lived=.45+.55*fract(sin(dot(which,vec3(12.9,78.2,37.7)))*4375.);
+   totalEmissiveRadiance+=roomGlow*(tower*vec3(.024,.019,.062)+room*lived*(.8+.2*sin(beamSpot.y*2.7+beamSpot.x*.9+beamSpot.z*1.1))*vec3(.125,.062,.014));`,
   Hangar_Light:`totalEmissiveRadiance+=hangarGlow*1.7;`,
-  Glass:`totalEmissiveRadiance+=roomGlow*within(vec3(77.,36.2,19.2),vec3(87.7,38.2,28.2))*(.55+.45*sin(beamSpot.x*2.3+beamSpot.z*1.7))*1.2;`,
   Lamp_Glass:`totalEmissiveRadiance+=lampGlow.x*vec3(${COLOR.sodium})*6.*within(vec3(82.,40.6,24.),vec3(85.2,41.7,36.))+lampGlow.y*vec3(${COLOR.cyan})*5.*max(within(vec3(85.2,41.9,27.),vec3(86.,42.6,33.2)),max(within(vec3(86.6,38.,21.),vec3(88.,39.,27.2)),within(vec3(77.6,47.6,23.),vec3(78.6,48.5,35.2))));`,
   Lens_Green:`totalEmissiveRadiance+=datumGlow*vec3(${COLOR.green})*2.2*step(beamSpot.y,19.6);`,
   Lens_Amber:`totalEmissiveRadiance+=ballGlow*3.;`,
@@ -159,7 +163,7 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   uniforms.outOfModel.value.copy(model.matrixWorld);uniforms.intoModel.value.copy(model.matrixWorld).invert()
   // Models that joined later, such as an aircraft that is taken over.
   if(count++%20===0)adopt(model)
-  uniforms.lampGlow.value.set(amber,blue,0,waveoff);uniforms.ballGlow.value.fromArray(low?COLOR.red:COLOR.amber).multiplyScalar(aid);uniforms.datumGlow.value=aid*datum;uniforms.roomGlow.value.set(.10,.06,1).multiplyScalar(.9*rest)
+  uniforms.lampGlow.value.set(amber,blue,0,waveoff);uniforms.ballGlow.value.fromArray(low?COLOR.red:COLOR.amber).multiplyScalar(aid);uniforms.datumGlow.value=aid*datum;uniforms.roomGlow.value=rest
   if(!on)return
   rows.forEach((r,i)=>uniforms.beamColor.value[i].fromArray(COLOR[r.color]).multiplyScalar(r.power*(r.color==='sodium'?amber:r.color==='cyan'?blue:red)))
   if(wanted)draw()

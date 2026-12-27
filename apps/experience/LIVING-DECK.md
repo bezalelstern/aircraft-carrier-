@@ -38,7 +38,7 @@ After a change in the handler, its rules or `Map.json`, record the day again. `t
 
 ## Lights in the dark
 
-With **Lights → Auto** an aircraft on deck is dark from sunset to sunrise, parked, towed or taxiing. The pilot turns the lights on at full power, 4.6 s before the catapult fires: that is the salute, and the catapult officer answers it. After a landing they go out when the aircraft starts to roll. **On** shows all lights as before. The time of 4.6 s follows the launch script of the crew, no source gives it. The quiet deck without the living deck is unchanged.
+With **Lights → Auto** an aircraft on deck is dark from sunset to sunrise, parked, towed or taxiing. The pilot turns the lights on at full power, 4.6 s before the catapult fires: that is the salute, and the catapult officer answers it. After a landing they go out 1 s after the stop in the wire. The landing area is lit from 120 s before an approach begins until 6 s after the stop, and dark in between. **On** shows all lights as before. The time of 4.6 s follows the launch script of the crew, no source gives it. Since round I32 the quiet deck and the deck story follow the same rules: [LIGHTS.md](LIGHTS.md).
 
 ## Below deck
 
