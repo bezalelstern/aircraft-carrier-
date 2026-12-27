@@ -33,6 +33,7 @@ const parts = [
   [/^(apps\/experience\/(crew|posts)\.js|Crew\/)/, ['crew', 'story', 'livedeck']],
   [/^(apps\/experience\/(airwing|takeoff|touchdown|parked|rotorsound)\.js|Aircraft\/AirWing\/|Ocean\/wing\.js)/, ['airwing', 'controls', 'experience']],
   [/^(Ocean\/(shiplights|floods|lamps)\.js|Ford\/Data\/Lights\.json)/, ['lights', 'experience']],
+  [/^Ocean\/grit\.js$/, ['grit', 'lights']],
   [/^Ocean\/(sea|foam|breaking|spray|whitecaps|kelvin|optics|contact|wake\.glsl|impact|draft|rain|weather)\.js$/, ['experience', 'director', 'lights']],
 ]
 
@@ -72,6 +73,8 @@ export function lanes(tests, most = 4) {
   }
   return out.map((l) => l.tests.join(' '))
 }
+// A line of its own, so that two rounds which add a test do not change the same one.
+SECONDS.grit = 300
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const base = process.argv[2]

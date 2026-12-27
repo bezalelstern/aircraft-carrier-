@@ -2,6 +2,7 @@ name: Checks
 # Every branch: Node tests, round IDs, film chain and a build of the viewer.
 # Pull requests and main also run the browser tests that the change needs.
 # The same content is tested only once.
+# The repository variable CI_RUNNER moves the jobs to another machine, see Docs/Self-hosted-tests.md.
 on:
   push:
     branches-ignore: ['auto/**']
@@ -15,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   fast:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     outputs:
       tests: ${{ steps.need.outputs.tests }}
@@ -47,6 +48,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # So that pip also works on an own Ubuntu machine.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: npm ci --prefix Ocean
       - name: Round IDs, and finished rounds unchanged
         run: node tools/rounds.mjs check ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
@@ -92,8 +97,9 @@ jobs:
   lane:
     needs: fast
     if: needs.fast.outputs.tests != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
+    # One own machine works through the lanes one after another and may be slower.
+    timeout-minutes: ${{ vars.CI_RUNNER && 90 || 40 }}
     strategy:
       fail-fast: false
       matrix:
@@ -112,6 +118,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # So that pip also works on an own Ubuntu machine.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Build and test
         env:
           TESTS: ${{ matrix.tests }}
@@ -130,6 +140,7 @@ jobs:
           [ -z "$failed" ]
       - uses: actions/upload-artifact@v4
         if: failure()
+        continue-on-error: true
         with:
           name: failed-test-pictures-${{ strategy.job-index }}
           path: Ocean/dist/*.jpg
@@ -140,7 +151,7 @@ jobs:
   browser:
     needs: [fast, lane]
     if: always() && needs.fast.outputs.tests != ''
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     env:
       TESTS: ${{ needs.fast.outputs.tests }}
@@ -150,6 +161,7 @@ jobs:
           [ "${{ needs.lane.result }}" = success ]
           echo "$TESTS" > tested.txt
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: ${{ needs.fast.outputs.key }}
           path: tested.txt
