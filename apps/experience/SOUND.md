@@ -137,3 +137,11 @@ The calls are synthetic effects, not real orders. Steps and whistle are recordin
 Raise storm past 0.28. Compare the edge of the deck with pilot view.
 Two spatial voices mix metal roof, lake rain and computed drops at different rates.
 In the cockpit, filtered impacts and a soft wash replace the open layers. These are estimates.
+
+## Thunder
+
+Enable lightning in a storm. Each observed pulse triggers one delayed roll. No flash means no hit.
+Distance is an estimate from the pulse number, 700–4000 m. Delay is metres divided by 343
+in audio seconds. Four rolls share a filtered field recording. Only a near hit has a computed crack.
+At most two rolls overlap. Reset on jumps, pause, mute, hidden tab or lightning off.
+See [integration plan](I29-HANDOFF.md) before combining this work with other branches.

@@ -256,6 +256,35 @@ with sync_playwright() as p:
     print("rain", result)
     assert 0 < result["peak"] < .96 and result["most"] <= 24
     assert result["levels"][8] > result["levels"][0] + 6
+    # pa through the real audio graph with synthetic scene inputs.
+    result = js("""async()=>await (async (audio) => {
+  const thunder = true
+  let most=0
+  const b=await audio.render(19.8,t=>{
+    const skyTime=t+3.2, u=skyTime%13.8
+    const storm=thunder ? .82 : Math.min(1,.28+t*.106)
+    const pulse=x=>Math.exp(-((u-x)**2)/.026)
+    const flash=thunder ? storm*storm*Math.max(pulse(4.24),.78*pulse(11.45)) : 0
+    audio.world.frame({
+      dt:1/30,rate:1,speed:0,storm,skyTime,flash,lightning:thunder,inside:!thunder && t>=11 && t<16,
+      cam:{x:180,y:22,z:3},right:{x:0,y:0,z:1},ahead:{x:1,y:0,z:0},
+      jets:[],tractors:[],people:[],over:0,
+    })
+    most=Math.max(most,audio.world.state().sounding)
+  })
+  const ch = [b.getChannelData(0),b.getChannelData(1)]
+  let peak=0
+  for(const x of ch) for(const y of x) peak=Math.max(peak,Math.abs(y))
+  const levels=Array.from({length:19},(_,i)=>{
+    let e=0
+    for(const x of ch) for(let j=i*b.sampleRate;j<(i+1)*b.sampleRate;j++)e+=x[j]*x[j]
+    return 10*Math.log10(e/(2*b.sampleRate)+1e-14)
+  })
+  return {peak,most,levels}
+})(flightQA.audio)""")
+    print("pa", result)
+    assert 0 < result["peak"] < .96 and result["most"] <= 24
+    assert result["levels"][3] > result["levels"][1] + 4
     assert not errors, errors
     b.close()
     print('PASS')

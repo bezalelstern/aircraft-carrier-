@@ -164,7 +164,7 @@ async function start(){
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
   fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:innerHeight*sharp.ratio})})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')

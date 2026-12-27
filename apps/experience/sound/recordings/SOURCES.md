@@ -29,3 +29,5 @@ Checked on 27 December 2026. New cuts are mono at 24 kHz. Times refer to Freesou
 | rain-steel.mp3 | [Metal roof by cocaine](https://freesound.org/people/cocaine/sounds/611424/) | CC0 | 28–38 s, 280–9300 Hz, 800 ms crossfade |
 | rain-water.mp3 | [Lake rain by TRP](https://freesound.org/people/TRP/sounds/572429/) | CC0 | 8–20 s, 240–9000 Hz, 800 ms crossfade |
 | rain-drops.mp3 | Project synthesis for [rain.js](../rain.js) | Original, no sample | 152 shaped noise taps with damped resonances over 10 s |
+| thunder.mp3 | [Rain and distant thunder by kvgarlic](https://freesound.org/people/kvgarlic/sounds/349454/) | CC0 | 23–31 s, 31–220 Hz, soft saturation, shifted cuts and shaped noise. Four six-second rolls |
+| crack.mp3 | Project synthesis for [thunder.js](../thunder.js) | Original, no sample | 860 ms noise burst with three short returns |

@@ -29,6 +29,7 @@ export function soundPanel(app) {
       ops = getDeck() === 'flight',
       pulling = s ? (['towed', 'pushed'].includes(s.state) ? 'T1' : null) : tow.load()?.tractor?.name,
       driven = tractors.current()
+    const sky = env()
     audio.world.frame({
       cam: ear.cam,
       right: ear.right,
@@ -40,7 +41,7 @@ export function soundPanel(app) {
       inside: !!flight.mode() && director.active === 'pilot',
       over: audio.over(),
       speed: +$('speed').value * 0.514,
-      storm: env().storm,
+      storm: sky.storm, flash: sky.flash, lightning: sky.lightning, skyTime: app.api.time(),
       // The two aircraft that wait at catapult 2 with flashing lights have running engines.
       jets: fleet
         .rows()

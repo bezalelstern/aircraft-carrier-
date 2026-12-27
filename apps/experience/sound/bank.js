@@ -57,6 +57,14 @@ export function createBank(ctx, rec) {
     noise = (sec, f, seed) => jetNoise(R, sec, f, 0, seed),
     of = (b) => b.getChannelData(0),
     B = { steel: rec.steel, waterRain: rec.waterRain, drops: rec.drops, pump: rec.pump, hoist: rec.hoist, drive: rec.drive, horn: rec.horn }
+  if (rec.thunder) {
+    B.crack = rec.crack
+    for (let i = 0; i < 4; i++) {
+      const roll = ctx.createBuffer(1, 6 * R, R)
+      roll.copyToChannel(of(rec.thunder).subarray(i * 6 * R, (i + 1) * 6 * R), 0)
+      B["roll" + i] = roll
+    }
+  }
   if (rec.boots) {
     const n = Math.round(.36 * R)
     for (let i = 0; i < 12; i++) {

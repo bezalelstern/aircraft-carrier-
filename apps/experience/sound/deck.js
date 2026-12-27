@@ -1,5 +1,6 @@
 // What is heard on and around the deck, from the state of the scene. Places are in ship
 // coordinates: x forward from the stern, y up (deck 20), z to starboard, metres.
+import { thunderSound } from './thunder.js'
 import { rainSound } from './rain.js'
 import { crewSound } from './footsteps.js'
 import { machineSound } from './machines.js'
@@ -48,6 +49,7 @@ export function createDeck(ctx, out, recordings) {
     track = voice([['slot', 'track', ['lowpass', 2600]], ['hum', 'fans', ['lowpass', 500]]], { send: 0.12, reach: 16, fall: 0.7, through: true })
   const machines = machineSound(world, spot), crew = crewSound(world, spot)
   const rain = rainSound(world)
+  const thunder = thunderSound(world)
   const held = new Map(), // tractor id -> voice
     r = chance(20241224),
     old = { x: 0, y: 0, z: 0 }
@@ -204,6 +206,7 @@ export function createDeck(ctx, out, recordings) {
     machines.frame(s, at)
     crew.frame(s, at)
     rain(s, at)
+    thunder.frame(s, at)
     sounding = world.settle(at)
   }
 
@@ -225,7 +228,7 @@ export function createDeck(ctx, out, recordings) {
   }
   return {
     bank,
-    quietMachines() { machines.quiet(); crew.quiet() },
+    quietMachines() { machines.quiet(); crew.quiet(); thunder.quiet() },
     world,
     frame,
     // speed of the shuttle in m/s and its place, once per frame while a flight is heard
