@@ -26,3 +26,6 @@ Checked on 27 December 2026. New cuts are mono at 24 kHz. Times refer to Freesou
 | boots.mp3 | [Concrete](https://freesound.org/people/SoftDistortionFX/sounds/465299/) and [metal](https://freesound.org/people/SoftDistortionFX/sounds/398937/) footsteps by SoftDistortionFX | CC0 | 12 pairs of 360 ms cuts from seconds 11–19 and 4–12. Filtered and mixed with delayed metal taps |
 | whistle.mp3 | [Attention whistle by taure](https://freesound.org/people/taure/sounds/411638/) | CC0 | 0.74–1.62 s, 900–3600 Hz, fades |
 | hey.mp3, call.mp3 | [OpenAI Sound](https://openai.com/), original crew effects generated for this project | Generated, no external recording | 0.81 s cuts at 4.774 and 8.81 s. Band limited, faded and levelled |
+| rain-steel.mp3 | [Metal roof by cocaine](https://freesound.org/people/cocaine/sounds/611424/) | CC0 | 28–38 s, 280–9300 Hz, 800 ms crossfade |
+| rain-water.mp3 | [Lake rain by TRP](https://freesound.org/people/TRP/sounds/572429/) | CC0 | 8–20 s, 240–9000 Hz, 800 ms crossfade |
+| rain-drops.mp3 | Project synthesis for [rain.js](../rain.js) | Original, no sample | 152 shaped noise taps with damped resonances over 10 s |

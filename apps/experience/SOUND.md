@@ -131,3 +131,9 @@ Six samples per foot. Jog uses more gain and speed. A nearby running jet masks t
 Two working people within 7 m of each other and 26 m of the ear can call at 1x.
 After the first 12–28 s, try every 27–72 s. A reply can come from the other worker.
 The calls are synthetic effects, not real orders. Steps and whistle are recording edits.
+
+## Rain
+
+Raise storm past 0.28. Compare the edge of the deck with pilot view.
+Two spatial voices mix metal roof, lake rain and computed drops at different rates.
+In the cockpit, filtered impacts and a soft wash replace the open layers. These are estimates.

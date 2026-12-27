@@ -1,3 +1,4 @@
+import { weatherClips } from './sound/weather-bank.js'
 import approach from './approach.wav'
 import touch from './touch.wav'
 import cable from './cable.wav'
@@ -95,7 +96,7 @@ export function createAudio(button) {
     loud = c.createGain()
     loud.gain.value = level
     pre.connect(end).connect(loud).connect(c.destination)
-    const names = { ...machines, idle, turbine, diesel, wind, clang1, clang2, pipe },
+    const names = { ...weatherClips, ...machines, idle, turbine, diesel, wind, clang1, clang2, pipe },
       recordings = { idle: i, turbine: j }
     await Promise.all(
       Object.keys(names).map(async (k) => (recordings[k] ||= await c.decodeAudioData(names[k].buffer.slice(0)))),

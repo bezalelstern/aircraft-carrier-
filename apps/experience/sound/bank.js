@@ -56,7 +56,7 @@ export function createBank(ctx, rec) {
   const R = ctx.sampleRate,
     noise = (sec, f, seed) => jetNoise(R, sec, f, 0, seed),
     of = (b) => b.getChannelData(0),
-    B = { pump: rec.pump, hoist: rec.hoist, drive: rec.drive, horn: rec.horn }
+    B = { steel: rec.steel, waterRain: rec.waterRain, drops: rec.drops, pump: rec.pump, hoist: rec.hoist, drive: rec.drive, horn: rec.horn }
   if (rec.boots) {
     const n = Math.round(.36 * R)
     for (let i = 0; i < 12; i++) {
