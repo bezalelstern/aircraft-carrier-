@@ -1,13 +1,13 @@
 """Render shots of Shots.json as pictures. Build the viewer first: node Ocean/experience.mjs
-python3 apps/film/render.py OUT [--shots a,b] [--size 1280x536] [--samples N] [--still SHOT:FRAME] [--every K]
+python3 apps/film/render.py OUT [--angles] [--shots a,b] [--size 1280x536] [--samples N] [--still SHOT:FRAME] [--every K]
 A finished picture is kept and skipped next time, unless its shot, size, number of samples or the viewer changed."""
 import argparse,base64,hashlib,json,os,subprocess,sys,time
 from pathlib import Path
 import numpy as np,cv2
 from playwright.sync_api import sync_playwright
 HERE=Path(__file__).resolve().parent;REPO=HERE.parents[1];sys.path.insert(0,str(HERE));from grade import grade
-a=argparse.ArgumentParser();a.add_argument('out');a.add_argument('--shots');a.add_argument('--samples',type=int);a.add_argument('--size',default='1280x536');a.add_argument('--still',action='append');a.add_argument('--every',type=int,default=1);a=a.parse_args()
-W,H=map(int,a.size.split('x'));LIST=json.loads((HERE/'Shots.json').read_text());out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
+a=argparse.ArgumentParser();a.add_argument('out');a.add_argument('--angles',action='store_true');a.add_argument('--shots');a.add_argument('--samples',type=int);a.add_argument('--size',default='1280x536');a.add_argument('--still',action='append');a.add_argument('--every',type=int,default=1);a=a.parse_args()
+W,H=map(int,a.size.split('x'));LIST=json.loads((HERE/('Angles.json' if a.angles else 'Shots.json')).read_text());out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
 page=REPO/'Ocean/dist/Ford-Experience.html';build=hashlib.sha256(page.read_bytes()).hexdigest()[:16];git=lambda *x:subprocess.run(['git','-C',str(REPO),*x],capture_output=True,text=True).stdout.strip()
 book=out/'Manifest.json';M=json.loads(book.read_text()) if book.exists() else {'frames':{}}
 M.update(title=LIST['title'],fps=LIST['fps'],size=[W,H],versions=json.loads((REPO/'config/versions.json').read_text()),commit=git('rev-parse','HEAD'),changed=bool(git('status','--porcelain','apps','Ocean','Crew')),viewer=build,shots=LIST['shots'])

@@ -2,7 +2,7 @@
 // "Play the film" runs the shot list of apps/film/Shots.json with its own cameras, in 2.39 to 1.
 import { $, make, button, mark } from './ui.js'
 import { filmLens } from '../../film/lens.js'
-import { shots, aim, key, places, angle, ASPECT, fps, length, title } from '../../film/shots.js'
+import { original, cameras, aim, key, places, ASPECT, fps } from '../../film/shots.js'
 
 const clock = (f) => (f / fps).toFixed(1)
 
@@ -11,6 +11,9 @@ export function filmPanel(app) {
   const lens = filmLens(api.renderer),
     place = places({ model, root: () => flight.subject().root, people: () => app.people.state().people })
   const film = (app.film = { on: false, look: false, shot: 0, frame: 0, focus: 20 })
+  let { shots, length, title } = original
+  film.near = () => shots[film.shot].near ?? .25
+  film.padding = () => film.on ? shots[film.shot].padding ?? .08 : undefined
   let before = null, cutting = false, wall = 0, fresh = true, soft = 20
   // Any camera: a mild version, and gold only in the evening
   const free = { iris: 0.035, fill: 0.55, sun: 1.35, haze: [0.0004, 0.004, 4, 260], glow: [1.5, 0.82, 0.36], grade: {} }
@@ -34,7 +37,7 @@ export function filmPanel(app) {
   film.aim = () => {
     const s = shots[film.shot], t = flight.time()
     cam.aspect = ASPECT
-    cam.near = 0.25
+    cam.near = film.near()
     film.focus = aim(cam, s, t, place)
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
@@ -71,10 +74,11 @@ export function filmPanel(app) {
   film.sees = () => film.on
 
   // ---- start and end
-  function play(n = 0) {
+  function play(n = 0, reel = original) {
     if (film.on) return go(n)
+    selectReel(reel)
     const time = ['day', 'sunset', 'night'].findIndex((id) => $(id).getAttribute('aria-pressed') === 'true')
-    before = { live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.state().people.length }
+    before = { live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.count() }
     if (app.live.on || app.story.on || flight.mode()) app.stop()
     $('sunset').click()
     flight.settings.catapult = shots[0].catapult ?? 2
@@ -101,6 +105,8 @@ export function filmPanel(app) {
     cam.aspect = innerWidth / innerHeight
     cam.up.set(0, 1, 0)
     app.stop()
+    document.querySelector(`#crewCount [data-n="${before.crew}"]`)?.click()
+    selectReel(original)
     cam.updateProjectionMatrix()
     if (before.time !== 1 && before.time >= 0) $(['day', 'sunset', 'night'][before.time]).click()
     if (before.live) app.startLive()
@@ -123,8 +129,38 @@ export function filmPanel(app) {
   $('cineEnd').onclick = end
   $('cinePause').onclick = () => $('pause').click()
   const strip = $('cineShots')
-  strip.append(...shots.map((s, i) => { const b = button('', () => go(i), { title: s.name }); b.style.flexGrow = s.frames; b.append(make('i')); b.setAttribute('aria-label', `Shot ${i + 1}: ${s.name}`); return b }))
-  $('cineTitle').textContent = title
+  const picker = $('anglePick')
+  for (const s of cameras.shots) picker.append(make('option', { value: s.id, textContent: s.name }))
+  picker.onchange = () => {
+    const s = cameras.shots.find(row => row.id === picker.value)
+    $('angleArea').textContent = s
+      ? `${lensLabel(s)} · High detail across the frame + ${Math.round(100 * s.padding)}% on each edge.`
+      : 'High detail inside each camera view, with extra room at the edges.'
+    $('anglePlay').textContent = s ? 'Loop camera' : 'Play angles'
+  }
+  picker.onchange()
+  $('anglePlay').onclick = () => {
+    const one = cameras.shots.find(row => row.id === picker.value)
+    play(0, one ? { title: 'Loop', shots: [{ ...one, from: 0 }], length: one.frames } : cameras)
+  }
+  function lensLabel(s) {
+    return (Array.isArray(s.mm) ? s.mm[0][1] + ' to ' + s.mm.at(-1)[1] : s.mm) + ' mm'
+  }
+  function selectReel(reel) {
+    shots = film.shots = reel.shots
+    title = reel.title
+    length = reel.length
+    film.shot = film.frame = 0
+    $('cineTitle').textContent = title
+    strip.replaceChildren(...shots.map((s, i) => {
+      const b = button('', () => go(i), { title: s.name })
+      b.style.flexGrow = s.frames
+      b.append(make('i'))
+      b.setAttribute('aria-label', `Shot ${i + 1}: ${s.name}`)
+      return b
+    }))
+  }
+  selectReel(original)
   function timeline() {
     const s = shots[film.shot], part = Math.min(1, Math.max(0, (film.frame - s.from) / s.frames))
     ;[...strip.children].forEach((b, i) => (b.firstChild.style.transform = `scaleX(${i < film.shot ? 1 : i > film.shot ? 0 : part})`))
@@ -134,7 +170,7 @@ export function filmPanel(app) {
     $('filmLook').setAttribute('aria-pressed', film.look)
     $('filmLook').textContent = film.look ? 'Film look on' : 'Film look off'
     const s = shots[film.shot]
-    $('cineNow').textContent = `${film.shot + 1}. ${s.name}, ${Array.isArray(s.mm) ? s.mm[0][1] + ' to ' + s.mm.at(-1)[1] : s.mm} mm`
+    $('cineNow').textContent = `${film.shot + 1}. ${s.name}, ${lensLabel(s)}`
     mark([...strip.children], strip.children[film.shot])
   }
   // The controls fade while the film runs and nobody touches anything

@@ -129,12 +129,15 @@ export async function jets(anisotropy){
   settle(all,all.filter(r=>r.lit))
  }
  // Called once per frame, before rendering. pixels is the drawn height.
- function update(cam,pixels){
+ function update(cam,pixels,coverage){
   if(!list.length&&!stale)return
   group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld))
   const k=pixels/(2*Math.tan(cam.fov*D/2))
   for(const r of list){
-   const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?sharpest*GAP:sharpest)
+   // A temporary promotion must not feed back into normal LOD hysteresis.
+   const s=k/Math.max(1,r.at.distanceTo(eye)-8)
+   r.autoNear=s>(r.autoNear?sharpest*GAP:sharpest)
+   const near=r.autoNear||!!coverage?.includes(group,r.at,13,2)
    if(near!==r.near){r.near=near;stale=true}
   }
   if(!stale)return

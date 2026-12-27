@@ -14,6 +14,7 @@ def grade(x,s,k=0):
 if __name__=='__main__':                                                            # python3 grade.py DIR: grade the 16 bit pictures again
     import json,sys
     from pathlib import Path
-    for s in json.loads((Path(__file__).resolve().parent/'Shots.json').read_text())['shots']:
+    book=Path(sys.argv[1])/'Manifest.json'
+    for s in json.loads((book if book.exists() else Path(__file__).resolve().parent/'Shots.json').read_text())['shots']:
         for f in sorted(Path(sys.argv[1]).glob(s['id']+'-*.png')):
             x=(cv2.imread(str(f),-1)[...,::-1].astype('f')/65535)**2*16;cv2.imwrite(str(f.with_suffix('.jpg')),grade(x,s,int(f.stem[-4:])),[1,94])

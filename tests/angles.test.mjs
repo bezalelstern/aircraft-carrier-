@@ -1,0 +1,75 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+
+// The viewer installs its dependencies inside Ocean. Bundle the same imports,
+// including JSON, as the offline viewer does.
+const require = createRequire(new URL('../Ocean/package.json', import.meta.url))
+const { buildSync } = require('esbuild')
+const T = require('three')
+const { outputFiles } = buildSync({
+  absWorkingDir: new URL('../', import.meta.url).pathname,
+  stdin: { contents: "export * from './Ocean/coverage.js'; export * from './apps/film/shots.js'", resolveDir: new URL('../', import.meta.url).pathname },
+  bundle: true, platform: 'node', format: 'cjs', external: ['three'], write: false,
+})
+const mod = { exports: {} }
+new Function('require', 'module', outputFiles[0].text)(require, mod)
+const { createCoverage, cameras, original, places, aim, ASPECT } = mod.exports
+
+test('ten independent cameras, all focus points inside the promoted volume at every frame', () => {
+  assert.equal(original.length, 360)
+  assert.equal(cameras.fps, original.fps)
+  assert.equal(cameras.shots.length, 10)
+  assert.equal(new Set([...original.shots, ...cameras.shots].map(s => s.id)).size, 18)
+  const camera = new T.PerspectiveCamera(36, ASPECT, .25, 22000)
+  const model = new T.Group(), root = new T.Group(), world = new T.Group()
+  model.add(root)
+  model.position.set(-168, .3, 2)
+  model.rotation.set(.023, .015, -.01)
+  root.position.set(221, 20.02, -4.3)
+  const place = places({ model, root: () => root, people: () => ['director', 'officer'].map(k => ({ key: 'launch ' + k, x: 229, z: -13 })) })
+  const coverage = createCoverage()
+  let at = 0
+  for (const s of cameras.shots) {
+    assert.equal(s.from, at)
+    assert.ok(s.padding > 0 && s.padding < .25)
+    for (let k = 0; k < s.frames; k++) {
+      const t = s.start + k / cameras.fps
+      camera.near = s.near ?? .25
+      const focus = aim(camera, s, t, place)
+      camera.updateProjectionMatrix()
+      coverage.update(camera, s.padding)
+      assert.ok(Number.isFinite(focus) && focus > camera.near, s.id)
+      assert.ok(coverage.includes(world, camera.getWorldDirection(new T.Vector3()).multiplyScalar(focus).add(camera.position), 0, 0))
+    }
+    at += s.frames
+  }
+  assert.equal(at, cameras.length)
+})
+
+test('edge overlap, off-screen rejection, moving parents, long lens and clipping planes', () => {
+  const camera = new T.PerspectiveCamera(90, 1, .1, 1200)
+  const coverage = createCoverage().update(camera, .1)
+  const g = new T.Group(), p = new T.Vector3(11, 0, -10)
+  assert.ok(coverage.includes(g, p, 0, 0))
+  p.x = 13
+  assert.ok(coverage.includes(g, p, 1.1, 0))
+  assert.ok(!coverage.includes(g, p, .1, 0))
+  g.position.x = -13
+  g.updateMatrixWorld()
+  assert.ok(coverage.includes(g, p, 0, 0))
+  const batch = new T.Mesh(new T.BoxGeometry(4, 2, 5))
+  batch.position.z = -40
+  assert.ok(coverage.fittings(batch))
+  batch.position.z = 40
+  assert.ok(!coverage.fittings(batch))
+  camera.fov = 3
+  camera.updateProjectionMatrix()
+  coverage.update(camera, .12)
+  assert.ok(coverage.includes(g, p.set(13, 0, -1000), 1, 0))
+  assert.ok(!coverage.includes(g, p.set(13, 0, -1300), 1, 0))
+  assert.ok(!coverage.includes(g, p.set(13, 0, 25), 1, 0))
+  camera.rotateY(Math.PI)
+  coverage.update(camera, .12)
+  assert.ok(coverage.includes(g, p, 1, 0))
+})

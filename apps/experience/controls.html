@@ -268,6 +268,9 @@ body.benching>canvas{width:100vw!important;height:100vh!important;object-fit:con
  <details open><summary>Cinematic</summary><div>
   <div class="row"><button id="filmPlay">Play the film</button><button id="filmLook" aria-pressed="false">Film look off</button></div>
   <small>The film is one launch in eight shots. The film look works with every camera.</small>
+  <div class="field"><span>Camera</span><select id="anglePick" aria-label="Cinematic camera"><option value="all">All ten angles</option></select></div>
+  <small id="angleArea" aria-live="polite"></small>
+  <div class="row"><button id="anglePlay">Play angles</button></div>
  </div></details>
  <details open><summary>On deck</summary><div>
   <div class="field"><span>Aircraft</span><div class="seg" id="sceneDeck" role="group" aria-label="Aircraft on deck"></div></div>

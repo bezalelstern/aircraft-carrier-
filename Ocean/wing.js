@@ -61,12 +61,18 @@ export async function wing(anisotropy){
   stale=true
  }
  // Called once per frame, before rendering. pixels is the drawn height.
- function update(cam,pixels){
+ function update(cam,pixels,coverage){
   follow(group)
   if(!list.length&&!stale)return
   group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld))
   const k=pixels/(2*Math.tan(cam.fov*D/2))
-  for(const r of list){const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?sharpest*GAP:sharpest);if(near!==r.near){r.near=near;stale=true}}
+  for(const r of list){
+   // A temporary promotion must not feed back into normal LOD hysteresis.
+   const s=k/Math.max(1,r.at.distanceTo(eye)-8)
+   r.autoNear=s>(r.autoNear?sharpest*GAP:sharpest)
+   const near=r.autoNear||!!coverage?.includes(group,r.at,18,2)
+   if(near!==r.near){r.near=near;stale=true}
+  }
   if(!stale)return
   stale=false
   for(const kind in kinds){const all=list.filter(r=>r.kind===kind);fill(kinds[kind].near,all.filter(r=>r.near));fill(kinds[kind].light,all.filter(r=>!r.near))}
