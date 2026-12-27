@@ -1,3 +1,4 @@
+const PA_GAIN = .083 * 10 ** (3 / 20) // +3 dB for both banks
 // One island speaker. The two banks already contain horn EQ and reflections.
 import { calls, deckCues } from './sound/pa-events.js'
 
@@ -65,7 +66,7 @@ export function deckPA(ctx, output, bank, random = Math.random, events) {
       if (!playing) play(key)
     } else if (!busy && !cues.size && remaining <= 0 && !playing) play(nextGeneral())
     const fade = Math.min(1, (260 - distance) / 90)
-    gain.gain.setTargetAtTime(.083 * fade / (1 + distance / 95), Math.max(t, free), .16)
+    gain.gain.setTargetAtTime(PA_GAIN * fade / (1 + distance / 95), Math.max(t, free), .16)
     filter.frequency.setTargetAtTime(1050 + 1900 * Math.exp(-distance / 115), t, .16)
     pan.pan.setTargetAtTime(.55 * Math.max(-1, Math.min(1, side)), t, .12)
   }

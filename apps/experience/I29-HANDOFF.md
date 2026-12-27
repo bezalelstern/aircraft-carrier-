@@ -31,9 +31,15 @@ rendered the actual audio bundle with mock scene inputs. No full viewer build, f
 suite, GPU, phone or I27 comparison was verified here. Listening files stay outside the build.
 
 - Operations at 1x, ear (159,21.7,26). Steps, warning at 4 s, lift at 9 s, tractor at 11 s.
-  Peak 0.227, up to 10 world voices before preview gain.
+  Peak 0.229, up to 10 world voices before preview gain.
 - Storm at 1x, ear (183,21.7,0), storm 0.74. Idle jet, runner, deflector up at 5 s
-  and down at 10 s. Peak 0.464, up to 16 world voices before preview gain.
+  and down at 10 s. Peak 0.472, up to 16 world voices before preview gain.
 
 The pump is intentional. Manual lifts warn at motion onset. Thunder range and PA
 words are estimates. No wave-off, foul or clear call until the plan provides reliable events.
+
+## Second mix
+
+Keep both PA banks at +3 dB, thunder at +2 dB and rain at -1.5 dB relative to
+29328cd1. The trims apply to each source before mixing. They do not change the
+master, horn, jet or wind. The peaks above are from this second mix.

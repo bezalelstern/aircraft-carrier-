@@ -1,3 +1,4 @@
+const THUNDER_GAIN = 10 ** (2 / 20) // +2 dB for crack and roll
 // The sky gives a bearing and brightness, but no range. Estimate metres by flash ID.
 export function distance(id) {
   return 700 + ((id * 1583 + 113) % 3301 + 3301) % 3301
@@ -40,7 +41,7 @@ export function thunderSound(world) {
       if (near) parts.push(['crack', .77 * near, .87 + .07 * variant])
       // Delay already elapsed. Zero distance avoids a second propagation delay.
       const w = { dist: 0, muffle: (.016 + .45 * near) * (s.inside ? .28 : 1), pan: id % 2 ? .39 : -.52 }
-      world.hit(parts, w, .15 + .14 * near, at, { send: .08, group: active })
+      world.hit(parts, w, THUNDER_GAIN * (.15 + .14 * near), at, { send: .08, group: active })
     }
   }
   return { frame, quiet }
