@@ -10,6 +10,7 @@ test('documents and Blender files need no browser test', () => {
 test('a small part asks for its own tests and for the general one', () => {
   assert.deepEqual(affected(['apps/experience/story.js']), ['crew', 'deckmap', 'experience', 'story'])
   assert.deepEqual(affected(['tests/lights.py']), ['lights'])
+  assert.deepEqual(affected(['apps/experience/bench/panel.js']), ['bench', 'experience'])
 })
 test('the deck simulation needs no browser on GitHub', () => {
   assert.deepEqual(affected(['apps/deck/draw.js', 'apps/deck/Cycle.json', 'tools/deck-cycle.mjs', 'tests/deckmap.py', 'tests/cycle.test.mjs']), [])
