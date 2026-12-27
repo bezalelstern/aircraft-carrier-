@@ -2,6 +2,7 @@
 import { machinePositions } from '../sound/machines.js'
 import * as THREE from 'three'
 import { $ } from './ui.js'
+import { collectPropulsion } from '../sound/propulsion.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
@@ -30,6 +31,17 @@ export function soundPanel(app) {
       pulling = s ? (['towed', 'pushed'].includes(s.state) ? 'T1' : null) : tow.load()?.tractor?.name,
       driven = tractors.current()
     const sky = env()
+    // Rigged guest aircraft and static/instanced jets use the same spatial mixer.
+    // The main flight remains on flight.hear; its modex is excluded from this bed.
+    const parked = live ? [] : app.parked.list().filter(h => h.craft.root.visible && h.craft !== flight.guest()).map(h => {
+      const p = model.worldToLocal(h.craft.root.getWorldPosition(ear.at))
+      return { id: h.row.spot, type: h.type, x: p.x, y: p.y + h.craft.sink, z: p.z, heading: h.craft.root.rotation.y, spool: h.spool }
+    })
+    const jets = collectPropulsion({
+      rows: fleet.rows(), live, flightId: live?.flight()?.jet,
+      guests: live?.guests() || [], parked,
+      hidden: spot => app.shownJets.get(spot)?.hidden,
+    })
     audio.world.frame({
       cam: ear.cam,
       right: ear.right,
@@ -42,11 +54,7 @@ export function soundPanel(app) {
       over: audio.over(),
       speed: +$('speed').value * 0.514,
       storm: sky.storm, flash: sky.flash, lightning: sky.lightning, skyTime: app.api.time(),
-      // The two aircraft that wait at catapult 2 with flashing lights have running engines.
-      jets: fleet
-        .rows()
-        .filter((r) => r.active && (live ? r.at.y < 60 && r.spot !== live.flight()?.jet : !app.shownJets.get(r.spot)?.hidden))
-        .map((r) => ({ id: r.spot, x: r.at.x, y: r.at.y, z: r.at.z, heading: r.heading * D })),
+      jets,
       tractors: tractors.list.map((t) => {
         const at = lastTug.get(t.id) || { x: t.x, z: t.z, v: 0 },
           v = dt > 0 ? Math.min(12, Math.hypot(t.x - at.x, t.z - at.z) / dt) : at.v

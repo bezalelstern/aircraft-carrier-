@@ -3,6 +3,7 @@
 // computes the landing: a pilot in gusts, the hook, the wire and the landing officer.
 // The air wing has its own modes: hawk and helo take off (takeoff.js), trap and touch land
 // (touchdown.js).
+import { SALUTE } from './approval.js'
 import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
@@ -456,7 +457,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       rudder: val('rudder'),
       wing_fold: val('fold'),
       roll_m,
-    })
+    }, L ? t - S.t0 + SALUTE : -Infinity)
     // The ship is offset from the ocean origin and moves with the waves.
     // Fade out deck motion as the aircraft leaves the immediate vicinity.
     const free = L
@@ -589,6 +590,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       {
         // The turbofans are silent while another type flies.
         engines: guest ? [{ dry: 0, ab: 0 }, { dry: 0, ab: 0 }] : [E, E],
+        takeoff: mode === 'launch',
         dist: guest ? 1e7 : e.dist,
         angle,
         pan: e.pan,

@@ -6,6 +6,7 @@ import { crewSound } from './footsteps.js'
 import { machineSound } from './machines.js'
 import { chance, createBank } from './bank.js'
 import { clamp, createWorld } from './world.js'
+import { createPropulsion } from './propulsion.js'
 
 const ISLAND = { x: [76, 93], z: [19, 38], top: 47 }
 const HALF_BEAM = 20
@@ -43,7 +44,7 @@ export function createDeck(ctx, out, recordings) {
     bow = voice([['body', 'water', ['lowpass', 900]], ['foam', 'water', ['highpass', 900]]], { reach: 14, fall: 1 }),
     wake = voice([['body', 'water', ['lowpass', 650]], ['foam', 'water', ['highpass', 1200]]], { reach: 15, fall: 1 }),
     fans = voice([['fans', 'fans', ['lowpass', 2200]]], { reach: 9, fall: 1 }),
-    jets = [0, 1, 2].map(() => voice([['idle', 'idle', ['highpass', 160]], ['turbine', 'turbine', ['peaking', 2600, 0.8]], ['exhaust', 'exhaust']], { send: 0.05, reach: 15, fall: 0.72 })),
+    propulsion = createPropulsion(voice),
     tugs = [0, 1, 2].map(() => voice([['engine', 'diesel'], ['load', 'diesel', ['lowpass', 420]], ['tyres', 'exhaust', ['bandpass', 420, 0.6]]], { send: 0.03, reach: 7, fall: 0.95 })),
     starter = voice([['turbine', 'start']], { send: 0.05, reach: 12, fall: 0.8 }),
     track = voice([['slot', 'track', ['lowpass', 2600]], ['hum', 'fans', ['lowpass', 500]]], { send: 0.12, reach: 16, fall: 0.7, through: true })
@@ -148,22 +149,8 @@ export function createDeck(ctx, out, recordings) {
     v0.muffle = Math.max(v0.muffle, 0.6)
     fans.set(0.55, v0, { fans: [1] }, at)
 
-    // ---- aircraft that stand with engines running
-    jets.forEach((v, i) => {
-      const j = s.jets[i]
-      if (!j) return v.set(0, v.w ? { ...v.w, cut: false } : { ...here, dist: 200 }, {}, at)
-      const tail = { x: j.x - 6 * Math.cos(j.heading), y: j.y + 2.1, z: j.z + 6 * Math.sin(j.heading) },
-        w = spot(s, tail, s.cut || v.id !== j.id),
-        // 1 in front of the nose, -1 behind the tail
-        nose = ((s.cam.x - tail.x) * Math.cos(j.heading) - (s.cam.z - tail.z) * Math.sin(j.heading)) / Math.max(4, Math.hypot(s.cam.x - tail.x, s.cam.z - tail.z)),
-        front = 0.5 + 0.5 * nose
-      v.id = j.id
-      v.set(0.95 * block(w), w, {
-        idle: [0.62 * (0.55 + 0.45 * front), 0.97 + 0.02 * i],
-        turbine: [0.1 + 0.2 * front, 0.66 + 0.015 * i],
-        exhaust: [0.95 * (1 - 0.72 * front), 1 + 0.03 * i],
-      }, at)
-    })
+    // ---- every nearby aircraft with active propulsion, except the focal flight
+    propulsion.frame(s, spot, block, here, at)
 
     // ---- tractors: the three nearest that run
     const running = s.tractors
@@ -254,7 +241,7 @@ export function createDeck(ctx, out, recordings) {
     state: () => ({
       sounding,
       // How loud each voice wants to be here, for tuning and tests.
-      voices: Object.fromEntries(Object.entries({ wind: wind[0], wires, port: side[0], starboard: side[1], bow, wake, fans, jet1: jets[0], jet2: jets[1], tug1: tugs[0], tug2: tugs[1], starter, track }).map(([k, v]) => [k, +v.want.toFixed(3)])),
-      jets: now?.jets.length || 0, tractors: held.size, over: now?.over || 0 }),
+      voices: Object.fromEntries(Object.entries({ wind: wind[0], wires, port: side[0], starboard: side[1], bow, wake, fans, jet1: propulsion.pool.jet[0], jet2: propulsion.pool.jet[1], tug1: tugs[0], tug2: tugs[1], starter, track }).map(([k, v]) => [k, +v.want.toFixed(3)])),
+      jets: now?.jets.filter(j => j.kind === 'jet').length || 0, propulsion: propulsion.state(), tractors: held.size, over: now?.over || 0 }),
   }
 }

@@ -3,17 +3,21 @@
 export const FLOOR=.7
 export function sharpness(density,apply,start=Math.min(density,1.5)){
  let top=Math.min(density,2),floor=FLOOR
- let ratio=Math.min(start,top),ceiling=top,sum=0,n=0,rest=20
+ let ratio=Math.min(start,top),ceiling=top,sum=0,n=0,rest=20,pinned=false
  const set=r=>{ratio=r;sum=n=0;rest=20;apply(r)}
  apply(ratio)
  return {
   get ratio(){return ratio},
   // Lowest and highest ratio. With equal limits the ratio stays fixed.
   limits(low,high){
+   if(pinned)return
    top=ceiling=Math.min(density,high);floor=Math.min(low,top)
    set(low===high?top:Math.min(top,Math.max(floor,Math.min(density,1.5))))
   },
+  // The benchmark draws at one ratio, whatever the screen and the speed.
+  pin(r){pinned=true;set(r)},
   frame(ms){
+   if(pinned)return
    // Skip the frames after a change, and pauses such as a hidden tab.
    if(rest>0){rest--;return}
    if(!(ms>0)||ms>400)return
