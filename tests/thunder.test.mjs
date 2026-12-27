@@ -11,7 +11,7 @@ function fixture() {
     cancel.done=at+6
     opt.group.add(cancel)
     assert.ok(opt.group.size<=2)
-    log.push({at,parts})
+    log.push({at,parts,g})
   }})
   function tick(t,flash,opt) {
     thunder.frame({skyTime:t, dt:.01, storm:1, lightning:true, rate:1,flash,...opt},t)
@@ -40,5 +40,14 @@ test('a cut, pause, switch or high speed drops waiting thunder',()=>{
     const {tick,log}=fixture()
     for(let i=0;i<1200;i++) tick(i/100,i===4?1:0,i===6?opt:{})
     assert.equal(log.length,0)
+  }
+})
+
+test('only outside thunder gains 2 dB at playback', () => {
+  for (const inside of [false, true]) {
+    const { tick, log } = fixture()
+    for (let i = 0; i < 800; i++) tick(i / 100, i === 400 ? 1 : 0, { inside: inside && i > 400 })
+    const original = .15 + .14 * ((2000 - distance(0)) / 1300)
+    assert.equal(log[0].g, original * (inside ? 1 : 10 ** (2 / 20)))
   }
 })

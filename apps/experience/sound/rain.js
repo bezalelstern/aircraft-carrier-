@@ -1,4 +1,4 @@
-const RAIN_GAIN = 10 ** (-1.5 / 20) // -1.5 dB outside and in the cockpit
+const RAIN_GAIN = 10 ** (-1.5 / 20) // -1.5 dB outside only
 // Same smoothstep as Ocean/weather.js. The listener sits inside the rain.
 export function rainSound(world) {
   const sides = [-1, 1].map(() => world.voice([
@@ -13,7 +13,7 @@ export function rainSound(world) {
     sides.forEach((v, i) => {
       const k = i ? 1 : -1
       const w = { dist: 0, pan: .72 * k, muffle: 1, cut: s.cut || !amount }
-      v.set(amount * RAIN_GAIN, w, {
+      v.set(amount * (cabin ? 1 : RAIN_GAIN), w, {
         deck: [cabin ? 0 : .57 - .21 * edge, .91 + k * .042],
         sea: [cabin ? 0 : .44 + .28 * edge, 1 + k * .026],
         near: [cabin ? 0 : .68 * amount, .94 + k * .086],

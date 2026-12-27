@@ -41,7 +41,7 @@ export function thunderSound(world) {
       if (near) parts.push(['crack', .77 * near, .87 + .07 * variant])
       // Delay already elapsed. Zero distance avoids a second propagation delay.
       const w = { dist: 0, muffle: (.016 + .45 * near) * (s.inside ? .28 : 1), pan: id % 2 ? .39 : -.52 }
-      world.hit(parts, w, THUNDER_GAIN * (.15 + .14 * near), at, { send: .08, group: active })
+      world.hit(parts, w, (s.inside ? 1 : THUNDER_GAIN) * (.15 + .14 * near), at, { send: .08, group: active })
     }
   }
   return { frame, quiet }

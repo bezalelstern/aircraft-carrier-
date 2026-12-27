@@ -14,6 +14,7 @@ test('rain follows drawn amount and switches to the canopy', () => {
   assert.ok(Math.abs(level-.5 * 10 ** (-1.5 / 20))<1e-6)
   assert.ok(mix.deck[0] && mix.sea[0] && mix.near[0] && !mix.glass[0])
   frame({...s,storm:1,inside:true},0)
+  assert.equal(level,1)
   assert.ok(mix.glass[0] && !mix.deck[0] && !mix.sea[0] && !mix.near[0])
   for (const opt of [{paused:true},{rate:8},{rate:16}]) {
     frame({...s,storm:1,...opt},0)

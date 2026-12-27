@@ -26,7 +26,7 @@ points and sound/recordings/SOURCES.md for credits. Leave the PR in draft until 
 
 ## Evidence
 
-15 focused Node tests passed in a partial checkout. Chromium OfflineAudioContext
+16 focused Node tests passed in a partial checkout. Chromium OfflineAudioContext
 rendered the actual audio bundle with mock scene inputs. No full viewer build, full
 suite, GPU, phone or I27 comparison was verified here. Listening files stay outside the build.
 
@@ -40,6 +40,6 @@ words are estimates. No wave-off, foul or clear call until the plan provides rel
 
 ## Second mix
 
-Keep both PA banks at +3 dB, thunder at +2 dB and rain at -1.5 dB relative to
+Outside only, keep both PA banks at +3 dB, thunder at +2 dB and rain at -1.5 dB relative to
 29328cd1. The trims apply to each source before mixing. They do not change the
-master, horn, jet or wind. The peaks above are from this second mix.
+master, cockpit, horn, jet or wind. The peaks above are from this second mix.
