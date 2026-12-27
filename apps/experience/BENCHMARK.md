@@ -12,9 +12,13 @@ Nine scenarios on medium, the whole ship, flight deck and launch also on light a
 - `?bench` also reports the load time.
 - Closing the report reloads the page. The saved quality choice is not changed.
 
-## Find the limit
+## Full experiments
 
-**Find the limit** beside the button, or `?bench=limit`, takes about three minutes. The flight deck, the launch and the night run as they are and then with one thing taken away: three quarters of the pixels, the lens effects, the sea reflection, the shadows, the aircraft and people. **GPU saved** is the graphics card time that each one gave back. The parts overlap, so the savings do not add up. Not yet covered by a test.
+**Full experiments** beside the button, or `?bench=limit`, takes about ten minutes. The flight deck, the launch and the night each run as they are and then with one thing changed (`bench/scenarios.js`, `Ocean/experiments.js`): four picture sizes, Light and High, lens, sea reflection, sun shadows, shadow edges, surrounding light, texture filtering, materials, sea, sky, ship, aircraft, people, lamps, time standing still, one combination, and as it is again. **GPU saved** is the graphics card time against the first run of the scene. The last run shows the noise. The parts overlap, so the savings do not add up.
+
+The report offers **Test without antialiasing**: the page reloads and runs the three scenes as they are. Compare its GPU time with the first report.
+
+Not yet covered by a test.
 
 Address options for tests: `warm=` and `secs=` seconds, `only=ship,film`, `size=640x360`, `levels=medium`, `frames=1`.
 

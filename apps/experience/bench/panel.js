@@ -2,7 +2,7 @@
 // normal drawing loop, times them and shows a report. See apps/experience/BENCHMARK.md.
 import versions from '../../../config/versions.json'
 import { $, make, button } from '../panels/ui.js'
-import { reset, plan, limitPlan } from './scenarios.js'
+import { reset, plan, limitPlan, noaaPlan } from './scenarios.js'
 import { summary, software, drift } from './stats.js'
 
 const SIZE = [1920, 1080],
@@ -61,6 +61,14 @@ function probe(renderer) {
       last = ms
       waiting?.(dt / 1000)
     },
+    fail(error) {
+      if (query) {
+        gl.endQuery(ext.TIME_ELAPSED_EXT)
+        gl.deleteQuery(query)
+        query = null
+      }
+      waiting?.(0, error)
+    },
     record() {
       return (samples = { intervals: [], cpu: [], gpu: [], calls: [], triangles: [] })
     },
@@ -70,8 +78,9 @@ function probe(renderer) {
     // Resolves in the frame loop, once done(seconds since the last picture) says yes.
     wait: (done) =>
       new Promise((resolve, reject) => {
-        waiting = (dt) => {
+        waiting = (dt, error) => {
           try {
+            if (error) throw error
             if (done(dt)) (waiting = null), resolve()
           } catch (e) {
             waiting = null
@@ -90,17 +99,17 @@ export function benchPanel(app) {
   let running = false,
     loaded = null
 
-  async function run(limit = false) {
+  async function run(mode) {
     if (running) return
     running = true
     loaded ??= params.has('bench') ? ready() : null
-    const warm = +(params.get('warm') ?? 3),
+    const warm = +(params.get('warm') ?? (mode ? 2 : 3)),
       length = params.has('secs') ? +params.get('secs') : null,
       // Pictures that each part draws at least. The tests ask for fewer.
       least = +(params.get('frames') ?? 3),
       only = params.get('only')?.split(','),
       quality = params.get('levels')?.split(','),
-      runs = (limit ? limitPlan() : plan()).filter((r) => (!only || only.includes(r.id)) && (!quality || quality.includes(r.quality))),
+      runs = (mode === 'limit' ? limitPlan() : mode === 'noaa' ? noaaPlan() : plan()).filter((r) => (!only || only.includes(r.id)) && (!quality || quality.includes(r.quality))),
       random = Math.random,
       // A smaller picture for the tests on computers without a graphics card. The report says so.
       size = params.get('size')?.split('x').map(Number) || SIZE
@@ -141,7 +150,11 @@ export function benchPanel(app) {
       for (let i = 0; i < runs.length; i++) {
         const s = runs[i],
           seconds = length ?? s.seconds ?? 10
-        state.textContent = `Benchmark ${i + 1} of ${runs.length}: ${s.name}, ${s.quality}`
+        state.textContent = `Benchmark ${i + 1} of ${runs.length}: ${s.name}, ${s.quality}. About ${Math.ceil(((runs.length - i) * (warm + (length ?? s.seconds ?? 10) + 1)) / 60)} min left`
+        const undo = [],
+          restore = () => {
+            while (undo.length) undo.pop()?.()
+          }
         try {
           let samples, tries = 0
           do {
@@ -151,19 +164,22 @@ export function benchPanel(app) {
             Math.random = seeded(1 + i)
             bench.quality(s.quality)
             app.quality = $('quality').value = LENS[s.quality]
-            for (const part of ['mirror', 'shadows', 'crowd']) bench.without(part, false)
-            bench.hold(...(s.off === 'pixels' ? size.map((x) => x / 2) : size), 1)
+            const change = s.change ?? {}
+            bench.hold(...size.map((x) => Math.round(x * (change.scale ?? 1))), 1)
             reset(app)
             await s.setup(app, until)
-            if (s.off === 'lens') app.quality = $('quality').value = 'mobile'
-            if (s.off === 'crowd') click0()
-            bench.without(s.off, true)
+            if (change.lens) app.quality = $('quality').value = change.lens
+            if (change.crew === 0) click0()
+            if (change.lamps) app.lamps.mode('all', change.lamps)
+            if (change.paused) app.api.pause(true)
+            for (const part of change.parts ?? []) undo.push(bench.without(part))
             await play(warm)
             samples = meter.record()
             await play(seconds)
             meter.rest()
             // Times of the graphics card arrive a few pictures later.
             await play(0)
+            restore()
           } while (hidden && ++tries < 3)
           const m = renderer.info.memory
           results.push({
@@ -177,12 +193,13 @@ export function benchPanel(app) {
           console.warn('benchmark', s.id, e)
           errors.push({ id: s.id, quality: s.quality, message: String(e?.message || e) })
           meter.rest()
+        } finally {
+          restore()
         }
       }
     } catch (e) {
       if (e !== STOP) errors.push({ message: String(e?.message || e) })
     } finally {
-      for (const part of ['mirror', 'shadows', 'crowd']) bench.without(part, false)
       Math.random = random
       bench.watch(null)
       renderer.info.autoReset = true
@@ -199,7 +216,7 @@ export function benchPanel(app) {
     return {
       kind: 'ford-benchmark', format: 1, date: new Date().toISOString(), versions,
       graphics: gpu, software: software(gpu), gpuTimer: extra.timer,
-      browser: navigator.userAgent, cores: navigator.hardwareConcurrency ?? null,
+      antialias: gl.getContextAttributes().antialias, browser: navigator.userAgent, cores: navigator.hardwareConcurrency ?? null,
       screen: [screen.width, screen.height], window: [innerWidth, innerHeight], pixelRatio: devicePixelRatio,
       size: extra.size, loadSeconds: loaded, warmSeconds: extra.warm, stopped: extra.stopped,
       drift: drift(results.find((r) => r.id === 'ship' && !r.again && r.quality === 'medium'), results.find((r) => r.again)),
@@ -251,22 +268,33 @@ export function benchPanel(app) {
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 30000)
     }
+    function withoutAA() {
+      try {
+        sessionStorage.setItem('benchNoAA', '1')
+        location.reload()
+      } catch {
+        note.textContent = 'This window cannot keep the choice over a reload.'
+      }
+    }
     box.classList.add('done')
     box.replaceChildren(
       make('h2', { textContent: 'Benchmark, ' + data.versions.experience }),
       make('p', { textContent: `${data.graphics} • ${data.size.join(' × ')}${data.loadSeconds ? ` • loaded in ${data.loadSeconds} s` : ''}` }),
       ...warnings.map((w) => make('p', { className: 'warn', textContent: w })),
       make('div', { className: 'scroll' }, table),
-      make('div', { className: 'row' }, button('Copy report', copy, { id: 'benchCopy' }), button('Download', save), button('Close and reload', () => location.reload()), note),
+      make('div', { className: 'row' }, button('Copy report', copy, { id: 'benchCopy' }), button('Download', save), button('Close and reload', () => location.reload()), data.antialias ? button('Test without antialiasing (reloads, 1 minute)', withoutAA) : null, note),
       area,
     )
   }
 
   $('benchRun').onclick = () => run()
-  $('benchLimit').onclick = () => run(true)
+  $('benchLimit').onclick = () => run('limit')
   // With ?bench the run starts by itself, once the page has finished loading.
   if (params.has('bench')) {
-    const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run(params.get('bench') === 'limit'))
+    const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run(params.get('bench') === 'limit' ? 'limit' : undefined))
+    setTimeout(start)
+  } else if (bench.noaa) {
+    const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run('noaa'))
     setTimeout(start)
   }
 }

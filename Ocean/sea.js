@@ -246,5 +246,5 @@ export function ocean(scene,ship,renderer,params){
  }
  // The benchmark leaves the ship's reflection out, to see what it costs.
  const mirrorOff=off=>{noMirror=off;if(off){const target=gl=>{const before=gl.getRenderTarget(),color=gl.getClearColor(new T.Color()),a=gl.getClearAlpha();gl.setRenderTarget(sea.getRenderTarget());gl.setClearColor(0,0);gl.clear();gl.setRenderTarget(before);gl.setClearColor(color,a)};return target}}
- return Object.assign(advance,{uniforms,gpu,refine,mirrorOff,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
+ return Object.assign(advance,{uniforms,gpu,refine,mirrorOff,water:sea,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
 }

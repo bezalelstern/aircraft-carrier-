@@ -101,18 +101,39 @@ export function plan() {
   return runs
 }
 
-// Find what limits a slow view: the same scenario with one thing taken away at a time.
-export const switches = [
+// Find what limits a slow view: the same scenario with one thing changed at a time.
+// scale: share of the width and height. parts: taken away by Ocean/experiments.js.
+export const experiments = [
   { id: 'base', name: 'as it is' },
-  { id: 'pixels', name: 'a quarter of the pixels' },
-  { id: 'lens', name: 'no lens effects' },
-  { id: 'mirror', name: 'no sea reflection' },
-  { id: 'shadows', name: 'no shadows' },
-  { id: 'crowd', name: 'no aircraft and people' },
+  { id: 'pixels75', name: '75% of the width and height', scale: 0.75 },
+  { id: 'pixels66', name: '66% of the width and height', scale: 2 / 3 },
+  { id: 'pixels50', name: '50% of the width and height', scale: 0.5 },
+  { id: 'pixels35', name: '35% of the width and height', scale: 0.35 },
+  { id: 'light', name: 'Light quality', quality: 'light' },
+  { id: 'high', name: 'High quality', quality: 'high' },
+  { id: 'lens', name: 'no lens effects', lens: 'mobile' },
+  { id: 'mirror', name: 'no sea reflection', parts: ['mirror'] },
+  { id: 'shadows', name: 'no sun shadows', parts: ['shadows'] },
+  { id: 'hard', name: 'hard-edged shadows', parts: ['hardShadows'] },
+  { id: 'environment', name: 'no surrounding light', parts: ['environment'] },
+  { id: 'filtering', name: 'no anisotropic filtering', parts: ['filtering'] },
+  { id: 'lambert', name: 'simple materials, no textures', parts: ['lambert'] },
+  { id: 'flat', name: 'unlit materials, no textures', parts: ['flat'] },
+  { id: 'sea', name: 'no sea', parts: ['sea'] },
+  { id: 'sky', name: 'no sky', parts: ['sky'] },
+  { id: 'ship', name: 'no ship', parts: ['ship'] },
+  { id: 'aircraft', name: 'no aircraft', parts: ['aircraft'] },
+  { id: 'people', name: 'no people', crew: 0 },
+  { id: 'lamps', name: 'no lamps', lamps: 'off' },
+  { id: 'paused', name: 'time stands still', paused: true },
+  { id: 'combined', name: 'combined: 75% size, no sun shadows, simple materials', scale: 0.75, parts: ['shadows', 'lambert'] },
+  { id: 'again', name: 'as it is (again)' },
 ]
-export function limitPlan() {
+export function limitPlan(only = experiments) {
   return ['deck', 'launch', 'night'].flatMap((id) => {
     const s = scenarios.find((x) => x.id === id)
-    return switches.map((w) => ({ ...s, quality: 'medium', seconds: 7, off: w.id, name: `${s.name}: ${w.name}` }))
+    return only.map((w) => ({ ...s, quality: w.quality ?? 'medium', seconds: 5, off: w.id, change: w, name: `${s.name}: ${w.name}` }))
   })
 }
+// The page was loaded without antialiasing: the same three scenes as they are.
+export const noaaPlan = () => limitPlan([{ id: 'noaa', name: 'no antialiasing' }])

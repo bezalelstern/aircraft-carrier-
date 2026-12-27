@@ -2,6 +2,7 @@ import {assets,ready} from './assets.js'
 import {panel,breeze} from "./panel.js"
 import {rain,lightning} from "./weather.js"
 import {spray} from "./spray.js"
+import {experiments} from "./experiments.js"
 import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {carrier,mover,DECK} from './carrier.js'
@@ -20,7 +21,10 @@ import {cameras} from "./cameras.js"
 import * as T from 'three'
 const params=new URLSearchParams(location.search)
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.5,22000)
-const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search.includes("qa")})
+// The benchmark reloads the page once without antialiasing, which cannot change while it runs.
+let noaa=false
+try{noaa=sessionStorage.getItem('benchNoAA')==='1';sessionStorage.removeItem('benchNoAA')}catch{}
+const renderer=new T.WebGLRenderer({antialias:!noaa,preserveDrawingBuffer:location.search.includes("qa")})
 document.body.append(renderer.domElement)
 // Only the ship uses tone mapping. Sky, sea and spray write final colors.
 renderer.toneMapping=T.ACESFilmicToneMapping
@@ -91,6 +95,8 @@ function frame(ms){
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  if(fittings.length){const far=cam.position.length()>models[grade.state.models].fittings;for(const o of fittings)o.visible=!far}
  fleet?.update(cam,tall()*sharp.ratio);squad?.update(cam,tall()*sharp.ratio)
+ // A benchmark experiment that breaks the picture is reported, and the loop goes on.
+ try{
  if(mesh.on)mesh.render(cam)
  else{
   flight?.before(scene)
@@ -100,12 +106,13 @@ function frame(ms){
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
  flight?.finish(t,mesh.on?0:storm)
+ }catch(e){if(!watcher)throw e;renderer.setRenderTarget(null);watcher.fail(e)}
  grade.tick(ms)
  watcher?.end(ms)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
-let shadows,extension,flight,fittings=[]
+let shadows,extension,flight,parts,fittings=[]
 const grade=quality({params,store,info:()=>({fps:params.has('qa')?0:fps,triangles:tally}),apply(kind,name,user){
  if(kind==='models'){for(const f of [fleet,squad])f?.detail(models[name].near);return}
  const s=scenes[name]
@@ -170,13 +177,8 @@ async function start(){
   fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
-  bench:{hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
-   // Takes one part of the picture away, or brings it back.
-   without(part,off){
-    if(part==='mirror')sea.mirrorOff(off)?.(renderer)
-    if(part==='shadows'){sun.castShadow=!off;if(off)sea.uniforms.castOn.value=0;else shadows.redraw()}
-    if(part==='crowd')fleet.group.visible=squad.group.visible=!off
-   }}})
+  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
+   without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')
