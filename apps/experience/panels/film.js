@@ -21,6 +21,8 @@ export function filmPanel(app) {
     if (!film.on || paused || cutting) return
     const s = shots[film.shot], t = flight.time()
     if (t + dt * app.rate < s.end) return
+    // A recording ends where the film would start again
+    if (film.shot + 1 === shots.length && finished) return finished()
     go(film.shot + 1 < shots.length ? film.shot + 1 : 0)
   }
   function go(n, second = shots[n].start) {
@@ -115,6 +117,7 @@ export function filmPanel(app) {
   }
   function end() {
     if (!film.on) return
+    abort?.('The recording was stopped')
     film.on = false
     document.body.classList.remove('filming')
     $('cine').hidden = true
@@ -138,6 +141,76 @@ export function filmPanel(app) {
     paint()
   }
   Object.assign(film, { play, end, go, setLook: look, lens, shots })
+
+  // ---- a video file of the film, recorded from the picture as it plays
+  const TYPES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+  let finished = null, abort = null, taping = null
+  film.record = () => (taping ??= tape().finally(() => (taping = null)))
+  async function tape() {
+    const canvas = api.renderer.domElement, type = window.MediaRecorder && TYPES.find((x) => MediaRecorder.isTypeSupported(x))
+    if (!type || !canvas.captureStream) throw new Error('This browser cannot record video')
+    const bench = api.bench, ratio = bench.ratio(), wide = app.quality === 'mobile' ? 1280 : 1920
+    let rec, wait, stop
+    const hidden = () => document.hidden && abort?.('The recording stops when the page is hidden')
+    try {
+      // The picture gets the size of the film, not of the window
+      bench.hold(wide, wide === 1280 ? 536 : 804, 1)
+      document.body.classList.add('recording')
+      play(0)
+      api.pause(true)
+      const done = new Promise((yes, no) => {
+        abort = (why) => { abort = finished = null; no(new Error(why)) }
+        finished = () => { finished = null; stop = yes; rec.stop() }
+      })
+      // Stopping the film before the recorder exists must not go unnoticed
+      done.catch(() => {})
+      addEventListener('visibilitychange', hidden)
+      await Promise.race([done, new Promise((yes) => (wait = setTimeout(yes, 2000)))])
+      const parts = [], stream = canvas.captureStream(30)
+      rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: wide === 1280 ? 10e6 : 16e6 })
+      rec.ondataavailable = (e) => e.data.size && parts.push(e.data)
+      rec.onstop = () => stop?.({ blob: new Blob(parts, { type: type.split(';')[0] }), name: 'Ford-Film.' + (type.includes('mp4') ? 'mp4' : 'webm') })
+      rec.start(1000)
+      api.play()
+      return await done
+    } finally {
+      clearTimeout(wait)
+      removeEventListener('visibilitychange', hidden)
+      abort = finished = null
+      if (rec && rec.state !== 'inactive') rec.stop()
+      end()
+      document.body.classList.remove('recording')
+      bench.release(ratio)
+    }
+  }
+
+  // The button of this page, and the same order from a page around it (the dashboard)
+  const save = $('filmSave'), note = $('filmNote')
+  let kept = null
+  window.claude?.use?.('downloads').then((d) => d && (save.hidden = false))
+  async function store() {
+    try {
+      await app.store.save({ filename: kept.name, data: kept.blob })
+      kept = null
+      note.textContent = 'Saved'
+    } catch (e) {
+      note.textContent = 'Not saved. Press the button to try again.'
+    }
+    save.textContent = kept ? 'Save film' : 'Download film'
+  }
+  save.onclick = async () => {
+    if (kept) return store()
+    note.textContent = ''
+    try { kept = await film.record() } catch (e) { return void (note.textContent = e.message) }
+    await store()
+  }
+  addEventListener('message', async (e) => {
+    if (e.source !== parent || parent === window || e.data?.ford !== 'record-film') return
+    const tell = (data) => parent.postMessage({ ford: 'film', ...data }, '*')
+    tell({ state: 'recording' })
+    if (taping) return
+    try { tell({ state: 'done', ...(await film.record()) }) } catch (x) { tell({ state: 'failed', why: x.message }) }
+  })
 
   // ---- controls
   $('filmLook').onclick = () => {

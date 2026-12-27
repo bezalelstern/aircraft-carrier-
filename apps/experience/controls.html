@@ -155,6 +155,7 @@ nav,#weather{display:none}
 /* Cinematic mode */
 .filming #ops,.filming nav,.filming #weather,.filming #toggle{display:none!important}
 body.benching>:not(canvas):not(#bench):not(script){display:none!important}
+body.recording>canvas{object-fit:contain;background:#000}
 body.benching>canvas{width:100vw!important;height:100vh!important;object-fit:contain;background:#000;pointer-events:none}
 #bench{position:fixed;inset:0;z-index:50;font:500 13px system-ui;color:#eef4f8}
 #bench .bar{position:absolute;top:12px;left:12px;display:flex;gap:12px;align-items:center;padding:8px 12px;border-radius:10px;background:#0b1620e6}
@@ -267,6 +268,7 @@ body.benching>canvas{width:100vw!important;height:100vh!important;object-fit:con
  </div></details>
  <details open><summary>Cinematic</summary><div>
   <div class="row"><button id="filmPlay">Play the film</button><button id="filmLook" aria-pressed="false">Film look off</button></div>
+  <div class="row" style="margin-top:8px"><button id="filmSave" hidden>Download film</button><small id="filmNote" role="status"></small></div>
   <div class="row" style="margin-top:8px"><button id="goldenHour" aria-pressed="false" aria-controls="goldenSettings">Cinematic Golden Hour</button></div>
   <div id="goldenSettings" hidden></div>
   <small>The film is one launch in eight shots. The film look works with every camera.</small>

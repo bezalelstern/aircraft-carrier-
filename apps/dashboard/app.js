@@ -309,11 +309,54 @@ async function show(host, url) {
   } catch { if (frames.get(host) === mine) standIn(host, url, NO_EMBED) }
 }
 function drop(host) { frames.get(host)?.handle?.remove?.(); frames.delete(host); host.replaceChildren() }
+// ---------------------------------------------------------------- the film as a file
+// The copy of the flight deck records the film on this device, and the dashboard saves it.
+let saver = null, film = null, ordered = null
+const filmButton = h('button', { type: 'button', class: 'link', hidden: true, onclick: () => (film ? keepFilm() : orderFilm()) }, 'Download the film')
+const filmNote = h('span', { role: 'status' })
+function orderFilm() {
+  const host = $('env'), mine = frames.get(host)
+  if (ordered) return
+  if (!mine) return void (filmNote.textContent = ' The flight deck is not ready yet. ')
+  if (!mine.copy) {
+    mine.handle?.remove?.()
+    Object.assign(mine, { handle: null, standIn: true, copy: true })
+    host.replaceChildren(h('iframe', { src: COPY, title: 'Ford Flight Deck Control', allow: 'autoplay; fullscreen; gamepad' }))
+  }
+  filmNote.textContent = ' Loading the flight deck for the recording. '
+  const ask = () => host.querySelector('iframe')?.contentWindow?.postMessage({ ford: 'record-film' }, '*')
+  const since = Date.now()
+  // Ask until the deck answers: it listens once the ship is loaded
+  ordered = setInterval(() => { if (Date.now() - since < 120000) return ask(); endOrder(' The flight deck did not answer. Try again. ') }, 1000)
+  ask()
+}
+function endOrder(text) { clearInterval(ordered); ordered = null; filmNote.textContent = text }
+addEventListener('message', (e) => {
+  if (!ordered || e.data?.ford !== 'film' || e.source !== $('env').querySelector('iframe')?.contentWindow) return
+  if (e.data.state === 'recording') {
+    clearInterval(ordered)
+    ordered = true
+    filmNote.textContent = ' Recording the film, about 20 seconds. Keep this screen open. '
+  } else if (e.data.state === 'done' && e.data.blob instanceof Blob) {
+    film = { blob: e.data.blob, name: e.data.name === 'Ford-Film.mp4' ? 'Ford-Film.mp4' : 'Ford-Film.webm' }
+    endOrder('')
+    keepFilm()
+  } else if (e.data.state === 'failed') endOrder(` ${e.data.why} `)
+})
+async function keepFilm() {
+  try {
+    await saver.save({ filename: film.name, data: film.blob })
+    film = null
+    filmNote.textContent = ' Saved. '
+  } catch { filmNote.textContent = ' Not saved yet. ' }
+  filmButton.textContent = film ? 'Save the film' : 'Download the film'
+}
+
 function drawEnvironment() {
   const e = D.system.get('environment')
   if (!e) return
   const copied = frames.get($('env'))?.copy, behind = copied && e.deck && e.commit && e.deck !== e.commit
-  $('env-note').replaceChildren([e.contents, e.updated && 'updated ' + ago(e.updated)].filter(Boolean).join(' · '), behind ? ' · This copy is one merge behind. ' : '  ', safe(e.url) ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Open in its own window') : '')
+  $('env-note').replaceChildren([e.contents, e.updated && 'updated ' + ago(e.updated)].filter(Boolean).join(' · '), behind ? ' · This copy is one merge behind. ' : '  ', safe(e.url) ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Open in its own window') : '', ' · ', filmButton, filmNote)
   if (screen === 'main') show($('env'), e.url)
 }
 
@@ -587,6 +630,7 @@ async function start() {
   const use = (n) => (self.claude?.use ? self.claude.use(n).catch(() => null) : Promise.resolve(null))
   use('embed').then((e) => { embed = e || null; if (!frames.get($('env'))?.copy) { frames.delete($('env')); drawEnvironment() } if (screen === 'review') { $('review-body').dataset.stamp = ''; drawReview() } })
   use('mcp').then((m) => (mcp = m))
+  use('downloads').then((d) => { saver = d; filmButton.hidden = !d })
   db = await use('db')
   if (!db) return line('The project data is not available in this view')
   const slow = setTimeout(() => line('The project data is slow to answer'), 10000)
