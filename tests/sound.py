@@ -117,6 +117,32 @@ with sync_playwright() as p:
     js("()=>{flightQA.stop()}")
     x2, _ = render(3, '', 'Q.audio.world.world.mix(0,0,false,0,false);Q.audio.world.world.mix=()=>{}')
     assert level(x2, 1) < -80, level(x2, 1)
+    # Five event calls at 48 m. Use short gaps to check each one in isolation.
+    pa = js("""async()=>await (async (audio) => {
+  let phase = 'parked', height = 0
+  const live = {
+    t: 0, ids: () => ['222'], at: () => ({ state: phase, y: height }),
+    rides: () => [{ t0: 14.6, t1: 354.6 }], soon: () => null,
+  }
+  const b = await audio.render(19.8, t => {
+    live.t = t
+    phase = t < .6 ? 'parked' : t < 3 ? 'starting' : t < 3.9 ? 'taxi' :
+      t < 7.1 ? 'power' : t < 9.8 ? 'launch' : t < 10.6 ? 'flight' : 'final'
+    height = t >= 7.8 ? 15 : 0
+    audio.pa.update(48, -.25, false, { live, dt: 1/30 })
+  })
+  const ch = [b.getChannelData(0), b.getChannelData(1)]
+  const levels = [[.6,3.1],[3.9,7],[7.8,10.1],[10.6,13.8],[14.6,19.2]].map(([a,z])=>{
+    let e=0, n=0
+    for(const x of ch) for(let i=Math.round(a*b.sampleRate);i<Math.round(z*b.sampleRate);i++){e+=x[i]*x[i];n++}
+    return 10*Math.log10(e/n+1e-15)
+  })
+  let peak=0
+  for(const x of ch) for(const y of x) peak=Math.max(peak,Math.abs(y))
+  return {levels,peak}
+})(flightQA.audio)""")
+    print('PA', pa)
+    assert 0 < pa['peak'] < .96 and all(-60 < v < -38 for v in pa['levels'])
     assert not errors, errors
     b.close()
     print('PASS')

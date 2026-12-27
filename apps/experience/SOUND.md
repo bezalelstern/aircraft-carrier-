@@ -36,7 +36,7 @@ Added on 26 December 2026. **Waits for approval by ear.** Sources and estimates:
 | --- | --- |
 | Canopy, wing fold, gear, hook, launch bar, flaps, rotor fold, stabilator | The pose of every aircraft that is drawn with moving parts, within 115 m, engines on or off. On the living deck, too |
 | Flying F/A-18F, E-2D, MH-60 | As before, with cuts of real flight for the jet and generated loops for the others |
-| Five loudspeaker calls | Real time: the first after 9 s, then every 53 to 89 s, within 260 m of the island. Silent in the cockpit, on pause and faster than 4x |
+| Five general calls in quiet gaps | Real time: the first after 9 s, then every 53 to 89 s, within 260 m of the island. Silent in the cockpit, on pause and faster than 4x |
 
 - Aircraft that idle on the living deck keep the recordings of I12. Only the one that flies has the new ones.
 - One propeller or rotor is heard at a time.
@@ -85,3 +85,25 @@ python3 tests/sound.py
 ```
 
 It renders fixed scenes and checks that the deck is never silent, that places differ, that a launch rises at least 10 dB, that the stop of the shuttle is heard on time, that nothing clips and that no more than 24 voices play.
+
+## Living Deck calls
+
+Keep one speaker at (85, 35, 19). The original five lines, filter and level stay in place.
+The new bank uses synthetic speech. The words and reflections are estimates. These are
+not official Navy calls. Listen outside, near the island, at 1x.
+
+| Line | Cue in the plan |
+| --- | --- |
+| Now, start engines. | An aircraft enters starting |
+| Stand by to launch aircraft. | Power begins at 1x or 2x |
+| Aircraft away. | The launching aircraft climbs above 2 m |
+| Stand by to recover aircraft. | An aircraft enters final |
+| All hands, stand clear of the aircraft elevator. | Five real seconds before either leg of a planned lift ride |
+
+Start the default day before the first launch to hear the power and departure calls.
+For the first lift, approach the forward starboard lift before T+6008 s.
+An event can interrupt a general line. A lift warning has first choice.
+Drop all other conflicts. Wait at least 60 real seconds before repeating a line.
+Pause, a clock jump, loss of range, the cockpit and speeds above 4x discard missed cues.
+The plan has no explicit wave-off or deck clearance signal. Omit wave-off, foul deck
+and clear deck. Normal use of the landing area would cause false calls.

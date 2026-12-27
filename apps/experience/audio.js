@@ -10,6 +10,7 @@ import turbine from '../../Aircraft/F18F/Viewer/sound/turbine.mp3'
 
 import { deckPA } from './deck-pa.js'
 import announcements from './deck-pa.mp3'
+import eventCalls from './deck-events.mp3'
 import { mechanismMixer } from './actuators.js'
 import actuators from './actuators.mp3'
 import fan from './fan.mp3'
@@ -111,7 +112,7 @@ export function createAudio(button) {
     const jet = jetSound(c, jetOut, { idle: fanBank, turbine: thrustBank, exhaust: thrustBank })
     // Beside the engine volume, so that a parked aircraft is heard when it moves something.
     audio.mechanisms = mechanismMixer(c, pre, travel)
-    audio.pa = deckPA(c, pre, calls)
+    audio.pa = deckPA(c, pre, calls, Math.random, await c.decodeAudioData(eventCalls.buffer.slice(0)))
     audio.engine = {
       ...jet,
       setVolume(v, at) {

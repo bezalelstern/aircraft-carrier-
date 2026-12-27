@@ -53,11 +53,13 @@ export function soundPanel(app) {
       starting: s && s.engines > 0 && s.engines < 1 && s.state === 'starting' ? { x: s.at.x - 2, z: s.at.z + 6, spool: s.engines } : null,
       people: people.places(),
     })
+    const jump = app.jumped
     hearCrafts(dt, paused, live)
     // The loudspeaker of the island: metres forward, up and to starboard.
     const horn = ear.at.set(85, 35, 19).sub(ear.cam),
       far = horn.length()
-    audio.pa.update(far, horn.dot(ear.right) / Math.max(1, far), paused || (!!flight.mode() && director.active === 'pilot'))
+    audio.pa.update(far, horn.dot(ear.right) / Math.max(1, far), paused || document.hidden || (!!flight.mode() && director.active === 'pilot'),
+      { live, dt, rate: app.rate, jump })
   }
 
   // Wing fold, gear, hook, canopy and flaps of every aircraft that is drawn with moving parts.
