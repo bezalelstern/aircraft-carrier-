@@ -1,0 +1,24 @@
+{
+  "id": "I25",
+  "parent": "I23",
+  "track": "integration",
+  "date": "2026-12-26T23:44:41.400778+00:00",
+  "summary": "A benchmark button that times fixed scenes and makes a report",
+  "camera": "Follow",
+  "source": "Snapshots/I25.html",
+  "image": "Frames/I25.jpg",
+  "frame_sha256": "612786e8c6106a13660edb0c5a727d23b1e7aa37584e324a12549d7f6be559b8",
+  "experience": "I25",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S51",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49685128,
+  "sha256": "50f5b5aa4b0dc00b7ef0543adaecf883bf15fbfa4cd437e9cab128992c689deb"
+}

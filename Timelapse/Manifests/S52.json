@@ -1,0 +1,13 @@
+{
+ "id": "S52",
+ "parent": "S51",
+ "track": "sea",
+ "summary": "Flight deck up close: coarse grit, scuffs, weld lines and worn markings. The far view is unchanged",
+ "date": "2026-12-27T00:21:25.246268+00:00",
+ "source": "Snapshots/S52.html",
+ "sha256": "a5aa4ee68420b168b7d985cb95cfef821de616eea06a569bb9a7a5203ebb7c6c",
+ "camera": "Hero",
+ "metrics": {},
+ "image": "Frames/S52Hero.jpg",
+ "frame_sha256": "b3e8088e347912cd0d1304940599dbe809bd1ba4eebf368508ea91b409f1e0c2"
+}

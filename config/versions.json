@@ -1,5 +1,5 @@
 {
-  "experience": "I23",
+  "experience": "I24",
 
   "ship": "F04",
 
@@ -11,7 +11,7 @@
 
   "layout": "D21",
 
-  "seaBaseline": "S51",
+  "seaBaseline": "S52",
 
   "standaloneSimulation": {"ship": "D18", "aircraft": "G05"}
 }

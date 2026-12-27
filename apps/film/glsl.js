@@ -9,6 +9,27 @@ export const optics = `
  float h(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
  float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
  vec3 eyeRay(){vec4 e=unproject*vec4(v*2.-1.,1.,1.);return normalize(e.xyz/e.w);}
+ // Occlude the lens response using the depth of the actual disc.
+ // No screen-fixed ghost when the sun passes a bulkhead or the frame edge.
+ uniform vec4 disc;
+ vec3 solarFlare(){
+  if(disc.w<=0.)return vec3(0.);
+  vec2 ratio=vec2(res.x/res.y,1.),center=disc.xy;
+  float edge=min(min(center.x,1.-center.x),min(center.y,1.-center.y));
+  if(edge<=0.)return vec3(0.);
+  float visible=0.;
+  for(int i=0;i<9;i++){
+   float a=float(i)*2.39996;
+   vec2 q=center+disc.z*sqrt(float(i)/9.)*vec2(cos(a),sin(a))/ratio;
+   visible+=smoothstep(.995,.999,dist(q)/far);
+  }
+  vec2 d=(v-center)*ratio, ghost=(v-(vec2(.5)-.43*(center-.5)))*ratio;
+  float veil=.135*exp(-length(d)*5.2);
+  float streak=.078*exp(-abs(d.y)*190.-abs(d.x)*4.9);
+  float fleck=.020*exp(-dot(ghost,ghost)*490.);
+  return (vec3(1.,.57,.24)*(veil+streak)+vec3(.66,.8,1.)*fleck)
+    *disc.w*smoothstep(0.,.07,edge)*visible/9.;
+ }
  // Haze, thicker near the deck, drifting with the wind, and exhaust between two places
  vec3 air(vec3 c,float z){
   if(haze.x+haze.y+puffTo.w<=0.)return c;
@@ -16,7 +37,7 @@ export const optics = `
   for(int i=0;i<STEPS;i++){vec3 p=at+ray*walk*(float(i)+from);float low=exp(-max(p.y-floorY,0.)/haze.z);vec3 q=p*.16-drift*.16;float d=n(q)*.6+n(q*2.7+4.)*.3+n(q*6.1)*.1;
    fog+=(haze.x+haze.y*low*smoothstep(.36,.78,d))*walk;
    if(puffTo.w>0.&&puff.w>0.){vec3 ab=puffTo.xyz-puff.xyz;float t=clamp(dot(p-puff.xyz,ab)/dot(ab,ab),0.,1.),g=length(p-puff.xyz-ab*t)/(puff.w*(1.+2.2*t));smoke+=exp(-g*g*2.)*smoothstep(.30,.72,n(p*.55-drift*.9)*.65+n(p*1.7-drift*2.)*.35)*puffTo.w*walk*(1.-.55*t);}}
-  return mix(c,glow*(.32+2.4*side),1.-exp(-fog-smoke));}
+  return mix(c,glow*(.32+2.4*side),1.-exp(-fog-smoke))+solarFlare();}
  // Air behind the engines bends the picture, as in the lens of the viewer
  float wave(vec2 p){return n(vec3(p,1.7))-.5;}
  vec2 bend(vec2 uv){if(hot.x<=0.)return uv;vec2 k=vec2(res.x/res.y,1.),p=(uv-hotFrom)*k,d=(hotTo-hotFrom)*k;float s=clamp(dot(p,d)/max(dot(d,d),1e-6),0.,1.),w=hot.y*(.55+1.1*s),r=length(p-d*s)/w;

@@ -1,7 +1,7 @@
 // node --test tests/tools.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { affected, all, lanes } from '../tools/affected.mjs'
+import { affected, all, lanes, SECONDS } from '../tools/affected.mjs'
 import { problems, edited, next, read, onMain } from '../tools/rounds.mjs'
 
 test('documents and Blender files need no browser test', () => {
@@ -10,6 +10,7 @@ test('documents and Blender files need no browser test', () => {
 test('a small part asks for its own tests and for the general one', () => {
   assert.deepEqual(affected(['apps/experience/story.js']), ['crew', 'deckmap', 'experience', 'story'])
   assert.deepEqual(affected(['tests/lights.py']), ['lights'])
+  assert.deepEqual(affected(['apps/experience/bench/panel.js']), ['bench', 'experience'])
 })
 test('the deck simulation needs no browser on GitHub', () => {
   assert.deepEqual(affected(['apps/deck/draw.js', 'apps/deck/Cycle.json', 'tools/deck-cycle.mjs', 'tests/deckmap.py', 'tests/cycle.test.mjs']), [])
@@ -24,7 +25,12 @@ test('tests are shared between machines, each once', () => {
   const l = lanes(all)
   assert.equal(l.length, 4)
   assert.deepEqual(l.join(' ').split(' ').sort(), all)
-  assert.ok(l.some((x) => x.startsWith('lights') && x.split(' ').length < 3), 'the longest test has a machine nearly to itself')
+  // With more tests the longest one cannot keep a machine to itself. What counts is that no machine
+  // runs much longer than the longest test or an even share.
+  const cost = (test) => SECONDS[test] ?? 200,
+    time = (tests) => tests.reduce((sum, test) => sum + cost(test), 0),
+    fair = Math.max(...all.map(cost), time(all) / 4)
+  assert.ok(l.every((x) => time(x.split(' ')) <= 1.25 * fair), 'the tests are shared evenly')
   assert.deepEqual(lanes(['crew']), ['crew'])
   assert.deepEqual(lanes([]), [])
 })

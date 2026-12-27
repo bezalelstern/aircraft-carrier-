@@ -2,34 +2,44 @@ import {assets,ready} from './assets.js'
 import {panel,breeze} from "./panel.js"
 import {rain,lightning} from "./weather.js"
 import {spray} from "./spray.js"
+import {experiments} from "./experiments.js"
 import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
 import {wing} from './wing.js'
 import {daylight} from './daylight.js'
+import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
 import {sunclock} from './sunclock.js'
 import {suncast} from './suncast.js'
 import {shipLights} from './shiplights.js'
 import {lightset,AIRCRAFT} from './lightset.js'
 import {meshView} from './meshview.js'
 import {wetness} from './wet.js'
+import {deckGrit} from './grit.js'
 import {sharpness} from './sharpness.js'
 import {quality,models,scenes} from './quality.js'
 import {cameras} from "./cameras.js"
 import * as T from 'three'
 const params=new URLSearchParams(location.search)
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.5,22000)
-const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search.includes("qa")})
+// The benchmark reloads the page once without antialiasing, which cannot change while it runs.
+let noaa=false
+try{noaa=sessionStorage.getItem('benchNoAA')==='1';sessionStorage.removeItem('benchNoAA')}catch{}
+const renderer=new T.WebGLRenderer({antialias:!noaa,preserveDrawingBuffer:location.search.includes("qa")})
 document.body.append(renderer.domElement)
 // Only the ship uses tone mapping. Sky, sea and spray write final colors.
 renderer.toneMapping=T.ACESFilmicToneMapping
 cam.layers.enable(DECK)
-const size=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+// The benchmark holds the picture at its own size and watches each frame.
+let held=null,watcher=null
+const tall=()=>held?held[1]:innerHeight
+const size=()=>{const [w,h]=held||[innerWidth,innerHeight];cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h,!held)}
 size()
 scene.background=new T.Color(0x9cc9eb)
 const sun=new T.DirectionalLight(0xfff4df,2.1)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
+let grit // the close detail of the deck, see grit.js
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.095
 scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
@@ -43,6 +53,14 @@ let storm={calm:0,storm:1}[params.get('weather')]??breeze
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches
 const first={day:0,night:2}[params.get('time')]??1
 const clock=sunclock(first,still)
+const golden={enabled:false,degrees:3.5,ev:0,
+ set(on){
+  if(on && !this.enabled){this.previous=clock.target;lighting(1,true)}
+  if(!on && this.enabled)lighting(this.previous,true)
+  this.enabled=on
+  shadows?.redraw()
+ }
+}
 function lighting(value,snap=false){
  clock.set(value,snap)
  ;['day','sunset','night'].forEach((id,i)=>document.getElementById(id).setAttribute('aria-pressed',value===i))
@@ -64,7 +82,7 @@ document.getElementById('mesh').onclick=()=>look(true)
 document.getElementById('through').onclick=()=>look(true,!(mesh.on&&mesh.through))
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
- onresize=()=>{size();view(document.querySelector("#camera").value||"Golden")}
+ onresize=()=>{if(held)return;size();view(document.querySelector("#camera").value||"Golden")}
 let fps=0,sparkle=1,store=null
 try{store=params.has('qa')?null:localStorage}catch{}
 // Lights come on by themselves in the evening and in bad weather, as navigation rules
@@ -74,6 +92,7 @@ const sharp=sharpness(params.has('qa')?+params.get('ratio')||1:devicePixelRatio,
 let drawn=0
 function frame(ms){
  drawn++
+ watcher?.begin(ms)
  sharp.frame(ms-last)
  if(ms>last&&ms-last<1000)fps+=(1000/(ms-last)-fps)*(fps?.06:1)
  const elapsed=Math.max(0,(ms-last)*.001),dt=Math.min(.24,elapsed);last=ms
@@ -86,7 +105,9 @@ function frame(ms){
  const near=flight?.tracking()?flight.near():T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  if(fittings.length){const far=cam.position.length()>models[grade.state.models].fittings;for(const o of fittings)o.visible=!far}
- fleet?.update(cam,innerHeight*sharp.ratio);squad?.update(cam,innerHeight*sharp.ratio)
+ fleet?.update(cam,tall()*sharp.ratio);squad?.update(cam,tall()*sharp.ratio)
+ // A benchmark experiment that breaks the picture is reported, and the loop goes on.
+ try{
  if(mesh.on)mesh.render(cam)
  else{
   flight?.before(scene)
@@ -96,14 +117,17 @@ function frame(ms){
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
  flight?.finish(t,mesh.on?0:storm)
+ }catch(e){if(!watcher)throw e;renderer.setRenderTarget(null);watcher.fail(e)}
  grade.tick(ms)
+ watcher?.end(ms)
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
-let shadows,extension,flight,fittings=[]
+let shadows,extension,flight,parts,fittings=[]
 const grade=quality({params,store,info:()=>({fps:params.has('qa')?0:fps,triangles:tally}),apply(kind,name,user){
  if(kind==='models'){for(const f of [fleet,squad])f?.detail(models[name].near);return}
  const s=scenes[name]
+ if(grit)grit.on=s.grit
  sea.refine(s);shadows?.resize(s.shadow);sharp.limits(...s.sharp);sparkle=s.spray
  if(user)lens(s.lens)
 }})
@@ -116,11 +140,13 @@ const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0
 function update(t,dt,elapsed,jump=false){
  storm=weather.advance(dt)
  const hour=clock.advance(elapsed),d=Math.min(1,hour),n=Math.max(0,hour-1),veil=T.MathUtils.smoothstep(storm,.08,.96)
+ const warmth=golden.enabled?sunWeight(storm):0
+ if(golden.enabled)setSun(clock.direction,golden.degrees)
  assets.dusk.value=d;assets.night.value=n;assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
- drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle);air(t,storm,flash)
+ drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall());air(t,storm,flash)
  sea.uniforms.flash.value=flash
- relight(storm,d,n);soak(storm,paused?0:dt,params.has('qa'))
+ relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(3.3-2.9*storm,4.9*(1-veil)+.45*veil,d)+1.5*flash
  scene.environmentIntensity=T.MathUtils.lerp(1.5+.15*storm,1.95-.2*veil,d)+.35*flash
  sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(storm,veil,d)).lerp(moonlight,n)
@@ -129,8 +155,9 @@ function update(t,dt,elapsed,jump=false){
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
  scene.fog.color.lerp(dark,n)
  scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
- const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=innerHeight*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
+ const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
+ light(scene,sun,warmth)
  for(const type of AIRCRAFT){const {on,parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(type==='F18F'?on:parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
  lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
@@ -154,22 +181,27 @@ async function start(){
  fittings=['TieDowns','SafetyNets','Walkways'].map(n=>model.getObjectByName(n)).filter(Boolean)
  grade.begin()
  arrange(deck)
+ // Close detail of the deck. It is left out on Light.
+ grit=deckGrit(model,renderer,sea.uniforms);grit.on=scenes[grade.state.scene].grit
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
  lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
  const again=shadows.redraw;shadows.redraw=()=>{again();lit.redraw()}
- if(extension)flight=await extension({renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
+ if(extension)flight=await extension({golden,renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
   fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:innerHeight*sharp.ratio})})
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
+  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
+   without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
+ if(params.has('qa'))window.gritQA=on=>on===undefined?grit.on:grit.on=on
  if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
  if(params.has("qa"))window.lampQA=lit;window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)

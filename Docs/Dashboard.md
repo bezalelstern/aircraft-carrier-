@@ -63,7 +63,7 @@ Some views, such as the page installed as an app, do not run one artifact inside
 - `kind: "scene"` compares two builds of the viewer, for sea, sound and behaviour. `now` and `old` are `{name, url}`. Build with `node Ocean/experience.mjs`, split with `tools/split-page.mjs` and create a private artifact from the files.
 - `kind: "files"` is for documents and tools. `link` is the pull request.
 
-A round in `models`: `id`, `file`, `bytes`, `triangles`, `draws`, `summary`, `state` (`main`, `review` or `old`), and for aircraft `rig`. `paint` is a second GLB that holds the materials, as for the air wing. The model has `name`, `order`, `kind` (`ship`, `aircraft` or `tractors`) and `rounds`, newest first. A new kind of rig needs code in `apps/dashboard/rigs.js`.
+A round in `models`: `id`, `file`, `bytes`, `triangles`, `draws`, `summary`, `state` (`main`, `review` or `old`), and for aircraft `rig`. `paint` is a second GLB that holds the materials, as for the air wing. The model has `name`, `order`, `kind` (`ship`, `aircraft`, `tractors`, or `page` for a model with a page of its own, as the people in `crew/index.html` from `node Crew/build.mjs`) and `rounds`, newest first. A new kind of rig needs code in `apps/dashboard/rigs.js`.
 
 ## Chains of rounds
 
