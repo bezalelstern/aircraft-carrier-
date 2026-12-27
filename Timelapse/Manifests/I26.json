@@ -1,0 +1,24 @@
+{
+  "id": "I26",
+  "parent": "I24",
+  "track": "integration",
+  "date": "2026-12-27T15:23:45.709869+00:00",
+  "summary": "Walk on the deck in first person",
+  "camera": "Follow",
+  "source": "Snapshots/I26.html",
+  "image": "Frames/I26.jpg",
+  "frame_sha256": "612786e8c6106a13660edb0c5a727d23b1e7aa37584e324a12549d7f6be559b8",
+  "experience": "I26",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49717173,
+  "sha256": "054e3366029dec7136fe803b14c18074ce8aafffc6667f1ecc70b69c3b3e8713"
+}
