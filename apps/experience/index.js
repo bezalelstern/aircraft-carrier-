@@ -1,3 +1,4 @@
+import { arrival } from '../film/arrival.mjs'
 import { SINK } from '../../Ocean/tires.js'
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
@@ -378,6 +379,8 @@ registerExperience(async (api) => {
   // The deck lives from the first moment. The browser tests ask for it by themselves.
   if (!/[?&](qa|bench|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
 
+  const intro = arrival(app)
+
   // dt is already scaled by the replay speed here, as the sea is.
   function tellStory(dt, paused) {
     app.clock += dt
@@ -516,7 +519,7 @@ registerExperience(async (api) => {
       choose('orbit')
     },
     // The camera is final now, and the picture not drawn yet.
-    padding: () => app.film.padding(),
+    padding: () => intro?.active ? .08 : app.film.padding(),
     before: (scene, coverage) => {
       people.draw(api.renderer, cam, env().pixels, env(), coverage)
       jet.burner.before(api.renderer, scene, cam)
@@ -532,6 +535,7 @@ registerExperience(async (api) => {
         THREE.MathUtils.smoothstep(storm, 0.28, 1),
         jet.burner.haze(cam),
       )
+      intro?.painted()
       if (app.capture) {
         app.capture = false
         api.renderer.domElement.toBlob((blob) => {
@@ -595,6 +599,7 @@ registerExperience(async (api) => {
       cam.position.distanceTo(c.target) < 60,
     tick(dt, paused, advanced) {
       app.tick(dt, paused, advanced)
+      intro?.pose()
       if (jet.root.visible) jet.seatView(cam)
     },
   }
