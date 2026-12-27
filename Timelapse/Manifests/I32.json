@@ -1,0 +1,24 @@
+{
+  "id": "I32",
+  "parent": "I26",
+  "track": "integration",
+  "date": "2026-12-27T17:05:24.549599+00:00",
+  "summary": "Lights burn only when they are used: landing area for landings, approach lights that flash, aircraft dark on deck and after the trap",
+  "camera": "Free camera",
+  "source": "Snapshots/I32.html",
+  "image": "Frames/I32.jpg",
+  "frame_sha256": "b97d1e07c5aceae947d2f04af002ec7232ead6f02070cd4a0c730dcdf45af10d",
+  "experience": "I32",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49720236,
+  "sha256": "a8c1d1e4bd2fce1009fb82ec13793925b69edbc89f216a8c6a59df167e6ee212"
+}
