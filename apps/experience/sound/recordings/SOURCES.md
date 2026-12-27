@@ -22,3 +22,4 @@ Checked on 27 December 2026. New cuts are mono at 24 kHz. Times refer to Freesou
 | lift-hoist.mp3 | [Freight elevator by zaphod1984](https://freesound.org/people/zaphod1984/sounds/186731/) | CC0 | 13–21 s, 40–3000 Hz, 480 ms crossfade |
 | lift-drive.mp3 | [Table lift by SoundsofTheMachine](https://freesound.org/people/SoundsofTheMachine/sounds/754342/) | CC0 | 2–6.8 s, 105–3200 Hz, 350 ms crossfade |
 | lift-horn.mp3 | [Crane buzzer by qubodup after AstraPLanetshine](https://freesound.org/people/qubodup/sounds/832414/) | CC0 | 0–0.94 s, 130–2550 Hz, fades |
+| jbd-pump.mp3 | [Scissor lift by kyles](https://freesound.org/people/kyles/sounds/637811/) | CC0 | 30–37 s, 90–2900 Hz, 360 ms crossfade |

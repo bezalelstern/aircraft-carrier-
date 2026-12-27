@@ -115,3 +115,10 @@ The change in height drives a freight lift, table motor and filtered air for cab
 The two ends use steel hits. The horn follows both five-second windows in the ride plan.
 Manual travel has no warning signal before motion. The first blast starts with motion.
 All timbres and levels are estimates. No recording comes from Ford.
+
+## Deflectors
+
+Raise and lower a panel by hand. Listen for a dull stop up and a metal strike down.
+The measured angle drives the electric motor, hinge noise and a separate hydraulic pump.
+The pump is an artistic choice requested by Bezalel. Adjust PUMP in sound/machines.js.
+A normal launch owns its panel. Living Deck owns all four and skips the flight JBD loop and strikes.

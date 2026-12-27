@@ -541,7 +541,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     ]
   }
   const place = (m, s) => model.localToWorld(at(m, s, 0, 0.3))
-  function hear(cam, view, rate) {
+  function hear(cam, view, rate, livePanels = false) {
     const slow = rate < 1
     const { engine, deck, ctx } = audio,
       when = ctx.currentTime,
@@ -637,7 +637,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
         },
         speeds: {
           shuttle: L && t >= S.t0 ? Math.max(0, dv('shut')) : 0,
-          jbd: L ? dv('jbd') : 0,
+          jbd: L && !livePanels ? dv('jbd') : 0,
           // Actual rig travel drives these sounds on a separate bus.
           gear: 0, flaps: 0, fold: 0, hook: 0,
           pay: trapping() && on ? val('vdeck') : 0,
@@ -659,7 +659,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     )
     if (!jump)
       for (const [a, n, p, g, r] of events())
-        if (a > prevT && a <= t)
+        if (a > prevT && a <= t && !(livePanels && p === 'jbd'))
           n === 'slam'
             ? deck.slam(g, when + 0.004, r, inside)
             : deck.hit(n, p, g * (inside ? 0.6 : 1), when + 0.004, r)

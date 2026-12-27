@@ -5,9 +5,18 @@ export function machinePositions(app) {
   const lifts = app.lifts.map(({ part, box }) => ({
     part, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2,
   }))
+  const panels = [1, 2, 3, 4].map(n => {
+    const part = app.machinery.parts['deflector_' + n]
+    const point = part.node.position.clone()
+    app.model.worldToLocal(part.node.getWorldPosition(point))
+    return { n, part, point }
+  })
   return () => lifts.map(({ part, x, z }) => ({
     id: part.id, value: part.value, max: part.max, x, y: 20 - part.value, z,
-  }))
+  })).concat(panels.map(({ n, part, point }) => ({
+    id: part.id, value: part.value, max: part.max, x: point.x, y: point.y, z: point.z,
+    owned: !app.live?.on && ['launch', 'hawk'].includes(app.flight.mode()) && +app.flight.catapult() === n,
+  })))
 }
 
 function platform(world) {
@@ -48,6 +57,27 @@ function platform(world) {
   }
 }
 
+// The Ford drive is electric. Keep the extra pump as a separate creative layer.
+const PUMP = .76
+function panel(world) {
+  const voice = world.voice([['pump', 'pump'], ['motor', 'drive'], ['hinge', 'hoist', ['lowpass', 1100]], ['strain', 'air', ['bandpass', 1100, 3]]],
+    { reach: 12, send: .09 })
+  return (s, p, w, speed, at, hit, last, reset) => {
+    if (reset || p.owned) return voice.set(0, { ...w, cut: true }, {}, at)
+    const up = speed > 0, v = Math.min(1, Math.abs(speed) / 21)
+    const end = speed && (p.value === 0 || p.value === p.max)
+    if (end && up) hit([['stop', .83, .84], ['pipe', .27, .66, .04]], .39)
+    if (end && !up) hit([['blow', 1, .95], ['plate', .61, .74, .018], ['clang', .27, 1.2, .09]], .46)
+    if (speed && (p.before === 0 || p.before === p.max)) hit([['pipe', .32, .85]], .25)
+    voice.set(speed && !end ? .65 + .83 * v : 0, w, {
+      pump: [PUMP * (up ? 1 : .66), (up ? .57 : .48) + .26 * v],
+      motor: [.46, .62 + .37 * v],
+      hinge: [1, .58 + .22 * v],
+      strain: [.32 + .21 * Math.cos(p.value * 1.6), .61 + .18 * v],
+    }, at)
+  }
+}
+
 export function machineSound(world, spot) {
   const rows = new Map(), hits = new Set()
   let last, deck
@@ -63,7 +93,7 @@ export function machineSound(world, spot) {
       (live && (live.t < last || live.t - last > dt + .01))
     if (skip) quiet()
     for (const p of s.machines || []) {
-      if (!rows.has(p.id)) rows.set(p.id, { sound: platform(world) })
+      if (!rows.has(p.id)) rows.set(p.id, { sound: p.id.startsWith('lift_') ? platform(world) : panel(world) })
       const row = rows.get(p.id), w = spot(s, p)
       const hit = (parts, gain) => world.hit(parts, w, gain, at, { send: .22, group: hits })
       const before = row.before

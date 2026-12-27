@@ -212,7 +212,7 @@ export function livePanel(app) {
       if (f && app.rate <= 4) {
         if (paused) audio.reset()
         audio.engine.setVolume(paused ? 0 : 0.52)
-        if (!paused) flight.hear(cam, director.active, app.rate)
+        if (!paused) flight.hear(cam, director.active, app.rate, true)
       } else {
         audio.engine.setVolume(0)
         flight.hush(cam)

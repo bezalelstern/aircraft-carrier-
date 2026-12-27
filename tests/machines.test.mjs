@@ -40,3 +40,15 @@ test('manual lift starts from motion and a seek cancels its warning', () => {
   assert.deepEqual(sounds,[['horn',.1]])
   assert.equal(gains[2][0],0)
 })
+
+test('a flight owns its panel only. Pause and seeks do not make impacts', () => {
+  for (const owned of [false,true]) {
+    const { tick, gains, sounds } = fixture('deflector_2',50)
+    ;[0,10,25,50,50,37,0].forEach((x,i) => tick(i/10,x,{owned}))
+    tick(.7,50,{paused:true})
+    tick(.8,50)
+    tick(.9,0,{jump:true})
+    assert.deepEqual(sounds.map(([k]) => k), owned ? [] : ['pipe','stop','pipe','blow'])
+    assert.equal(gains.some(([g]) => g > 0), !owned)
+  }
+})
