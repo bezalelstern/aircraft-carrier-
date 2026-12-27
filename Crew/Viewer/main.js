@@ -13,7 +13,7 @@ import tint from '../Web/Crew-C01-Tint.webp'
 
 const $ = s => document.querySelector(s), qa = new URLSearchParams(location.search).has('qa')
 const picture = async b => { const i = new Image(); i.src = URL.createObjectURL(new Blob([b], { type: 'image/webp' })); await i.decode(); return i }
-const NAMES = { wait: 'Wait', arms: 'Arms folded', hips: 'Hands on hips', talk: 'Talk', walk: 'Walk', jog: 'Jog', kneel: 'Kneel and work', brace: 'Brace', come: 'Come ahead', turnL: 'Turn left', turnR: 'Turn right', stop: 'Stop', tension: 'Tension', thumb: 'Thumbs up', salute: 'Salute', launch: 'Launch' }
+const NAMES = { idle: 'Stand', wait: 'Wait', wait2: 'Wait, other way', shift: 'Shift weight', arms: 'Arms folded', hips: 'Hands on hips', talk: 'Talk', walk: 'Walk', jog: 'Jog', kneel: 'Kneel and work', brace: 'Brace', come: 'Come ahead', turnL: 'Turn left', turnR: 'Turn right', stop: 'Stop', tension: 'Tension', tensionR: 'Tension, mirrored', thumb: 'Thumbs up', salute: 'Salute', launch: 'Launch', launchR: 'Launch, mirrored' }
 const lit = c => (wands && info.clips[c + 'W'] ? c + 'W' : c); let wands = false, night = false
 const renderer = new T.WebGLRenderer({ canvas: $('#c'), antialias: true, preserveDrawingBuffer: qa })
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95
