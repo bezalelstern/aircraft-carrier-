@@ -14,7 +14,7 @@ Round I07, 24 December 2026. The first night mode had a guessed layout. This ver
 | --- | --- |
 | Landing area edge lights 16.67 m from the center line. That is half the length of an arresting wire | 12 m, on the painted edge |
 | Landing lights visible from everywhere | They point aft. From ahead they are dark, as in the video |
-| Warm light in all windows | All windows are dark. Until round I32 primary flight control glowed blue-violet, as in photo [3]. Bezalel asked to remove it |
+| Warm light in all windows | Primary flight control glows a faint blue-violet, weaker than in photo [3]. Since round I32 the other island windows are a dim yellow, a choice by Bezalel: on the real ship the bridge is dark |
 | One red masthead light | White masthead light, red and green side lights, white stern light |
 | No light fell on the deck | Amber and blue floodlights with shadows from the island |
 

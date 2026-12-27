@@ -34,7 +34,7 @@ Since round I32 the same rules hold in the free flight, the deck story and on th
 - See the approach light flash: Fly, Land, Wave off. The hook goes up about 6 s later. Or Aircraft, take control, choose an approach light and move the hook.
 - The strobes of the F/A-18F during a night landing are deduced from its master switch.
 - The lamps of the E-2D approach light are added to the scene, under the nose. Their exact place is an estimate.
-- The blue-violet glow behind the windows of primary flight control is gone, at Bezalel's request. A photo of the ship (DVIDS 9559710) does show it.
+- Windows of the island: primary flight control has a faint blue-violet glow, as in a photo of the ship (DVIDS 9559710) but much weaker, and the other rooms a dim yellow. Both are set by eye at Bezalel's request. On the real ship the bridge is dark at night.
 
 Sources: [1] Flight deck manual NAVAIR 00-80T-120, read in [extracts](https://doksi.net/en/get.php?lid=34085). [2] F/A-18E/F flight manual, [search extracts](https://www.scribd.com/document/487987436/). [3] C-2 and E-2 manual, [search extracts](https://www.scribd.com/document/777470587/C2E2FlightManual), and a [modeler forum](https://forum.finescale.com/t/e-2c-hawkeye-detail-questions/139916) for the place of the lamps. All lights with sources, also those that are still missing: project document `claude/lights-when-lit.md`.
 

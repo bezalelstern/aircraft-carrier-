@@ -591,6 +591,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       {
         // The turbofans are silent while another type flies.
         engines: guest ? [{ dry: 0, ab: 0 }, { dry: 0, ab: 0 }] : [E, E],
+        takeoff: mode === 'launch',
         dist: guest ? 1e7 : e.dist,
         angle,
         pan: e.pan,
