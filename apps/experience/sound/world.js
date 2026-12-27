@@ -146,7 +146,7 @@ export function createWorld(ctx, out, bank) {
         v.quiet = g ? 0 : v.quiet + 1
         v.plug(v.quiet < 40)
       })
-      return order.filter((v) => v.on && v.want > 0.0012).length
+      return order.slice(0, NEAR).filter((v) => v.want > 0.0012).length
     },
   }
 }

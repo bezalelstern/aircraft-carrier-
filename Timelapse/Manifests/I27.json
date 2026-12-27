@@ -1,0 +1,24 @@
+{
+  "id": "I27",
+  "parent": "I26",
+  "track": "integration",
+  "date": "2026-12-27T15:59:07.869694+00:00",
+  "summary": "Engine sounds from every active aircraft on deck",
+  "camera": "Follow",
+  "source": "Snapshots/I27.html",
+  "image": "Frames/I27.jpg",
+  "frame_sha256": "a491eef3c53c740c4747c93defada9b837ecf952e2940df395a7485d6b8a7528",
+  "experience": "I27",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 49720783,
+  "sha256": "46f6ee413a6b342cfb3647c7a7136025416e67f5505ccbeb01f3bc5ff0f717ca"
+}
