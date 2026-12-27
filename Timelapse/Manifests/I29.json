@@ -1,0 +1,24 @@
+{
+  "id": "I29",
+  "parent": "I32",
+  "track": "integration",
+  "date": "2026-12-27T21:51:48.313443+00:00",
+  "summary": "Deck sounds for lifts, deflectors, crew, rain, thunder and loudspeaker calls",
+  "camera": "Free camera",
+  "source": "Snapshots/I29.html",
+  "image": "Frames/I29.jpg",
+  "frame_sha256": "54f258cbc266bfe6d1783213ca7912ee2b691694ad76cdb87818a148ab53b630",
+  "experience": "I29",
+  "ship": "F04",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 50733137,
+  "sha256": "632c1138c9e791994f6550ca9b8e0670d42046ffdc27fec4cfd358e1696a5b4e"
+}
