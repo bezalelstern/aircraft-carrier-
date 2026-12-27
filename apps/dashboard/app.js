@@ -312,7 +312,7 @@ function drop(host) { frames.get(host)?.handle?.remove?.(); frames.delete(host);
 // ---------------------------------------------------------------- the film as a file
 // The copy of the flight deck records the film on this device, and the dashboard saves it.
 let saver = null, film = null, ordered = null
-const filmButton = h('button', { type: 'button', class: 'link', hidden: true, onclick: () => (film ? keepFilm() : orderFilm()) }, 'Download the film')
+const filmButton = h('button', { type: 'button', class: 'go', hidden: true, style: 'display:block;width:100%;margin-top:8px;min-height:44px;font-size:16px', onclick: () => (film ? keepFilm() : orderFilm()) }, 'Download the film')
 const filmNote = h('span', { role: 'status' })
 function orderFilm() {
   const host = $('env'), mine = frames.get(host)
