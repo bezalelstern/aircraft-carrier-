@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {parseModel,DECK} from './carrier.js'
+import {parkedCrew} from './seated.js'
 import file from './aircraft.glb'
 import digits from './assets/numbers.webp'
 import placement from './placement.json' with {type:'json'}
@@ -79,6 +80,8 @@ export async function jets(anisotropy){
   }
  })
  for(const m of sets.catapult)m.castShadow=true
+ const nearCrew=parkedCrew(shadow.instanceMatrix.count,false),farCrew=parkedCrew(shadow.instanceMatrix.count,true)
+ for(const mesh of [nearCrew,farCrew]){mesh.layers.set(DECK);group.add(mesh)}
  const feet=shades(37*4);group.add(feet)
  let sharpest=32 // pixels per metre
  let list=[],all=[],over=new Map(),stale=true
@@ -139,6 +142,13 @@ export async function jets(anisotropy){
   }
   if(!stale)return
   stale=false
+  // Use the final list so the rigged jet never gets a second set of occupants.
+  nearCrew.count=farCrew.count=0
+  for(const r of list){
+   const crew=r.near||r.spread?nearCrew:farCrew
+   crew.setMatrixAt(crew.count++,r.matrix)
+  }
+  nearCrew.instanceMatrix.needsUpdate=farCrew.instanceMatrix.needsUpdate=true
   const parked=list.filter(r=>!r.spread)
   fill(sets.medium,parked.filter(r=>r.near));fill(sets.light,parked.filter(r=>!r.near))
  }

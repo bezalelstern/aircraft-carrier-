@@ -4,6 +4,7 @@ import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import ship from './carrier.glb'
 import gear from './equipment.glb'
+import {driver} from './seated.js'
 import {DECK} from './layers.js'
 export {DECK}
 const deckOnly=/^(FlightDeck|Catapults|ArrestingGear|BlastDeflectors|TieDowns|JBD_|Shuttle_)/
@@ -33,10 +34,12 @@ export async function carrier(renderer){
 // Parked tractors are drawn as instances and merged meshes. One that has to move
 // (driven by the user, or standing on a lift) is taken out and drawn on its own.
 function equipment(scene,anisotropy){
- scene.updateMatrixWorld(true)
  const group=new T.Group(),parked=new T.Group(),loose=new Map()
  group.name='Equipment';group.add(parked)
  const all=scene.getObjectByName('CVN78_Equipment').children
+ // Board before batching. Released vehicles and hangar copies inherit the same seat.
+ for(const t of all)t.add(driver())
+ scene.updateMatrixWorld(true)
  const dress=o=>{finish(o,anisotropy);o.castShadow=true;o.layers.set(DECK)}
  // Shared instance geometry stays; merged meshes and shade patches are freed.
  function drop(o){
@@ -50,8 +53,10 @@ function equipment(scene,anisotropy){
   const list=all.filter(t=>!loose.has(t.name)),shapes=new Map(),single=new Map()
   for(const t of list)t.traverse(o=>{if(o.isMesh)shapes.set(o.geometry,[...shapes.get(o.geometry)||[],o])})
   for(const [geometry,meshes] of shapes){
-   if(meshes.length<2){const m=meshes[0].material;single.set(m,[...single.get(m)||[],meshes[0]]);continue}
+   // plain() drops vertex colours. Keep the last seated driver instanced too.
+   if(meshes.length<2&&!geometry.attributes.color){const m=meshes[0].material;single.set(m,[...single.get(m)||[],meshes[0]]);continue}
    const mesh=new T.InstancedMesh(geometry,meshes[0].material,meshes.length)
+   if(meshes[0].name==='TractorDriver')mesh.name='ParkedDrivers'
    meshes.forEach((o,i)=>mesh.setMatrixAt(i,o.matrixWorld))
    mesh.computeBoundingSphere();mesh.userData.shared=true;parked.add(mesh)
   }

@@ -587,6 +587,9 @@ registerExperience(async (api) => {
       app.film.on ||
       ((flight.mode() || story.on || app.live.on) && app.view !== 'orbit') ||
       cam.position.distanceTo(c.target) < 60,
-    tick,
+    tick(dt, paused, advanced) {
+      tick(dt, paused, advanced)
+      if (jet.root.visible) jet.seatView(cam)
+    },
   }
 })

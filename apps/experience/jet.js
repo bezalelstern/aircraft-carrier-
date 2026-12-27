@@ -5,6 +5,7 @@ import { parseModel, DECK } from '../../Ocean/carrier.js'
 import { createBurner } from './burner.js'
 import { lamps } from '../../Ocean/lamps.js'
 import { pressed } from '../../Ocean/tires.js'
+import { board } from '../../Ocean/seated.js'
 import active from 'active-jet'
 import rig from '../../Aircraft/F18F/Web/F18F-rig.json'
 
@@ -60,6 +61,8 @@ export async function createJet(model, badge, blockers) {
       o.castShadow = false
     }
   })
+
+  const seatView = board(jet)
 
   // The number of the aircraft that this model stands in for.
   const number = badge(paint)
@@ -281,5 +284,5 @@ export async function createJet(model, badge, blockers) {
 
   const wheels = ['F18_MLG_L_Wheel', 'F18_MLG_R_Wheel', 'F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'].map((n) => node[n])
   if (wheels.some((w) => !w)) throw Error('Missing wheel binding on the active jet')
-  return { get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  return { seatView, get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }
