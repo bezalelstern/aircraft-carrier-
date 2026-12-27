@@ -4,7 +4,7 @@ import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import ship from './carrier.glb'
 import gear from './equipment.glb'
-import {driver} from './seated.js'
+import {driver,prepareSeats} from './seated.js'
 import {DECK} from './layers.js'
 export {DECK}
 const deckOnly=/^(FlightDeck|Catapults|ArrestingGear|BlastDeflectors|TieDowns|JBD_|Shuttle_)/
@@ -18,7 +18,7 @@ function finish(o,anisotropy){
 }
 export async function carrier(renderer){
  const anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- const root=await parseModel(ship)
+ const [root]=await Promise.all([parseModel(ship),prepareSeats(parseModel)])
  for(const name of ['Hull','Underwater','FlightDeck'])if(!root.getObjectByName(name))throw Error('The ship file has no '+name)
  root.traverse(o=>{
   if(!o.isMesh)return
@@ -53,8 +53,8 @@ function equipment(scene,anisotropy){
   const list=all.filter(t=>!loose.has(t.name)),shapes=new Map(),single=new Map()
   for(const t of list)t.traverse(o=>{if(o.isMesh)shapes.set(o.geometry,[...shapes.get(o.geometry)||[],o])})
   for(const [geometry,meshes] of shapes){
-   // plain() drops vertex colours. Keep the last seated driver instanced too.
-   if(meshes.length<2&&!geometry.attributes.color){const m=meshes[0].material;single.set(m,[...single.get(m)||[],meshes[0]]);continue}
+   // plain() drops the C01 bind coordinates. Keep the last seated driver instanced too.
+   if(meshes.length<2&&!geometry.attributes.seatedRest){const m=meshes[0].material;single.set(m,[...single.get(m)||[],meshes[0]]);continue}
    const mesh=new T.InstancedMesh(geometry,meshes[0].material,meshes.length)
    if(meshes[0].name==='TractorDriver')mesh.name='ParkedDrivers'
    meshes.forEach((o,i)=>mesh.setMatrixAt(i,o.matrixWorld))

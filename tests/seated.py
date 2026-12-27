@@ -38,18 +38,48 @@ with sync_playwright() as play:
       free.updateWorldMatrix(true,true)
       check(seat.matrixWorld.equals(free.matrixWorld) && free.position.y === t.home.y-.5, 'moving driver')
       for (const other of tractors.list.slice(1,-1)) tractors.select(other.id)
-      check(parked().count === 1 && parked().geometry.attributes.color, 'last parked driver')
+      check(parked().count === 1 && parked().geometry.attributes.seatedRest, 'last parked driver')
       tractors.reset(true)
       check(parked().count === n && api.gear.loose.size === 0, 'reset')
       q.start('launch')
-      q.seek(5)
+      const part = name => jet.root.getObjectByName(name)
+      const signal = q.app.flight.solve('launch').sum.t0 - 4.6
+      const body = part('PilotBody').geometry.attributes
+      check(parked().material.map === part('PilotBody').material.map && body.seatedRest, 'C01 textures and bind data')
+      function hands() {
+        const h=[-Infinity,-Infinity]
+        for (let i=0; i<body.position.count; i++) {
+          const x=body.seatedRest.getX(i)
+          if (Math.abs(x) > .445) {
+            const side=x>0?0:1
+            h[side]=Math.max(h[side],body.position.getY(i))
+          }
+        }
+        return h
+      }
+      q.seek(signal-1.5)
+      const idle=hands()
+      q.seek(signal+.18)
+      const raised=hands()
+      check(raised[0]>3.08 && raised[0]-idle[0]>.35 && raised[1]===idle[1], 'left hand rises alone '+[idle,raised])
+      check(part('PilotHelmet').rotation.z<-.22,'pilot nod')
+      q.seek(signal+2)
+      check(String(hands())===String(idle) && !part('PilotHelmet').rotation.z,'return to controls')
+      q.seek(signal+.18)
+      check(String(hands())===String(raised),'rewind')
+
       q.choose('pilot')
       check(count() === normal-1, 'replaced aircraft')
-      const part = name => jet.root.getObjectByName(name)
       check(!part('PilotHelmet').visible && part('PilotBody').visible && part('WeaponsOfficer').visible, 'cockpit view')
       q.choose('side')
       count()
       check(part('PilotHelmet').visible, 'helmet did not return')
+      q.stop()
+      q.story()
+      for(let i=0; i<5000 && q.tell.state().state!=='launching'; i++) q.tell.step(.1)
+      check(q.tell.state().state==='launching','story reached launch')
+      for(let i=0; i<400 && q.app.flight.time()<signal+.16; i++) q.tell.step(.05)
+      check(hands()[0]>3.08 && part('PilotHelmet').rotation.z<-.22,'story approval')
       q.stop()
       document.querySelector('[data-deck=parked]').click()
       check(count() === 34, 'full layout')
@@ -58,8 +88,13 @@ with sync_playwright() as play:
       q.startLive()
       count()
       check(q.live.on, 'living deck')
+      const launch=q.live.flights().find(f=>f.cat && f.jet!=='600')
+      q.live.go(launch.fire-4.6+.18)
+      check(q.live.flight()?.key==='launch' && hands()[0]>3.08 && part('PilotHelmet').rotation.z<-.22, 'live approval')
+      q.live.go(launch.fire-.8)
+      check(String(hands())===String(idle),'live return to controls')
       let doubles = 0
-      model.traverse(o => { if (o.name === 'WeaponsOfficer' && o !== part('WeaponsOfficer')) doubles++ })
+      model.traverse(o => { if (o.name === 'SeatedAircrew') doubles++ })
       check(doubles > 0, 'missing rear crew in doubles')
       return { drivers:n, doubles, normal }
     }""")

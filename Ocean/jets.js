@@ -138,6 +138,9 @@ export async function jets(anisotropy){
   const k=pixels/(2*Math.tan(cam.fov*D/2))
   for(const r of list){
    const s=k/Math.max(1,r.at.distanceTo(eye)-8),near=s>(r.near?sharpest*GAP:sharpest)
+   // Keep the full C01 kit for close views, including the light airframe setting.
+   const detail=s>(r.detail?100:125)
+   if(detail!==r.detail){r.detail=detail;stale=true}
    if(near!==r.near){r.near=near;stale=true}
   }
   if(!stale)return
@@ -145,7 +148,7 @@ export async function jets(anisotropy){
   // Use the final list so the rigged jet never gets a second set of occupants.
   nearCrew.count=farCrew.count=0
   for(const r of list){
-   const crew=r.near||r.spread?nearCrew:farCrew
+   const crew=r.detail?nearCrew:farCrew
    crew.setMatrixAt(crew.count++,r.matrix)
   }
   nearCrew.instanceMatrix.needsUpdate=farCrew.instanceMatrix.needsUpdate=true

@@ -62,7 +62,7 @@ export async function createJet(model, badge, blockers) {
     }
   })
 
-  const seatView = board(jet)
+  const { view: seatView, signal } = board(root)
 
   // The number of the aircraft that this model stands in for.
   const number = badge(paint)
@@ -113,9 +113,9 @@ export async function createJet(model, badge, blockers) {
     qb = new THREE.Quaternion(),
     spin = V(0, 0, 1)
   let values = {}
-  function pose(p, node = own) {
+  function pose(p, approval = -Infinity, node = own) {
     // What the sound of its mechanisms follows. A double keeps its own.
-    if (node === own) values = p
+    if (node === own) { values = p; signal(approval) }
     for (const n in node) {
       const o = node[n],
         r = rig.nodes[n]
@@ -275,10 +275,11 @@ export async function createJet(model, badge, blockers) {
       if (o.isMesh && o.material === paint) o.material = skin
     })
     top.add(body)
+    board(top, false)
     top.visible = false
     top.traverse((o) => o.layers.set(DECK))
     model.add(top)
-    const other = { root: top, number: set, values: {}, pose: (p) => pose((other.values = p), nodes) }
+    const other = { root: top, number: set, values: {}, pose: (p) => pose((other.values = p), -Infinity, nodes) }
     return other
   }
 
