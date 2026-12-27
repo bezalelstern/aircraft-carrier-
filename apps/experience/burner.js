@@ -174,6 +174,8 @@ z=mvPosition.z;}`,
       m.material.depthTest = !inside
     }
   }
+  // The flame finds its distance by pixel, so it has to know a picture of another size than the window.
+  const sized = (w, h) => plumes.forEach((m) => m.material.uniforms.res.value.set(w, h))
   // For the lens: where hot air bends the view. Null when nothing runs.
   const a = V(),
     b = V()
@@ -193,7 +195,7 @@ z=mvPosition.z;}`,
       amount: clamp(0.3 + 0.45 * dry + 0.5 * lit, 0, 1.2) * (1 - 0.6 * dark),
     }
   }
-  return { set, before, haze, state: () => ({ lit, plumes: plumes.filter((m) => m.visible).length }) }
+  return { set, before, sized, haze, state: () => ({ lit, plumes: plumes.filter((m) => m.visible).length }) }
 }
 
 function soft() {

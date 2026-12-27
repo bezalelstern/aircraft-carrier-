@@ -524,6 +524,7 @@ registerExperience(async (api) => {
     },
     // The camera is final now, and the picture not drawn yet.
     before: (scene) => {
+      app.film.crop()
       people.draw(api.renderer, cam, env().pixels, env())
       jet.burner.before(api.renderer, scene, cam)
       // Cinematic mode draws into its own picture

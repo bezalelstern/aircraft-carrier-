@@ -50,6 +50,17 @@ with sync_playwright() as play:
     page.evaluate("""() => { lightQA(1); shot('Golden', 5); const a = look(); document.getElementById('filmLook').click(); shot('Golden', 5); shot(null, 5); const b = look()
       check(film.look && Math.max(...b.bar) > 5, 'bars in the film look'); check(JSON.stringify(a.mid) !== JSON.stringify(b.mid), 'the look changes nothing')
       document.getElementById('filmLook').click(); shot('Golden', 5); const c = look(); check(Math.abs(c.mid[0] - a.mid[0]) < 2, 'the old picture is not back: ' + a.mid + ' ' + c.mid) }""")
+    # The film look, same as the film: sunset, dark lamps, wide picture, the light and color of a shot. Then everything is back
+    page.evaluate("""() => { const A = flightQA.app, id = (x) => document.getElementById(x), modes = () => Object.values(A.lamps.state).map(s => s.mode).join(), day = () => id('day').getAttribute('aria-pressed') === 'true'
+      lightQA(0); id('filmLook').click(); const old = modes(), aspect = A.cam.aspect; check(!id('filmStyle').hidden, 'no choice of light'); id('lookFilm').click(); lightQA(1); shot('Golden', 5); shot(null, 5); const l = look(), [w, h] = film.lens.size()
+      check(Math.max(...l.bar) < 1, 'no bars: ' + l.bar); check(l.mid[0] > l.mid[2] * 1.3, 'not gold: ' + l.mid); check(Math.abs(w / h - 2.39) < .02, 'size ' + w + ' ' + h)
+      check(!/on|auto/.test(modes()), 'lamps: ' + modes()); check(!A.cam.view?.enabled && A.cam.aspect === aspect, 'the camera is changed')
+      id('lookAny').click(); check(day() && modes() === old, 'not back: ' + modes()); lightQA(0); shot(null, 5); check(Math.max(...look().bar) > 5, 'the bars stay')
+      // A time of day chosen by hand ends it and stays. So does the film itself, and golden hour
+      id('lookFilm').click(); id('night').click(); check(!film.same && film.look && id('night').getAttribute('aria-pressed') === 'true' && modes() === old, 'night by hand')
+      id('day').click(); id('lookFilm').click(); film.play(); film.end(); check(film.same && !/on|auto/.test(modes()), 'the film ends it'); id('lookAny').click(); check(day() && modes() === old, 'not back after the film')
+      id('lookFilm').click(); id('goldenHour').click(); check(!film.same && A.api.golden.enabled, 'golden hour'); id('goldenHour').click(); id('day').click(); lightQA(0)
+      if (film.look) id('filmLook').click(); check(id('filmStyle').hidden && modes() === old, 'the choice stays') }""")
     # An upright phone shows the whole width
     page.set_viewport_size({'width': 390, 'height': 780})
     size = page.evaluate("() => { flightQA.app.film.play(); shot(null); return film.lens.size() }")
