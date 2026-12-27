@@ -4,7 +4,7 @@
 // file fills the minutes between, as a function of time. Numbers only, no renderer.
 //
 //   const hangar = createHangar(map)
-//   hangar.scene(rides, t)   // {jets, tugs, bars}, in ship coordinates. y: metres from the flight deck
+//   hangar.scene(rides, t)   // {jets, tugs}, in ship coordinates. y: metres from the flight deck
 //
 // Places are seen from a lift: u along the ship from its middle, w outboard from the middle line
 // of the ship. An angle of 0 is a nose that points inboard, positive to +u.
@@ -14,8 +14,7 @@ import { BODIES } from './way.js'
 const { sin, cos, atan2, min, max, PI, sign } = Math
 const DEEP = 11, // as the handler counts it
   AXLE = BODIES.F18F.axle, // from the main wheels to the nose wheels
-  BAR = 6, // nose axle to the hook of the tractor
-  HOOK = 2.2, // hook to the middle of the tractor
+  HOOK = 2.2, // nose axle to the middle of the low tractor that holds the nose wheels, see ../experience/dolly.js
   WAIT = { u: 0, w: 2.5, a: 0 }, // a tractor with nothing to do
   TOW = 0.85, // m/s
   SLOW = 0.65, // round the sharp corner, where the tractor has a longer way
@@ -51,12 +50,10 @@ function track(from, pieces) {
 const PLACE = 33.379,
   IN = track({ u: 0, w: PLACE, a: 0 }, [[11.6, 0], [7.33, 1 / 14], [7, 0], [3.66, -1 / 14], [2.1, 0]]),
   AWAY = track(IN.end, [[2.1, 0], [(PI / 2 - IN.end.a) * 4.4, 1 / 4.4], [8.6, 0]])
-// The tractor in front of an aircraft at p that rolls along a bend k.
+// The tractor below the nose of an aircraft at p that rolls along a bend k. It turns with the nose wheels.
 function front(p, k = 0) {
-  const turn = Math.atan(k * AXLE), // the nose wheels, and the bar with them
-    b = p.a + turn,
-    c = p.a + turn * 1.55
-  return { u: p.u + sin(p.a) * AXLE + sin(b) * BAR + sin(c) * HOOK, w: p.w - cos(p.a) * AXLE - cos(b) * BAR - cos(c) * HOOK, a: c }
+  const a = p.a + Math.atan(k * AXLE)
+  return { u: p.u + sin(p.a) * AXLE + sin(a) * HOOK, w: p.w - cos(p.a) * AXLE - cos(a) * HOOK, a }
 }
 const flip = (p) => ({ ...p, u: -p.u, a: -p.a })
 // A tractor that drives by itself along a line, or backs up.
@@ -73,7 +70,7 @@ const part = (t, T) => {
 
 // The steps after the lift is down, in seconds from then.
 const seconds = (way, speed) => way.length / speed + 3,
-  HANDS = 20, // hook or unhook a tow bar, or half a chain gang
+  HANDS = 20, // take the nose wheels, or half a chain gang
   BACK = drive([[WAIT.u, WAIT.w], [0, front({ u: 0, w: PLACE, a: 0 }).w]], true),
   OUT = drive([[0, front({ u: 0, w: PLACE, a: 0 }).w], [WAIT.u, WAIT.w]])
 // How many exchanges a lift has room for below deck. Only beside the forward lift is there
@@ -85,7 +82,7 @@ S.hooked = S.unchained + HANDS
 S.in = S.hooked + seconds(IN, TOW)
 S.push = S.in + 6
 S.out = S.push + seconds(IN, TOW)
-S.loose = S.out + 12
+S.loose = S.out + 12 - 6 / DRIVE // the way out is 6 m longer than with a tow bar, and there is no bar to unhook
 S.clear = S.loose + seconds(OUT, DRIVE)
 S.chained = S.clear + 60
 S.away = S.clear + 25
@@ -102,8 +99,7 @@ export function createHangar(map, { horn = 5, lift: ride = 15 } = {}) {
   const of = (rides, b) => rides.filter((r) => r.lift === b.id).sort((p, q) => p.t0 - q.t0)
   function scene(rides, t) {
     const jets = [],
-      tugs = [],
-      bars = []
+      tugs = []
     let spare = 2
     // Two that stay, between the aft and the forward opening.
     for (const [i, z] of [-5.6, 5.6].entries()) jets.push({ id: SPARE[i], x: 129.6, z, heading: 0, y: -DEEP, state: 'hangar' })
@@ -112,13 +108,11 @@ export function createHangar(map, { horn = 5, lift: ride = 15 } = {}) {
         names = mine.map((r) => r.up),
         name = (n) => names[n] ?? SPARE[spare++]
       const jet = (id, p, state = 'hangar') => jets.push({ id, ...ship(b, p), state }),
-        tug = (key, p) => tugs.push({ id: `${b.i}${key}`, ...ship(b, p) }),
-        // An aircraft with its tractor and the bar between them.
+        tug = (key, p, load) => tugs.push({ id: `${b.i}${key}`, ...ship(b, p), load }), // load: the aircraft it is below
+        // An aircraft with its tractor.
         pair = (id, key, p, bend = 0, state) => {
-          const q = front(p, bend)
           jet(id, p, state)
-          tug(key, q)
-          bars.push({ from: ship(b, { u: p.u + sin(p.a) * AXLE, w: p.w - cos(p.a) * AXLE, a: 0 }), to: ship(b, { u: q.u - sin(q.a) * HOOK, w: q.w + cos(q.a) * HOOK, a: 0 }) })
+          tug(key, front(p, bend), id)
         },
         along = (way, s) => ((q) => [q, q.k])(way.at(s))
       const s = mine.map((r) => t - (r.t0 + horn + ride)), // seconds since the platform is down
@@ -138,7 +132,7 @@ export function createHangar(map, { horn = 5, lift: ride = 15 } = {}) {
       if (x < S.hooked) {
         jet(r.down, { u: 0, w: PLACE, a: 0 }, 'chained')
         const q = x < 6 ? BACK.at(0) : BACK.at(part(x - 6, seconds(BACK, DRIVE)) * BACK.length)
-        tug(taker, q)
+        tug(taker, q, r.down)
       } else if (first && b.more && x > S.away) {
         const [p, k] = along(AWAY, part(x - S.away, S.gone - S.away) * AWAY.length)
         pair(r.down, taker, flip(p), -k)
@@ -153,7 +147,7 @@ export function createHangar(map, { horn = 5, lift: ride = 15 } = {}) {
       } else {
         const up = r.t1 - ride - (r.t0 + horn + ride) // the lift goes up again
         if (x < up) jet(r.up, { u: 0, w: PLACE, a: 0 }, x < S.loose ? 'unhooking' : 'chained')
-        tug(giver, x < S.loose ? OUT.at(0) : OUT.at(part(x - S.loose, S.clear - S.loose) * OUT.length))
+        tug(giver, x < S.loose ? OUT.at(0) : OUT.at(part(x - S.loose, S.clear - S.loose) * OUT.length), r.up)
       }
       // The next one, out of the depth of the hangar.
       if (first && b.more) {
@@ -164,7 +158,7 @@ export function createHangar(map, { horn = 5, lift: ride = 15 } = {}) {
         } else pair(name(1), 'C', IN.end)
       }
     }
-    return { jets, tugs, bars }
+    return { jets, tugs }
   }
   return {
     scene,

@@ -58,8 +58,8 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
     RE_Direct(beam,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
    }
   }`
- // The hangar, ship round F04. Its own lamps light it, and the sky only near the three openings.
- // The numbers are those of Source/D/f04.py: 40 to 222 m along, 13.75 m to each side.
+ // The hangar, ship rounds F04 and F05. Its own lamps light it, and the sky only near the three openings.
+ // The numbers are those of Source/D/f05.py: 40 to 222 m along, 13.75 m to each side.
  const hangar=`
   if(beamSpot.y<17.45&&beamSpot.y>9.2&&abs(beamSpot.z)<23.&&beamSpot.x>39.&&beamSpot.x<223.){
    float side=beamSpot.z>0.?min(abs(beamSpot.x-104.),abs(beamSpot.x-179.7)):abs(beamSpot.x-61.);
@@ -70,6 +70,11 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
    vec3 up=normalize(geometryNormal*(mat3(viewMatrix)*mat3(outOfModel)));
    float keep=mix(1.,.05+.5*sky,room);
    reflectedLight.indirectDiffuse*=keep;reflectedLight.indirectSpecular*=keep;reflectedLight.directDiffuse*=mix(1.,sky,room);reflectedLight.directSpecular*=mix(1.,sky,room);
+   // Worn deck: dark patches of oil and rubber, lighter where the wheels roll.
+   if(beamSpot.y<9.6&&up.y>.9&&room>.5){
+    vec2 q=beamSpot.xz;float stain=sin(q.x*.43+2.*sin(q.y*.31))*sin(q.y*.57+1.7*sin(q.x*.23))+.5*sin(q.x*1.9+sin(q.y*1.3)*2.)*sin(q.y*2.3+sin(q.x*1.1));
+    material.diffuseColor*=1.+.2*stain;
+   }
    // Four rows of lamps under the overhead, one lamp in 4.8 m.
    float lamp=0.;
    for(int i=0;i<4;i++){
