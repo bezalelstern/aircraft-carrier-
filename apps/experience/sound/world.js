@@ -45,7 +45,7 @@ export function createWorld(ctx, out, bank) {
   // What a pilot feels through the seat goes past the limiter, which would flatten it.
   const seat = G(0)
   seat.connect(out)
-  const voices = []
+  const voices = [], active = new Set()
   function voice(layers, { send = 0, reach = 10, fall = 0.8, through = false } = {}) {
     const inlet = G(1),
       air = F('lowpass', 12000, 0.3),
@@ -92,7 +92,8 @@ export function createWorld(ctx, out, bank) {
   }
   // through: not pushed down by the jets, like a hit.
   // One hit. parts: [buffer, gain, rate, delay]. w: from spot().
-  function hit(parts, w, loud, at, { send = 0.5, reach = 12, fall = 0.75 } = {}) {
+  function hit(parts, w, loud, at, { send = 0.5, reach = 12, fall = 0.75, group } = {}) {
+    if (active.size >= NEAR) return
     const g = G(loud * (reach / (w.dist + reach)) ** fall),
       air = F('lowpass', w.muffle * (1300 + 14000 * Math.exp(-w.dist / 170)), 0.3),
       pan = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1)
@@ -100,12 +101,28 @@ export function createWorld(ctx, out, bank) {
     air.connect(g).connect(pan).connect(hits)
     pan.connect(G(send)).connect(space)
     const start = at + clamp(w.dist / SPEED, 0, 1.5)
+    // A layered hit occupies one place. Drop its delayed parts on a seek.
+    const sources = new Set()
+    function cancel() {
+      to(g.gain, 0, ctx.currentTime, .006)
+      for (const src of sources) src.stop(ctx.currentTime + .035)
+    }
+    active.add(cancel)
+    group?.add(cancel)
     for (const [name, gain, rate = 1, delay = 0] of parts) {
       const s = ctx.createBufferSource(),
         k = G(gain)
       s.buffer = bank[name]
       s.playbackRate.value = rate
       s.connect(k).connect(air)
+      sources.add(s)
+      s.onended = () => {
+        sources.delete(s)
+        if (!sources.size) {
+          active.delete(cancel)
+          group?.delete(cancel)
+        }
+      }
       s.start(start + delay)
     }
   }
@@ -141,12 +158,12 @@ export function createWorld(ctx, out, bank) {
     settle(at) {
       const order = [...voices].sort((a, b) => b.want - a.want)
       order.forEach((v, i) => {
-        const g = i < NEAR && v.want > 0.0012 ? v.want : 0
+        const g = i < NEAR - active.size && v.want > 0.0012 ? v.want : 0
         to(v.gain.gain, g, at, v.w?.cut ? 0.015 : 0.09)
         v.quiet = g ? 0 : v.quiet + 1
         v.plug(v.quiet < 40)
       })
-      return order.slice(0, NEAR).filter((v) => v.want > 0.0012).length
+      return active.size + order.slice(0, NEAR - active.size).filter((v) => v.want > 0.0012).length
     },
   }
 }

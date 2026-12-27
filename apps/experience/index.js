@@ -304,6 +304,7 @@ registerExperience(async (api) => {
     fixed,
     machinery,
     carts: weapons.carts.map((c) => ({ name: c.id, x: c.x, z: -c.y, heading: c.heading * D })),
+    tanks: weapons.tanks.map((c) => ({ name: c.id, x: c.x, z: -c.y, heading: c.heading * D })),
     tractors: () => tractors.list,
     // Aircraft on deck, in ship coordinates.
     rows: () => {

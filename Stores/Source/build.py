@@ -4,10 +4,14 @@ usage: blender-python build.py OUT.blend OUT.glb      then node pack.mjs OUT.glb
 Metres. X forward, Y left, Z up. Weapons: origin on the body axis at the front hanging lug's middle point, nose to +X.
 Cart: origin on the deck midway between the axles. Holdback bar: origin at the deck end, bar along +X.
 Each part has a near version and a light one (name ending in _Light).
-One material for everything: colour in Color, roughness and metalness in the UV map Surface, how dirty it gets in the UV map Dirt.
+One material for everything: colour in Color, roughness and metalness in the UV map Surface, how dirty it gets and where an edge
+is worn bare in the UV map Dirt.
 Outside shape and paint only. Nothing inside is modelled."""
 import bpy,bmesh,sys,math
 from mathutils import Vector,Matrix
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'Aircraft/Tires/Source'));import tire as TIRE      # the tire of the F/A-18F
+TIRE.SIZES['cart']=(.21,.056,.135);TIRE.LEVEL[2.5]=(30,0);SQUASH=.008       # radius, half width, rim. Metres that the deck presses it in, by eye
 OUT,GLB=sys.argv[-2:]
 def hx(h):
  r=[]
@@ -15,18 +19,19 @@ def hx(h):
   v=int(h[i:i+2],16)/255;r.append(v/12.92 if v<=.04045 else((v+.055)/1.055)**2.4)
  return r
 # name: colour, roughness, metal, dirt
-P={'white':('D9D8D0',.5,0,.8),'pad':('C9930F',.62,0,.8),'rubber':('19191A',.9,0,.5),'steel':('8E8A83',.38,.9,.6),'dark':('26282A',.6,.3,.4),
+P={'white':('D9D8D0',.5,0,.8),'pad':('C9930F',.62,0,.8),'rubber':('252423',.92,0,.6),'steel':('8E8A83',.38,.9,.6),'dark':('26282A',.6,.3,.4),
 'coat':('8B8574',.93,0,.75),'olive':('4B4D34',.7,0,.6),'grey':('8F9599',.62,0,.35),'light':('B9BDBE',.5,0,.3),'glass':('2A2623',.12,.2,.1),
-'yellow':('D9A514',.55,0,.4),'brown':('5E3B22',.6,0,.3),'orange':('D9401A',.45,0,.55),'black':('121314',.6,0,.3),'strap':('3A3E2C',.95,0,.4),'jdam':('6D7376',.65,0,.4)}
+'yellow':('D9A514',.55,0,.4),'brown':('5E3B22',.6,0,.3),'orange':('D9401A',.45,0,.55),'black':('121314',.6,0,.3),'strap':('3A3E2C',.95,0,.4),'plane':('A8ABA8',.62,0,.55),'jdam':('6D7376',.65,0,.4)}
 class Kit:
  def __init__(k,near):k.near=near;k.b=bmesh.new();k.c=k.b.loops.layers.float_color.new('Color');k.u=k.b.loops.layers.uv.new('Surface');k.w=k.b.loops.layers.uv.new('Dirt')
- def put(k,g,p,M=None,smooth=True):
+ def put(k,g,p,M=None,smooth=True,edge=None):
   if M is not None:g.transform(M)
   bmesh.ops.recalc_face_normals(g,faces=list(g.faces))
   c=g.loops.layers.float_color.new('Color');u=g.loops.layers.uv.new('Surface');w=g.loops.layers.uv.new('Dirt');h,r,m,d=P[p];col=(*hx(h),1)
+  g.faces.index_update()
   for f in g.faces:
-   f.smooth=smooth
-   for l in f.loops:l[c]=col;l[u].uv=(r,m);l[w].uv=(d,d)
+   f.smooth=smooth;w_=1. if edge and f in edge else 0.
+   for l in f.loops:l[c]=col;l[u].uv=(r,m);l[w].uv=(d,w_)
   me=bpy.data.meshes.new('t');g.to_mesh(me);g.free();k.b.from_mesh(me);bpy.data.meshes.remove(me)
  def lathe(k,p,prof,o=(0,0,0),d=(1,0,0),seg=24,M=None,cap=True):
   """profile (distance along d, radius) turned about the line through o"""
@@ -58,8 +63,15 @@ class Kit:
   k.put(g,p,M,False)
  def box(k,p,x,y,z,M=None,bev=.004):
   g=bmesh.new();bmesh.ops.create_cube(g,size=1);g.transform(Matrix.Translation(((x[0]+x[1])/2,(y[0]+y[1])/2,(z[0]+z[1])/2))@Matrix.Diagonal((x[1]-x[0],y[1]-y[0],z[1]-z[0],1)))
-  if k.near and bev:bmesh.ops.bevel(g,geom=list(g.edges),offset=min(bev,.2*min(x[1]-x[0],y[1]-y[0],z[1]-z[0])),segments=1,affect='EDGES')
-  k.put(g,p,M,False)
+  edge=set()
+  if k.near and bev:edge=set(bmesh.ops.bevel(g,geom=list(g.edges),offset=min(bev,.2*min(x[1]-x[0],y[1]-y[0],z[1]-z[0])),segments=1,affect='EDGES')['faces'])
+  k.put(g,p,M,False,edge)
+ def prism(k,p,poly,h):
+  """side view (x,z) with half width h, its edges rounded"""
+  g=bmesh.new();L=[[g.verts.new((x,s*h,z)) for x,z in poly] for s in(-1,1)];n=len(poly);g.faces.new(L[0]);g.faces.new(L[1][::-1])
+  for i in range(n):g.faces.new((L[0][i],L[1][i],L[1][(i+1)%n],L[0][(i+1)%n]))
+  if k.near:bmesh.ops.bevel(g,geom=[e for e in g.edges if abs(e.verts[0].co.y-e.verts[1].co.y)<1e-6],offset=.012,segments=2,affect='EDGES')
+  k.put(g,p,None,True)
  def fins(k,p,poly,t,r,n=4,roll=45,taper=.45):
   """n equal fins. poly is (x, height over the body), r the body radius"""
   for i in range(n):k.slab(p,[(x,y+r*.97) for x,y in poly],t,Matrix.Rotation(math.radians(roll+360/n*i),4,'X')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(-math.pi/2,4,'X'),taper)
@@ -130,9 +142,51 @@ def gbu38(k):
   for a in(20,-20):k.slab('jdam',[(.42,.128),(.24,.178),(-.28,.178),(-.40,.128)],.006,Matrix.Rotation(math.radians(a if s>0 else 180+a),4,'X'))
  for x in(.30,-.27):k.lathe('jdam',[(0,.1385),(.035,.1385)],(x,0,0),(1,0,0),28,None,False)
 
+def sway(k):
+ """What holds a bomb under a pylon: two hooks and four sway brace feet. Origin on the bomb axis between its lugs"""
+ k.T=None;r=.1365
+ for x in(-.30,.30):
+  k.box('plane',(x-.035,x+.035),(-.135,.135),(r+.020,r+.062))
+  for s in(-1,1):
+   k.tube('steel',(x,s*.105,r+.045),(x,s*.088,.108),.010,8);k.lathe('dark',[(0,.024),(.010,.024)],(x,s*.092,.112),(0,-s*.62,-.78),10)
+ for x in(-.178,.178):k.box('steel',(x-.022,x+.022),(-.016,.016),(r+.012,r+.066))
+def pylon(k):
+ """The inner starboard pylon, which the aircraft model lacks. A mirror image of its port one: outline measured on that mesh.
+ Origin at the lower edge, 0.6 m ahead of the aircraft's origin, with the pylon's own lean"""
+ k.T=None;h=.0925
+ side=[(-1.50,.16),(-1.42,.02),(-1.30,0),(1.42,0),(1.66,.05),(1.70,.11),(1.52,.27),(1.02,.46),(.50,.62),(.10,.70),(-1.02,.66),(-1.20,.45)]
+ k.prism('plane',side,h)
+ for x in(-.62,.10,.80):k.box('dark',(x-.03,x+.03),(-h-.001,h+.001),(.10,.16),None,0)
+ k.box('plane',(-.5,.72),(-.125,.125),(-.035,.004))
+def tank(k):
+ """External fuel tank, 480 gallons. Length from the deck photos, about 4.7 m, thickness 0.76 m from a picture"""
+ k.T=Matrix.Translation((2.35,0,0));r=.38
+ turn(k,'plane',[(0,0),(.05,.040),(.25,.130),(.55,.225),(.95,.313),(1.40,.365),(1.80,r),(2.85,r),(3.30,.365),(3.75,.315),(4.15,.225),(4.45,.125),(4.64,.045),(4.70,0)],30)
+ if k.near:
+  for x in(.62,.18,-.62):k.lathe('dark',[(0,r+.0008),(.007,r+.0008)],(x,0,0),(1,0,0),30,None,False)
+  k.lathe('steel',[(0,.045),(.004,.045)],(.35,0,r-.001),(0,0,1),14);k.lathe('orange',[(0,.03),(.004,.03)],(-.25,.20,.322),(0,.53,.85),12)
+ for x in(-.38,.38):k.box('steel',(x-.03,x+.03),(-.02,.02),(r-.01,r+.05))
+def tanksway(k):
+ """Hooks and sway brace feet between a tank and its pylon. Origin on the tank axis between the lugs"""
+ k.T=None;r=.38
+ for x in(-.62,.62):
+  k.box('plane',(x-.045,x+.045),(-.18,.18),(r+.022,r+.062))
+  for s in(-1,1):k.tube('steel',(x,s*.150,r+.045),(x,s*.142,.345),.013,8);k.lathe('dark',[(0,.032),(.012,.032)],(x,s*.150,.355),(0,-s*.39,-.92),10)
+ for x in(-.38,.38):k.box('steel',(x-.026,x+.026),(-.018,.018),(r+.01,r+.066))
+def stand(k):
+ """Low stand for a tank on deck. Made up"""
+ k.T=None
+ for x in(-.85,.85):
+  k.box('white',(x-.04,x+.04),(-.42,.42),(.02,.09));
+  for s in(-1,1):
+   k.box('white',(x-.035,x+.035),(s*.33-.03,s*.33+.03),(.08,.30));k.box('pad',(x-.055,x+.055),(-.10,.10),(-.012,.012),Matrix.Translation((0,s*.262,.215))@Matrix.Rotation(math.radians(s*42),4,'X'))
+ for s in(-1,1):k.tube('white',(-.95,s*.30,.055),(.95,s*.30,.055),.028,10)
 def wheel(k,x,y,steer=0):
- M=Matrix.Translation((x,y,.21))@Matrix.Rotation(steer,4,'Z');o=1 if y>0 else -1;R=.21
- k.lathe('rubber',[(-.050,.135),(-.056,.165),(-.050,.196),(-.032,R),(.032,R),(.050,.196),(.056,.165),(.050,.135)],(0,0,0),(0,1,0),26,M,False)
+ """The tire has the shape of the one on the F/A-18F: grooves, round shoulders, flat on the deck and bulged above it"""
+ M=Matrix.Translation((x,y,.21-SQUASH))@Matrix.Rotation(steer,4,'Z');o=1 if y>0 else -1
+ v,F,_,_=TIRE.tire('cart',2.5 if k.near else 3,(0,0,.21-SQUASH),0);g=bmesh.new();q=[g.verts.new((a,b,c-.21+SQUASH)) for a,b,c in v]
+ for f in F:g.faces.new([q[i] for i in f])
+ k.put(g,'rubber',M)
  k.lathe('white',[(-.048,.138),(-.044,.125),(-.012,.112),(-.006,.050),(.006,.050),(.012,.112),(.044,.125),(.048,.138)],(0,0,0),(0,1,0),24,M,False)
  k.lathe('white',[(-.02,.056),(-.02,.052),(.052,.044),(.060,.030),(.060,0)],(0,0,0),(0,o,0),14,M)
  if k.near:
@@ -141,7 +195,7 @@ def wheel(k,x,y,steer=0):
 def cart(k):
  """MHU-191/M munitions transporter. Shape from Navy photos and a manual figure. No published size was found:
  wheelbase, track and wheels are measured against a bomb in photo 1139495, so give them 10 percent"""
- k.T=None;XA=.78;Y=.40;Z=.31;A=math.radians(9)
+ k.T=None;XA=.78;Y=.40;Z=.31;A=math.radians(9);box=k.box;k.box=lambda *a,bev=.007:box(*a,bev=bev)
  for s in(-1,1):
   k.tube('white',(-XA-.10,s*.17,Z),(XA+.10,s*.17,Z),.030,12)
   k.box('white',(-.66,.66),(s*.27-.022,s*.27+.022),(Z-.005,Z+.062))                               # drilled rails
@@ -202,7 +256,7 @@ def strap(k,x,y,z,r):k.lathe('strap',[(0,r+.004),(.045,r+.004)],(x-.0225,y,z),(1
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 MAT=bpy.data.materials.new('Stores');MAT.use_nodes=True;nt=MAT.node_tree;b=nt.nodes['Principled BSDF'];vc=nt.nodes.new('ShaderNodeVertexColor');vc.layer_name='Color';nt.links.new(vc.outputs[0],b.inputs['Base Color']);b.inputs['Roughness'].default_value=.6
-PARTS=dict(AIM9X=aim9x,AIM120=aim120,GBU12=gbu12,GBU38=gbu38,Cart=cart,Cradle=lambda k:cradle(k,False),CradlePair=lambda k:cradle(k,True),Holdback=holdback)
+PARTS=dict(AIM9X=aim9x,AIM120=aim120,GBU12=gbu12,GBU38=gbu38,Cart=cart,Cradle=lambda k:cradle(k,False),CradlePair=lambda k:cradle(k,True),Holdback=holdback,Sway=sway,Pylon=pylon,Tank=tank,TankSway=tanksway,TankStand=stand)
 for i,(n,f) in enumerate(PARTS.items()):
  for near in(True,False):
   k=Kit(near);f(k);o=k.object(n if near else n+'_Light')

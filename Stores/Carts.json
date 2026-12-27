@@ -1,7 +1,7 @@
 {
- "about": "Weapons carts on the flight deck. Places and headings from the photos of March 2023 (deck equipment plan, S1 to S7). The photos do not show the loads and draw bars, those are made up.",
+ "about": "Weapons carts and fuel tanks on the flight deck. Places and headings from the photos of March 2023 (deck equipment plan, S1 to S7 and K1 to K3). The photos do not show the loads and draw bars, those are made up.",
  "axes": "ship axes: x forward from the stern, y port, metres. Heading 0 is the bow, 90 is port",
- "deck": 20.02,
+ "deck": 20.002,
  "items": {
   "S1": {"x": 49.6, "y": -17.9, "heading": 182, "load": "gbu12"},
   "S2": {"x": 51.7, "y": -19.4, "heading": 177, "load": "gbu38"},
@@ -10,5 +10,10 @@
   "S5": {"x": 52.2, "y": -25.9, "heading": 179, "load": "aim120"},
   "S6": {"x": 59.4, "y": -19.9, "heading": 268, "load": "gbu12"},
   "S7": {"x": 61.6, "y": -19.9, "heading": 272, "load": "empty"}
+ },
+ "tanks": {
+  "K1": {"x": 52.0, "y": -28.7, "heading": 180},
+  "K2": {"x": 52.1, "y": -30.1, "heading": 181},
+  "K3": {"x": 52.2, "y": -31.5, "heading": 179}
  }
 }

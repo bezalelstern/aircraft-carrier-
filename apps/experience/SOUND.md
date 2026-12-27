@@ -38,7 +38,7 @@ Added on 26 December 2026. **Waits for approval by ear.** Sources and estimates:
 | --- | --- |
 | Canopy, wing fold, gear, hook, launch bar, flaps, rotor fold, stabilator | The pose of every aircraft that is drawn with moving parts, within 115 m, engines on or off. On the living deck, too |
 | Flying F/A-18F, E-2D, MH-60 | As before, with cuts of real flight for the jet and generated loops for the others |
-| Five loudspeaker calls | Real time: the first after 9 s, then every 53 to 89 s, within 260 m of the island. Silent in the cockpit, on pause and faster than 4x |
+| Five general calls in quiet gaps | Real time: the first after 9 s, then every 53 to 89 s, within 260 m of the island. Silent in the cockpit, on pause and faster than 4x |
 
 - The spatial deck mixer now uses the same I23 jet, propeller and rotor sources as the focal flight. Other active aircraft are mixed independently, including manually started parked aircraft. See [deck propulsion](DECK-PROPULSION.md) for voice limits, state mapping and integration checks.
 - The hits at fixed times of a flight are still there. Listen for a latch that is heard twice.
@@ -75,7 +75,7 @@ RMS of the output, volume at 100%. The real range is far larger. The sound takes
 
 - **Not heard by the author.** Claude measures level, spectrum and timing. Whether it sounds right needs a person.
 - No recording was made on a carrier.
-- Lifts, barricade, deflectors moved by hand and voices of people are silent. Landing has only the new echo and bed.
+- The barricade is silent. Landing has only the new echo and bed.
 - Pause fades everything out. Slow motion keeps the bed at normal pitch.
 - Not tested on a real phone or with headphones.
 
@@ -86,3 +86,63 @@ python3 tests/sound.py
 ```
 
 It renders fixed scenes and checks that the deck is never silent, that places differ, that a launch rises at least 10 dB, that the stop of the shuttle is heard on time, that nothing clips and that no more than 24 voices play.
+
+## Living Deck calls
+
+Keep one speaker at (85, 35, 19). The original five lines, filter and level stay in place.
+The new bank uses synthetic speech. The words and reflections are estimates. These are
+not official Navy calls. Listen outside, near the island, at 1x.
+
+| Line | Cue in the plan |
+| --- | --- |
+| Now, start engines. | An aircraft enters starting |
+| Stand by to launch aircraft. | Power begins at 1x or 2x |
+| Aircraft away. | The launching aircraft climbs above 2 m |
+| Stand by to recover aircraft. | An aircraft enters final |
+| All hands, stand clear of the aircraft elevator. | Five real seconds before either leg of a planned lift ride |
+
+Start the default day before the first launch to hear the power and departure calls.
+For the first lift, approach the forward starboard lift before T+6008 s.
+An event can interrupt a general line. A lift warning has first choice.
+Drop all other conflicts. Wait at least 60 real seconds before repeating a line.
+Pause, a clock jump, loss of range, the cockpit and speeds above 4x discard missed cues.
+The plan has no explicit wave-off or deck clearance signal. Omit wave-off, foul deck
+and clear deck. Normal use of the landing area would cause false calls.
+
+## Aircraft lifts
+
+Listen at the forward starboard lift at T+6007 s in Living Deck. The platform carries the source.
+The change in height drives a freight lift, table motor and filtered air for cable hum.
+The two ends use steel hits. The horn follows both five-second windows in the ride plan.
+Manual travel has no warning signal before motion. The first blast starts with motion.
+All timbres and levels are estimates. No recording comes from Ford.
+
+## Deflectors
+
+Raise and lower a panel by hand. Listen for a dull stop up and a metal strike down.
+The measured angle drives the electric motor, hinge noise and a separate hydraulic pump.
+The pump is an artistic choice requested by Bezalel. Adjust PUMP in sound/machines.js.
+A normal launch owns its panel. Living Deck owns all four and skips the flight JBD loop and strikes.
+
+## Crew
+
+Watch the launch team move clear or follow a walker from within 12 m.
+Read the rig clock and the end of each leg swing. No joint solve. At most four nearby walkers.
+Six samples per foot. Jog uses more gain and speed. A nearby running jet masks the crew.
+Two working people within 7 m of each other and 26 m of the ear can call at 1x.
+After the first 12–28 s, try every 27–72 s. A reply can come from the other worker.
+The calls are synthetic effects, not real orders. Steps and whistle are recording edits.
+
+## Rain
+
+Raise storm past 0.28. Compare the edge of the deck with pilot view.
+Two spatial voices mix metal roof, lake rain and computed drops at different rates.
+In the cockpit, filtered impacts and a soft wash replace the open layers. These are estimates.
+
+## Thunder
+
+Enable lightning in a storm. Each observed pulse triggers one delayed roll. No flash means no hit.
+Distance is an estimate from the pulse number, 700–4000 m. Delay is metres divided by 343
+in audio seconds. Four rolls share a filtered field recording. Only a near hit has a computed crack.
+At most two rolls overlap. Reset on jumps, pause, mute, hidden tab or lightning off.
+See [integration plan](I29-HANDOFF.md) before combining this work with other branches.

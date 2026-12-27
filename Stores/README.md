@@ -1,4 +1,4 @@
-# Weapons, weapons carts and the holdback bar
+# Weapons, fuel tanks, weapons carts and the holdback bar
 
 Round I35, asked for by Bezalel on 27 December 2026. Outside shape and paint only.
 
@@ -9,8 +9,8 @@ Round I35, asked for by Bezalel on 27 December 2026. Outside shape and paint onl
 | [Source/build.py](Source/build.py) | Builds everything from code, no download inside |
 | [Source/pack.mjs](Source/pack.mjs) | Packs the web file |
 | [Models/Stores-Q03.blend](Models/Stores-Q03.blend) | All parts in Blender |
-| [Web/Stores-Q03-web.glb](Web/Stores-Q03-web.glb) | 0.26 MB, near and light version of each part |
-| [Carts.json](Carts.json) | Place, heading and load of the seven carts |
+| [Web/Stores-Q03-web.glb](Web/Stores-Q03-web.glb) | 0.4 MB, near and light version of each part |
+| [Carts.json](Carts.json) | Place, heading and load of the seven carts, places of the three tanks on deck |
 | [../Ocean/stores.js](../Ocean/stores.js) | Draws them and moves the bars |
 
 ## Parts
@@ -21,8 +21,10 @@ Round I35, asked for by Bezalel on 27 December 2026. Outside shape and paint onl
 | AIM-120C | 1,636 / 504 | 3.66 m, 0.178 m | Published |
 | GBU-12, laser guided | 1,690 / 604 | 3.27 m, 0.273 m | Published. Rear wings folded |
 | GBU-38, satellite guided | 1,248 / 434 | 2.35 m, 0.273 m | Published. Strakes from pictures |
-| Cart MHU-191/M | 8,312 / 1,520 | Wheelbase 1.56 m, track 0.80 m | **Estimate**, about 10%. No published size found. Measured against the bomb in photo 1139495 |
+| Cart MHU-191/M | 12,136 / 3,376 | Wheelbase 1.56 m, track 0.80 m | **Estimate**, about 10%. No published size found. Measured against the bomb in photo 1139495 |
 | Cradles for one or two bombs | 928 / 320 | 0.88 m wide | Estimate from the same photo |
+| Fuel tank, 480 gallons | 1,084 / 264 | 4.70 m, 0.76 m | Length from the deck photos, thickness **estimate** |
+| Inner starboard pylon | 220 / 92 | 3.20 m | Mirror image of the port one, measured on the aircraft model, which lacks it |
 | Holdback bar | 1,048 / 360 | 1.54 m | Shape from photos, length **estimate** |
 
 The published sizes are common reference values and were not looked up again for this round.
@@ -30,17 +32,21 @@ The published sizes are common reference values and were not looked up again for
 ## In the viewer
 
 - **Ship > Weapons on the aircraft:** Mixed, All armed or None. F/A-18F only.
-- **Mixed** goes by the aircraft number, so an aircraft keeps its load when it is parked, towed or flown. The loads are made up. By the number divided by five, the rest means: 0 wing tip missiles, 1 GBU-38, 2 GBU-12, 3 air to air, 4 nothing.
-- Weapons hang on the pylons and rails that the F/A-18F model already has. Wing tip missiles fold with the wings.
-- **Carts:** seven at the places of the March 2023 photos, S1 to S7 of the deck equipment plan. S6 and S7 stand up to 1.9 m farther to starboard, clear of the MH-60S. Loads and draw bar directions are made up. Tractors and people go round them.
+- **Mixed** goes by the aircraft number, so an aircraft keeps its load when it is parked, towed or flown. The loads are made up. By the number divided by five, the rest means: 0 wing tip missiles and two tanks, 1 GBU-38, 2 GBU-12, 3 air to air with two tanks, 4 nothing.
+- Loads hang on the pylons and rails of the F/A-18F model. Those lean 3 to 4° down towards the nose and 3° outwards. The places and angles are measured on the mesh, and each load leans with its pylon. Hooks and sway brace feet close the gap. Wing tip missiles fold with the wings.
+- The tanks hang under the wings, not under the belly. There the main gear of this model would pass through one: its doors by 20 cm, its wheels by 37 cm on the way up.
+- **Carts:** seven at the places of the March 2023 photos, S1 to S7 of the deck equipment plan. S6 and S7 stand up to 1.9 m farther to starboard, clear of the MH-60S. Loads and draw bar directions are made up. Tractors and people go round them. Three tanks K1 to K3 lie on made up stands beside them.
+- **Cart tires** use the shape and the pressing of the aircraft tires (`Aircraft/Tires/Source/tire.py`): flat on the deck, bulged above it, with the same dark contact below. Pressed in by 8 mm, chosen by eye.
+- **Wear:** chips and rust on the worn edges of the carts, dirt low down, dust on rubber. The catapult shuttles got grease, rust, and bright steel where the launch bar pulls. Computed in the shader of `Ocean/stores.js`.
 - **Holdback bar:** one lies behind the shuttle of each catapult. It comes up 2.7 s after the nose gear of an F/A-18F stopped there, while the holdback man kneels, and lets go when the catapult pulls.
 
 ## Limits
 
 - The bar is not in the man's hands before the hook-up. The E-2D uses none.
 - Carts do not roll, and nobody loads an aircraft yet.
+- The outline of the F/A-18F that keeps aircraft apart on deck grew by up to 15 cm on each side for the weapons, so `apps/deck/Day.json` was recorded again.
 - Weapons stay on after a flight. Weight and drag do not change.
-- No drop tanks, targeting pod or loads for the MH-60.
+- No targeting pod, center tank or loads for the MH-60.
 - No writing on the weapons.
 - Seen in software graphics only. Frame rate not measured on a phone or a real graphics card.
 

@@ -7,7 +7,7 @@ import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
-import {stores} from './stores.js'
+import {stores,shuttleWear} from './stores.js'
 import {wing} from './wing.js'
 import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
@@ -186,6 +186,7 @@ async function start(){
  arrange(deck)
  // Close detail of the deck. It is left out on Light.
  grit=deckGrit(model,renderer,sea.uniforms);grit.on=scenes[grade.state.scene].grit
+ shuttleWear(model,sea.uniforms.detail)
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
  lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
@@ -198,7 +199,7 @@ async function start(){
   gear:model.getObjectByName('Equipment').tractors,
   // The deck hides the water beside the hull: walk mode turns the spray off there.
   shelter:on=>{sheltered=on},
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:tall()*sharp.ratio}),
   bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
  // A saved choice also sets the lens, once the flight deck viewer has started.

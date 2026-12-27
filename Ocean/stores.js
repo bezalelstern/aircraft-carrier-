@@ -5,17 +5,32 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {parseModel,DECK} from './carrier.js'
+import {shades} from './tires.js'
 import file from '../Stores/Web/Stores-Q03-web.glb'
 import places from '../Stores/Carts.json' with {type:'json'}
 const D=Math.PI/180,HINGE=[2.236,4.622],FOLD=100*D // F18F-rig.json, wing_fold
-// Metres ahead of the aircraft's origin, up and to starboard. Each row counts for both sides.
-// Hung on the pylons and rails that the aircraft model has.
-const TIPS=[['AIM9X',-.35,2.075,6.62]],AMRAAM=[['AIM120',.95,1.325,3.905]]
+// Where the aircraft model holds a load, measured on its mesh. The pylons and rails lean: they
+// drop towards the nose and turn a little outwards, as on the real aircraft, and a load has to
+// lean with them. x, y, z: a point on the load's axis, metres ahead of the aircraft's origin, up
+// and to starboard. drop, toe: metres down and outwards for each metre ahead. roll: turn about
+// its own axis in degrees, so that its lugs meet the rail. Each place counts for both sides.
+const at=(x,y0,z0,drop,toe,roll=0)=>({x,y:y0-drop*x,z:z0+toe*x,drop,toe,roll})
+const TIP=at(-.35,2.030,6.600,.055,0,-90),
+ OUTER=at(.60,1.569-.0745,4.330,.0725,.0517,-4),
+ RAIL_OUT=at(1.20,1.368,3.724,.063,.0524,-80),RAIL_IN=at(1.20,1.368,3.102,.063,.0524,80),
+ // The lugs of a bomb sit a little behind its middle.
+ INNER=lug=>at(.75-lug,1.6175-.1965,2.2215,.0695,.0524),INNER_AT=at(.75,1.6175-.1965,2.2215,.0695,.0524),PYLON=at(.60,1.6175,2.2215,.0695,.0524)
+const TIPS=[['AIM9X',TIP]],AMRAAM=[['AIM120',RAIL_OUT]]
+// The aircraft model has no inner pylon on the starboard side. It comes with what hangs there.
+const bomb=(name,lug)=>[[name,INNER(lug)],['Sway',INNER_AT],['Pylon',PYLON,'right']]
+// Fuel tanks hang under the wings. Under the belly the doors and wheels of the main gear of this
+// model would pass through one.
+const TANK=at(.55,1.6175-.440,2.2215,.0695,.0524),TANKS=[['Tank',TANK],['TankSway',TANK],['Pylon',PYLON,'right']]
 const LOADS={
- tips:{tip:TIPS,body:[]},
- gbu12:{tip:TIPS,body:[...AMRAAM,['GBU12',.55,1.312,2.255]]},
- gbu38:{tip:TIPS,body:[...AMRAAM,['GBU38',.55,1.312,2.255]]},
- air:{tip:TIPS,body:[...AMRAAM,['AIM120',.95,1.325,2.955],['AIM9X',.35,1.362,4.345]]},
+ tips:{tip:TIPS,body:TANKS},
+ gbu12:{tip:TIPS,body:[...AMRAAM,...bomb('GBU12',-.098)]},
+ gbu38:{tip:TIPS,body:[...AMRAAM,...bomb('GBU38',.082)]},
+ air:{tip:TIPS,body:[...AMRAAM,['AIM120',RAIL_IN],['AIM9X',OUTER],...TANKS]},
 }
 const MIX=['tips','gbu38','gbu12','air',null]
 // On a cart: metres ahead, up, to starboard and the turn about its own axis.
@@ -46,25 +61,40 @@ export async function stores(noise){
  material.userData.variant='stores'
  material.onBeforeCompile=shader=>{
   shader.uniforms.storeNoise=noise
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 storeSkin;varying vec3 storeAt;varying float storeDirt;attribute vec2 uv1;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nstoreSkin=uv;storeAt=position;storeDirt=uv1.x;')
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 storeSkin;varying vec3 storeAt;varying float storeDirt;uniform sampler2D storeNoise;')
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 storeSkin;varying vec3 storeAt;varying vec2 storeDirt;attribute vec2 uv1;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nstoreSkin=vec2(uv.x,1.-uv.y);storeAt=position;storeDirt=vec2(uv1.x,1.-uv1.y);') // glTF turns v over
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 storeSkin;varying vec3 storeAt;varying vec2 storeDirt;uniform sampler2D storeNoise;')
    .replace('#include <color_fragment>',`#include <color_fragment>
-    float grime;{
-     vec3 p=storeAt;
-     float broad=texture2D(storeNoise,p.xz*.9+p.y*.7).b-.5,fine=texture2D(storeNoise,p.xy*3.7+p.z*2.9).b-.5,grain=texture2D(storeNoise,p.zx*11.+p.y*9.).b-.5;
-     grime=clamp((.18+broad*2.2+fine*1.5)*storeDirt,0.,.85);
-     float chip=smoothstep(.13,.20,fine*.8+grain*.75)*step(.78,storeDirt);
-     diffuseColor.rgb*=1.+(grain*.45+fine*.25)*storeDirt;
-     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.30+vec3(.012,.009,.006),grime*.75);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.055,.038),chip*.75);
+    float grime,bare;vec3 bump;{
+     vec3 p=storeAt;float d=storeDirt.x;
+     vec4 a=texture2D(storeNoise,p.xz*.9+p.y*.7),b=texture2D(storeNoise,p.xy*3.7+p.z*2.9),c=texture2D(storeNoise,p.zx*9.3+p.y*7.7),e=texture2D(storeNoise,p.xy*23.+p.z*19.);
+     float broad=a.b-.5,fine=b.b-.5,grain=c.b-.5,dust=e.b-.5,painted=step(.78,d);
+     grime=clamp((.24+.12*painted+broad*(1.9-.5*painted)+fine*(1.4-.4*painted)+grain*.35)*d,0.,.9);
+     // Oil and deck dirt collect low on a cart, round axles and wheels.
+     grime=max(grime,painted*(1.-smoothstep(.12,.34,p.y-20.02+fine*.16))*(.50+broad*.6+fine*.5)*step(19.,p.y));
+     // Small chips anywhere on the paint, and bare metal along the edges.
+     bare=painted*max(smoothstep(.27,.34,grain*.9+dust*.55+fine*.35),storeDirt.y*smoothstep(-.02,.14,fine*.7+grain*.8));
+     float rust=painted*smoothstep(.10,.42,fine*.8+grain*.45+broad*.5);
+     vec3 base=diffuseColor.rgb;float dark=1.-smoothstep(.02,.07,max(base.r,max(base.g,base.b)));
+     base*=1.+(grain*.40+dust*.30+fine*.25)*d;
+     // Dirt darkens paint. On rubber and black parts it is pale dust.
+     base=mix(base,mix(base*.26+vec3(.012,.010,.007),vec3(.080,.076,.070),dark),grime*mix(.78,.75,dark));
+     base=mix(base,vec3(.21,.125,.070),rust*.55);
+     base=mix(base,mix(vec3(.070,.042,.026),vec3(.22,.21,.20),step(.5,storeDirt.y)*.7),bare*.85);
+     diffuseColor.rgb=max(base,0.);
+     bump=vec3(c.rg-.5,e.r-.5)*(.05+.16*d)+vec3(b.rg-.5,0.)*.06*d;
     }`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(storeSkin.x+grime*.18,.08,1.);')
-   .replace('#include <metalnessmap_fragment>','float metalnessFactor=storeSkin.y*(1.-grime*.6);')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(storeSkin.y*(1.-grime*.6)+bare*step(.5,storeDirt.y)*.5,0.,1.);')
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+bump);')
  }
  const M=new T.Matrix4(),place=(x,y,z,turn=0)=>new T.Matrix4().makeRotationX(turn).setPosition(x,y,z)
  const joined=(rows,far)=>rows.length?mergeGeometries(rows.map(([name,m])=>part[name+(far?'_Light':'')].clone().applyMatrix4(m))):null
- const both=rows=>rows.flatMap(([n,x,y,z])=>[-1,1].map(s=>[n,place(x,y,z*s,-s*(n==='AIM9X'&&z>5?Math.PI/2:n==='AIM120'?(z>3.4?1:-1)*Math.PI/2:0))]))
+ const lean=(p,side)=>{
+  const X=new T.Vector3(1,-p.drop,p.toe*side).normalize(),Z=new T.Vector3().crossVectors(X,new T.Vector3(0,1,0)).normalize(),Y=new T.Vector3().crossVectors(Z,X)
+  return new T.Matrix4().makeBasis(X,Y,Z).multiply(new T.Matrix4().makeRotationX(p.roll*side*D)).setPosition(p.x,p.y,p.z*side)
+ }
+ const both=rows=>rows.flatMap(([n,p,only])=>(only==='right'?[1]:[-1,1]).map(side=>[n,lean(p,side)]))
  const folded=s=>new T.Matrix4().makeRotationX(-s*FOLD).setPosition(0,HINGE[0],s*HINGE[1]).multiply(M.makeTranslation(0,-HINGE[0],-s*HINGE[1]))
  const mesh=(g,name)=>{const o=new T.Mesh(g,material);o.name=name;o.castShadow=o.receiveShadow=true;o.layers.set(DECK);return o}
  const many=(g,count)=>{const o=new T.InstancedMesh(g,material,count);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.layers.set(DECK);group.add(o);return o}
@@ -111,16 +141,24 @@ export async function stores(noise){
   const m=new T.Matrix4().makeRotationY(c.heading*D).setPosition(c.x,places.deck,-c.y)
   return [['Cart',m],...ON[c.load].map(([n,x,y,z])=>[n,m.clone().multiply(place(x,y,z))])]
  })
+ for(const c of Object.values(places.tanks)){
+  const m=new T.Matrix4().makeRotationY(c.heading*D).setPosition(c.x,places.deck,-c.y)
+  base.push(['TankStand',m],['Tank',m.clone().multiply(place(0,.545,0))])
+ }
  const carts=[mesh(joined(base),'Weapons_Carts'),mesh(joined(base,true),'Weapons_Carts_Light')]
  carts[1].visible=false
  group.add(...carts)
+ // The same dark contact below the wheels as under the aircraft.
+ const feet=shades(4*Object.keys(places.items).length)
+ feet.userData.show(Object.values(places.items).map(c=>({type:'Cart',matrix:new T.Matrix4().makeRotationY(c.heading*D).setPosition(c.x,20,-c.y)})))
+ group.add(feet)
  const middle=new T.Box3().setFromBufferAttribute(carts[0].geometry.attributes.position).getCenter(new T.Vector3())
  // ---- holdback bars: one lies behind the shuttle of every catapult, its deck end in the slot
  const LONG=1.49,BACK=1.40,bars=[]
  function rig(tracks){
   for(const {x,z,a} of tracks){
    // a: heading of the track. x, z: where the fitting on the nose gear stops.
-   const o=mesh(part.Holdback,'Holdback_'+(bars.length+1)),foot=new T.Vector3(x-Math.cos(a)*BACK,places.deck+.024,z+Math.sin(a)*BACK)
+   const o=mesh(part.Holdback,'Holdback_'+(bars.length+1)),foot=new T.Vector3(x-Math.cos(a)*BACK,places.deck+.026,z+Math.sin(a)*BACK)
    o.position.copy(foot);o.rotation.order='YZX';o.rotation.y=a
    group.add(o);bars.push({o,foot,a,lift:0,held:null})
   }
@@ -165,6 +203,41 @@ export async function stores(noise){
   if(near!==carts[0].visible){carts[0].visible=near;carts[1].visible=!near}
  }
  return {group,park,hang,rig,hold,update,crafts,loadOf,carts:Object.entries(places.items).map(([id,c])=>({id,...c})),bars,
+  tanks:Object.entries(places.tanks).map(([id,c])=>({id,...c})),
   get mode(){return mode},set mode(v){mode=v;park();crafts.forEach(paint)},
   }
+}
+// The shuttles are plain steel in the ship file. Here: grease and soot low down, dull steel with
+// scratches along the track, rust in the corners, and bright metal where the launch bar pulls.
+export function shuttleWear(root,noise){
+ for(let n=1;n<5;n++)root.getObjectByName('Shuttle_'+n)?.traverse(o=>{
+  if(!o.isMesh)return
+  const m=o.material.clone(),frame={value:new T.Matrix4()}
+  o.updateMatrix();frame.value.copy(o.matrix);if(o.parent.name!=='Shuttle_'+n){o.parent.updateMatrix();frame.value.premultiply(o.parent.matrix)}
+  m.name='Shuttle_Steel';m.userData.variant='shuttle'
+  m.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{shuttleFrame:frame,shuttleNoise:noise})
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 shuttleAt;uniform mat4 shuttleFrame;').replace('#include <begin_vertex>','#include <begin_vertex>\nshuttleAt=(shuttleFrame*vec4(position,1.)).xyz;')
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 shuttleAt;uniform sampler2D shuttleNoise;')
+   .replace('#include <map_fragment>',`#include <map_fragment>
+    float shuttleRough=0.;vec3 shuttleBump;{
+     vec3 p=shuttleAt,n=abs(normalize(cross(dFdx(p),dFdy(p))));
+     vec2 q=n.y>.6?p.xz:n.x>.6?p.zy:p.xy;
+     vec4 a=texture2D(shuttleNoise,q*1.3+.37),b=texture2D(shuttleNoise,q*4.9+.11),c=texture2D(shuttleNoise,q*17.);
+     float lines=texture2D(shuttleNoise,q*vec2(1.7,57.)).b-.5,broad=a.b-.5,fine=b.b-.5,grain=c.b-.5;
+     float low=1.-smoothstep(.02,.17,p.y+fine*.12),top=smoothstep(.24,.33,p.y+fine*.06);
+     float grease=clamp(low*.70+.05+broad*1.4+fine*1.0,0.,1.),rust=smoothstep(.10,.27,fine*.8+grain*.5+broad*.5)*(1.-top*.5);
+     float shine=clamp(top*.55+smoothstep(.16,.40,lines*.7+fine*.5)*.40-grease*.5,0.,1.);
+     vec3 steel=vec3(.30,.295,.285)*(1.+grain*.35+lines*.18+fine*.30);
+     steel=mix(steel,vec3(.150,.068,.030)*(1.+grain),rust*.62);
+     steel=mix(steel,vec3(.020,.018,.016),grease*.70);
+     steel=mix(steel,vec3(.50,.49,.47),shine*.65);
+     diffuseColor.rgb=steel;shuttleRough=.28*rust-.30*shine-.12*grease+.05;
+     shuttleBump=vec3(c.rg-.5,b.r-.5)*.20+vec3(0.,lines*.05,0.);
+    }`)
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+shuttleRough,.22,1.);')
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+shuttleBump);')
+  }
+  o.material=m
+ })
 }
