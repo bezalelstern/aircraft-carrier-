@@ -17,6 +17,7 @@ import {lightset,AIRCRAFT} from './lightset.js'
 import {meshView} from './meshview.js'
 import {wetness} from './wet.js'
 import {deckGrit} from './grit.js'
+import {deflectorWear} from './deflectorwear.js'
 import {sharpness} from './sharpness.js'
 import {quality,models,scenes} from './quality.js'
 import {cameras} from "./cameras.js"
@@ -183,6 +184,7 @@ async function start(){
  arrange(deck)
  // Close detail of the deck. It is left out on Light.
  grit=deckGrit(model,renderer,sea.uniforms);grit.on=scenes[grade.state.scene].grit
+ const worn=deflectorWear(model) // the back of the raised blast deflectors
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
  lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
@@ -203,6 +205,7 @@ async function start(){
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
+ if(params.has('qa'))window.wornQA=on=>worn.on=on
  if(params.has('qa'))window.gritQA=on=>on===undefined?grit.on:grit.on=on
  if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
  if(params.has("qa"))window.lampQA=lit;window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}

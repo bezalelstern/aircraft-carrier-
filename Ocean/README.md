@@ -348,3 +348,6 @@ Limits: the marks are made by a formula and do not follow the real wear of CVN-7
 
 `shiplights.js` and `floods.js` replace `nightlights.js`. Positions, colors and sources are in [Ship lights](../Docs/Ford-Lights.md). After a change to the island or the deck paint, run `python Source/D/ship_lights.py Models/Ford-ROUND.blend` from the repository root and build again.
 
+## Back of the blast deflectors
+
+`deflectorwear.js` adds soot, grease, rust and chipped paint to the ribs, stripes and arms of the four deflectors, and to the lining of their pits. It has no texture file: the shader builds it from the detail noise of the sea. It is computed only while a deflector is up. On a closed one the uniform `raised` is 0 and the shader steps over it. It fades in over the first 1.2 degrees. The four pits are one mesh, so their wear is on while any deflector is up. How much wear there is and where was set by eye, after U.S. Navy video 876281 for the soot in the cells. With `?qa`, `wornQA(false)` shows the clean paint.
