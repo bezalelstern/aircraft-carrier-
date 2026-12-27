@@ -2,6 +2,7 @@ import { SINK } from '../../Ocean/tires.js'
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
 import placement from '../../Aircraft/Layout/Placement.json'
+import { cockpitCulling } from '../../Ocean/cockpit-culling.mjs'
 import { cockpit } from './cockpit.js'
 import { createJet } from './jet.js'
 import { createGround } from './ground.js'
@@ -361,6 +362,10 @@ registerExperience(async (api) => {
   towPanel(app)
   lightsPanel(app)
   livePanel(app)
+  const culling = cockpitCulling([
+    fleet.group, squad.group, people.group, model.getObjectByName('Equipment'), ...app.live.hangarBatches,
+  ])
+  app.cockpitStats = culling.stats
   dockPanel(app)
   soundPanel(app)
 
@@ -520,6 +525,11 @@ registerExperience(async (api) => {
       choose('orbit')
     },
     // The camera is final now, and the picture not drawn yet.
+    prepareInstances() {
+      if (!app.film.on && !app.walk.active && app.view !== 'orbit' && director.active === 'pilot')
+        return culling.prepare(cam)
+      culling.stats.tested = culling.stats.skipped = 0
+    },
     before: (scene) => {
       people.draw(api.renderer, cam, env().pixels, env())
       jet.burner.before(api.renderer, scene, cam)
