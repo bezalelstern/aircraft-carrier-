@@ -107,8 +107,11 @@ export function createAudio(button) {
     jetOut.connect(pre)
     far.gain.value = 0.2
     jetOut.connect(far).connect(world.world.space)
+    // Extra level for a takeoff. It comes after the limiter of jetSound, which would take it back.
+    const boost = c.createGain()
+    boost.connect(jetOut)
     // The focal flight and the spatial deck mixer share these decoded I23 recordings.
-    const jet = jetSound(c, jetOut, { idle: fanBank, turbine: thrustBank, exhaust: thrustBank })
+    const jet = jetSound(c, boost, { idle: fanBank, turbine: thrustBank, exhaust: thrustBank })
     // Beside the engine volume, so that a parked aircraft is heard when it moves something.
     audio.mechanisms = mechanismMixer(c, pre, travel)
     audio.pa = deckPA(c, pre, calls)
@@ -121,6 +124,9 @@ export function createAudio(button) {
       update(s, at) {
         const e = s.engines.reduce((m, q) => Math.max(m, q.ab > 0.01 ? 0.75 + 0.25 * q.ab : 0.7 * q.dry ** 2.4), 0)
         jetOver = Math.min(1, near(s.dist) * e * 1.15)
+        // Nothing extra at idle, about 6 dB more on a launch at full power. Less in the cockpit, which is loud already.
+        const power = s.takeoff ? Math.max(0, Math.min(1, (e - 0.25) / 0.75)) : 0
+        boost.gain.setTargetAtTime(1 + power * (s.inside ? 0.4 : 1.2), at, 0.15)
         jet.update(s, at)
       },
     }

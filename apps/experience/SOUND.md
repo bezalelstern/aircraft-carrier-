@@ -28,6 +28,8 @@ The Ford has electromagnetic catapults, so there is no steam in any sound.
 
 The engine, afterburner, touchdown and wire are the ones of before. The jet is 6.4 dB louder in this viewer, because it stands against a whole deck now.
 
+On a takeoff the jet gets louder with power: about 6 dB seen from the deck and 3 dB in the cockpit, at his request on 27 December 2026. The other jets of the deck are twice as loud from run-up to the end of the stroke. This covers the low end of the stop of the shuttle seen from the deck. Not yet judged by ear.
+
 ## Aircraft and loudspeaker, round I23
 
 Added on 26 December 2026. **Waits for approval by ear.** Sources and estimates: [mechanisms](ACTUATORS.md), [engines, propellers and rotors](PROPULSION.md), [handoff](AUDIO-INTEGRATION.md).
@@ -65,7 +67,7 @@ Added on 26 December 2026. **Waits for approval by ear.** Sources and estimates:
 | At the port edge | -31.0 dB |
 | Deck with parked aircraft only | -33.6 dB |
 | Launch seen from the deck: idle | -25.7 dB |
-| Launch: end of the stroke | -12.4 dB |
+| Launch: end of the stroke | -7.9 dB |
 
 RMS of the output, volume at 100%. The real range is far larger. The sound takes about 1 s to prepare on the test machine and 0.13 ms per frame.
 

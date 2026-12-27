@@ -86,7 +86,9 @@ export function createPropulsion(voice) {
         const front = clamp(0.5 + 0.5 * ((s.cam.x - p.x) * Math.cos(j.heading) - (s.cam.z - p.z) * Math.sin(j.heading)) / Math.max(4, dist))
         const fade = clamp((PROPULSION_RANGE - dist) / 30)
         if (kind === 'jet') {
-          v.set(0.95 * block(w) * on * n * fade * (1 + 1.65 * load ** 2), w, {
+          // Twice as loud from run-up to the end of the catapult stroke.
+          const takeoff = 1 + clamp((load - 0.65) / 0.13)
+          v.set(0.95 * block(w) * on * n * fade * (1 + 1.65 * load ** 2) * takeoff, w, {
             idle: [0.62 * (0.55 + 0.45 * front), 0.64 + 0.34 * n + 0.035 * load],
             turbine: [(0.1 + 0.2 * front) * (0.7 + load), 0.51 + 0.16 * n + 0.26 * load],
             exhaust: [0.74 * (1 - 0.72 * front) * (0.8 + load), 0.65 + 0.22 * n + 0.15 * load],
