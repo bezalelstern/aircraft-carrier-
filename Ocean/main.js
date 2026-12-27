@@ -31,6 +31,7 @@ size()
 scene.background=new T.Color(0x9cc9eb)
 const sun=new T.DirectionalLight(0xfff4df,2.1)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
+let grit // the close detail of the deck, see grit.js
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.095
 scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
@@ -101,7 +102,7 @@ function frame(ms){
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
-let shadows,extension,flight,grit,fittings=[]
+let shadows,extension,flight,fittings=[]
 const grade=quality({params,store,info:()=>({fps:params.has('qa')?0:fps,triangles:tally}),apply(kind,name,user){
  if(kind==='models'){for(const f of [fleet,squad])f?.detail(models[name].near);return}
  const s=scenes[name]
