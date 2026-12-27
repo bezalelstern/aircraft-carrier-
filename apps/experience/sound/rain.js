@@ -1,4 +1,4 @@
-const RAIN_GAIN = 10 ** (-1.5 / 20) // -1.5 dB outside only
+const RAIN_GAIN = 10 ** (-2.5 / 20) // -2.5 dB outside only
 // Same smoothstep as Ocean/weather.js. The listener sits inside the rain.
 export function rainSound(world) {
   const sides = [-1, 1].map(() => world.voice([

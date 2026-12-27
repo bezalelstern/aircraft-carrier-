@@ -38,8 +38,8 @@ suite, GPU, phone or I27 comparison was verified here. Listening files stay outs
 The pump is intentional. Manual lifts warn at motion onset. Thunder range and PA
 words are estimates. No wave-off, foul or clear call until the plan provides reliable events.
 
-## Second mix
+## Third mix
 
-Outside only, keep both PA banks at +3 dB, thunder at +2 dB and rain at -1.5 dB relative to
+Outside only, keep both PA banks at +3 dB, thunder at +2 dB and rain at -2.5 dB relative to
 29328cd1. The trims apply to each source before mixing. They do not change the
-master, cockpit, horn, jet or wind. The peaks above are from this second mix.
+master, cockpit, horn, jet or wind. The peaks above are from this mix.

@@ -11,7 +11,7 @@ test('rain follows drawn amount and switches to the canopy', () => {
     assert.equal(level,0)
   }
   frame({...s,storm:.64},0)
-  assert.ok(Math.abs(level-.5 * 10 ** (-1.5 / 20))<1e-6)
+  assert.ok(Math.abs(level-.5 * 10 ** (-2.5 / 20))<1e-6)
   assert.ok(mix.deck[0] && mix.sea[0] && mix.near[0] && !mix.glass[0])
   frame({...s,storm:1,inside:true},0)
   assert.equal(level,1)
