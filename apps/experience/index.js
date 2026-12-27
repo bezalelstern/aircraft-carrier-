@@ -26,11 +26,11 @@ import { mastsPanel } from './panels/masts.js'
 import { towPanel } from './panels/tow.js'
 import { lightsPanel } from './panels/lights.js'
 import { dockPanel } from './panels/dock.js'
+import { createDeckWalk } from './walk.js'
 import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
 import { filmPanel } from './panels/film.js'
 import { livePanel } from './panels/live.js'
-import { createDeckWalk } from './walk.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180

@@ -59,8 +59,7 @@ export function affected(files) {
 
 // Seconds that each test took on GitHub, to share the tests between machines that work at
 // the same time. The longest one decides how long a check takes.
-// Walk is estimated at 100 s until its first complete measured CI run.
-const SECONDS = { lights: 841, controls: 615, quality: 379, airwing: 300, experience: 187, masts: 143, story: 136, sound: 120, contact: 66, director: 58, layout: 52, crew: 39, deckmap: 240, film: 120, livedeck: 240, dimensions: 40, walk: 100 }
+const SECONDS = { lights: 841, controls: 615, quality: 379, airwing: 300, experience: 187, masts: 143, story: 136, sound: 120, contact: 66, director: 58, layout: 52, crew: 39, deckmap: 240, film: 120, livedeck: 240, dimensions: 40 }
 export function lanes(tests, most = 4) {
   const cost = (t) => SECONDS[t] ?? 200,
     out = Array.from({ length: Math.min(most, tests.length) }, () => ({ time: 0, tests: [] }))
@@ -72,6 +71,8 @@ export function lanes(tests, most = 4) {
   return out.map((l) => l.tests.join(' '))
 }
 
+// Walk is estimated at 100 s until its first complete measured CI run.
+SECONDS.walk = 100
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const base = process.argv[2]
   if (base === '--lanes') {
