@@ -14,7 +14,7 @@ Round I07, 24 December 2026. The first night mode had a guessed layout. This ver
 | --- | --- |
 | Landing area edge lights 16.67 m from the center line. That is half the length of an arresting wire | 12 m, on the painted edge |
 | Landing lights visible from everywhere | They point aft. From ahead they are dark, as in the video |
-| Warm light in all windows | Only primary flight control glows, blue-violet. The bridge is dark |
+| Warm light in all windows | All windows are dark. Until round I32 primary flight control glowed blue-violet, as in photo [3]. Bezalel asked to remove it |
 | One red masthead light | White masthead light, red and green side lights, white stern light |
 | No light fell on the deck | Amber and blue floodlights with shadows from the island |
 
@@ -59,7 +59,7 @@ Lights come on by themselves at sunset, at night and in bad weather. Under **Mor
 
 - **Ship lights:** auto, on, off
 - **Floods:** amber and blue, amber, blue, off. The manual describes blue floodlights that suit night vision goggles
-- **Landing lights:** on, off. On the real ship they are lit only while aircraft land
+- **Landing lights:** since round I32 they are lit only while aircraft land, as on the real ship. **On** lights them at any time. See [LIGHTS.md](../apps/experience/LIGHTS.md)
 
 Floodlights light the ship, parked aircraft, tractors and the aircraft you control. They give shadows and reflect in a wet deck. Lamps show as streaks on the water.
 

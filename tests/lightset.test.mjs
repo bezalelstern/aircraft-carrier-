@@ -48,3 +48,17 @@ test('settings are kept, and a broken or old entry does no harm', () => {
   refused.mode('ship', 'on')
   assert.equal(refused.state.ship.mode, 'on')
 })
+test('aircraft on deck are dark at night, and the landing area waits for a landing', () => {
+  const l = lightset()
+  l.dark = true
+  l.recovery = false
+  l.step(1, 1)
+  assert.deepEqual([l.aircraft('F18F').parked, l.aircraft('E2D').parked, l.landing()], [0, 0, 0])
+  assert.equal(l.aircraft('F18F').taxi, false)
+  assert.equal(l.aircraft('MH60S').taxi, true)
+  l.each = true
+  assert.equal(l.aircraft('F18F').parked, 1)
+  l.mode('all', 'on')
+  l.step(1, 1)
+  assert.deepEqual([l.aircraft('E2D').parked, l.aircraft('E2D').taxi, l.landing()], [1, true, 1])
+})

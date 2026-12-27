@@ -74,16 +74,17 @@ export function shipLights({renderer,scene,ship,model,before,after}){
   shown=key;geometry.attributes.position.setY(lamp,middle+state.ball);geometry.attributes.tint.setXYZ(lamp,...state.low?RED:AMBER)
   geometry.attributes.position.needsUpdate=geometry.attributes.tint.needsUpdate=true
  }
+ // landing: 1 while a landing is on, else 0. The landing area is dark without one.
  // on: all lamps, 0 to 1. dark: 0 in full daylight, 1 at night.
  // White lamps burn in the hangar by day. At night only dim amber ones, so that no light
  // leaves through the open doors. An estimate, as is their strength.
  function hangarLight(dark,night){const k=1-night;return [3*k+1.25*night,2.8*k+.5*night,2.5*k+.09*night].map(x=>x*(1-.35*dark*k))}
- function update({on,dark,night=0,time,pixels,storm,circuits:c}){
-  const aid=c.aid?Math.max(on*(.35+.65*dark),state.aid):0
+ function update({on,dark,night=0,time,pixels,storm,circuits:c,landing=1}){
+  const aid=c.aid?Math.max(on*landing*(.35+.65*dark),state.aid):0
   moveBall()
   base=pixels;uniforms.storm.value=storm;uniforms.time.value=time;points.visible=on>.01||aid>.01||state.waveoff
   const amber=+c.amber,blue=+c.blue
-  for(const g of table.groups)set(g.id,on*(.35+.65*dark)*(CIRCUIT[g.id]?+c[CIRCUIT[g.id]]:1))
+  for(const g of table.groups)set(g.id,on*(.35+.65*dark)*(CIRCUIT[g.id]?+c[CIRCUIT[g.id]]:1)*(CIRCUIT[g.id]==='landing'?landing:1))
   set('flood_amber',on*amber*(.3+.7*dark));set('flood_blue',on*blue*(.3+.7*dark));set('wall_lamps',on*amber*(.3+.7*dark))
   set('lens_datum',state.waveoff?0:aid);set('lens_ball',aid)
   set('lens_waveoff',state.waveoff&&(state.flash??time%.7<.36)?1.4:0)
