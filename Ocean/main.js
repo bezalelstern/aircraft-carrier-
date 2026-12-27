@@ -14,6 +14,7 @@ import {shipLights} from './shiplights.js'
 import {lightset,AIRCRAFT} from './lightset.js'
 import {meshView} from './meshview.js'
 import {wetness} from './wet.js'
+import {deckGrit} from './grit.js'
 import {sharpness} from './sharpness.js'
 import {quality,models,scenes} from './quality.js'
 import {cameras} from "./cameras.js"
@@ -30,6 +31,7 @@ size()
 scene.background=new T.Color(0x9cc9eb)
 const sun=new T.DirectionalLight(0xfff4df,2.1)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
+let grit // the close detail of the deck, see grit.js
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.095
 scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
@@ -104,6 +106,7 @@ let shadows,extension,flight,fittings=[]
 const grade=quality({params,store,info:()=>({fps:params.has('qa')?0:fps,triangles:tally}),apply(kind,name,user){
  if(kind==='models'){for(const f of [fleet,squad])f?.detail(models[name].near);return}
  const s=scenes[name]
+ if(grit)grit.on=s.grit
  sea.refine(s);shadows?.resize(s.shadow);sharp.limits(...s.sharp);sparkle=s.spray
  if(user)lens(s.lens)
 }})
@@ -154,6 +157,8 @@ async function start(){
  fittings=['TieDowns','SafetyNets','Walkways'].map(n=>model.getObjectByName(n)).filter(Boolean)
  grade.begin()
  arrange(deck)
+ // Close detail of the deck. It is left out on Light.
+ grit=deckGrit(model,renderer,sea.uniforms);grit.on=scenes[grade.state.scene].grit
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
  lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
@@ -170,6 +175,7 @@ async function start(){
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
+ if(params.has('qa'))window.gritQA=on=>on===undefined?grit.on:grit.on=on
  if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
  if(params.has("qa"))window.lampQA=lit;window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
  frame(0)

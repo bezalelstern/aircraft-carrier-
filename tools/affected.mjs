@@ -32,6 +32,7 @@ const parts = [
   [/^(apps\/experience\/(crew|posts)\.js|Crew\/)/, ['crew', 'story', 'livedeck']],
   [/^(apps\/experience\/(airwing|takeoff|touchdown|parked|rotorsound)\.js|Aircraft\/AirWing\/|Ocean\/wing\.js)/, ['airwing', 'controls', 'experience']],
   [/^(Ocean\/(shiplights|floods|lamps)\.js|Ford\/Data\/Lights\.json)/, ['lights', 'experience']],
+  [/^Ocean\/grit\.js$/, ['grit', 'lights']],
   [/^Ocean\/(sea|foam|breaking|spray|whitecaps|kelvin|optics|contact|wake\.glsl|impact|draft|rain|weather)\.js$/, ['experience', 'director', 'lights']],
 ]
 
@@ -57,6 +58,7 @@ export function affected(files) {
   return all.filter((t) => need.has(t))
 }
 
+export { SECONDS }
 // Seconds that each test took on GitHub, to share the tests between machines that work at
 // the same time. The longest one decides how long a check takes.
 const SECONDS = { lights: 841, controls: 615, quality: 379, airwing: 300, experience: 187, masts: 143, story: 136, sound: 120, contact: 66, director: 58, layout: 52, crew: 39, deckmap: 240, film: 120, livedeck: 240, dimensions: 40 }
@@ -70,6 +72,8 @@ export function lanes(tests, most = 4) {
   }
   return out.map((l) => l.tests.join(' '))
 }
+// A line of its own, so that two rounds which add a test do not change the same one.
+SECONDS.grit = 300
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const base = process.argv[2]
