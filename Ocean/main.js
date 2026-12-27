@@ -97,7 +97,6 @@ function frame(ms){
   shadows?.before(clock.direction)
   renderer.render(scene,cam);tally=renderer.info.render.triangles
   shadows?.after()
-  if(!sun.castShadow)sea.uniforms.castOn.value=0
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
  flight?.finish(t,mesh.on?0:storm)
