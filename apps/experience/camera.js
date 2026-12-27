@@ -1,3 +1,5 @@
+import { SALUTE } from './approval.js'
+import { frontEye } from './cockpit.js'
 import * as T from 'three'
 const V = (...a) => new T.Vector3(...a),
   { clamp, lerp } = T.MathUtils
@@ -116,9 +118,13 @@ export function cameras({ cam, c, model, subject, pad, canvas, tug, person, bay 
           ? 0
           : 0.003 * Math.sin(37 * t) +
             0.025 * Math.exp(-Math.abs(t - (L ? S.t0 : S.td ?? -99)) * 6)
+        // Leave the raised glove in frame before launch. Ease back to the
+        // instruments before the catapult fires, even on a backward seek.
+        const cue = L && !own ? t - S.t0 + SALUTE : -10
+        const glance = reduced ? 0 : 1 - T.MathUtils.smoothstep(Math.abs(cue - 0.25), 0.56, 1.64)
         const a = look.yaw,
-          b = look.pitch - 0.063 + tremor,
-          [px, py, pz] = own?.pilot || [6.42, 3.05, 0]
+          b = look.pitch - (own ? 0.063 : 0.224 - 0.212 * glance) + tremor,
+          [px, py, pz] = own?.pilot || frontEye
         eye = J(px, py, pz)
         target = J(px + Math.cos(a) * Math.cos(b), py + Math.sin(b), pz + Math.sin(a) * Math.cos(b))
         attached = true

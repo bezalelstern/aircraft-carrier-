@@ -112,7 +112,9 @@ function frame(ms){
  else{
   flight?.before(scene)
   shadows?.before(clock.direction)
-  renderer.render(scene,cam);tally=renderer.info.render.triangles
+  const restore=flight?.prepareInstances?.()
+  try{renderer.render(scene,cam);tally=renderer.info.render.triangles}
+  finally{restore?.()}
   shadows?.after()
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.

@@ -322,6 +322,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   let quiet = 0, skipQuiet = true
 
   return {
+    hangarBatches: [below.tugs.group, below.bars.group],
     get on() {
       return on
     },
