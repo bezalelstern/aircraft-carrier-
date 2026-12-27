@@ -2,8 +2,10 @@
 // scene, so that the free flight, the deck story and the living deck share them.
 // Sources: "When they burn" in LIGHTS.md.
 
-export const SALUTE = 4.6, // seconds before the catapult fires at which the pilot turns the lights on
-  RELAX = 1, // seconds from the stop in the wire to lights out. Estimate
+import { SALUTE } from './approval.js'
+
+export { SALUTE } // the pilot turns the lights on as he salutes
+export const RELAX = 1, // seconds from the stop in the wire to lights out. Estimate
   LEAD = 120, // seconds before an approach begins at which the landing area lights up. Estimate
   LINGER = 6 // seconds they burn on after the last aircraft has stopped. Estimate
 

@@ -1,6 +1,6 @@
 {
   "id": "I32",
-  "parent": "I27",
+  "parent": "I28",
   "branch": "feature/lights-in-use",
   "title": "Lights burn only when they are used",
   "date": "2026-12-27"
