@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 
 // The viewer installs its dependencies inside Ocean. Bundle the same imports,
@@ -8,8 +9,8 @@ const require = createRequire(new URL('../Ocean/package.json', import.meta.url))
 const { buildSync } = require('esbuild')
 const T = require('three')
 const { outputFiles } = buildSync({
-  absWorkingDir: new URL('../', import.meta.url).pathname,
-  stdin: { contents: "export * from './Ocean/coverage.js'; export * from './apps/film/shots.js'", resolveDir: new URL('../', import.meta.url).pathname },
+  absWorkingDir: fileURLToPath(new URL('../', import.meta.url)),
+  stdin: { contents: "export * from './Ocean/coverage.js'; export * from './apps/film/shots.js'", resolveDir: fileURLToPath(new URL('../', import.meta.url)) },
   bundle: true, platform: 'node', format: 'cjs', external: ['three'], write: false,
 })
 const mod = { exports: {} }
@@ -72,4 +73,20 @@ test('edge overlap, off-screen rejection, moving parents, long lens and clipping
   camera.rotateY(Math.PI)
   coverage.update(camera, .12)
   assert.ok(coverage.includes(g, p, 1, 0))
+})
+
+test('wing enters before fuselage, same prototype can rotate and move off screen', () => {
+  const camera = new T.PerspectiveCamera(90, 1, .1, 1500)
+  const volume = createCoverage().update(camera, 0)
+  const deck = new T.Group(), matrix = new T.Matrix4().makeTranslation(15, 0, -10)
+  const wing = [{ geometry: new T.BoxGeometry(16, 1, 1), userData: { base: new T.Matrix4() } }]
+  assert.ok(volume.aircraft(deck, matrix, wing, []))
+  matrix.makeRotationY(Math.PI / 2).setPosition(20, 0, -10)
+  assert.ok(!volume.aircraft(deck, matrix, wing, []))
+  deck.position.x = -20
+  deck.updateMatrixWorld()
+  assert.ok(volume.aircraft(deck, matrix, wing, []))
+  const rear = [{ geometry: new T.BoxGeometry(1, 1, 1), userData: { base: new T.Matrix4().makeTranslation(0, 0, 40) } }]
+  assert.ok(!volume.aircraft(deck, matrix, rear, []))
+  assert.ok(volume.aircraft(deck, matrix, [], wing))
 })

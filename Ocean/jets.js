@@ -137,7 +137,7 @@ export async function jets(anisotropy){
    // A temporary promotion must not feed back into normal LOD hysteresis.
    const s=k/Math.max(1,r.at.distanceTo(eye)-8)
    r.autoNear=s>(r.autoNear?sharpest*GAP:sharpest)
-   const near=r.autoNear||!!coverage?.includes(group,r.at,13,2)
+   const near=r.autoNear||!!coverage?.aircraft(group,r.matrix,sets.medium,sets.light)
    if(near!==r.near){r.near=near;stale=true}
   }
   if(!stale)return

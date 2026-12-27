@@ -1,6 +1,6 @@
 # Cinematic mode and film renderer
 
-One shot list, [Shots.json](Shots.json), for two uses. Round I21, 25 December 2026.
+Use [Shots.json](Shots.json) for the original launch or [Angles.json](Angles.json) for the ten-camera reel. See [camera coverage and integration](Camera-coverage.md).
 
 | Use | Where | Picture |
 | --- | --- | --- |

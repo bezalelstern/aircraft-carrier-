@@ -1,5 +1,5 @@
 // A shot: where the camera stands, what it looks at, lens and focus, for any second of the flight.
-// The viewer (panels/film.js) and the renderer (offline.js) both read Shots.json through this file.
+// The viewer (panels/film.js) and the renderer (offline.js) both read both shot lists through this file.
 import * as T from 'three'
 import film from './Shots.json'
 import angles from './Angles.json'

@@ -1,4 +1,4 @@
-"""Join rendered shots in the order of Shots.json. python3 cut.py DIR film.mp4"""
+"""Join rendered shots in the order of the render manifest. python3 cut.py DIR film.mp4"""
 import json,subprocess,sys
 from pathlib import Path
 d,o=Path(sys.argv[1]),sys.argv[2];book=d/'Manifest.json'

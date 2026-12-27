@@ -1,4 +1,4 @@
-"""Render shots of Shots.json as pictures. Build the viewer first: node Ocean/experience.mjs
+"""Render Shots.json or Angles.json. Build the viewer first: node Ocean/experience.mjs
 python3 apps/film/render.py OUT [--angles] [--shots a,b] [--size 1280x536] [--samples N] [--still SHOT:FRAME] [--every K]
 A finished picture is kept and skipped next time, unless its shot, size, number of samples or the viewer changed."""
 import argparse,base64,hashlib,json,os,subprocess,sys,time
@@ -6,13 +6,24 @@ from pathlib import Path
 import numpy as np,cv2
 from playwright.sync_api import sync_playwright
 HERE=Path(__file__).resolve().parent;REPO=HERE.parents[1];sys.path.insert(0,str(HERE));from grade import grade
-a=argparse.ArgumentParser();a.add_argument('out');a.add_argument('--angles',action='store_true');a.add_argument('--shots');a.add_argument('--samples',type=int);a.add_argument('--size',default='1280x536');a.add_argument('--still',action='append');a.add_argument('--every',type=int,default=1);a=a.parse_args()
+args=argparse.ArgumentParser();args.add_argument('out');args.add_argument('--angles',action='store_true');args.add_argument('--shots');args.add_argument('--samples',type=int);args.add_argument('--size',default='1280x536');args.add_argument('--still',action='append');args.add_argument('--every',type=int,default=1);a=args.parse_args()
 W,H=map(int,a.size.split('x'));LIST=json.loads((HERE/('Angles.json' if a.angles else 'Shots.json')).read_text());out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
 page=REPO/'Ocean/dist/Ford-Experience.html';build=hashlib.sha256(page.read_bytes()).hexdigest()[:16];git=lambda *x:subprocess.run(['git','-C',str(REPO),*x],capture_output=True,text=True).stdout.strip()
 book=out/'Manifest.json';M=json.loads(book.read_text()) if book.exists() else {'frames':{}}
-M.update(title=LIST['title'],fps=LIST['fps'],size=[W,H],versions=json.loads((REPO/'config/versions.json').read_text()),commit=git('rev-parse','HEAD'),changed=bool(git('status','--porcelain','apps','Ocean','Crew')),viewer=build,shots=LIST['shots'])
+if 'shots' in M and {s['id'] for s in M['shots']} != {s['id'] for s in LIST['shots']}:
+    args.error('select a separate output folder for each reel')
+if a.shots:
+    missing=set(a.shots.split(','))-{s['id'] for s in LIST['shots']}
+    if missing:args.error('unknown shot for selected reel: '+', '.join(sorted(missing)))
+M.update(reel='angles' if a.angles else 'original',title=LIST['title'],fps=LIST['fps'],size=[W,H],versions=json.loads((REPO/'config/versions.json').read_text()),commit=git('rev-parse','HEAD'),changed=bool(git('status','--porcelain','apps','Ocean','Crew')),viewer=build,shots=LIST['shots'])
 work=[(s,k) for s in LIST['shots'] if not a.shots or s['id'] in a.shots.split(',') for k in range(0,s['frames'],a.every)]
-if a.still:work=[(next(s for s in LIST['shots'] if s['id']==q.split(':')[0]),int(q.split(':')[1])) for q in a.still]
+if a.still:
+    work=[]
+    for q in a.still:
+        ident,_,index=q.partition(':')
+        s=next((row for row in LIST['shots'] if row['id']==ident),None)
+        if not s or not index.isdigit() or int(index)>=s['frames']:args.error('invalid still for selected reel: '+q)
+        work.append((s,int(index)))
 # The same seed for every frame, so that a frame does not depend on the ones before it
 SEED="(()=>{let s=1;window.__seed=n=>{s=n>>>0||1};Math.random=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})()"
 with sync_playwright() as play:
