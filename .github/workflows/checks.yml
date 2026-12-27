@@ -1,27 +1,16 @@
-name: Checks
-# Every branch: Node tests, round IDs, film chain and a build of the viewer.
-# Pull requests and main also run the browser tests that the change needs.
-# The same content is tested only once.
-# The repository variable CI_RUNNER moves the jobs to another machine, see Docs/Self-hosted-tests.md.
-on:
-  push:
-    branches-ignore: ['auto/**']
-  pull_request:
-  workflow_dispatch:
+name: Probe
+# Temporary. Times a few browser tests on the own computer. The results are notices, which can be read without the logs.
+on: push
 permissions:
   contents: read
-  actions: read
-concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  fast:
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 15
-    outputs:
-      tests: ${{ steps.need.outputs.tests }}
-      lanes: ${{ steps.need.outputs.lanes }}
-      key: ${{ steps.need.outputs.key }}
+  probe:
+    runs-on: self-hosted
+    timeout-minutes: 30
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      TEST_TIMEOUT_MS: '600000'
+      TEST_RATIO: '0.4'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +18,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           sparse-checkout-cone-mode: false
-          sparse-checkout: &files |
+          sparse-checkout: |
             /*
             !*.blend
             !*.mp4
@@ -48,121 +37,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # So that pip also works on an own Ubuntu machine.
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: npm ci --prefix Ocean
-      - name: Round IDs, and finished rounds unchanged
-        run: node tools/rounds.mjs check ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
-      - name: Build the viewer
-        run: node Ocean/experience.mjs && ls -l Ocean/dist/Ford-Experience.html
-      - name: Node tests of the viewer
-        run: node --test tests/*.test.mjs
-      - name: Water, landing and flight model
+      - run: echo "::notice title=machine::cpus=$(nproc) $(grep -E 'MemTotal|MemAvailable|SwapFree' /proc/meminfo | tr -s ' ' | tr '\n' ' ') shm=$(df -h /dev/shm | awk 'NR==2{print $2}')"
+      - name: Build
         run: |
-          for f in Ocean/*.test.mjs Landing/Source/test.mjs Simulation/Source/test.mjs; do echo "== $f"; node "$f"; done
-      - name: Film chain
-        run: |
-          pip install -q pillow
-          cd Timelapse && python3 -c "import sys; sys.path.insert(0,'Scripts'); from film import timeline; print({r['track']: r['id'] for r in timeline()})"
-      - name: Choose browser tests
-        id: need
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          BEFORE: ${{ github.event.before }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          case "$EVENT:$GITHUB_REF" in
-            workflow_dispatch:*) tests=$(node tools/affected.mjs --all) ;;
-            pull_request:*) tests=$(node tools/affected.mjs "$BASE") ;;
-            push:refs/heads/main) tests=$(node tools/affected.mjs "$BEFORE") ;;
-            *) tests= ;;
-          esac
-          # A small artifact marks content that passed, so main does not repeat its pull request.
-          content=$(git ls-tree -r HEAD apps Ocean Crew Landing Simulation Aircraft Ford Web config tests tools | grep -vE '\.md$|config/rounds/' | sha256sum | cut -c1-20)
-          key="passed-$content-$(echo "$tests" | sha256sum | cut -c1-8)"
-          seen=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$key" --jq '[.artifacts[] | select(.expired | not)] | length')
-          echo "Browser tests: ${tests:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ -n "$tests" ] && [ "$seen" -gt 0 ]; then
-            echo "The same content passed them before." | tee -a "$GITHUB_STEP_SUMMARY"
-            tests=
-          fi
-          echo "tests=$tests" >> "$GITHUB_OUTPUT"
-          echo "lanes=$(node tools/affected.mjs --lanes $tests)" >> "$GITHUB_OUTPUT"
-          echo "key=$key" >> "$GITHUB_OUTPUT"
-
-  # The tests run on up to four machines at the same time.
-  lane:
-    needs: fast
-    if: needs.fast.outputs.tests != ''
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
-    # One own machine works through the lanes one after another and may be slower.
-    timeout-minutes: ${{ vars.CI_RUNNER && 90 || 40 }}
-    strategy:
-      fail-fast: false
-      matrix:
-        tests: ${{ fromJSON(needs.fast.outputs.lanes) }}
-    env:
-      CHROMIUM: /usr/bin/google-chrome
-      TEST_TIMEOUT_MS: '600000'
-      TEST_RATIO: '0.4'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: true
-          filter: blob:none
-          sparse-checkout-cone-mode: false
-          sparse-checkout: *files
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      # So that pip also works on an own Ubuntu machine.
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Build and test
-        env:
-          TESTS: ${{ matrix.tests }}
-        run: |
+          s=$SECONDS
           npm ci --prefix Ocean
           node Ocean/experience.mjs > /dev/null
           pip install -q playwright numpy
-          failed=
-          for t in $TESTS; do
-            start=$SECONDS
-            echo "::group::$t"
-            if python3 "tests/$t.py"; then result=passed; else result=FAILED; failed=1; fi
-            echo "::endgroup::"
-            echo "$t $result in $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
-          [ -z "$failed" ]
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        continue-on-error: true
-        with:
-          name: failed-test-pictures-${{ strategy.job-index }}
-          path: Ocean/dist/*.jpg
-          retention-days: 3
-          if-no-files-found: ignore
-
-  # One result for all of them.
-  browser:
-    needs: [fast, lane]
-    if: always() && needs.fast.outputs.tests != ''
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 5
-    env:
-      TESTS: ${{ needs.fast.outputs.tests }}
-    steps:
-      - run: |
-          echo "Browser tests: ${{ needs.lane.result }}" | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "${{ needs.lane.result }}" = success ]
-          echo "$TESTS" > tested.txt
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: ${{ needs.fast.outputs.key }}
-          path: tested.txt
-          retention-days: 14
+          echo "::notice title=build::$((SECONDS - s)) s"
+      - name: dimensions
+        if: always()
+        run: |
+          s=$SECONDS
+          if timeout 600 python3 tests/dimensions.py; then r=passed; else r="failed $?"; fi
+          echo "::notice title=dimensions::$r in $((SECONDS - s)) s"
+      - name: director
+        if: always()
+        run: |
+          s=$SECONDS
+          if timeout 600 python3 tests/director.py; then r=passed; else r="failed $?"; fi
+          echo "::notice title=director::$r in $((SECONDS - s)) s"
+      - name: crew
+        if: always()
+        run: |
+          s=$SECONDS
+          if timeout 600 python3 tests/crew.py; then r=passed; else r="failed $?"; fi
+          echo "::notice title=crew::$r in $((SECONDS - s)) s"
+      - name: quality
+        if: always()
+        run: |
+          s=$SECONDS
+          if timeout 600 python3 tests/quality.py; then r=passed; else r="failed $?"; fi
+          echo "::notice title=quality::$r in $((SECONDS - s)) s"
