@@ -29,6 +29,7 @@ export function viewPanel(app) {
   app.rate = 1
   app.ended = false
   function chase() {
+    if (app.walk?.active) return
     if (app.film?.on) return app.film.aim()
     if (app.live?.on) return app.chaseLive()
     app.liveSubject = null
@@ -58,6 +59,7 @@ export function viewPanel(app) {
     $('now').textContent = lenses[director.active] || 'Free orbit'
   }
   function choose(key) {
+    app.walk?.leave(false)
     director.release()
     app.view = key
     $('framing').value = key

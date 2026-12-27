@@ -26,6 +26,7 @@ import { mastsPanel } from './panels/masts.js'
 import { towPanel } from './panels/tow.js'
 import { lightsPanel } from './panels/lights.js'
 import { dockPanel } from './panels/dock.js'
+import { createDeckWalk } from './walk.js'
 import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
 import { filmPanel } from './panels/film.js'
@@ -369,8 +370,9 @@ registerExperience(async (api) => {
   paintAll()
   listTow()
   paintTug()
-  app.tick = tick
+  app.tick = (...args) => { tick(...args); app.walk?.update(args[0]) }
   filmPanel(app)
+  app.walk = createDeckWalk(app, { supported })
   qaPanel(app)
   benchPanel(app)
   // The deck lives from the first moment. The browser tests ask for it by themselves.
@@ -545,13 +547,14 @@ registerExperience(async (api) => {
         })
       }
     },
-    locked: () => app.film.on || (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
+    locked: () => app.walk.active || app.film.on || (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
     near: () =>
-      app.film.on ? app.film.near() :
+      app.walk.active ? 0.06 : app.film.on ? app.film.near() :
       ['pilot', 'gear', 'nose', 'belly'].includes(director.active)
         ? 0.025
         : 0.14,
     advance(dt, paused) {
+      app.walk.clock(dt)
       app.film.advance(dt, paused)
       if (app.live.on) {
         // The deck may run fast, but the sea keeps a natural pace.
@@ -587,9 +590,12 @@ registerExperience(async (api) => {
     },
     // Close views need a near plane close to the camera.
     tracking: () =>
-      app.film.on ||
+      app.walk.active || app.film.on ||
       ((flight.mode() || story.on || app.live.on) && app.view !== 'orbit') ||
       cam.position.distanceTo(c.target) < 60,
-    tick,
+    tick(dt, paused, advanced) {
+      app.tick(dt, paused, advanced)
+      if (jet.root.visible) jet.seatView(cam)
+    },
   }
 })

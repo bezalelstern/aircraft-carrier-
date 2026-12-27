@@ -6,7 +6,7 @@ const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
 
 export function airwingPanel(app) {
-  const { cam, squad, audio, flight, manual, overrides, focus, stop, deckPoint, release } = app
+  const { squad, audio, flight, manual, overrides, focus, stop, deckPoint, release } = app
 
   // Clear places for spread Hawkeye wings: along the landing area.
   const openDeck = () => {
@@ -115,26 +115,12 @@ export function airwingPanel(app) {
         make('small', { textContent: 'None on deck in this layout.' }),
       )
   }
-  // Propellers and rotors that turn on deck. The nearest one is heard.
-  function hearParked(paused) {
+  // Ambient parked aircraft are mixed together by hearDeck. Retire the focal rotor
+  // voice outside a flight so it does not double the same aircraft.
+  function hearParked() {
     if (!audio.on || !audio.engine) return
-    const running = app.parked.list().filter((h) => h.spool > 0.01)
-    if (!running.length || paused) return audio.rotor.hush()
-    const p = V(),
-      dist = (h) => h.craft.root.getWorldPosition(p).distanceTo(cam.position),
-      h = running.sort((a, b) => dist(a) - dist(b))[0],
-      d = dist(h)
-    p.sub(cam.position)
-    audio.engine.setVolume(0.52)
-    if (!manual.spot || manual.values.throttle < 0.01) audio.engine.update({ engines: [{ dry: 0, ab: 0 }, { dry: 0, ab: 0 }], dist: 1e7, angle: 90, pan: 0, air: false, front: 0.42 }, audio.ctx.currentTime)
-    audio.rotor.update({
-      kind: isHelo(h) ? 'rotor' : 'propeller',
-      spool: h.spool,
-      load: 0.12,
-      dist: d,
-      pan: p.dot(V(1, 0, 0).applyQuaternion(cam.quaternion)) / Math.max(d, 4),
-      inside: false,
-    })
+    audio.rotor.hush()
+    if (!manual.spot) audio.engine.setVolume(0)
   }
 
   Object.assign(app, { listOthers, hearParked })

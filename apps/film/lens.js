@@ -5,6 +5,7 @@ import * as T from 'three'
 import { vertexShader, optics, grading } from './glsl.js'
 
 export const uniforms = () => ({
+  disc: { value: new T.Vector4() },
   pic: { value: null }, depth: { value: null }, res: { value: new T.Vector2() }, near: { value: 1 }, far: { value: 1 }, seed: { value: 0 }, floorY: { value: 0 }, time: { value: 0 },
   toWorld: { value: new T.Matrix4() }, unproject: { value: new T.Matrix4() }, at: { value: new T.Vector3() }, sunDir: { value: new T.Vector3(0, 1, 0) }, glow: { value: new T.Color() }, drift: { value: new T.Vector3() },
   haze: { value: new T.Vector4(0, 0, 3, 1) }, puff: { value: new T.Vector4() }, puffTo: { value: new T.Vector4() }, hotFrom: { value: new T.Vector2() }, hotTo: { value: new T.Vector2() }, hot: { value: new T.Vector2() },
@@ -15,6 +16,14 @@ export function airOf(u, { shot, cam, place, sun, time, t, hot, key }) {
   u.haze.value.set(thin, low, tall, reach); u.glow.value.setRGB(...shot.glow); u.time.value = time
   u.at.value.setFromMatrixPosition(cam.matrixWorld); u.toWorld.value.extractRotation(cam.matrixWorld); u.unproject.value.copy(cam.projectionMatrixInverse); u.near.value = cam.near; u.far.value = cam.far
   u.sunDir.value.copy(sun.position).sub(sun.target.position).normalize(); u.floorY.value = place('deck', [0, 20.02, 0]).y; u.drift.value.set(...(shot.wind || [-9, 0.5, 1.5])).multiplyScalar(time)
+  u.disc.value.set(0, 0, 0, 0)
+  if (shot.flare > 0) {
+    const p = u.sunDir.value.clone().transformDirection(cam.matrixWorldInverse)
+    if (p.z < -.01) {
+      const q = p.applyMatrix4(cam.projectionMatrix)
+      u.disc.value.set(.5 + .5*q.x, .5 + .5*q.y, .0037*cam.projectionMatrix.elements[5], shot.flare)
+    }
+  }
   if (shot.puff) {
     const [a, b, r, d] = shot.puff, p = place('jet', key(a, t)), q = place('jet', key(b, t))
     u.puff.value.set(p.x, p.y, p.z, r); u.puffTo.value.set(q.x, q.y, q.z, key(d, t))

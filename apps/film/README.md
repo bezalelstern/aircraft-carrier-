@@ -11,6 +11,8 @@ Use [Shots.json](Shots.json) for the original launch or [Angles.json](Angles.jso
 
 ## In the viewer
 
+For the optional low sun, per-shot exposure, haze and flare controls, see [Cinematic Golden Hour](Golden-Hour.md).
+
 - **Play the film:** one launch in eight shots, 15 seconds, in a loop. Picture 2.39 to 1. It sets sunset, switches the lamps off, and puts everything back at the end.
 - **Film look:** focus, motion blur, haze and glow on every other camera. The gold color comes with the evening. Focus follows the flying aircraft while it is in the picture.
 - Keys in the film: space pauses, left and right change the shot, Escape ends. The controls fade after 2.6 seconds.
@@ -64,5 +66,5 @@ Needs Python with playwright, numpy and opencv, Chrome (`CHROMIUM`) and ffmpeg. 
 - **Not tested on a real graphics card or phone.** All tests used software rendering, so the frame rate is unknown.
 - Haze, exhaust and gold are a look, not a calculation of real air.
 - In the viewer, a blurred edge in front of something sharp shows a thin halo, and motion blur treats people as standing still. The renderer has neither.
-- Cockpits are empty and hands hold nothing. The pilot shot shows empty seats.
+- F/A-18F cockpits use the C01 seated pair. The pilot helmet is hidden at the cockpit eye position. See [Seated crew](../experience/SEATED.md).
 - The film has no sound of its own. In the viewer the deck sounds restart at each cut.

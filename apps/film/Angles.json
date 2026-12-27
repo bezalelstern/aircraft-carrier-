@@ -2,17 +2,17 @@
   "title": "Ten angles", "fps": 24,
   "shots": [
     {
-      "id": "waterline", "name": "Water level", "mode": "launch", "start": -2, "frames": 72,
+      "id": "waterline", "viewDistance": 150, "name": "Water level", "mode": "launch", "start": -2, "frames": 72,
       "space": "deck", "eye": [[-2,[427,3.6,86]],[1,[405,3.1,80]]], "to": [296,15,0],
       "mm": 34, "padding": 0.08, "iris": 0.012, "haze": [0.00011,0.00027,4,460]
     },
     {
-      "id": "aerial", "name": "Helicopter", "mode": "launch", "start": 1, "frames": 96,
+      "id": "aerial", "viewDistance": 347, "name": "Helicopter", "mode": "launch", "start": 1, "frames": 96,
       "space": "deck", "eye": [[1,[440,114,246]],[5,[384,100,280]]], "to": [188,17,0],
       "mm": 34, "padding": 0.05, "iris": 0.008, "shake": 0.55, "buzz": 0.3, "haze": [0.00006,0.00015,4,600]
     },
     {
-      "id": "reveal", "name": "Island reveal", "mode": "launch", "start": 2, "frames": 96,
+      "id": "reveal", "viewDistance": 175, "name": "Island reveal", "mode": "launch", "start": 2, "frames": 96,
       "space": "deck", "eye": [[2,[47,36,28]],[6,[55,33,7]]], "to": [[2,[205,26,1]],[6,[223,21,-4]]],
       "mm": 29, "padding": 0.12, "iris": 0.015, "shake": 0.15, "haze": [0.00017,0.00062,4,290]
     },
@@ -22,7 +22,7 @@
       "mm": 43, "padding": 0.15, "iris": 0.046, "shake": 0.25
     },
     {
-      "id": "telephoto", "name": "Long lens", "mode": "launch", "start": 5, "frames": 60,
+      "id": "telephoto", "viewDistance": 98, "name": "Long lens", "mode": "launch", "start": 5, "frames": 60,
       "space": "deck", "look": "jet", "eye": [321,25,-24], "to": [4.8,2.37,0],
       "mm": 300, "padding": 0.12, "iris": 0.07, "shake": 0.16, "haze": [0.00016,0.00081,3,160]
     },

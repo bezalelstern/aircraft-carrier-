@@ -10,6 +10,7 @@ import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
 import {wing} from './wing.js'
 import {daylight} from './daylight.js'
+import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
 import {sunclock} from './sunclock.js'
 import {suncast} from './suncast.js'
 import {shipLights} from './shiplights.js'
@@ -53,6 +54,14 @@ let storm={calm:0,storm:1}[params.get('weather')]??breeze
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches
 const first={day:0,night:2}[params.get('time')]??1
 const clock=sunclock(first,still)
+const golden={enabled:false,degrees:3.5,ev:0,
+ set(on){
+  if(on && !this.enabled){this.previous=clock.target;lighting(1,true)}
+  if(!on && this.enabled)lighting(this.previous,true)
+  this.enabled=on
+  shadows?.redraw()
+ }
+}
 function lighting(value,snap=false){
  clock.set(value,snap)
  ;['day','sunset','night'].forEach((id,i)=>document.getElementById(id).setAttribute('aria-pressed',value===i))
@@ -75,7 +84,7 @@ document.getElementById('through').onclick=()=>look(true,!(mesh.on&&mesh.through
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
  onresize=()=>{if(held)return;size();view(document.querySelector("#camera").value||"Golden")}
-let fps=0,sparkle=1,store=null
+let fps=0,sparkle=1,store=null,sheltered=false
 try{store=params.has('qa')?null:localStorage}catch{}
 // Lights come on by themselves in the evening and in bad weather, as navigation rules
 // ask from sunset to sunrise and in poor visibility.
@@ -139,11 +148,13 @@ const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0
 function update(t,dt,elapsed,jump=false){
  storm=weather.advance(dt)
  const hour=clock.advance(elapsed),d=Math.min(1,hour),n=Math.max(0,hour-1),veil=T.MathUtils.smoothstep(storm,.08,.96)
+ const warmth=golden.enabled?sunWeight(storm):0
+ if(golden.enabled)setSun(clock.direction,golden.degrees)
  assets.dusk.value=d;assets.night.value=n;assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
- drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall());air(t,storm,flash)
+ drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall(),sheltered);air(t,storm,flash)
  sea.uniforms.flash.value=flash
- relight(storm,d,n);soak(storm,paused?0:dt,params.has('qa'))
+ relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(3.3-2.9*storm,4.9*(1-veil)+.45*veil,d)+1.5*flash
  scene.environmentIntensity=T.MathUtils.lerp(1.5+.15*storm,1.95-.2*veil,d)+.35*flash
  sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(storm,veil,d)).lerp(moonlight,n)
@@ -154,6 +165,7 @@ function update(t,dt,elapsed,jump=false){
  scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
  const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
+ light(scene,sun,warmth)
  for(const type of AIRCRAFT){const {on,parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(type==='F18F'?on:parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
  lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
@@ -183,12 +195,14 @@ async function start(){
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
  lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
  const again=shadows.redraw;shadows.redraw=()=>{again();lit.redraw()}
- if(extension)flight=await extension({renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
+ if(extension)flight=await extension({golden,renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
   fleet,squad,stand,modelDetail,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
+  // The deck hides the water beside the hull: walk mode turns the spray off there.
+  shelter:on=>{sheltered=on},
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
   bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})

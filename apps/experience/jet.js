@@ -5,6 +5,7 @@ import { parseModel, DECK } from '../../Ocean/carrier.js'
 import { createBurner } from './burner.js'
 import { lamps } from '../../Ocean/lamps.js'
 import { pressed } from '../../Ocean/tires.js'
+import { board } from '../../Ocean/seated.js'
 import active from 'active-jet'
 import rig from '../../Aircraft/F18F/Web/F18F-rig.json'
 
@@ -61,6 +62,8 @@ export async function createJet(model, badge, blockers) {
     }
   })
 
+  const { view: seatView, signal } = board(root)
+
   // The number of the aircraft that this model stands in for.
   const number = badge(paint)
 
@@ -110,9 +113,9 @@ export async function createJet(model, badge, blockers) {
     qb = new THREE.Quaternion(),
     spin = V(0, 0, 1)
   let values = {}
-  function pose(p, node = own) {
+  function pose(p, approval = -Infinity, node = own) {
     // What the sound of its mechanisms follows. A double keeps its own.
-    if (node === own) values = p
+    if (node === own) { values = p; signal(approval) }
     for (const n in node) {
       const o = node[n],
         r = rig.nodes[n]
@@ -272,14 +275,15 @@ export async function createJet(model, badge, blockers) {
       if (o.isMesh && o.material === paint) o.material = skin
     })
     top.add(body)
+    board(top, false)
     top.visible = false
     top.traverse((o) => o.layers.set(DECK))
     model.add(top)
-    const other = { root: top, number: set, values: {}, pose: (p) => pose((other.values = p), nodes) }
+    const other = { root: top, number: set, values: {}, pose: (p) => pose((other.values = p), -Infinity, nodes) }
     return other
   }
 
   const wheels = ['F18_MLG_L_Wheel', 'F18_MLG_R_Wheel', 'F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'].map((n) => node[n])
   if (wheels.some((w) => !w)) throw Error('Missing wheel binding on the active jet')
-  return { get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  return { seatView, get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

@@ -1,10 +1,12 @@
 # Ten camera angles and model quality
 
-This I30 feature branch starts from I25 at `2005f483bbab279fdf7922b76e2db5fbe468c877`. It uses F04, G08, W05, D21, Q01 and S52. No assets, credits, model versions or previous film checkpoints change.
+I30 is reconciled with I28 at `c92df2aaee3d066ed22980bde4a76f3a98742b65`. It uses F04, G08, W05, D21, Q01 and S52. I30 adds no assets or model versions. Previous film checkpoints stay intact.
 
 ## Operator guide
 
 Open **Scene → Cinematic → Camera**. Select **All ten angles → Play angles** for 28 seconds at 24 fps, or choose one entry and **Loop camera**. Use the strip or arrow keys to jump, Space to pause and Escape to end. **Play the film** and the Film rail still select the original 360 frames. Both reels take place during the same launch from catapult 2. Time jumps intentionally between angles. The crew shot follows the launch director in place during the tension signal.
+
+Enable **Cinematic Golden Hour** before playback for the low sun preset. The camera still works with standard sunset. Starting playback leaves the walk view.
 
 Choose Light or Medium under Models to limit detail outside the shot. High already keeps the most detailed parked aircraft everywhere. The scene quality (sea, deck shader, resolution, lens and shadow maps) stays independent. Default sunset and weather settings are unchanged.
 
@@ -27,27 +29,35 @@ Widths are examples at one depth, before overscan. For the 2.39:1 frame, width a
 
 1. Edit eye, target, focal length, clip distance and padding in [Angles.json](Angles.json). The common shot evaluator uses metres, X forward, Y up, Z starboard. Deck coordinates include the model origin. Aircraft mounts follow the rig. Crew targets use existing launch keys. The original eight shots default to 8% padding.
 2. The panel in `apps/experience/panels/film.js` selects the reel. The integration passes the padding through `apps/experience/index.js` after posing the actors and camera. `Ocean/main.js` updates the projection after the sea-height clamp, then resolves model detail before rendering. No padding outside playback means no override. Free Film look keeps the ordinary quality policy.
-3. `Ocean/coverage.js` expands the clip-space sides. `Ocean/jets.js` and `Ocean/wing.js` test each instance against the union of the light and detailed mesh bounds in prototype coordinates. They reuse the existing highest parked variants (Medium for folded F/A-18F and Near for the air wing), including those clipping an edge. Rigged subjects and spread aircraft already use their fixed meshes. Existing hidden actors stay hidden. Normal LOD hysteresis runs independently.
+3. `Ocean/coverage.js` expands the clip-space sides. `Ocean/jets.js` and `Ocean/wing.js` test each instance against the union of the light and detailed mesh bounds in prototype coordinates. They reuse the existing highest parked variants (Medium for folded F/A-18F and Near for the air wing), including those clipping an edge. Rigged subjects and spread aircraft already use their fixed meshes. Both occupants of a covered F/A-18F switch to the full C01 kit. The cockpit camera hides the pilot helmet within the original 24 cm threshold. The wing shot restores it. Offline samples update that proximity test too. Existing hidden actors stay hidden. Normal LOD hysteresis runs independently.
 4. `apps/experience/crew.js` passes the same test to `Crew/Web/crew.js`. The conservative 2 m sphere is centred 1 m above each person's feet in crew space. Level zero includes the detailed kit. The ordinary numeric force argument of the standalone crew viewer still takes priority. Tie-downs, nets and walkways switch as complete rigid groups. Other single-detail geometry stays as authored.
 5. `offline.js` resolves the actual export camera after each shutter sample, lens displacement and projection shift. Keep the shared volume synchronous. It is reused on the next sample. Existing shadow proxies are unchanged. This is conservative visibility, with no occlusion pass. A wide shot can promote the entire deck. This change makes no frame-rate guarantee.
 
-## Build, test and export
+## Checks and export
 
-From the repository root, with Node 22+, Python and Chromium as in the [film guide](README.md), use a fresh output directory for each reel.
+From the repository root with Node 22+ and the Ocean dependencies installed, run the following checks without a browser.
 
 ```sh
-npm ci --prefix Ocean
-node Ocean/experience.mjs
-node --test tests/angles.test.mjs tests/film.test.mjs
-python3 tests/film.py
-python3 tests/quality.py
-python3 apps/film/render.py out-angles --angles --still cockpit:25 --still tracking:36 --samples 3 --size 640x268
-python3 apps/film/render.py out-angles --angles --size 1920x804
-python3 apps/film/cut.py out-angles angles.mp4
+node --test tests/angles.test.mjs tests/film.test.mjs tests/golden-hour.test.mjs
+python3 -m py_compile apps/film/render.py apps/film/cut.py apps/film/grade.py
 ```
 
-Check the aerial and long lens under Light. Inspect wing tips, wands, the HUD and rail from both ends of each shot. After Escape verify that the crew count and ordinary LOD return. Compare against High with the same camera, time, viewport and scene settings. The angle test covers every camera frame, plus moving bounds, clipping and rotation. The browser test in `tests/film.py` covers playback and quality restoration.
+For a future offline render use the [film guide](README.md). Select the new list with `--angles`. Combine it with `--golden-hour --elevation 3.5 --ev 0` to use the same preset as the live camera. Keep each combination in a separate folder. The manifest records the reel, lighting and shot order. Regrading selects the correct list, and a Golden Hour render retains its resolved grades.
 
-## Review before promotion
+## Geometry measurement
 
-Local checks used Three.js, Chromium and software WebGL. The composition study used I10 scenery and a separate crew rig. It cannot validate the integrated scene or GPU performance. Check CI and inspect the built viewer before promotion. Reconcile the parallel Golden Hour panel and offline grade when combining with #24. Preserve its exposure controls and apply the selected shot preset to both lists. Check pilot visibility in both render paths with #30. Reconcile all outstanding integration parents before recording the actual checkpoint per Timelapse/README.md. Leave completed manifests and shared versions intact pending review.
+Isolated comparison with the G08 and W05 parked meshes, the C01 seated crew and the D21 flight layout. The subject is on catapult 2, the hull is level and the camera uses the real per-frame aim at 804 pixels high. The long lens uses the nominal jet position. Each row samples the entire indicated shot. The ordinary model policy is Light. The reference forces **all** parked airframes and seat pairs to their highest available variant for 2,247,404 triangles. The standard High button still has a separate seat threshold.
+
+| Shot | Frames | Detailed aircraft of 26 | Detailed seat pairs of 23 | Triangles per frame | Reduction |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Water level | 72 | 26 | 23 | 2,247,404 | 0% |
+| Helicopter | 96 | 26 | 23 | 2,247,404 | 0% |
+| Island reveal | 96 | 19 | 18 | 1,806,797 | 19.6% |
+| Long lens | 60 | 13 | 19 | 1,691,692 | 24.7% |
+| Catapult cam | 48 | 23 | 20 | 2,025,548 | 9.9% |
+
+Count the visible color-writing aircraft instance batches and the two aircrew batches using geometry index count (or position count) × instance count / 3. For every sample, the counts before enabling coverage and after disabling it matched. Outside coverage the seats retain their own screen-size threshold, which explains the extra detailed pairs on the long lens. Counts exclude deck pedestrians, the active jet, fixed equipment, lamps, shadow passes, the sea and post-processing. They measure geometry selection only. No hardware FPS result is available.
+
+## Integration status
+
+The ten composition studies used I10 scenery with a separate crew rig. The geometry measurements above used the later aircraft assets. The complete I30 viewer on I28 still needs integration review. Browser checks are on hold at the owner's request. Preserve I29's place when reconciling parallel work before recording a checkpoint. Use Timelapse/README.md after the parent is settled. Do not change completed manifests.
