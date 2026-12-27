@@ -18,6 +18,7 @@ import thrust from './thrust.mp3'
 import props from './props.mp3'
 import blades from './rotor.mp3'
 import { createDeck } from './sound/deck.js'
+import { machines } from './sound/machine-bank.js'
 import diesel from './sound/recordings/diesel.mp3'
 import wind from './sound/recordings/wind.mp3'
 import clang1 from './sound/recordings/clang1.mp3'
@@ -94,7 +95,7 @@ export function createAudio(button) {
     loud = c.createGain()
     loud.gain.value = level
     pre.connect(end).connect(loud).connect(c.destination)
-    const names = { idle, turbine, diesel, wind, clang1, clang2, pipe },
+    const names = { ...machines, idle, turbine, diesel, wind, clang1, clang2, pipe },
       recordings = { idle: i, turbine: j }
     await Promise.all(
       Object.keys(names).map(async (k) => (recordings[k] ||= await c.decodeAudioData(names[k].buffer.slice(0)))),
@@ -195,7 +196,7 @@ export function createAudio(button) {
         await build(audio.ctx)
       }
       audio.reset()
-      if (audio.on) audio.pa?.quiet()
+      if (audio.on) audio.pa?.quiet(), audio.world?.quietMachines()
       audio.on = !audio.on
       await (audio.on ? audio.ctx.resume() : audio.ctx.suspend())
       button.setAttribute('aria-pressed', audio.on)
@@ -209,7 +210,7 @@ export function createAudio(button) {
     }
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) audio.pa?.quiet()
+    if (document.hidden) audio.pa?.quiet(), audio.world?.quietMachines()
     if (audio.on) document.hidden ? audio.ctx.suspend() : audio.ctx.resume()
   })
   return audio

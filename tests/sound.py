@@ -143,6 +143,33 @@ with sync_playwright() as p:
 })(flightQA.audio)""")
     print('PA', pa)
     assert 0 < pa['peak'] < .96 and all(-60 < v < -38 for v in pa['levels'])
+    # lift through the real audio graph with synthetic scene inputs.
+    result = js("""async()=>await (async (audio) => {
+  let most = 0
+  const live = { t: 0, rides: () => [{ lift: "lift_starboard_forward", t0: .5, t1: 340.5 }] }
+  const b = await audio.render(22, t => {
+    const ease = u => (u = Math.min(1, Math.max(0, u)), u*u*(3-2*u))
+    const value = 10.52 * ease((t-5.5)/15)
+    live.t = t
+    const s = { dt: 1/30, rate: 1, speed: 0, storm: 0, over: 0, jets: [], tractors: [], people: [],
+      cam: { x: 181, y: 22, z: 2 }, right: { x: 0, y: 0, z: 1 }, ahead: { x: 1, y: 0, z: 0 },
+      live, machines: [{ id: "lift_starboard_forward", x: 190, y: 20-value, z: 0, value, max: 10.52 }] }
+    audio.world.frame(s)
+    most = Math.max(most, audio.world.state().sounding)
+  })
+  const ch = [b.getChannelData(0), b.getChannelData(1)]
+  const levels = [[.15,.45],[.7,1.35],[2.3,2.9],[3.9,4.5],[10,16],[20.5,21],[21.6,22]].map(([a,z])=>{
+    let e=0, n=0
+    for(const x of ch) for(let i=Math.round(a*b.sampleRate);i<Math.round(z*b.sampleRate);i++){e+=x[i]*x[i];n++}
+    return 10*Math.log10(e/n+1e-15)
+  })
+  let peak=0
+  for(const x of ch) for(const y of x) peak=Math.max(peak,Math.abs(y))
+  return {levels,peak,most}
+})(flightQA.audio)""")
+    print("lift", result)
+    assert 0 < result["peak"] < .96 and result["most"] <= 24
+    assert min(result["levels"][1:6]) > -42
     assert not errors, errors
     b.close()
     print('PASS')

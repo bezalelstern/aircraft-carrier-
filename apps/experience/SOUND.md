@@ -74,7 +74,7 @@ RMS of the output, volume at 100%. The real range is far larger. The sound takes
 
 - **Not heard by the author.** Claude measures level, spectrum and timing. Whether it sounds right needs a person.
 - No recording was made on a carrier.
-- Lifts, barricade, deflectors moved by hand and voices of people are silent. Landing has only the new echo and bed.
+- The barricade is silent. Landing has only the new echo and bed.
 - Pause fades everything out. Slow motion keeps the bed at normal pitch.
 - Not tested on a real phone or with headphones.
 
@@ -107,3 +107,11 @@ Drop all other conflicts. Wait at least 60 real seconds before repeating a line.
 Pause, a clock jump, loss of range, the cockpit and speeds above 4x discard missed cues.
 The plan has no explicit wave-off or deck clearance signal. Omit wave-off, foul deck
 and clear deck. Normal use of the landing area would cause false calls.
+
+## Aircraft lifts
+
+Listen at the forward starboard lift at T+6007 s in Living Deck. The platform carries the source.
+The change in height drives a freight lift, table motor and filtered air for cable hum.
+The two ends use steel hits. The horn follows both five-second windows in the ride plan.
+Manual travel has no warning signal before motion. The first blast starts with motion.
+All timbres and levels are estimates. No recording comes from Ford.

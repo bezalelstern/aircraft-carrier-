@@ -56,7 +56,7 @@ export function createBank(ctx, rec) {
   const R = ctx.sampleRate,
     noise = (sec, f, seed) => jetNoise(R, sec, f, 0, seed),
     of = (b) => b.getChannelData(0),
-    B = {}
+    B = { hoist: rec.hoist, drive: rec.drive, horn: rec.horn }
   // Loops
   B.diesel = put(ctx, stretch(of(rec.diesel), R, 8, 0.9, 5))
   B.idle = put(ctx, stretch(of(rec.idle), R, 9, 0.36, 3))

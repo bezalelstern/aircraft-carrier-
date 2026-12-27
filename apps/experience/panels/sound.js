@@ -1,4 +1,5 @@
 // What is heard from the deck itself: running aircraft, tractors, people, sea and wind.
+import { machinePositions } from '../sound/machines.js'
 import * as THREE from 'three'
 import { $ } from './ui.js'
 
@@ -11,6 +12,7 @@ export function soundPanel(app) {
   } = app
 
   // Everything on deck that makes a sound by itself, once per frame.
+  const positions = machinePositions(app)
   const STANDBY = ['T1', 'T6'], // tractors that wait with a running engine during flight operations
     lastTug = new Map(),
     ear = { at: V(), cam: V(), right: V(), ahead: V(), turn: new THREE.Quaternion() }
@@ -32,7 +34,8 @@ export function soundPanel(app) {
       right: ear.right,
       ahead: ear.ahead,
       dt,
-      paused,
+      paused: paused || document.hidden,
+      machines: positions(), live, jump: app.jumped,
       rate: app.rate,
       inside: !!flight.mode() && director.active === 'pilot',
       over: audio.over(),
