@@ -94,7 +94,8 @@ export async function createJet(model, badge, blockers) {
       slow: strut('slow', '#2cff5a', 0.8),
       onspeed: strut('onspeed', '#ffab30', 0.8),
       fast: strut('fast', '#ff3020', 0.8),
-    }
+    },
+    white = strut('id', '#f4f8ff', 1.3)
   // The beam is always in the scene, at zero when off, so that switching it does not
   // rebuild every material.
   const beam = new THREE.SpotLight('#fff0d6', 0, 75, 17 * (Math.PI / 180), 0.75, 1.7)
@@ -205,7 +206,7 @@ export async function createJet(model, badge, blockers) {
     local = new THREE.Matrix4()
   pose({})
   root.updateWorldMatrix(true, true)
-  for (const l of [taxiLamp, ...Object.values(approach)]) {
+  for (const l of [taxiLamp, white, ...Object.values(approach)]) {
     l.back = l.lens.matrixWorld.clone().invert().multiply(root.matrixWorld)
     l.p0 = V(...l.row.p)
     l.n0 = V(...l.row.n)
@@ -254,6 +255,8 @@ export async function createJet(model, badge, blockers) {
     const dark = Math.max(env.dusk, 0.75 * env.storm)
     for (const k in approach) burn(approach[k], k === which, dt, dark, cam)
   }
+  // The white identification strobe, on: lit at this moment.
+  const identify = (on, dt, env, cam) => burn(white, on, dt * 4, Math.max(env.dusk, 0.75 * env.storm), cam)
   // The nose axle in the aircraft's frame, in the parked pose.
   pose(PARKED)
   root.updateWorldMatrix(true, true)
@@ -285,5 +288,5 @@ export async function createJet(model, badge, blockers) {
 
   const wheels = ['F18_MLG_L_Wheel', 'F18_MLG_R_Wheel', 'F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'].map((n) => node[n])
   if (wheels.some((w) => !w)) throw Error('Missing wheel binding on the active jet')
-  return { seatView, get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  return { seatView, get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, identify, identified: () => white.burning > 0.5, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

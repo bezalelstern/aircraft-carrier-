@@ -10,12 +10,12 @@ import map from '../deck/Map.json'
 import day from '../deck/Day.json'
 import { createLivePage } from '../deck/livepage.js'
 import { createHangar } from '../deck/hangar.js'
-import { SALUTE } from './approval.js'
 import { copies } from '../../Ocean/carrier.js'
 import { createPlans } from './flightplan.js'
 import { DECK_Y, SINK } from '../../Ocean/tires.js'
 import { bar } from './tow.js'
 import { LENGTH } from './haul.js'
+import { LEAD, recovers, SALUTE, shows } from './lightrules.js'
 
 const D = Math.PI / 180,
   DECK = 20,
@@ -26,7 +26,7 @@ const D = Math.PI / 180,
   UP = new THREE.Vector3(0, 1, 0)
 const HOT = new Set(['starting', 'ready', 'hold', 'taxi', 'spreading', 'catapult', 'power', 'launch', 'away', 'flight', 'final', 'landing', 'taxi_in', 'stopping'])
 // When an aircraft shows its lights in the dark. The pilot turns them on at full power: that is
-// the salute, and the catapult officer answers it. After a landing they go off with the first roll.
+// the salute, and the catapult officer answers it. After a landing they go off in the wire.
 const SHOWS = new Set(['launch', 'away', 'flight', 'final', 'landing', 'rotor', 'hover', 'guard flight', 'guard'])
 export const HELO = '613',
   HAWK = '600'
@@ -91,11 +91,19 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   const rows = new Map()
 
   function lit(type, p, id) {
-    if (!lamps.hidden(type) || SHOWS.has(p.state)) return true
+    if (!lamps.hidden(type)) return true
+    if (p.state === 'landing') {
+      const f = flights.findLast((q) => q.jet === id && !q.cat && q.at <= t)
+      return !f || shows('landing', solve(f).sum, t - f.at)
+    }
+    if (SHOWS.has(p.state)) return true
     if (p.state !== 'power') return false
     const f = flights.find((q) => q.jet === id && q.cat && q.at + 20 > t)
     return !!f && t > f.at + solve(f).sum.t0 - SALUTE
   }
+
+  // Are aircraft landing now, or soon? Then the landing area is lit.
+  const recovering = () => flights.some((f) => !f.cat && t > f.at - LEAD && (t < f.at || recovers('landing', solve(f).sum, t - f.at)))
 
   // Where an aircraft is now: on the flight deck, in the air, on a lift or below deck.
   const spot = (id) => below.jets.get(id) || page.at(id, t)
@@ -432,6 +440,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       return { u: (l.min[0] + l.max[0]) / 2, side: Math.sign(l.min[1] + l.max[1]) }
     },
     guests: () => guests,
+    recovering,
     // Whose lamps are allowed to burn now, for the tests.
     shows: () => [...shown.filter((r) => r.lit).map((r) => r.id), ...(flying?.lit ? [flying.jet] : []), ...guests.filter((g) => g.lit).map((g) => g.id)],
     // For the cameras: an aircraft that is followed, as an object in the scene.

@@ -3,6 +3,7 @@
 // computes the landing: a pilot in gusts, the hook, the wire and the landing officer.
 // The air wing has its own modes: hawk and helo take off (takeoff.js), trap and touch land
 // (touchdown.js).
+import { approach, identifies, recovers, shows } from './lightrules.js'
 import { SALUTE } from './approval.js'
 import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
@@ -13,7 +14,7 @@ import { wheelContact, guestContact } from './contact.js'
 import { tireSmoke } from './smoke.js'
 import { createPlans, sample, KT } from './flightplan.js'
 import { E2D, MH60 } from './takeoff.js'
-import { strutAt } from './touchdown.js'
+import { strutAt, HAWK } from './touchdown.js'
 import placement from '../../Aircraft/Layout/Placement.json'
 
 const V = (...args) => new THREE.Vector3(...args)
@@ -193,6 +194,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       jet.root.visible = true
     }
   }
+  const approaching = () => (mode === 'landing' || mode === 'trap') && (t < run.sum.td || !run.sum.td || !!(run.sum.off && t >= run.sum.off))
   function alight() {
     if (!mode) return
     mode = null
@@ -743,8 +745,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     pad,
     // Beacons flash while the propellers or the rotor turn.
     running: () => (mode === 'helo' ? t > run.sum.start : mode === 'touch' ? t < run.sum.stopped - 1 : true),
-    // The E-2D has it on until its gear is up, the MH-60 from the rotor start on.
-    landingLight: () => !ended() && (mode === 'touch' ? t < run.sum.cut : mode === 'helo' ? t > run.sum.full && t < run.sum.go + 14 : mode === 'hawk' && t > run.sum.t0 - 3 && val('gear') < 0.3),
+    // The MH-60 has it on from the rotor start on. The others do not use theirs aboard.
+    landingLight: () => !ended() && (mode === 'touch' ? t < run.sum.cut : mode === 'helo' ? t > run.sum.full && t < run.sum.go + 14 : false),
     guest: () => guest,
     speed(r) {
       rate = r
@@ -761,18 +763,20 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       duration = run.x.length / 60
       apply()
     },
-    // The approach light works in the air with the gear down. It follows the angle of
-    // attack over the last half second: 8.1 degrees is on speed.
+    // Exterior lights, landing area lights and the white strobe: see lightrules.js.
+    shows: () => shows(mode, run?.sum, t),
+    recovering: () => recovers(mode, run?.sum, t),
+    identifies: (lights) => identifies(approaching(), val('gear'), lights, t),
+    // The approach light of the F/A-18F and the E-2D works in the air with the gear down. It
+    // follows the angle of attack over the last half second.
     indexer() {
-      const S = run.sum,
-        air = mode === 'landing' && (t < S.td || (S.off && t >= S.off))
-      if (!air) return null
+      if (!approaching() || val('gear') > 0.02) return null
       let a = 0
       for (let i = 0; i < 6; i++) {
         const s = Math.max(0, t - i * 0.1)
         a += (val('th', s) + val('dpitch', s) + Math.atan2(val('sink', s), val('vair', s))) / D / 6
       }
-      return a > 8.8 ? 'slow' : a < 7.4 ? 'fast' : 'onspeed'
+      return approach(a, mode === 'trap' ? HAWK.aoa / D : 8.1, val('hook'), t)
     },
     phase() {
       const S = run.sum
