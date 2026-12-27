@@ -311,7 +311,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   }
   const far = (l, p) => Math.hypot((l.min[0] + l.max[0]) / 2 - p.x, (l.min[1] + l.max[1]) / 2 - p.z)
   const last = () => (news?.done ? Math.max(...[...page.all.values()].filter((a) => a.kind && a.parts.length).map((a) => a.parts.at(-1).t1)) : Infinity)
-  let quiet = 0
+  let quiet = 0, skipQuiet = true
 
   return {
     get on() {
@@ -343,7 +343,10 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       for (const type of ['E2D', 'MH60S']) crafts(type).away()
       squad.override(new Map())
     },
-    // dt: seconds on deck. Never past what is decided, and not through empty hours.
+    // Walking keeps the real quiet intervals; other cameras skip them by default.
+    get skipQuiet() { return skipQuiet },
+    set skipQuiet(value) { skipQuiet = !!value },
+    // dt: seconds on deck. Never past what is decided; optionally skip empty hours.
     step(dt, cam) {
       if (!on || !ready) return
       model.worldToLocal(double.eye.copy(cam.position))
@@ -351,7 +354,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
         t = Math.min(t + dt, Math.max(t, (news.done ? last() + 20 : news.sure) - 0.01))
         const next = page.quietUntil(t)
         // The minutes below deck are worth a look, too.
-        if (hangar.works(news.rides, t) < 0 && next && next !== Infinity && next - t > 25 && next - 8 <= (news.done ? Infinity : news.sure)) {
+        if (skipQuiet && hangar.works(news.rides, t) < 0 && next && next !== Infinity && next - t > 25 && next - 8 <= (news.done ? Infinity : news.sure)) {
           quiet = next - 8 - t
           t = next - 8
         }

@@ -76,6 +76,8 @@ export function lanes(tests, most = 4) {
 // A line of its own, so that two rounds which add a test do not change the same one.
 SECONDS.grit = 300
 
+// Walk is estimated at 100 s until its first complete measured CI run.
+SECONDS.walk = 100
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const base = process.argv[2]
   if (base === '--lanes') {

@@ -83,7 +83,7 @@ document.getElementById('through').onclick=()=>look(true,!(mesh.on&&mesh.through
 let t=0,last=0,paused=params.has('qa'),speed=22
 const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
  onresize=()=>{if(held)return;size();view(document.querySelector("#camera").value||"Golden")}
-let fps=0,sparkle=1,store=null
+let fps=0,sparkle=1,store=null,sheltered=false
 try{store=params.has('qa')?null:localStorage}catch{}
 // Lights come on by themselves in the evening and in bad weather, as navigation rules
 // ask from sunset to sunrise and in poor visibility.
@@ -144,7 +144,7 @@ function update(t,dt,elapsed,jump=false){
  if(golden.enabled)setSun(clock.direction,golden.degrees)
  assets.dusk.value=d;assets.night.value=n;assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
- drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall());air(t,storm,flash)
+ drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall(),sheltered);air(t,storm,flash)
  sea.uniforms.flash.value=flash
  relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(3.3-2.9*storm,4.9*(1-veil)+.45*veil,d)+1.5*flash
@@ -193,6 +193,8 @@ async function start(){
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
   fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
+  // The deck hides the water beside the hull: walk mode turns the spray off there.
+  shelter:on=>{sheltered=on},
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
   bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
