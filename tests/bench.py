@@ -30,11 +30,12 @@ with sync_playwright() as p:
     if os.environ.get('SHOT'):
         g.screenshot(path=os.environ['SHOT'])
     g.close()
-    # The button in the panel, and Stop.
+    # The button in the panel, and Stop. A small picture: without a graphics card one full-size picture
+    # takes so long that the click on Stop does not get through.
     g = b.new_page(viewport={'width': 900, 'height': 600})
     g.set_default_timeout(wait)
     g.on('pageerror', lambda e: errors.append(str(e)[:300]))
-    g.goto(page.as_uri())
+    g.goto(page.as_uri() + '?size=160x90')
     g.wait_for_function("!document.querySelector('#load')")
     # From the living deck, which runs when the page opens: it has to stop first.
     g.evaluate("document.querySelector('#benchRun').click()")
