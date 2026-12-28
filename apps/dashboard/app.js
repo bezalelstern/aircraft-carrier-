@@ -313,14 +313,29 @@ function drop(host) { frames.get(host)?.handle?.remove?.(); frames.delete(host);
 // The copy of the flight deck records the film from its Film screen. It cannot save files itself,
 // so the dashboard saves them.
 let saver = null
+// Rendered by apps/film/render.py and published with the dashboard. Too large for the repository.
+const FILM = 'film/Ford-Film.mp4'
 const filmNote = h('span', { role: 'status' })
 addEventListener('message', async (e) => {
   const deck = $('env').querySelector('iframe')?.contentWindow
   if (e.data?.ford !== 'film' || !deck || e.source !== deck) return
-  if (e.data.state === 'hello') return void (saver && deck.postMessage({ ford: 'save-here' }, '*'))
-  if (e.data.state !== 'done' || !(e.data.blob instanceof Blob) || !saver) return
+  if (e.data.state === 'hello') {
+    if (!saver) return
+    const film = await fetch(FILM).then((r) => (r.body?.cancel(), r.ok), () => false)
+    return void deck.postMessage({ ford: 'save-here', film }, '*')
+  }
+  if (!saver) return
+  // The rendered film of the dashboard, or a recording the deck made
+  let data = e.data.blob, filename = e.data.name === 'Ford-Film.mp4' ? 'Ford-Film.mp4' : 'Ford-Film.webm'
+  if (e.data.state === 'file') {
+    filmNote.textContent = ' Getting the film. '
+    const r = await fetch(FILM).catch(() => null)
+    data = r?.ok ? await r.blob() : null
+    filename = 'Ford-Film.mp4'
+  } else if (e.data.state !== 'done') return
+  if (!(data instanceof Blob)) return void (filmNote.textContent = ' The film did not load. Try again. ')
   try {
-    await saver.save({ filename: e.data.name === 'Ford-Film.mp4' ? 'Ford-Film.mp4' : 'Ford-Film.webm', data: e.data.blob })
+    await saver.save({ filename, data })
     filmNote.textContent = ' Saved. '
   } catch { filmNote.textContent = ' The film was not saved. Press Download on the film again. ' }
 })

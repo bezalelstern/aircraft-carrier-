@@ -236,7 +236,7 @@ export function filmPanel(app) {
 
   // The button on the film. A page around this one (the dashboard) can save the file when this one cannot.
   const save = $('cineSave')
-  let kept = null, around = false
+  let kept = null, around = false, ready = false
   const label = () => (save.textContent = taping ? 'Recording…' : kept ? 'Save film' : 'Download')
   const tell = (data) => parent.postMessage({ ford: 'film', ...data }, '*')
   window.claude?.use?.('downloads').then((d) => d && (save.hidden = false))
@@ -251,6 +251,8 @@ export function filmPanel(app) {
     label()
   }
   save.onclick = async () => {
+    // The dashboard holds a film rendered frame by frame: better than a recording
+    if (ready) return tell({ state: 'file' })
     if (taping) return
     if (kept) return store()
     const recording = film.record()
@@ -262,6 +264,7 @@ export function filmPanel(app) {
   addEventListener('message', (e) => {
     if (e.source !== parent || parent === window || e.data?.ford !== 'save-here') return
     around = true
+    ready = !!e.data.film
     save.hidden = false
   })
 
