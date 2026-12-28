@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { DECK } from '../../Ocean/layers.js'
 import { instruments } from './instruments.js'
+import { flightSuit } from './flight-suit.js'
 
 export const frontEye = [6.548, 2.979, 0]
 const black = 0x101317,
@@ -537,7 +538,7 @@ function panel(root) {
     hud.material.opacity = 1 - 0.23 * dim
     displays.update(root, flight, frontEye[0])
   }
-  return { station, update }
+  return { station, update, suit: flightSuit(root) }
 }
 
 // Keep the exterior model and every parked instance untouched. Construct
@@ -553,11 +554,13 @@ export function cockpit(root) {
         restore = stock.map((o) => o.visible)
         for (const part of stock) part.visible = false
         detail.station.visible = true
+        detail.suit(true)
       }
       detail.update(flight, sky())
     } else if (restore) {
       stock.forEach((part, i) => (part.visible = restore[i]))
       detail.station.visible = false
+      detail.suit(false)
       restore = null
     }
   }
