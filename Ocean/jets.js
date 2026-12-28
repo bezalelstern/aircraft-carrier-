@@ -8,6 +8,7 @@ import numbers from './numbers.json' with {type:'json'}
 import {lamps} from './lamps.js'
 import {tire,shades,SINK} from './tires.js'
 import {twin} from './twin.js'
+import {hollow,dim} from './hollow.js'
 // Parked aircraft. Far ones share one light mesh, near ones a detailed one.
 // The choice follows pixels per metre on screen, with a gap against flicker.
 const GAP=27/32,STRIP=32/1024,D=Math.PI/180
@@ -70,6 +71,7 @@ export async function jets(anisotropy){
    for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy
   }
   twin(o.geometry,o.matrixWorld)
+  if(!m.transparent&&hollow(o.geometry,o.matrixWorld,1.3))dim(m)
   const mesh=new T.InstancedMesh(o.geometry.clone(),m,34)
   mesh.geometry.setAttribute('modex',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2))
   mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
