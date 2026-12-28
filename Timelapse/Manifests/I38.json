@@ -1,0 +1,24 @@
+{
+  "id": "I38",
+  "parent": "I36",
+  "track": "integration",
+  "date": "2026-12-28T22:37:19.230463+00:00",
+  "summary": "Balance direct sunlight and cool skylight across sea states",
+  "camera": "Deck",
+  "source": "Snapshots/I38.html",
+  "image": "Frames/I38.jpg",
+  "frame_sha256": "c975160226634a6d0e32b51d5a64e8eb5e18b9537e2da35d247827976f03d253",
+  "experience": "I38",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 51895329,
+  "sha256": "c5366e40799d2bc735d337094940453aa954b352a5486e702c3e43213650ee52"
+}

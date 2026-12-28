@@ -15,7 +15,7 @@ export function daylight(scene,renderer){
    vec3 d=normalize(ray),up=vec3(d.x,max(d.y,.03),d.z);
    vec3 sky=panoramaAt(up,storm,3.);
    // The panorama is graded for display. Take part of the blue out for lighting.
-   sky=mix(sky,vec3(dot(sky,vec3(.3,.55,.15))),mix(.42,.8,storm))*mix(vec3(1.),vec3(.95,1.02,1.02),storm);
+   sky=mix(sky,vec3(dot(sky,vec3(.3,.55,.15))),mix(mix(.24,.42,dusk),.8,storm))*mix(vec3(1.),vec3(.95,1.02,1.02),storm);
    vec3 water=mix(vec3(.052,.112,.158),vec3(.094,.112,.122),storm);
    sky*=mix(1.12,1.18,storm);
    if(dusk>0.){

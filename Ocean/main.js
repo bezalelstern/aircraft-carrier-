@@ -8,6 +8,7 @@ import {ocean} from "./sea.js"
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
 import {wing} from './wing.js'
+import {daylightCover,daySun,dayFill} from './daylight-profile.js'
 import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
 import {sunclock} from './sunclock.js'
@@ -149,9 +150,10 @@ function update(t,dt,elapsed,jump=false){
  drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall(),sheltered);air(t,storm,flash)
  sea.uniforms.flash.value=flash
  relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
- sun.intensity=T.MathUtils.lerp(3.3-2.9*storm,4.9*(1-veil)+.45*veil,d)+1.5*flash
- scene.environmentIntensity=T.MathUtils.lerp(1.5+.15*storm,1.95-.2*veil,d)+.35*flash
- sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(storm,veil,d)).lerp(moonlight,n)
+ const cover=daylightCover(storm)
+ sun.intensity=T.MathUtils.lerp(daySun(cover),4.9*(1-veil)+.45*veil,d)+1.5*flash
+ scene.environmentIntensity=T.MathUtils.lerp(dayFill(cover),1.95-.2*veil,d)+.35*flash
+ sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(cover,veil,d)).lerp(moonlight,n)
  sun.intensity=T.MathUtils.lerp(sun.intensity,.75-.55*veil+1.5*flash,n)
  scene.environmentIntensity=T.MathUtils.lerp(scene.environmentIntensity,2.2+.35*flash,n)
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
