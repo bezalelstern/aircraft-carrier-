@@ -92,3 +92,14 @@ python3 motion.py OUT AnimationLibrary_Godot_Standard.gltf CMU_DIR
 
 For the cumulative crew improvements and footage/contact checks, see [Crew pass 21 integration handoff](Review/crew-21/README.md). That document records the exact baseline, concurrent-branch reconciliation, QA commands, viewer and photos. The review pass number is independent of the project's official integration round IDs.
 
+
+## Motion finishing
+
+After `motion.py`, run the offline finishing pass once on the original motion rows with NumPy and SciPy. To reproduce the shipped animation from the repository root use the original C01 motion library at the base commit.
+
+```sh
+git show defe8870afa9e82cea51f136ac5fcffb7cd4639f:Crew/Web/Crew-Motion.bin > /tmp/Crew-original.bin
+python3 Crew/Source/refine.py /tmp/Crew-original.bin Crew/Web/Crew-Motion.bin
+```
+
+The [local crew review](Review/crew-24/README.md) covers the visual changes and contact measurements. The clip names, timing, skeleton and packed format stay the same.
