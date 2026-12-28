@@ -12,6 +12,7 @@ import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
 import {sunclock} from './sunclock.js'
 import {suncast} from './suncast.js'
+import {prepare} from './prepare.js'
 import {shipLights} from './shiplights.js'
 import {lightset,AIRCRAFT} from './lightset.js'
 import {meshView} from './meshview.js'
@@ -204,6 +205,27 @@ async function start(){
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')
+ // Behind the loading screen, or for a measurement with ?prepare
+ const screen=self.loadingScreen
+ if(screen&&!screen.over||params.has('prepare')){
+  await flight?.prepare?.()
+  update(t,0,0,true)
+  scene.updateMatrixWorld(true)
+  const draw=(rain=0)=>{
+   shadows.redraw();flight?.before(scene);shadows.before(clock.direction)
+   // One pixel is enough: the card gets every shader and shape, and fills no picture
+   renderer.setScissor(0,0,1,1);renderer.setScissorTest(true)
+   try{renderer.render(scene,cam)}finally{shadows.after()}
+   flight?.finish(t,rain,true)
+   renderer.setScissorTest(false)
+  }
+  // The other times of day light other lamps, and the golden hour has a lens of its own
+  const hour=value=>()=>{clock.set(value,true);update(t,0,10,true);draw(1)}
+  self.prepared=await prepare({renderer,scene,cam,begin(){flight?.before(scene)},draw,report:screen?.prepared,
+   more:[...(golden.enabled?[]:[hour(0),hour(1),hour(2),()=>{clock.set(first,true);flight?.golden?.(()=>{update(t,0,10,true);draw()})}])]})
+  if(!golden.enabled){clock.set(first,true);update(t,0,10,true)}
+  shadows.redraw()
+ }
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
  if(params.has('qa'))window.gritQA=on=>on===undefined?grit.on:grit.on=on

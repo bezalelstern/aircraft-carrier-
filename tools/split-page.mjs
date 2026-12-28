@@ -40,7 +40,7 @@ const bytes = (n) => fs.statSync(path.join(out, n)).size,
   all = [...names, 'app.js'],
   total = all.reduce((s, n) => s + bytes(n), 0)
 let sum = 0
-const tags = '<script>self.pageLoaded?.(.02)</script>\n' + all.map((n) => `<script src="${n}"></script><script>self.pageLoaded?.(${((0.9 * (sum += bytes(n))) / total).toFixed(3)})</script>`).join('\n')
+const tags = '<script>self.pageLoaded?.(.02)</script>\n' + all.map((n) => `<script src="${n}"></script><script>self.pageLoaded?.(${((0.72 * (sum += bytes(n))) / total).toFixed(3)})</script>`).join('\n')
 const music = path.join(path.dirname(page), 'Loading-Music.mp3')
 if (fs.existsSync(music)) fs.copyFileSync(music, path.join(out, 'Loading-Music.mp3'))
 fs.writeFileSync(path.join(out, 'index.html'), html.slice(0, from) + tags + html.slice(to + 9))

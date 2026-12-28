@@ -119,7 +119,12 @@ with sync_playwright() as play:
     # A visitor finds the deck alive.
     for size in (dict(width=960, height=540), dict(width=390, height=780)):
         page = open_page(size, '')
-        page.wait_for_function("!document.querySelector('#load') && document.querySelector('#stamp').textContent.startsWith('T')")
+        # Past the pictures and the way down, which hide the controls
+        page.wait_for_selector('#arrivalSkip', state='visible')
+        page.evaluate("document.getElementById('arrivalSkip').click()")
+        page.wait_for_function("!document.querySelector('#load') && !document.querySelector('#arrival') && document.querySelector('#stamp').textContent.startsWith('T')")
+        # A slow stretch of the loading must not leave anything of the rehearsal behind
+        assert page.evaluate('prepared.objects > 100 && prepared.pictures > 50'), 'nothing was prepared'
         assert page.inner_text('#live') == 'Stop the living deck' or size['width'] < 700
         assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
         page.close()

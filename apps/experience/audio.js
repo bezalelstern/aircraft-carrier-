@@ -77,9 +77,20 @@ export function createAudio(button) {
     jetOpen = false
   audio.over = () => (jetOpen ? Math.max(jetOver, rotorOver) : 0)
   const near = (d) => (13 / (Math.max(d, 2.5) + 1.5)) ** 0.45
+  // A decoded recording is kept, so that the loading screen can do this work before the first tap on Sound.
+  const decoded = new Map()
+  function decode(c, bytes) {
+    const at = decoded.get(bytes)
+    if (at?.rate === c.sampleRate) return at.sound
+    const sound = c.decodeAudioData(bytes.buffer.slice(0))
+    decoded.set(bytes, { rate: c.sampleRate, sound })
+    return sound
+  }
+  const NAMES = () => ({ ...weatherClips, ...machines, idle, turbine, diesel, wind, clang1, clang2, pipe })
+  audio.decode = (c) => Promise.all([fan, thrust, props, blades, actuators, announcements, eventCalls, ...Object.values(NAMES())].map((b) => decode(c, b)))
   async function build(c) {
     const [i, j, fanBank, thrustBank, propeller, helicopter, travel, calls] = await Promise.all(
-      [idle, turbine, fan, thrust, props, blades, actuators, announcements].map((b) => c.decodeAudioData(b.buffer.slice(0))),
+      [idle, turbine, fan, thrust, props, blades, actuators, announcements].map((b) => decode(c, b)),
     )
     // last stage: linear up to 0.7, then a soft knee that never passes 0.95
     const pre = c.createGain(),
@@ -96,10 +107,10 @@ export function createAudio(button) {
     loud = c.createGain()
     loud.gain.value = level
     pre.connect(end).connect(loud).connect(c.destination)
-    const names = { ...weatherClips, ...machines, idle, turbine, diesel, wind, clang1, clang2, pipe },
+    const names = NAMES(),
       recordings = { idle: i, turbine: j, fanBank, thrustBank, propeller, helicopter }
     await Promise.all(
-      Object.keys(names).map(async (k) => (recordings[k] ||= await c.decodeAudioData(names[k].buffer.slice(0)))),
+      Object.keys(names).map(async (k) => (recordings[k] ||= await decode(c, names[k]))),
     )
     const world = (audio.world = createDeck(c, pre, recordings))
     // The jet goes out as before, and a part of it comes back from the island and the sea.
@@ -117,7 +128,7 @@ export function createAudio(button) {
     const jet = jetSound(c, boost, { idle: fanBank, turbine: thrustBank, exhaust: thrustBank })
     // Beside the engine volume, so that a parked aircraft is heard when it moves something.
     audio.mechanisms = mechanismMixer(c, pre, travel)
-    audio.pa = deckPA(c, pre, calls, Math.random, await c.decodeAudioData(eventCalls.buffer.slice(0)))
+    audio.pa = deckPA(c, pre, calls, Math.random, await decode(c, eventCalls))
     audio.engine = {
       ...jet,
       setVolume(v, at) {
@@ -192,13 +203,14 @@ export function createAudio(button) {
     loud = out
     return b
   }
-  button.onclick = async () => {
+  // given: a sound context that a tap has already opened, from the loading screen
+  async function toggle(given) {
     button.disabled = true
     try {
       if (!audio.ctx) {
         button.textContent = 'Preparing…'
         wake()
-        audio.ctx = new AudioContext()
+        audio.ctx = given || new AudioContext()
         await audio.ctx.resume()
         await build(audio.ctx)
       }
@@ -216,6 +228,8 @@ export function createAudio(button) {
       button.disabled = false
     }
   }
+  button.onclick = () => toggle()
+  audio.adopt = (c) => audio.on || toggle(c)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) audio.pa?.quiet(), audio.world?.quietMachines()
     if (audio.on) document.hidden ? audio.ctx.suspend() : audio.ctx.resume()

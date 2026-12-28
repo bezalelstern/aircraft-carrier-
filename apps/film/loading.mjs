@@ -54,13 +54,14 @@ function client(MUSIC) {
   const root = document.documentElement, line = box.querySelector('.line'), button = document.getElementById('arrivalMusic')
   root.classList.add('arriving')
   // The split page reports each file it has: see tools/split-page.mjs
+  const began = performance.now()
   self.pageLoaded = (part) => {
     line.hidden = false
     line.setAttribute('aria-valuenow', Math.round(part * 100))
     line.firstChild.style.transform = 'scaleX(' + part + ')'
   }
 
-  let ctx, gain, source, wanted = false, over = false
+  let ctx, gain, source, deck, wanted = false, over = false
   const label = () => { button.textContent = wanted ? 'Stop music' : 'Play music'; button.setAttribute('aria-pressed', wanted) }
   async function music() {
     wanted = !wanted
@@ -99,13 +100,21 @@ function client(MUSIC) {
   }
 
   // The viewer claims the screen for the way down to the deck: see arrival.mjs
-  let claimed = false
+  let claimed = false, shown = 0
   const screen = (self.loadingScreen = {
     light: LIGHTS.includes(q.get('time')) ? q.get('time') : lot(),
     over: false,
     skipped: false,
     claim() { claimed = true },
+    // The files are the first part of the line, getting ready is the rest
+    prepared(part) { self.pageLoaded(0.72 + 0.26 * part) },
+    // Music on this screen is a yes to the sounds of the deck: decode them now, start them on the deck
+    sounds(audio) {
+      deck = audio
+      return wanted && ctx ? audio.decode(ctx).catch(() => {}) : null
+    },
     reveal() {
+      shown = performance.now()
       self.pageLoaded(1)
       box.classList.add('reveal')
       // Hidden pictures cost nothing on the way down
@@ -117,10 +126,13 @@ function client(MUSIC) {
       watch.disconnect()
       if (ctx) {
         gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5)
-        setTimeout(() => ctx.close(), 2500)
+        setTimeout(() => { try { source?.stop() } catch {} gain.disconnect(); if (!wanted || !deck) ctx.close() }, 2500)
+        if (wanted) deck?.adopt(ctx)
       }
       root.classList.remove('arriving')
       box.remove()
+      const note = document.getElementById('loadTime'), s = (ms) => (ms / 1000).toFixed(1) + ' s'
+      if (note && shown) note.textContent = 'Loaded in ' + s(shown - began) + (self.prepared ? ', of that ' + s(self.prepared.total) + ' to get the graphics ready' : '')
     },
   })
   document.getElementById('arrivalSkip').onclick = () => (screen.skipped = true)
