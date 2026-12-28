@@ -26,10 +26,13 @@ export function sky(scene){
    float shade=texture2D(cloud,u+vec2(.009,.012)).b;
    float amount=smoothstep(.56,.69,a)*smoothstep(.006,.075,h);
    col=mix(col,mix(vec3(.65,.74,.84),vec3(1.,.987,.95),smoothstep(.43,.68,shade)),amount);
-   if(storm>0.)col=mix(col,overcast(d),storm);
+   if(skyCover>0.)col=mix(col,overcast(d),skyCover);
    vec3 skyPhoto=panoramaAt(d,storm,0.);
    skyPhoto+=vec3(1.,.94,.83)*smoothstep(.99982,.99998,s)*(1.-storm);
-   col=mix(col,skyPhoto,newMaps.z*mix(.91,.58,storm));
+   // Forward scattering stays local to the sun. Thin cloud softens it.
+   float glare=(1.-dusk)*(1.-smoothstep(.10,.80,skyCover));
+   skyPhoto+=vec3(1.,.91,.75)*glare*(.10*pow(s,45.)+.30*pow(s,470.));
+   col=mix(col,skyPhoto,newMaps.z*mix(.91,.58,skyCover));
    vec3 air=mix(horizonTint(storm),horizonAir(d,horizonTint(storm),storm),newMaps.z);
    col=mix(air,col,smoothstep(.0,mix(.064,mix(.041,.092,storm),newMaps.z),h));
    if(dusk>0.){

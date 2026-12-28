@@ -149,8 +149,9 @@ function update(t,dt,elapsed,jump=false){
  const flash=weather.light?lightning(t,storm):0
  drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall(),sheltered);air(t,storm,flash)
  sea.uniforms.flash.value=flash
- relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
  const cover=daylightCover(storm)
+ assets.skyCover.value=T.MathUtils.lerp(cover,storm,d)
+ relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(daySun(cover),4.9*(1-veil)+.45*veil,d)+1.5*flash
  scene.environmentIntensity=T.MathUtils.lerp(dayFill(cover),1.95-.2*veil,d)+.35*flash
  sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(cover,veil,d)).lerp(moonlight,n)
