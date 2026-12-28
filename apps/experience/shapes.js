@@ -5,8 +5,9 @@
 const FUSELAGE = [
   [-7, -5, 3.7],
   [-5, -3, 2],
-  [2, 3, 4], // the noses of the AIM-120
-  [3, 6, 1.8],
+  [2, 3, 4.5], // the noses of the AIM-9X
+  [3, 4, 3.9], // the noses of the AIM-120 and the fuel tanks
+  [4, 6, 1.8],
 ]
 const NOSE = [
   [6, 7, 0.95],

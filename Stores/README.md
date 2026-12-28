@@ -51,7 +51,7 @@ The published sizes are common reference values and were not looked up again for
 
 - The bar is not in the man's hands before the hook-up. The E-2D uses none.
 - Carts do not roll, they change their place while nobody looks. Nobody loads an aircraft yet.
-- The outline of the F/A-18F that keeps aircraft apart on deck grew by up to 15 cm on each side for the weapons, so `apps/deck/Day.json` was recorded again.
+- The outline of the F/A-18F that keeps aircraft apart on deck grew for the weapons: 15 cm on each side, and ahead of the wing to the noses of missiles and tanks. `apps/deck/Day.json` and `Cycle.json` were recorded again.
 - Weapons stay on after a flight. Weight and drag do not change.
 - No targeting pod, center tank or loads for the MH-60.
 - No writing on the weapons.
