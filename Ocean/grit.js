@@ -1,7 +1,7 @@
-// S52. The surface of the flight deck up close: coarse grit, places worn smooth, pale
-// scuffs, rubber, drips, weld lines, and paint that has chipped off the markings. Nothing
-// of it is there from far away: it fades in as the ground comes closer, and beyond FAR the
-// deck is exactly what it was. Read by the ship's own materials, after their wear maps.
+// Flight deck finish. Coarse traffic wear is visible at altitude in daylight.
+// S52 grains and individual scuffs still resolve only at close range.
+import {contactLight} from './deck-shadow.js'
+import placement from './placement.json' with {type:'json'}
 import * as T from 'three'
 // Half the height of the picture, in metres, where the ground is. A person's view of the
 // deck 9 m ahead is 4 m, a camera beside the island is 17 m and more.
@@ -56,6 +56,49 @@ export function tieDowns(points){
  })
  return map
 }
+// In model metres, like the rest positions in the GLB. Bake once into alpha.
+// RGB stays intact for nearest-hole lookups (blue is zero wherever no hole
+// was found). Stamps overlap softly and have no hard edge at either end.
+export function deckTraffic(map,rows,position,parking){
+ for(let k=3;k<map.length;k+=4)map[k]=0
+ function mark(x,z,dx,dz,length,width,strength){
+  const rx=Math.abs(dx)*length+Math.abs(dz)*width,rz=Math.abs(dz)*length+Math.abs(dx)*width
+  const start=(v,r,origin)=>Math.max(0,Math.floor((v-r-origin)/CELL))
+  for(let j=start(z,rz,Z0);j<D&&Z0+j*CELL<=z+rz;j++){
+   for(let i=start(x,rx,X0);i<W&&X0+i*CELL<=x+rx;i++){
+    const u=X0+(i+.5)*CELL-x,v=Z0+(j+.5)*CELL-z
+    const weight=1-((dx*u+dz*v)/length)**2-((dx*v-dz*u)/width)**2
+    if(weight<=0)continue
+    const a=4*(j*W+i)+3
+    map[a]+=Math.round((255-map[a])*strength*weight*weight)
+   }
+  }
+ }
+ for(const r of rows){
+  if(r.type!=='wire'&&!/^shuttle_/.test(r.id))continue
+  const {x,z}=position(r.node),[dx,,dz]=r.axis
+  const along=(s,l,w,k,side=0)=>mark(x+dx*s-dz*side,z+dz*s+dx*side,dx,dz,l,w,k)
+  if(r.type==='wire'){
+   mark(x,z,-dz,dx,15,1.35,.28)
+   if(r.id!=='wire_1')continue
+   // Same 58 cm port offset from the wire midpoint as flight.js.
+   along(22,61,8,.57,-.58)
+   for(const side of [-2.1,2.1]){
+    along(8,35,1.95,.89,side-.58)
+    along(53,59,1.25,.46,side-.58)
+   }
+  }else{
+   along(0,19,5,.44)
+   for(const side of [-2.1,2.1])along(24,53,1.15,.58,side)
+  }
+ }
+ for(const {x,y,heading} of parking){
+  const a=-heading*Math.PI/180
+  mark(x,-y,Math.cos(a),Math.sin(a),6,3.8,.43)
+ }
+ return map
+}
+
 // The middle of every hole, from the dark triangles of the tie-downs.
 export function holes(root,inside){
  const found=new Map(),p=new T.Vector3(),q=new T.Vector3()
@@ -84,10 +127,15 @@ const texture=(data,w,h,smooth)=>{
 // Before wetness(): that keeps what is set here and adds the water on top.
 export function deckGrit(root,renderer,shared){
  root.updateMatrixWorld(true)
- // aboard, from wet.js, is measured from the model's own origin.
  const inside=root.matrixWorld.clone().invert(),stone=texture(grains(),N,N,true)
  stone.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- const uniforms={gritMap:{value:stone},gritHoles:{value:texture(tieDowns(holes(root,inside)),W,D,false)},gritOn:{value:1},gritNoise:shared.detail}
+ const map=tieDowns(holes(root,inside))
+ const rows=root.getObjectByName('CVN78_Ford').userData.motions
+ deckTraffic(map,rows,name=>root.getObjectByName(name).position,Object.values(placement.layouts.B))
+ const traffic=texture(map,W,D,true)
+ traffic.wrapS=traffic.wrapT=T.ClampToEdgeWrapping
+ const uniforms={gritMap:{value:stone},gritHoles:{value:traffic},gritOn:{value:1},gritNoise:shared.detail,
+  gritLight:contactLight,gritOrigin:{value:new T.Vector2(root.position.x,root.position.z)}}
  const seen=new Set()
  root.traverse(o=>{
   for(const m of o.isMesh?[o.material].flat():[]){
@@ -106,14 +154,38 @@ function edit(shader,uniforms){
   varying float gritHalf;`).replace('#include <project_vertex>',`#include <project_vertex>
   gritHalf=-mvPosition.z/projectionMatrix[1][1];`)
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
-  varying float gritHalf;uniform float gritOn,gritKind;uniform sampler2D gritMap,gritHoles,gritNoise;
+  varying float gritHalf;uniform float gritOn,gritKind,gritLight;uniform vec2 gritOrigin;uniform sampler2D gritMap,gritHoles,gritNoise;
   float gritHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`)
  .replace('#include <map_fragment>',`#include <map_fragment>
-  float gritNear=0.,gritSmooth=0.,gritFlat=0.;vec2 gritSlope=vec2(0.);
+  float gritFinish=0.,gritMetal=0.,gritNear=0.,gritSmooth=0.,gritFlat=0.;vec2 gritSlope=vec2(0.);
   {
    vec2 g=aboard.xz,gx=dFdx(g),gy=dFdy(g);
    vec3 gn=normalize(cross(dFdx(aboard),dFdy(aboard)));
    gritNear=gritOn*(1.-smoothstep(${NEAR.toFixed(1)},${FAR.toFixed(1)},gritHalf))*smoothstep(.85,.97,abs(gn.y));
+   // aboard is relative to the sea's ship group. Correct for the model's
+   // translation when addressing the baked map, also for the scuff rings.
+   vec2 cellAt=(g-gritOrigin-vec2(${X0.toFixed(1)},${Z0.toFixed(1)}))/${CELL.toFixed(1)};
+   float sunDeck=gritLight*smoothstep(19.7,19.97,aboard.y)*smoothstep(.85,.97,abs(gn.y));
+   if(sunDeck>0.){
+    vec2 grid=vec2(${W}.0,${D}.0);
+    float tracks=textureGrad(gritHoles,cellAt/grid,gx/(grid*${CELL.toFixed(1)}),gy/(grid*${CELL.toFixed(1)})).a;
+    // Broad mottling from wet.js survives the close grain fade. Resolve
+    // individual streaks in the angled landing area only on detailed tiers.
+    float streak=0.;
+    if(gritOn>.5 && tracks>.01){
+     const mat2 stripe=mat2(.9874,.1583,-.1583,.9874);
+     vec2 scale=vec2(33.,2.35);
+     streak=textureGrad(gritNoise,stripe*g/scale,stripe*gx/scale,stripe*gy/scale).b-.5;
+    }
+    float useMask=clamp(tracks*(1.+streak*1.8+(broad-.5)*.6),0.,1.);
+    float paint=step(.5,gritKind)-step(1.5,gritKind);
+    float rail=step(1.5,gritKind);
+    float coat=mix(.72+.38*(broad-.5),.98,paint);
+    coat=mix(coat,.92,rail)*(1.-useMask*mix(.46,.20,paint));
+    diffuseColor.rgb*=mix(1.,coat,sunDeck);
+    gritFinish=sunDeck*(.025-.105*paint-.19*rail-.095*useMask+.08*(broad-.5));
+    gritMetal=sunDeck*rail*.42;
+   }
    // Reads name their own gradients, as they stand inside a condition.
    if(gritNear>0.){
     const mat2 turn=mat2(.788,.616,-.616,.788),run=mat2(.9885,.1513,-.1513,.9885);
@@ -149,10 +221,10 @@ function edit(shader,uniforms){
     vec2 off=abs(fract(plate/vec2(12.2,3.05)+.5)-.5)*vec2(12.2,3.05)+small*.012;
     float thick=max(.007,gritHalf*.0022),weld=(1.-smoothstep(thick*.4,thick,min(off.x,off.y)))*.007/thick;
     // Around a tie-down: chains and hooks scrape a pale ring, the hole gathers grime.
-    vec2 cellAt=(g-vec2(${X0.toFixed(1)},${Z0.toFixed(1)}))/${CELL.toFixed(1)};ivec2 cellId=ivec2(floor(cellAt));
+    ivec2 cellId=ivec2(floor(cellAt));
     vec4 hole=all(greaterThanEqual(cellId,ivec2(0)))&&cellId.x<${W}&&cellId.y<${D}&&aboard.y>19.?texelFetch(gritHoles,cellId,0):vec4(0.);
     float ring=0.,grime=0.;
-    if(hole.a>.5){
+    if(hole.b>0.){
      vec2 way=(hole.rg*2.-1.)*${REACH.toFixed(1)}+(floor(cellAt)+.5-cellAt)*${CELL.toFixed(1)};
      float far=length(way*vec2(.55,1.))+small*.14+scratch*.10;
      ring=(1.-smoothstep(.14,.26+.42*hole.b,far))*smoothstep(-.22,.26,small*.5+scratch*.8+peak*.40)*(.40+.60*hole.b);
@@ -184,12 +256,14 @@ function edit(shader,uniforms){
      gritFlat=.25*(1.-gone);gritSmooth=oil*.12-gone*.04;
     }
     diffuseColor.rgb=mix(diffuseColor.rgb,max(bed,0.),gritNear);
-    gritSlope=((fine.rg-.5)*1.55+(coarse.rg-.5)*turn*.9)*(gritKind>.5&&gritKind<1.5?.6:1.)*(1.-.45*gritFlat)*(1.-.5*oil);
+    gritSlope=(1.+.22*sunDeck)*((fine.rg-.5)*1.55+(coarse.rg-.5)*turn*.9)*(gritKind>.5&&gritKind<1.5?.6:1.)*(1.-.45*gritFlat)*(1.-.5*oil);
     #undef GRIT
    }
   }`)
  .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-  roughnessFactor=clamp(roughnessFactor-gritSmooth*gritNear,.2,1.);`)
+  roughnessFactor=clamp(roughnessFactor-gritSmooth*gritNear+gritFinish,.2,1.);`)
+ .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+  metalnessFactor=mix(metalnessFactor,1.,gritMetal);`)
  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   if(gritNear>0.){
    normal=normalize(mix(normal,nonPerturbedNormal,gritFlat*gritNear));

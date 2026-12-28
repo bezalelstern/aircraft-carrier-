@@ -1,0 +1,24 @@
+{
+  "id": "I42",
+  "parent": "I41",
+  "track": "integration",
+  "date": "2026-12-28T23:27:58.667935+00:00",
+  "summary": "Align tire wear with the landing and launch gear and separate non-skid, paint and rail finishes",
+  "camera": "Deck",
+  "source": "Snapshots/I42.html",
+  "image": "Frames/I42.jpg",
+  "frame_sha256": "27e1939cd385b0717265d692216246b323e182eb4c02ab5e8612221c77fa0a45",
+  "experience": "I42",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 51901571,
+  "sha256": "8da3e71883a1173fb16ac6cfec3dad7396eff91dff56f45d1b40701dc9ef1e83"
+}
