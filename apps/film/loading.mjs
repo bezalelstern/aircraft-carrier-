@@ -19,8 +19,11 @@ export function loadingScreen() {
   const shots = SHOTS.map(([n, x], i) => `<div class="shot" style="--d:${(SHOT * i - FADE).toFixed(2)}s;background-image:url(data:image/jpeg;base64,${blur[n]})"><img alt="" class="${i % 2 ? 'in' : 'out'}" style="object-position:${x}% 50%" src="data:image/webp;base64,${file(n + '.webp').toString('base64')}"></div>`)
   return `<style>
 #arrival{display:none}
-.arriving #arrival{display:block;position:fixed;inset:0;z-index:2147483646;overflow:hidden;background:#1a120a;color:#fff;font:500 16px/1.3 system-ui,sans-serif;transition:opacity .9s}
-.arriving #arrival.reveal{opacity:0;pointer-events:none}
+.arriving #arrival{display:block;position:fixed;inset:0;z-index:2147483646;overflow:hidden;color:#fff;font:500 16px/1.3 system-ui,sans-serif}
+.arriving body>:not(canvas):not(#arrival){visibility:hidden!important}
+#arrival .still{position:absolute;inset:0;background:#1a120a;transition:opacity .9s}
+#arrival.reveal .still{opacity:0;pointer-events:none}
+#arrival.reveal #arrivalMusic{display:none}#arrival:not(.reveal) #arrivalSkip{display:none}
 #arrival .shot{position:absolute;inset:0;overflow:hidden;background:#1a120a center/cover;opacity:0;will-change:opacity;animation:arShot ${CYCLE}s linear var(--d) infinite}
 #arrival img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform;animation:arOut ${CYCLE}s linear var(--d) infinite}
 #arrival img.in{animation-name:arIn}
@@ -37,9 +40,9 @@ export function loadingScreen() {
 @media(max-aspect-ratio:1/1){#arrival img{inset:17% 0 auto;height:auto;aspect-ratio:1/1}#arrival .shade{background:linear-gradient(transparent 50%,rgba(20,12,5,.88) 80%)}}
 @media(prefers-reduced-motion:reduce){#arrival img{animation:none}}
 </style>
-<div id="arrival">${shots.join('')}<div class="shade"></div>
-<div class="name">CVN 78<strong>USS Gerald R. Ford</strong><div class="line" role="progressbar" aria-label="Loading the flight deck" hidden><i></i></div></div>
-<button type="button" id="arrivalMusic" aria-pressed="false">Play music</button></div>
+<div id="arrival"><div class="still">${shots.join('')}<div class="shade"></div>
+<div class="name">CVN 78<strong>USS Gerald R. Ford</strong><div class="line" role="progressbar" aria-label="Loading the flight deck" hidden><i></i></div></div></div>
+<button type="button" id="arrivalMusic" aria-pressed="false">Play music</button><button type="button" id="arrivalSkip">Skip</button></div>
 <script>(${client.toString()})(${JSON.stringify(MUSIC)})</script>`
 }
 
@@ -85,22 +88,33 @@ function client(MUSIC) {
   }
   button.onclick = music
 
-  function end(fade) {
-    if (over) return
-    over = true
-    watch.disconnect()
-    if (ctx) {
-      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4)
-      setTimeout(() => ctx.close(), 2000)
-    }
-    const away = () => { root.classList.remove('arriving'); box.remove() }
-    if (!fade) return away()
-    self.pageLoaded(1)
-    // Two frames of the ship first, then the pictures give way
-    requestAnimationFrame(() => requestAnimationFrame(() => { box.classList.add('reveal'); setTimeout(away, 1000) }))
-  }
+  // The viewer claims the screen for the way down to the deck: see arrival.mjs
+  let claimed = false
+  const screen = (self.loadingScreen = {
+    over: false,
+    skipped: false,
+    claim() { claimed = true },
+    reveal() {
+      self.pageLoaded(1)
+      box.classList.add('reveal')
+      // Hidden pictures cost nothing on the way down
+      setTimeout(() => box.querySelector('.still').remove(), 1000)
+    },
+    end() {
+      if (over) return
+      over = screen.over = true
+      watch.disconnect()
+      if (ctx) {
+        gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5)
+        setTimeout(() => ctx.close(), 2500)
+      }
+      root.classList.remove('arriving')
+      box.remove()
+    },
+  })
+  document.getElementById('arrivalSkip').onclick = () => (screen.skipped = true)
   // The viewer takes the status line away when the ship is ready, and writes an error into it
-  const watch = new MutationObserver(() => { if (!status.isConnected) end(true); else if (status.textContent !== text) end(false) })
+  const watch = new MutationObserver(() => { if (status.isConnected ? status.textContent !== text : !claimed) screen.end() })
   const text = status.textContent
   watch.observe(document.body, { childList: true })
   watch.observe(status, { childList: true, characterData: true, subtree: true })
