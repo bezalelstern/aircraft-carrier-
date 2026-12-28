@@ -21,7 +21,7 @@ def hx(h):
 # name: colour, roughness, metal, dirt
 P={'white':('D9D8D0',.5,0,.8),'pad':('C9930F',.62,0,.8),'rubber':('252423',.92,0,.6),'steel':('8E8A83',.38,.9,.6),'dark':('26282A',.6,.3,.4),
 'coat':('8B8574',.93,0,.75),'olive':('4B4D34',.7,0,.6),'grey':('8F9599',.62,0,.35),'light':('B9BDBE',.5,0,.3),'glass':('2A2623',.12,.2,.1),
-'yellow':('D9A514',.55,0,.4),'brown':('5E3B22',.6,0,.3),'orange':('D9401A',.45,0,.55),'black':('121314',.6,0,.3),'strap':('3A3E2C',.95,0,.4),'plane':('A8ABA8',.62,0,.55),'fair':('8D9293',.72,0,.77),'jdam':('6D7376',.65,0,.4)}
+'yellow':('D9A514',.55,0,.4),'brown':('5E3B22',.6,0,.3),'orange':('D9401A',.45,0,.55),'black':('121314',.6,0,.3),'strap':('3A3E2C',.95,0,.4),'plane':('A8ABA8',.62,0,.55),'fair':('7E8584',.76,0,.42),'jdam':('6D7376',.65,0,.4)}
 class Kit:
  def __init__(k,near):k.near=near;k.b=bmesh.new();k.c=k.b.loops.layers.float_color.new('Color');k.u=k.b.loops.layers.uv.new('Surface');k.w=k.b.loops.layers.uv.new('Dirt')
  def put(k,g,p,M=None,smooth=True,edge=None):
@@ -106,7 +106,7 @@ def aim120(k):
  k.T=Matrix.Translation((1.85,0,0));r=.089
  turn(k,'light',ogive(0,.52,r,.006),24,False);turn(k,'steel',[(.52,r+.0006),(.535,r+.0006)],24)
  turn(k,'grey',[(.535,r),(1.18,r)],24);turn(k,'yellow',[(1.18,r+.0008),(1.23,r+.0008)],24);turn(k,'grey',[(1.23,r),(1.95,r)],24);turn(k,'brown',[(1.95,r+.0008),(2.0,r+.0008)],24)
- turn(k,'grey',[(2.0,r),(3.55,r),(3.60,r-.004)],24);turn(k,'dark',[(3.60,r-.006),(3.66,r-.014),(3.64,r-.026),(3.56,r-.04)],24)
+ turn(k,'grey',[(2.0,r),(3.55,r),(3.60,r-.004)],24,False);turn(k,'dark',[(3.60,r-.006),(3.66,r-.014),(3.64,r-.026),(3.54,r-.048),(3.50,.012)],24)
  k.fins('light',[(1.85-1.62,0),(1.85-1.86,.134),(1.85-1.97,.134),(1.85-1.97,0)],.008,r)
  k.fins('light',[(1.85-3.10,0),(1.85-3.26,.135),(1.85-3.46,.135),(1.85-3.46,0)],.009,r)
  for x in(.40,-.36,-1.12):k.box('steel',(x-.045,x+.045),(-.022,.022),(r-.006,r+.026),None,.003)
@@ -142,32 +142,55 @@ def gbu38(k):
   for a in(20,-20):k.slab('jdam',[(.42,.128),(.24,.178),(-.28,.178),(-.40,.128)],.006,Matrix.Rotation(math.radians(a if s>0 else 180+a),4,'X'))
  for x in(.30,-.27):k.lathe('jdam',[(0,.1385),(.035,.1385)],(x,0,0),(1,0,0),28,None,False)
 
-GAP=.035      # metres from the pylon's lower edge down to the store
-def brace(k,x,s,h,foot,out):
- """One sway brace: a rounded fairing on the pylon's flank, two short legs and their pads, as in the photos of the SUU-79 and SUU-80.
- h: half width of the pylon. foot: (y, z) of the pad's middle on the store. out: direction away from the store there"""
- M=Matrix.Translation((x,s*h,.022))@Matrix.Rotation(s*math.radians(7.5),4,'Z')@Matrix.Rotation(math.radians(12),4,'Y')@Matrix.Rotation(-s*math.radians(16),4,'X')@Matrix.Diagonal((1,.026,.040,1))
- k.lathe('fair',[(-.128,.0),(-.118,.26),(-.095,.52),(-.060,.79),(-.015,.97),(.025,1),(.060,.86),(.088,.55),(.103,.22),(.108,0)],(0,0,0),(1,0,0),18,M,False)
- y,z=foot;n=Vector((0,s*out[0],out[1])).normalized()
- for d in(-.048,.048):
-  p=Vector((x+d,s*y,z));k.lathe('dark',[(0,.023),(.004,.026),(.012,.026),(.015,.016)],p,n,12)
-  if k.near:k.tube('steel',p+n*.012,(x+d*.75,s*(h-.006),.006),.0105,8)
- k.box('fair',(x-.030,x+.034),(min(s*(h-.03),s*(h+.016)),max(s*(h-.03),s*(h+.016))),(-.016,.014),None,.006)
- if k.near:k.lathe('dark',[(0,.008),(.003,.008)],(x-.055,s*(h+.0215),.035),(0,s,.25),8)
+GAP=.030      # metres from the pylon's lower edge down to the store
+def brace(k,x,s,h,foot=None):
+ """One sway brace. Seen from outside it is a leaf shaped fairing at the pylon's lower edge, where
+ the aircraft model has a plain stub (Ocean/twin.js takes that out). Its two rubber pads sit farther in, in the shade below the pylon. Shape from the photos of
+ the SUU-79 and SUU-80. h: half width of the pylon. foot: angle of the pads round the store, its radius and the height of
+ its middle"""
+ # along the fairing: ahead, out, up, half width ahead and aft of that, half thickness
+ P=[(-.075,h-.012,.066,.016,.050,.004),(-.045,h-.008,.054,.050,.105,.008),(-.012,h-.003,.032,.064,.135,.013),(0,h+.003,.010,.068,.110,.017),
+    (.002,h+.003,-.010,.062,.072,.017),(.002,h-.008,-.022,.050,.052,.012),(.002,h-.028,-.024,.034,.034,.006)]
+ V=[Vector(p[:3]) for p in P];W=[p[3:] for p in P];C=[]
+ q=4 if k.near else 1
+ for i in range(len(V)-1):
+  p0,p1,p2,p3=V[max(0,i-1)],V[i],V[i+1],V[min(len(V)-1,i+2)]
+  for j in range(q):
+   t=j/q;C.append((.5*((2*p1)+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3),*[W[i][d]+(W[i+1][d]-W[i][d])*t for d in(0,1,2)]))
+ C.append((V[-1],*W[-1]));g=bmesh.new();R=[];N=20 if k.near else 8
+ for i,(c,w,v_,t) in enumerate(C):
+  d=C[min(i+1,len(C)-1)][0]-C[max(i-1,0)][0];u=Vector((0,-d.z,d.y)).normalized()
+  if i and u.dot(last)<0:u=-u
+  if not i and u.y<0:u=-u
+  last=u
+  ring=[]
+  for a in range(N):
+   a=2*math.pi*a/N;ca,sa=math.cos(a),math.sin(a);v=c+Vector((math.copysign(abs(ca)**.62,ca)*(w if ca>0 else v_),0,0))+u*math.copysign(abs(sa)**(.62 if ca>0 else .8),sa)*t
+   ring.append(g.verts.new((x+v.x,s*v.y,v.z)))
+  R.append(ring)
+ for a,b in zip(R,R[1:]):
+  for i in range(N):g.faces.new((a[i],a[(i+1)%N],b[(i+1)%N],b[i]))
+ for r in(R[0],R[-1]):g.faces.new(r)
+ k.put(g,'fair')
+ if foot:
+  a,r,c=foot;n=Vector((0,s*math.sin(a),math.cos(a)))
+  for d in(-.030,.034):
+   p=Vector((x+d,0,c))+n*r;k.lathe('dark',[(-.002,.019),(.003,.022),(.010,.022),(.013,.016)],p,n,14)
+   if k.near:k.lathe('steel',[(.010,.009),(.045,.009)],p,(0,0,1),10)
 def rack(k,r,lug):
  """What holds a bomb or a tank under a pylon: the release rack in the pylon's recess, two hooks, two pistons and four sway braces.
  Origin on the pylon's lower edge, midway between its hooks, with the pylon's own lean. r: radius of the store. lug: half the distance of its lugs"""
  k.T=None;c=-GAP-r;h=.0905
- k.box('fair',(-.47,.47),(-.064,.064),(-.016,.030),None,.006)
+ k.box('fair',(-.42,.42),(-.064,.064),(-.016,.030),None,.006)
  if k.near:
-  for x,w in((-.40,.05),(0,.085),(.40,.05)):k.box('dark',(x-w,x+w),(-.0655,.0655),(-.012,.004),None,0)
+  for x,w in((0,.10),):k.box('dark',(x-w,x+w),(-.0655,.0655),(-.012,.004),None,0)
   for x in(-.33,-.13,.13,.33):
    for s in(-1,1):k.lathe('steel',[(0,.008),(.004,.008)],(x,s*.063,-.006),(0,s,0),8)
  for x in(-lug,lug):k.box('steel',(x-.024,x+.024),(-.016,.016),(-GAP-.004,-.008),None,.004)
- a=math.radians(38 if r<.2 else 13)
+ a=math.radians(27 if r<.2 else 9.5)
  for x in(-.277,.277):
   k.lathe('steel',[(0,.030),(.008,.030),(.010,.019),(GAP,.019)],(x,0,-GAP-.001),(0,0,1),12)
-  for s in(-1,1):brace(k,x,s,h,(r*math.sin(a),c+r*math.cos(a)),(math.sin(a),math.cos(a)))
+  for s in(-1,1):brace(k,x,s,h,(a,r,c))
 def fit(k,h,w,gap):
  """Fills the slit between a pylon and the launcher that the aircraft model has under it, with the same braces.
  h, w: half widths of the pylon and of the launcher. gap: metres between them"""
@@ -177,7 +200,7 @@ def fit(k,h,w,gap):
   for x in(-.40,-.14,.14,.40):
    for s in(-1,1):k.lathe('steel',[(0,.007),(.003,.007)],(x,s*(w-.005),-gap*.45),(0,s,0),8)
  for x in(-.277,.277):
-  for s in(-1,1):brace(k,x,s,h,(w-.012,-gap),(.35,1))
+  for s in(-1,1):brace(k,x,s,h)
 def tank(k):
  """External fuel tank, 480 gallons. Length from the deck photos, about 4.7 m, thickness 0.76 m from a picture"""
  k.T=Matrix.Translation((2.35,0,0));r=.38

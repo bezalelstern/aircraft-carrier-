@@ -21,7 +21,7 @@ const TIP=at(-.35,2.030,6.600,.055,0,-90),
  // Lower edge of each pylon midway between its hooks, where the braces of the model are.
  HOOKS=1.47,EDGE=[1.615,2.221,.066,.053],INNER=at(HOOKS,...EDGE),MID=at(1.26,1.561,3.4133,.066,.0525),OUT=at(.16,1.7157,4.3082,.073,.052,-4)
 // A store hangs GAP below that edge. r: its radius. ahead: metres from the hooks to its origin.
-const GAP=.035,under=(r,ahead)=>at(HOOKS+ahead,EDGE[0]-GAP-r,...EDGE.slice(1))
+const GAP=.030,under=(r,ahead)=>at(HOOKS+ahead,EDGE[0]-GAP-r,...EDGE.slice(1))
 const TIPS=[['AIM9X',TIP]],AMRAAM=[['AIM120',RAIL_OUT]],FITS=[['FitMid',MID],['FitOuter',OUT]]
 // The lugs of a bomb sit a little behind its middle.
 const bomb=(name,lug)=>[[name,under(.1365,-lug)],['Sway',INNER]]
@@ -33,7 +33,7 @@ const LOADS={
  gbu12:{tip:TIPS,body:[...FITS,...AMRAAM,...bomb('GBU12',-.098)]},
  gbu38:{tip:TIPS,body:[...FITS,...AMRAAM,...bomb('GBU38',.082)]},
  air:{tip:TIPS,body:[...FITS,...AMRAAM,['AIM120',RAIL_IN],['AIM9X',OUTER],...TANKS]},
- bare:{tip:[],body:FITS}, // nothing hangs, but the launchers stay
+ bare:{tip:[],body:[...FITS,['Sway',INNER]]}, // nothing hangs, but launchers and racks stay
 }
 const MIX=['tips','gbu38','gbu12','air',null]
 // On a cart: metres ahead, up, to starboard and the turn about its own axis.
