@@ -74,6 +74,24 @@ with sync_playwright() as play:
       const station = part('FrontStation'), hud = part('FlightHUD').material, screens = part('Avionics').material
       check(station.visible && !part('F18F_Cockpit').visible && !part('F18F_HUD').visible, 'double cockpit')
       check(!part('ApproachCue').visible && q.app.cam.near > .07, 'launch framing')
+      // The pilot must see over the harness and under the centre mirror.
+      const eye = station.worldToLocal(q.app.cam.getWorldPosition(q.app.cam.position.clone()))
+      check(Math.abs(eye.x) < 1 && eye.z > 420 && eye.z < 490, 'pilot eye ahead of harness')
+      const topAngle = (mesh, first, sign) => {
+        const points = part(mesh).geometry.attributes.position
+        let bound = -Infinity
+        for (let i=first; i<points.count; i++) {
+          const slope = (points.getY(i) - eye.y) / (eye.z - points.getZ(i))
+          bound = Math.max(bound, sign * slope)
+        }
+        return sign * bound
+      }
+      check(part('BowMirrors').geometry.attributes.position.count === 12, 'three mirrors')
+      check(topAngle('BowMirrors', 8, -1) > topAngle('FlightHUD', 0, 1), 'clear HUD sightline')
+      const shell = part('Fascia').geometry
+      check(shell.attributes.position.count < 60000 * 3, 'cockpit mesh budget')
+      const stencils = part('Stencils').geometry.attributes.uv.array
+      check(stencils.every(x => x >= 0 && x <= 1), 'stencil atlas overflow')
       const frame = () => hud.map.image.toDataURL()
       const approval = frame(), day = screens.color.r
       const version = hud.map.version
