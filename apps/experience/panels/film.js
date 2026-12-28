@@ -104,9 +104,9 @@ export function filmPanel(app) {
     if (golden.enabled) setGolden(false)
     if (!changing && !film.on) setSame(false, true)
   }, true)
-  // The loading screen shows sunset pictures, and the deck opens in the same light
+  // A visit that opens at sunset opens in the light of the loading pictures
   const time = new URLSearchParams(location.search).get('time')
-  if (time === 'golden' || (!time && self.loadingScreen && !self.loadingScreen.over)) setGolden(true)
+  if (time === 'golden' || (!time && self.loadingScreen?.light === 'sunset')) setGolden(true)
   film.active = active
   film.before = (scene) => {
     if (!active() || app.api.mesh?.()) return

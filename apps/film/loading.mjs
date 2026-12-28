@@ -88,9 +88,20 @@ function client(MUSIC) {
   }
   button.onclick = music
 
+  // Day, sunset or night by chance, never the same twice in a row on one device
+  const LIGHTS = ['day', 'sunset', 'night']
+  function lot() {
+    let last
+    try { last = localStorage.getItem('ford-light') } catch {}
+    const rest = LIGHTS.filter((l) => l !== last), light = rest[Math.floor(Math.random() * rest.length)]
+    try { localStorage.setItem('ford-light', light) } catch {}
+    return light
+  }
+
   // The viewer claims the screen for the way down to the deck: see arrival.mjs
   let claimed = false
   const screen = (self.loadingScreen = {
+    light: LIGHTS.includes(q.get('time')) ? q.get('time') : lot(),
     over: false,
     skipped: false,
     claim() { claimed = true },
