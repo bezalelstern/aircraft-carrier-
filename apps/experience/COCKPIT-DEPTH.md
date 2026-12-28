@@ -13,7 +13,7 @@ The throttle follows the existing left palm rest point. It is fixed.
 The side panels, switch names and positions are illustrative. The three mirror
 images are painted in one canvas. They cannot show traffic or deck activity.
 The hood, switches, rails and looms use the existing fascia mesh. The upper
-faces share the stencil sheet. The fascia has 57,312 triangles, up from 46,348.
+faces share the stencil sheet. The fascia has 57,472 triangles, up from 46,348.
 There is no extra draw for the third mirror or the new switch panels.
 
 Check Launch in Cockpit at 5 and 8 seconds. Drag down, then look to both sides.
@@ -25,3 +25,22 @@ need a close-up pass. A later round can add moving controls and live reflections
 Shape references only, no copied assets:
 - [General Dynamics, Super Hornet cockpit](https://gdmissionsystems.com/articles/2022/05/26/featured-story-inside-the-nerve-center-of-the-fa-18-super-hornet)
 - [Aviation Oil Outlet, fighter fleet upgrades](https://aviationoiloutlet.com/blog/u-s-navy-fighter-fleet-upgrades/)
+
+## Suit and glass
+
+The pilot view reuses the C01 flight material maps. The knee seams, sleeve
+folds, glove panels and creases follow the unposed mesh coordinates.
+These are shading details. The fingers still use the original mesh and pose.
+Look for angular tips on the raised hand and contact with the throttle.
+
+The bow uses continuous seals and ribbed grips. The windshield and canopy
+share one transparent material. It uses the view angle, sky light and a
+small sample of the live panel texture. This estimates the reflection.
+It cannot show nearby aircraft. Check the horizon and HUD by day and night.
+Both changes reuse their materials on a second visit and restore the
+original materials on exit.
+
+Local review used Chromium with SwiftShader and a saved viewer with the
+updated station bundled in. The full seated test stops at the aircraft
+count check in that viewer. Run tests/seated.py on the fresh integrated
+build before approval. Check on a real GPU and on a phone.

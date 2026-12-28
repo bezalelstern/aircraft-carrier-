@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { DECK } from '../../Ocean/layers.js'
 import { instruments } from './instruments.js'
+import { canopy } from './canopy.js'
 import { flightSuit } from './flight-suit.js'
 
 export const frontEye = [6.548, 2.979, 0]
@@ -27,6 +28,7 @@ function panel(root) {
     mirrors = [],
     marks = []
   const displays = instruments()
+  const glazing = canopy(root, displays.map)
   function mesh(name, g, m) {
     const o = new T.Mesh(g, m)
     o.name = name
@@ -371,15 +373,19 @@ function panel(root) {
     const edge = new T.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => V(...arch(i * 0.042, 355))))
     part(new T.TubeGeometry(edge, 48, 26, 12, false), rubber, 0, -8, -14)
     part(new T.TubeGeometry(edge, 48, 6, 8, false), grey, 0, -16, 10)
-    for (let i = 0; i < 38; i++) {
-      const a = i * 0.042,
-        b = a + 0.042
-      line(...arch(a, 373), ...arch(b + 0.003, 373), 13, rubber)
-      line(...arch(a, 385), ...arch(b, 385), 4, steel)
-      if (i % 3 === 1) {
-        const [x, y, z] = arch(a, 373)
-        bolt(x, y, z + 13, 3)
-      }
+    // Continuous seals avoid gaps between individual cylinders.
+    for (const [radius, width, depth, color] of [
+      [373, 13, 0, rubber],
+      [385, 4, 0, steel],
+      [366, 3, 13, 0x515553],
+      [356, 2, 15, black],
+    ]) {
+      const points = Array.from({ length: 39 }, (_, i) => V(...arch(i * .042, radius)))
+      part(new T.TubeGeometry(new T.CatmullRomCurve3(points), 40, width, 8), color, 0, 0, depth)
+    }
+    for (let i = 1; i < 38; i += 3) {
+      const [x, y, z] = arch(i * .042, 373)
+      bolt(x, y, z + 13, 3)
     }
     for (const a of [0.44, 0.87]) {
       const [x, y, z] = arch(a, 373)
@@ -406,7 +412,11 @@ function panel(root) {
       const [x, y, z] = arch(a, 373)
       return [x * 0.84, y - 29, z + 18]
     }
-    line(...grip(0.44), ...grip(0.87), 7, grey)
+    const start = V(...grip(.44)), end = V(...grip(.87))
+    const at = (t) => start.clone().lerp(end, t).toArray()
+    line(...at(0), ...at(1), 7, rubber)
+    for (let i = 1; i < 13; i++) line(...at(i / 13), ...at(i / 13 + .032), 8, grey)
+    for (const t of [0, .94]) line(...at(t), ...at(t + .06), 9, steel)
   }
   // Centre mirror clears the HUD when viewed from the front eye.
   box(0, 429, 89, 134, 37, 19, black, 9)
@@ -523,6 +533,7 @@ function panel(root) {
     new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }),
   )
   function update(flight, sky) {
+    glazing.update(sky)
     const lens = flight.indexer()
     cue.visible = !!lens
     if (lens) {
@@ -538,7 +549,7 @@ function panel(root) {
     hud.material.opacity = 1 - 0.23 * dim
     displays.update(root, flight, frontEye[0])
   }
-  return { station, update, suit: flightSuit(root) }
+  return { station, update, glazing, suit: flightSuit(root) }
 }
 
 // Keep the exterior model and every parked instance untouched. Construct
@@ -555,12 +566,14 @@ export function cockpit(root) {
         for (const part of stock) part.visible = false
         detail.station.visible = true
         detail.suit(true)
+        detail.glazing.show(true)
       }
       detail.update(flight, sky())
     } else if (restore) {
       stock.forEach((part, i) => (part.visible = restore[i]))
       detail.station.visible = false
       detail.suit(false)
+      detail.glazing.show(false)
       restore = null
     }
   }
