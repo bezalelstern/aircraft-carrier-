@@ -223,15 +223,14 @@ export function createRig(info, buffer, max_ = 64) {
       const radius = sqrt(max(0, g.l1*g.l1 - along*along))
       const horizontal = hypot(dx,dz)
       if (radius * horizontal > 1e-5) {
-        const down = max(-1,(H[h+1] + along*dy - .090)/(radius*horizontal))
+        const down = max(-1,(H[h+1] + along*dy - .095)/(radius*horizontal))
         // Interpolate angles in that plane to avoid the knee snapping
         // through the deck as the officer stands up again.
         const sign = Math.sign(kneel)
         const from = Math.atan2(-sign * (kx*dz - kz*dx), -ky)
         const to = down < .91 ? Math.acos(down) : Math.acos(.91)*max(0, 1-(down-.91)/.355)**2
 
-        const turn = from + abs(kneel)*(to - from)
-        const angle = turn
+        const angle = from + ease(abs(kneel) / .72) * (to - from)
         const radial = cos(angle), lateral = sign * sin(angle)
         kx = (dx*dy*radial - dz*lateral) / horizontal
         ky = -horizontal*radial
@@ -353,13 +352,20 @@ export function createRig(info, buffer, max_ = 64) {
   // once from C01, so choosing a different render LOD never moves the hips.
   const soles = [[], []], ankle = [foot(),foot()]
   function bindSoles({attributes:a}) {
+    // UV and hard-normal seams duplicate identical skinned points.
+    // Discard duplicates only when every joint and weight agrees.
+    const seen = new Set()
     for (const list of soles) list.length=0
     for (let v=0; v<a.position.count; v++) {
       const x=a.position.getX(v), y=a.position.getY(v), z=a.position.getZ(v)
       if (y>.169 || a.gear.getX(v)>.5) continue
       const list=soles[x>0 ? 0 : 1]
+      const start = list.length
       list.push(x,y,z)
       for(let i=0;i<4;i++) list.push(12*a.joint.getComponent(v,i)+4,a.share.getComponent(v,i))
+      const key = list.slice(start).join(',')
+      if (seen.has(key)) list.length = start
+      else seen.add(key)
     }
   }
   function low(list,offset) {
@@ -385,6 +391,7 @@ export function createRig(info, buffer, max_ = 64) {
     const kt=p.clip==="kneel"?p.time:p.timeB||0
     const kneel=kneeMix*ease((kt-.49)/.34)*ease((4.48-kt)/.44)
     const lowest=min(...heights)
+    const planned = !p.steps && !p.over && !kneeMix ? ease(blend / .32) * ease((1 - blend) / .32) : 0
     let drop=0,adjust=false
     for(let i=0;i<2;i++){
       const g=LEG[i], h=3*g.thigh, t=ankle[i], floor=heights[i]
@@ -393,13 +400,16 @@ export function createRig(info, buffer, max_ = 64) {
       // and the unsupported flight interval of a jog.
       const support=(1-ease((floor-lowest)/.011))*max(kneeMix,walk,1-ease((floor-.026)/.04))*(1-running)
       const planted=max(support,abs(shift)-1,rest*(1-ease((floor-.02)/.022)),kneel)
-      const correction=floor<0 ? -floor : -min(.13,floor)*planted
+      // A planned change of stance already contains a smooth foot lift.
+      // Keep it independent of thresholds for free-standing boot support.
+      let correction = floor < 0 ? -floor : -min(.13, floor) * planted
+      if (planned) correction += planned * (want[i].lift - floor - correction)
       if(abs(correction)>.00012) adjust=true
       t.y+=correction
-      const reach=(g.l1+g.l2)*.9998, dx=t.x-H[h], dz=t.z-H[h+2]
+      const reach=(g.l1+g.l2)*(.9998 - .006 * planned), dx=t.x-H[h], dz=t.z-H[h+2]
       drop=max(drop,H[h+1]-t.y-sqrt(max(0,reach*reach-dx*dx-dz*dz)))
     }
-    if(!adjust)return
+    if(!adjust && !shift)return
     if(drop>0) for(let k=4;k<H.length;k+=3) H[k]-=drop
     for(let i=0;i<2;i++){
       const g=LEG[i]
@@ -407,6 +417,16 @@ export function createRig(info, buffer, max_ = 64) {
       reach(H,g.ball*3,H,g.foot*3,D,g.foot*4,off,g.ball*3)
     }
     write(n)
+    // A rolled boot shares skin weights with the shin. Remove any
+    // remaining vertical error after the calf turns or the feet trade support.
+    if (!running && (kneeMix || planned)) {
+      const left = low(soles[0], offset), right = low(soles[1], offset)
+      const residual = min(left, right)
+      if (abs(residual) > .0001) {
+        for (let k = 4; k < H.length; k += 3) H[k] -= residual
+        write(n)
+      }
+    }
   }
   function solve(n, p) {
     const blend = p.clipB && p.mix > 0 ? min(1, p.mix) : 0
@@ -433,13 +453,27 @@ export function createRig(info, buffer, max_ = 64) {
             o = want[i]
           o.x = a.x + (b.x - a.x) * u
           o.z = a.z + (b.z - a.z) * u
-          o.y = a.y + (b.y - a.y) * u + min(0.06, d * 0.45) * 4 * u * (1 - u)
+          o.lift = min(.045, d * .35) * 4 * u * (1 - u)
+          o.y = a.y + (b.y - a.y) * u + o.lift
           o.yaw = (from ? a.yaw * (1 - u) : 0) + (to ? b.yaw * u : 0)
           slerp(o.q, a.q, b.q, u)
         }
       }
       sample(p.clipB, p.timeB, B)
       mix(A, B, blend)
+      // Open the elbows before unfolding across a rising thigh.
+      const unfold = p.clip === 'arms' || p.clipB === 'arms'
+      const crouch = p.clip === 'brace' || p.clipB === 'brace'
+      if (!p.steps && (unfold || crouch || shift)) {
+        const arc = max(unfold ? .25 : 0, crouch ? .69 : 0, .45 * ease((abs(shift) - 1) / .4))
+        const lift = arc * 4 * blend * (1 - blend)
+        extra[0] = extra[1] = 0
+        extra[2] = sin(lift / 2)
+        extra[3] = cos(lift / 2)
+        mul(A.q, id.upperarm_l * 4, extra, 0, A.q, id.upperarm_l * 4)
+        extra[2] *= -1
+        mul(A.q, id.upperarm_r * 4, extra, 0, A.q, id.upperarm_r * 4)
+      }
     }
     // A walk on top of the standing motions
     if (p.over && p.overMix > 0) mix(A, sample(p.over, p.overTime, B), p.overMix)
@@ -453,7 +487,7 @@ export function createRig(info, buffer, max_ = 64) {
       place(A, 0)
       place(A, CORE[0])
       let drop = 0
-      const e = 0.006 + 0.03 * (p.over ? p.overMix : 0)
+      const e = .006 + .03 * (p.over ? p.overMix : sin(PI * blend))
       for (let i = 0; i < 2; i++) {
         const g = LEG[i],
           t = plant[i],
@@ -510,7 +544,12 @@ export function createRig(info, buffer, max_ = 64) {
       }
       if (plant)
         for (let i = 0; i < 2; i++)
-          if (b === LEG[i].foot) solveLimb(LEG[i], plant[i], shift > 0 && i === 1 ? shift - 1 : shift < 0 && i === 0 ? shift + 1 : 0)
+          if (b === LEG[i].foot) {
+            // Grounding runs a second leg solve. Apply the knee constraint
+            // exactly once so a tiny sole correction cannot double the turn.
+            const k = soles[0].length && !p.airborne ? 0 : shift
+            solveLimb(LEG[i], plant[i], k > 0 && i === 1 ? k - 1 : k < 0 && i === 0 ? k + 1 : 0)
+          }
     }
     const kneeMix = ((p.clip === 'kneel' ? 1-blend : 0) + (p.clipB === 'kneel' ? blend : 0))*(1-(p.overMix||0))
     if(kneeMix>0){

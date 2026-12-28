@@ -19,3 +19,11 @@ At 60 Hz both launch clips cleared the checked triangles, with the supporting bo
 The nine elevation samples in `Source/refine.py` come from the supplied MediaPipe capture of [Shooter | NAVY Aircraft Carrier](https://www.youtube.com/watch?v=n19cyFoyow8), clip `shooter_launch` beginning at 48.70 s. Compute degrees of atan2 of vertical displacement over horizontal distance from right shoulder (12) to wrist (16) in worldLandmarks. Take seven-frame medians centred at zero-based frames 48 through 96 every six frames, then smooth and fit to the authored hold. This retains the observed settling motion without feeding estimated root positions or Mixamo rotations into the C01 rig. The clip has 29 rejected frames out of 163 and average landmark visibility 0.5844.
 
 A stress test blending directly from the mirrored point to overhead stop also caught the off glove on the rising thigh. That change is outside the launch script.
+
+## Pass 24 · Supporting crew and transitions
+
+[Folded arms, hands on hips, wait, inspection and brace](24.jpg). The sleeves separate from the legs in the crouch and gloves pass outside the knee on the way down. The folded arms and hands on hips leave visible room for equipment, especially from the side. They would benefit from fitting to each individual coat.
+
+At 60 Hz, all 24 clips, 16 transitions at script blend durations and 14 slower stress transitions cleared the tested body surfaces. Both arms also cleared each other in the clip sweep. The mirrored point to stop stress case now passes. The launch to wait stress transition dropped from 71 to 24 mm peak joint travel per frame. No abrupt direction flip was observed. Planted support stayed within 0.11 mm, including the rolled boot in kneel. The jog retains its unsupported flight phase. A separate walk and jog with a turn used the gait planner.
+
+The regression in `tests/crew.test.mjs` checks both boots, the glove reaching the deck, gesture speed, recovery knees and stop clearance. The broader triangle sweeps were development checks. They do not model the GPU's cloth motion, individual build variations, every mix or the technician's moving wheel target.

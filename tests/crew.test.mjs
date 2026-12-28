@@ -59,3 +59,67 @@ for (const [name, from, to, gait] of [
       })
     }
   })
+
+test('C01 launch contact, helmet clearance and recovery on both sides', async () => {
+  const { GLTFLoader } = await import('../Ocean/node_modules/three/examples/jsm/loaders/GLTFLoader.js')
+  const glb = readFileSync(at('Crew-C01-web.glb'))
+  const { scene } = await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.length), '')
+  let mesh
+  scene.traverse(o => { if (o.isMesh && o.name.startsWith('Crew_Near')) mesh = o })
+  const { position, skinIndex: joint, skinWeight: share, uv1: gear } = mesh.geometry.attributes
+  const actor = createRig(info, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), 1)
+  actor.bindSoles({ attributes: { position, joint, share, gear } })
+
+  // Measure the finished skin independently of the support solver's cache.
+  const feet = [[], []], gloves = []
+  for (let v = 0; v < position.count; v++) {
+    const b = joint.getX(v)
+    if (position.getY(v) < .169 && gear.getX(v) <= .5) feet[Number(position.getX(v) < 0)].push(v)
+    if ((b >= actor.id.hand_l && b <= actor.id.thumb_03_l) || (b >= actor.id.hand_r && b <= actor.id.thumb_03_r)) gloves.push(v)
+  }
+  function lowest(vertices) {
+    let y = Infinity
+    for (const v of vertices) {
+      let h = 0
+      for (let j = 0; j < 4; j++) {
+        const i = joint.getComponent(v, j) * 12 + 4, m = actor.out
+        h += share.getComponent(v, j) * (position.getX(v) * m[i] + position.getY(v) * m[i + 1] + position.getZ(v) * m[i + 2] + m[i + 3])
+      }
+      y = Math.min(y, h)
+    }
+    return y
+  }
+  const point = name => actor.joint(actor.id[name])
+  for (const clip of ['launch', 'launchR']) {
+    let contact = Infinity, last
+    for (let frame = 0; frame <= 460; frame++) {
+      const time = frame / 60
+      actor.solve(0, { clip, time })
+      const [a, b] = feet.map(lowest)
+      assert.ok(Math.abs(Math.min(a, b)) < .0002, clip + ' lost support at ' + time)
+      if (time >= 3 && time <= 5.4) assert.ok(Math.max(a, b) < .0002, clip + ' rear toe lifted')
+      const h = lowest(gloves)
+      assert.ok(h >= 0, clip + ' glove below deck')
+      if (time >= 3 && time <= 3.35) contact = Math.min(h, contact)
+      const tip = point(clip === 'launch' ? 'middle_03_r' : 'middle_03_l')
+      if (last) assert.ok(far(tip, last) < .12, clip + ' discontinuity at ' + time)
+      last = tip
+    }
+    assert.ok(contact < .002, clip + ' missed the deck')
+    let previous
+    for (let i = 0; i <= 82; i++) {
+      const t = i / 60, u = i / 82
+      actor.solve(0, { clip, time: 6.3 + t, clipB: 'wait', timeB: t, mix: u * u * (3 - 2 * u) })
+      const knees = [point('calf_l'), point('calf_r')]
+      if (previous) knees.forEach((p, k) => assert.ok(far(p, previous[k]) < .04, clip + ' knee jump at ' + t))
+      previous = knees
+    }
+  }
+  for (let i = 0; i < 300; i++) {
+    actor.solve(0, { clip: 'stop', time: i / 60 })
+    for (const side of ['l', 'r']) {
+      assert.ok(far(point('head'), point('lowerarm_' + side)) > .20, 'elbow inside helmet envelope')
+      assert.ok(far(point('head'), point('hand_' + side)) > .21, 'wrist inside helmet envelope')
+    }
+  }
+})

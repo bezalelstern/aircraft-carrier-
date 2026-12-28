@@ -28,6 +28,12 @@ def soften(values, floor, radius=.03):
     return np.maximum(values, floor + d * d / (4 * radius))
 
 
+def filtered(q, sigma, mode):
+    q = q.astype(float)
+    q[1:] *= np.cumprod(np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1))[:, None]
+    return Rotation.from_quat(gaussian_filter1d(q, sigma, axis=0, mode=mode))
+
+
 def refine(info, rows, name):
     bones = info['bones']
     rest = np.array(info['rest'])
@@ -35,17 +41,25 @@ def refine(info, rows, name):
     launch = name in ('launch', 'launchR')
     active = 1 if name == 'launchR' else -1
     tension = name in ('tension', 'tensionR')
+    mode = 'nearest' if info['clips'][name].get('once') else 'wrap'
+    sigma = 3 if tension else 2.8 if launch else 1.45 if name == "salute" else .85
+    if name in ('walk', 'jog'):
+        # Filter the captured trunk in world space. Compensate at the
+        # waist so the pelvis and the gait planner's footprints are untouched.
+        parent = Rotation.from_quat(rows[:, bones.index('pelvis')])
+        for bone in ('spine_01', 'spine_02', 'spine_03'):
+            i = bones.index(bone)
+            target = filtered((parent * Rotation.from_quat(rows[:, i])).as_quat(), 1.1, mode)
+            rows[:, i] = np.rint((parent.inv() * target).as_quat() * 32767)
+            parent = target
+
     for side, sign in [('l', 1), ('r', -1)]:
         indices = [bones.index(b + '_' + side) for b in ('clavicle', 'upperarm', 'lowerarm', 'hand')]
         # Work relative to the ribcage. Unwrap before filtering rotations so
         # smoothing a fast raise cannot reverse the elbow across the sphere.
         turns = []
         for i in indices:
-            q = rows[:, i].astype(float)
-            q[1:] *= np.cumprod(np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1))[:, None]
-            sigma = 3 if tension else 2.8 if launch else 1.45 if name == 'salute' else .85
-            q = gaussian_filter1d(q, sigma, axis=0, mode='nearest' if info['clips'][name].get('once') else 'wrap')
-            local = Rotation.from_quat(q)
+            local = filtered(rows[:, i], sigma, mode)
             turns.append(turns[-1] * local if turns else local)
 
         c, u, f, hand = turns
@@ -84,7 +98,30 @@ def refine(info, rows, name):
             upper[:, 2] -= .093 * balance
             lower[:, 2] -= .139 * balance
             lower[:, 0] += sign * .161 * balance
-        if name == 'stop':
+        if name == 'kneel' and sign > 0:
+            # Clear the raised knee on the way down and as the worker rises.
+            lift = smooth((t - .07) / .32) * smooth((1.14 - t) / .39)
+            lift += smooth((t - 4.02) / .31) * smooth((4.93 - t) / .36)
+            upper[:, 0] += .21 * lift
+            lower[:, 0] += .14 * lift
+        if name == 'kneel' and sign < 0:
+            lower[:, 0] -= .091 * smooth((t - 4.02) / .31) * smooth((4.93 - t) / .36)
+        if name == 'brace':
+            lower[:, 0] += sign * .061
+        if name == 'arms':
+            # Fold in front of the bulky flotation coat, one forearm
+            # above the other. Carry the elbows forward with the shoulders.
+            c = Rotation.from_euler('y', -sign * .45) * c
+            upper[:, 0] = sign * .133
+            upper[:, 2] += .081
+            upper[:, 1] += .046 if sign < 0 else -.035
+            lower[:, 1] = .059 if sign < 0 else -.044
+            lower[:, 2] = .082
+        elif name == 'hips':
+            hand = Rotation.from_euler('z', sign * .44) * hand
+            lower[:, 0] += sign * .022
+            lower[:, 2] += .072
+        elif name == 'stop':
             c = Rotation.from_euler('y', -sign * .46) * c
             hand = Rotation.from_euler('z', sign * .43) * hand
             # Stagger the crossed wrists in depth and lead with wide elbows.
@@ -102,6 +139,13 @@ def refine(info, rows, name):
             low *= relaxed
             # Relax the off hand just outside the trouser seam.
             lower[:, 0] = sign * soften(sign * lower[:, 0], .013, .018) * low + lower[:, 0] * (1 - low)
+            if name in ('idle', 'wait', 'wait2', 'shift', 'walk', 'jog', 'talk'):
+                # A softer hang with the wrist inside the elbow. Keep
+                # captured asymmetry as the weight moves between legs.
+                relax = smooth((-lower[:, 1] + .02) / .19)
+                hand = Rotation.from_euler('z', (sign * .32 * relax)[:, None]) * hand
+                upper[:, 0] -= sign * (.006 if name == 'wait' else .029) * relax
+                lower[:, 0] -= sign * .029 * relax
             if (name == 'salute' and sign < 0) or (launch and sign == active):
                 # Keep the fingertips at brow height, ahead of the visor.
                 salute = smooth((t - .28) / .27) * smooth(((1.52 if launch else 1.97) - t) / .27)
@@ -132,9 +176,8 @@ def bake(source, destination):
     info = json.loads((destination.parent / 'Crew-Motion.json').read_text())
     rows = np.fromfile(source, '<i2').reshape(info['frames'], len(info['bones']) + 1, 4)
     for name, clip in info['clips'].items():
-        if name.startswith(('come', 'turn', 'stop', 'salute', 'thumb', 'tension', 'launch')):
-            start = clip['start']
-            refine(info, rows[start:start + clip['frames']], name)
+        start = clip['start']
+        refine(info, rows[start:start + clip['frames']], name)
     rows.tofile(destination)
 
 
