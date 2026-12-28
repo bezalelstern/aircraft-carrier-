@@ -1,8 +1,9 @@
 // Inline before the viewer bundle so the first picture can paint while
 // Three.js and the embedded assets are still loading. No network requests.
 import { readFileSync } from 'node:fs'
-const files = ['waterline','aerial','reveal','Briefing','tracking','telephoto','Officer','silhouette','decklow','rail','cockpit']
+const files = ['waterline','aerial','reveal','Hawkeye','tracking','telephoto','Officer','Seahawk','silhouette','decklow','rail','cockpit']
 export function loadingScreen() {
+  const pct = seconds => 100 * seconds / (files.length * 3)
   const pictures = files.map((name,i) => {
     const url = new URL('./loading/'+name+'.webp',import.meta.url)
     return `<img alt="" style="animation-delay:${3*i-.55}s" src="data:image/webp;base64,${readFileSync(url).toString('base64')}">`
@@ -21,7 +22,7 @@ export function loadingScreen() {
 #arrival button{position:absolute;top:calc(5% + env(safe-area-inset-top));right:max(5%,env(safe-area-inset-right));color:white;background:#09111999;border:1px solid #ffffff66;border-radius:22px;font:inherit;padding:11px 18px;cursor:pointer}
 #arrival.reveal .stills,#arrival.reveal .caption{opacity:0}
 @keyframes arrivalPulse{to{opacity:.28;transform:scaleX(.55)}}
-@keyframes arrivalShot{0%{opacity:0;transform:scale(1)}1.5%,9.1%{opacity:1}10.7%,100%{opacity:0;transform:scale(1.075)}}
+@keyframes arrivalShot{0%{opacity:0;transform:scale(1)}${pct(.55)}%,${pct(3)}%{opacity:1}${pct(3.55)}%,100%{opacity:0;transform:scale(1.075)}}
 @media(max-aspect-ratio:1/1){#arrival .stills img{object-fit:contain}#arrival .stills:after{background:linear-gradient(transparent 60%,#060e17)}}
 @media(prefers-reduced-motion:reduce){#arrival .stills img,#arrival .caption small:before{animation:none}#arrival .stills img:first-child{opacity:1}}
 </style>

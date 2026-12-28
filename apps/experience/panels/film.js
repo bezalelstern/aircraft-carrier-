@@ -64,7 +64,8 @@ export function filmPanel(app) {
   for (const id of ['day', 'sunset', 'night', 'home']) $(id).addEventListener('click', () => {
     if (golden.enabled) setGolden(false)
   }, true)
-  if (new URLSearchParams(location.search).get('time') === 'golden') setGolden(true)
+  const timePreset = new URLSearchParams(location.search).get('time')
+  if (timePreset === 'golden' || (timePreset == null && document.documentElement.classList.contains('arriving'))) setGolden(true)
   film.active = active
   film.before = (scene) => {
     if (!active() || app.api.mesh?.()) return

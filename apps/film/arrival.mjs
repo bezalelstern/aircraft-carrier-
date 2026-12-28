@@ -16,7 +16,9 @@ export function approach(time, aspect) {
   const radius = .6 + 96.4*u
   const eye = [radius*Math.cos(turn), height, radius*Math.sin(turn)-5*u]
   const target = [0, 20.6, -5*u]
-  return {eye, target, fov}
+  // Pitch and roll can overwhelm the 60 cm horizontal offset at the zenith.
+  const k = Math.min(1, Math.max(0, (time - .7) / 1.65))
+  return {eye, target, fov, stabilize: 1 - k*k*(3-2*k)}
 }
 
 // Start after a complete frame, including shader compilation. Count only
@@ -57,7 +59,7 @@ export function arrival(app) {
       const cut = reduced.matches || cover.dataset.skip === 'yes'
       const time = cut ? flightSeconds : Math.max(0,elapsed-1.55)
       const p = approach(time,app.cam.aspect)
-      app.api.stand(eye.fromArray(p.eye),target.fromArray(p.target),p.fov)
+      app.api.stand(eye.fromArray(p.eye),target.fromArray(p.target),p.fov,p.stabilize)
       if (time >= flightSeconds) release()
     },
     painted() {

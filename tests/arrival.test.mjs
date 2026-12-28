@@ -7,10 +7,15 @@ import { loadingScreen } from '../apps/film/loading.mjs'
 test('loading images are local and the wing image is absent', () => {
   const html = loadingScreen()
   const frames = [...html.matchAll(/data:image\/webp;base64,([^"]+)/g)]
-  assert.equal(frames.length,11)
+  assert.equal(frames.length,12)
   for (const [,data] of frames) assert.equal(Buffer.from(data,'base64').toString('ascii',8,12),'WEBP')
   assert.ok(!html.includes('https:'))
-  assert.doesNotMatch(readFileSync(new URL('../apps/film/loading.mjs',import.meta.url),'utf8'), /'wing'/)
+  assert.doesNotMatch(readFileSync(new URL('../apps/film/loading.mjs',import.meta.url),'utf8'), /'(?:wing|Briefing)'/)
+  for (const name of ['Hawkeye','Seahawk']) {
+    const data = readFileSync(new URL('../apps/film/loading/'+name+'.webp',import.meta.url),'base64')
+    assert.ok(html.includes(data))
+  }
+  assert.match(html, /animation:arrivalShot 36s/)
   const page = readFileSync(new URL('../Ocean/index.html',import.meta.url),'utf8')
   assert.match(page, /<div id=load>[^<]*<\/div>/)
   assert.ok(page.indexOf('id=load') < page.indexOf('/*bundle*/'))
@@ -18,6 +23,8 @@ test('loading images are local and the wing image is absent', () => {
 
 test('the whole ship fits before the descent on phones and wide monitors', () => {
   for (const aspect of [390/844, .75, 1, 16/9, 21/9, 32/9]) {
+    assert.equal(approach(0,aspect).stabilize,1)
+    assert.equal(approach(2.36,aspect).stabilize,0)
     const {eye, target, fov} = approach(0,aspect)
     const halfHeight = (eye[1]-target[1])*Math.tan(fov*Math.PI/360)
     assert.ok(halfHeight > (aspect<1 ? 170 : 42))
