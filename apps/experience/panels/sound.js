@@ -1,4 +1,5 @@
 // What is heard from the deck itself: running aircraft, tractors, people, sea and wind.
+import { machinePositions } from '../sound/machines.js'
 import * as THREE from 'three'
 import { $ } from './ui.js'
 import { collectPropulsion } from '../sound/propulsion.js'
@@ -12,6 +13,7 @@ export function soundPanel(app) {
   } = app
 
   // Everything on deck that makes a sound by itself, once per frame.
+  const positions = machinePositions(app)
   const STANDBY = ['T1', 'T6'], // tractors that wait with a running engine during flight operations
     lastTug = new Map(),
     ear = { at: V(), cam: V(), right: V(), ahead: V(), turn: new THREE.Quaternion() }
@@ -28,6 +30,7 @@ export function soundPanel(app) {
       ops = getDeck() === 'flight',
       pulling = s ? (['towed', 'pushed'].includes(s.state) ? 'T1' : null) : tow.load()?.tractor?.name,
       driven = tractors.current()
+    const sky = env()
     // Rigged guest aircraft and static/instanced jets use the same spatial mixer.
     // The main flight remains on flight.hear; its modex is excluded from this bed.
     const parked = live ? [] : app.parked.list().filter(h => h.craft.root.visible && h.craft !== flight.guest()).map(h => {
@@ -44,12 +47,13 @@ export function soundPanel(app) {
       right: ear.right,
       ahead: ear.ahead,
       dt,
-      paused,
+      paused: paused || document.hidden,
+      machines: positions(), live, jump: app.jumped,
       rate: app.rate,
       inside: !!flight.mode() && director.active === 'pilot',
       over: audio.over(),
       speed: +$('speed').value * 0.514,
-      storm: env().storm,
+      storm: sky.storm, flash: sky.flash, lightning: sky.lightning, skyTime: app.api.time(),
       jets,
       tractors: tractors.list.map((t) => {
         const at = lastTug.get(t.id) || { x: t.x, z: t.z, v: 0 },
@@ -60,12 +64,15 @@ export function soundPanel(app) {
       }),
       starting: s && s.engines > 0 && s.engines < 1 && s.state === 'starting' ? { x: s.at.x - 2, z: s.at.z + 6, spool: s.engines } : null,
       people: people.places(),
+      crew: people.soundRows(ear.cam),
     })
+    const jump = app.jumped
     hearCrafts(dt, paused, live)
     // The loudspeaker of the island: metres forward, up and to starboard.
     const horn = ear.at.set(85, 35, 19).sub(ear.cam),
       far = horn.length()
-    audio.pa.update(far, horn.dot(ear.right) / Math.max(1, far), paused || (!!flight.mode() && director.active === 'pilot'))
+    audio.pa.update(far, horn.dot(ear.right) / Math.max(1, far), paused || document.hidden || (!!flight.mode() && director.active === 'pilot'),
+      { live, dt, rate: app.rate, jump })
   }
 
   // Wing fold, gear, hook, canopy and flaps of every aircraft that is drawn with moving parts.

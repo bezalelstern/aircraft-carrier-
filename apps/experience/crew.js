@@ -585,6 +585,22 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     },
     // For the sounds of people at work.
     places: () => people.map((p) => p.body.at),
+    // Read the same foot clock as gait.js. No joint solve or pose change.
+    soundRows(ear) {
+      const rows = []
+      if (!wanted) return rows
+      for (const { key, body: b } of people) {
+        const { x, z } = b.at, dist = Math.hypot(ear.x - x, ear.y - DECK, ear.z - z)
+        if (dist > 33) continue
+        const walking = b.steps && (b.over === 'walk' || b.over === 'jog')
+        const clip = b.mix > .5 ? b.clipB : b.clip
+        rows.push({ id: key, x, y: DECK, z, dist, time: b.overTime, jog: b.over === 'jog',
+          curve: walking && dist <= 12 ? crew.rig.curve(b.over) : null,
+          heading: b.heading, wide: b.wide,
+          working: !!walking || (!!clip && !CALM.includes(clip)) })
+      }
+      return rows
+    },
     // For the tests.
     state: () => ({
       side,

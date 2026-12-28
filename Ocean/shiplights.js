@@ -76,9 +76,9 @@ export function shipLights({renderer,scene,ship,model,before,after}){
  }
  // landing: 1 while a landing is on, else 0. The landing area is dark without one.
  // on: all lamps, 0 to 1. dark: 0 in full daylight, 1 at night.
- // White lamps burn in the hangar by day. At night only dim amber ones, so that no light
- // leaves through the open doors. An estimate, as is their strength.
- function hangarLight(dark,night){const k=1-night;return [3*k+1.25*night,2.8*k+.5*night,2.5*k+.09*night].map(x=>x*(1-.35*dark*k))}
+ // White lamps burn in the hangar by day. At night amber ones, bright enough to
+ // work by, as in photo 7780912 (Docs/Hangar-References.md). Their strength is set by eye.
+ function hangarLight(dark,night){const k=1-night;return [3*k+3.3*night,2.8*k+1.32*night,2.5*k+.16*night].map(x=>x*(1-.35*dark*k))}
  function update({on,dark,night=0,time,pixels,storm,circuits:c,landing=1}){
   const aid=c.aid?Math.max(on*landing*(.35+.65*dark),state.aid):0
   moveBall()

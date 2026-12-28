@@ -1,6 +1,6 @@
 {
 "about": "Measured by tools/deck-map.py. Do not edit.",
-"versions": {"ship": "F04", "equipment": "Q01", "layout": "D21"},
+"versions": {"ship": "F05", "equipment": "Q01", "layout": "D21"},
 "ground": {
 "cell": 0.5,
 "x0": -20,
