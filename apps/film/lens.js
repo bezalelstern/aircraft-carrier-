@@ -129,6 +129,8 @@ export function filmLens(renderer) {
     cut() { last.time = null },
     // Give the memory of the graphics card back
     drop() { raw?.dispose(); raw?.depthTexture.dispose(); for (const s of sets) s.dispose(); raw = null; sets = []; W = H = 0; renderer.setRenderTarget(null) },
+    // The part of the window that the picture fills, for a free camera
+    box: (aspect) => { renderer.getSize(shown); return [shown.x, shown.y, Math.min(shown.x, shown.y * aspect), Math.min(shown.y, shown.x / aspect)] },
     size: () => [W, H],
   }
 }

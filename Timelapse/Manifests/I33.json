@@ -1,0 +1,24 @@
+{
+  "id": "I33",
+  "parent": "I31",
+  "track": "integration",
+  "date": "2026-12-27T23:26:17.580074+00:00",
+  "summary": "Hangar light and ship F05 in the viewer: hangar after reference photos, wear, spotting dolly",
+  "camera": "Free camera",
+  "source": "Snapshots/I33.html",
+  "image": "Frames/I33.jpg",
+  "frame_sha256": "fc8f150e5726ec2048b50d5dbabf04963b0dc3412b14f5166386e37e1a3065f0",
+  "experience": "I33",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 51890348,
+  "sha256": "b3ff4621c2cc32133938dabc32532ac509df7081517e2371ca95754df05ca66a"
+}

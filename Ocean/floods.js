@@ -58,8 +58,8 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
     RE_Direct(beam,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
    }
   }`
- // The hangar, ship round F04. Its own lamps light it, and the sky only near the three openings.
- // The numbers are those of Source/D/f04.py: 40 to 222 m along, 13.75 m to each side.
+ // The hangar, ship rounds F04 and F05. Its own lamps light it, and the sky only near the three openings.
+ // The numbers are those of Source/D/f05.py: 40 to 222 m along, 13.75 m to each side.
  const hangar=`
   if(beamSpot.y<17.45&&beamSpot.y>9.2&&abs(beamSpot.z)<23.&&beamSpot.x>39.&&beamSpot.x<223.){
    float side=beamSpot.z>0.?min(abs(beamSpot.x-104.),abs(beamSpot.x-179.7)):abs(beamSpot.x-61.);
@@ -81,13 +81,34 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
    reflectedLight.indirectDiffuse+=hangarGlow*e*room*BRDF_Lambert(material.diffuseColor);
   }`
  // Lit glass, found by its place on the ship. x: 1 inside the box, else 0.
- const inside='float within(vec3 a,vec3 b){vec3 s=step(a,beamSpot)*step(beamSpot,b);return s.x*s.y*s.z;}'
+ const inside='float within(vec3 a,vec3 b){vec3 s=step(a,beamSpot)*step(beamSpot,b);return s.x*s.y*s.z;}'+
+  'float dirt(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(12.7,31.1)),dot(i+vec2(1,0),vec2(12.7,31.1)),dot(i+vec2(0,1),vec2(12.7,31.1)),dot(i+vec2(1,1),vec2(12.7,31.1))))*4375.5);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}'
  const glow={
   // Windows of the island. Flight control glows a faint violet, as in photos of the ship, but
   // much weaker. The other rooms are a dim yellow, each a little different. Set by eye.
   Glass:`float tower=within(vec3(77.,36.2,19.2),vec3(87.7,38.2,28.2)),room=within(vec3(60.,20.8,17.),vec3(93.,42.,42.))*(1.-tower);
    vec3 which=floor(beamSpot/vec3(3.1,2.6,3.1));float lived=.45+.55*fract(sin(dot(which,vec3(12.9,78.2,37.7)))*4375.);
    totalEmissiveRadiance+=roomGlow*(tower*vec3(.024,.019,.062)+room*lived*(.8+.2*sin(beamSpot.y*2.7+beamSpot.x*.9+beamSpot.z*1.1))*vec3(.125,.062,.014));`,
+  // Wear of the hangar, round I33. Set by eye, no photo was traced.
+  // Walls: grime near the deck, rust that runs down, chipped paint where goods hit them.
+  Hangar_Cream:`{float u=beamSpot.x+beamSpot.z,y=beamSpot.y;
+   float run=smoothstep(.6,.88,dirt(vec2(u*3.1,y*.16)))*(.35+.65*dirt(vec2(u*11.,y*.7))),low=smoothstep(11.9,9.4,y);
+   float chip=smoothstep(.74,.80,dirt(vec2(u,y)*13.)*.6+dirt(vec2(u,y)*31.)*.4+.11*low*dirt(vec2(u*.8,y))-.06);
+   diffuseColor.rgb*=.80+.34*dirt(vec2(u*.45,y*.6))-.10*dirt(vec2(u*2.3,y*1.9));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.075,.028),.42*run);
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.36,.31,.26),low*(.30+.60*dirt(vec2(u*1.6,y*1.4))));
+   diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.15,.055,.026),vec3(.13,.135,.13),step(.5,dirt(vec2(u*.7,y*.7)))),chip*.7);}`,
+  // Overhead: soot in broad patches, rust along the beams.
+  Hangar_White:`{vec2 q=beamSpot.xz;float soot=dirt(q*.22)*.6+dirt(q*.8)*.4,rust=smoothstep(.70,.9,dirt(vec2(q.x*2.7,q.y*.55)))*dirt(q*5.);
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.42,.36),smoothstep(.35,.85,soot));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.09,.035),.38*rust);}`,
+  // Deck: tracks of tires along the ship, oil, scrapes down to the metal.
+  Hangar_Deck:`{vec2 q=beamSpot.xz;q.y+=.7*sin(q.x*.11)+.25*sin(q.x*.37);
+   float track=smoothstep(.56,.80,dirt(vec2(q.x*.05,q.y*2.6)))*(.5+.5*dirt(q*vec2(.5,3.))),oil=smoothstep(.70,.86,dirt(q*.62)*.75+dirt(q*2.4)*.25);
+   float scrape=smoothstep(.84,.93,dirt(vec2(q.x*.55+q.y*.2,q.y*17.)))*smoothstep(.45,.7,dirt(q*.35));
+   diffuseColor.rgb*=.78+.62*dirt(q*.3)*dirt(q*1.3+7.);
+   diffuseColor.rgb*=1.-.55*track;diffuseColor.rgb*=1.-.7*oil;roughnessFactor=mix(roughnessFactor,.30,oil*.8);
+   diffuseColor.rgb+=.05*scrape*(1.-oil);}`,
   Hangar_Light:`totalEmissiveRadiance+=hangarGlow*1.7;`,
   Lamp_Glass:`totalEmissiveRadiance+=lampGlow.x*vec3(${COLOR.sodium})*6.*within(vec3(82.,40.6,24.),vec3(85.2,41.7,36.))+lampGlow.y*vec3(${COLOR.cyan})*5.*max(within(vec3(85.2,41.9,27.),vec3(86.,42.6,33.2)),max(within(vec3(86.6,38.,21.),vec3(88.,39.,27.2)),within(vec3(77.6,47.6,23.),vec3(78.6,48.5,35.2))));`,
   Lens_Green:`totalEmissiveRadiance+=datumGlow*vec3(${COLOR.green})*2.2*step(beamSpot.y,19.6);`,
@@ -120,7 +141,7 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
       .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>${body}`)
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>${hangar}`)
     }
-    m.customProgramCacheKey=()=>'beams '+m.name.replace(/^(?!Glass|Lamp_Glass|Lens_|Hangar_Light).*/,'')+' '+(key?key.call(m):edit?edit.toString():'')
+    m.customProgramCacheKey=()=>'beams '+m.name.replace(/^(?!Glass|Lamp_Glass|Lens_|Hangar_).*/,'')+' '+(key?key.call(m):edit?edit.toString():'')
     m.needsUpdate=true
    }
   })

@@ -115,6 +115,12 @@ M['Rusted Steel']=('P',(.205,.088,.040),.85,0,'photo 7694412, lift guides')
 M['Hangar White']=('P',(.52,.52,.49),.55,0,'est, F04: light paint of walls, beams and overhead in public hangar photos')
 M['Hangar Deck']=('N',(.105,.108,.112),.75,0,'est, F04: dark working deck of the hangar')
 M['Hangar Light']=(None,(.82,.82,.78),.4,0,'est, F04: overhead lamps, lit by the viewer')
+# F05, matched by eye to the hangar photos in Docs/Hangar-References.md
+M['Hangar White']=('P',(.60,.59,.54),.55,0,'photos 9405395 and 7780516: white overhead, by eye')
+M['Hangar Deck']=('N',(.074,.068,.064),.72,0,'photos 9405395 and 7780912: coarse black-brown deck, by eye')
+M['Hangar Cream']=('P',(.56,.50,.375),.5,0,'photos 8660354 and 9756831: cream walls, by eye')
+M['Sign Green']=(None,(.018,.105,.058),.5,0,'photo 8660354: green signs with white text, by eye')
+M['Crate Brown']=('P',(.27,.18,.095),.8,0,'photo 8660354: crates along the wall, by eye')
 _build=build
 def build(name):
  m=bpy.data.materials.get(name)
