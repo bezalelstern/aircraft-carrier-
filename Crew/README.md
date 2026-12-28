@@ -55,7 +55,7 @@ plan.pose(p, seconds, clipTimeBefore, clipTimeAfter)    // place, direction, mot
 | `tensionR`, `launchR` | Mirrored, for a crew on the other side of the catapult |
 | `thumb`, `salute`, `arms`, `hips` | Key poses, by eye |
 
-The arm positions follow the text of P-1211 ([director signals](https://navyflightmanuals.tpub.com/P-1211/Deck-Personnel-Signals-To-Pilot-51.htm), [catapult procedures](https://navyflightmanuals.tpub.com/P-1211/Catapult-Procedures-55.htm)). Speed and body movement are judged by eye. None was compared with video. `turnL` means the pilot turns left. In `launch` the bow is on the person's left, and the hand touches the deck about 3 s into the clip.
+The arm positions follow the text of P-1211 ([director signals](https://navyflightmanuals.tpub.com/P-1211/Deck-Personnel-Signals-To-Pilot-51.htm), [catapult procedures](https://navyflightmanuals.tpub.com/P-1211/Catapult-Procedures-55.htm)). Speed and body movement are judged by eye. The launch point uses video-derived wrist elevation. `turnL` means the pilot turns left. In `launch` the bow is on the person's left, and the hand touches the deck about 3 s into the clip.
 
 ## Rebuild
 
@@ -76,6 +76,7 @@ python3 motion.py OUT AnimationLibrary_Godot_Standard.gltf CMU_DIR
 - Body, skeleton and skin weights: MakeHuman and MPFB assets, CC0
 - Motions: Quaternius, CC0
 - Captures: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217, BVH conversion by Bruce Hahne
+- Launch point elevation adapted from the supplied MediaPipe capture of [Shooter | NAVY Aircraft Carrier](https://www.youtube.com/watch?v=n19cyFoyow8). See [capture measurements](Review/crew-24/README.md#pass-23--launch-and-recovery).
 - Clothing and helmet shapes were modeled for this project after DVIDS photos 8710278, 9455136 and 8710280. No photo is used as a texture
 
 ## Limits

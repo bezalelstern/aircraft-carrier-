@@ -273,11 +273,11 @@ export function createRig(info, buffer, max_ = 64) {
    * n: row in the texture. p: { clip, time, clipB, timeB, mix, over, overTime, overMix, yaw, pitch, steps }.
    * steps, from gait.js: where both feet are, in the space of the person.
    */
-  // C01's gloved fingertips miss the deck by 33 mm. Bend above the
-  // pelvis for the brief contact, preserving leg IK and the mirrored signal.
+  // Finish the descending arc with a bend above the pelvis,
+  // preserving leg IK and the mirrored signal.
   function reachDeck(clip, time) {
     if (clip !== 'launch' && clip !== 'launchR') return 0
-    return .057 * ease((time - 2.62) / .52) * ease((3.67 - time) / .33)
+    return .113 * ease((time - 2.62) / .52) * ease((3.67 - time) / .33)
   }
   // Straighten the pointing finger as the wrist finishes its arc. The
   // mirrored clip curls around the opposite Z axis. Leave the salute alone.
@@ -289,15 +289,24 @@ export function createRig(info, buffer, max_ = 64) {
   const stance = [foot(),foot()]
   // A shorter step onto the lead foot and a pivot onto the trailing knee.
   // Blend in while the boot moves, hold each footprint during the signal.
-  function lunge(clip, t) {
+  function lunge(clip, t, targets) {
     if (clip !== 'launch' && clip !== 'launchR') return 0
     const side = clip === 'launch' ? 1 : -1
     const step = ease((t-1.96)/.83)*ease((6.75-t)/1.33)
     const pivot = ease((t-2.19)/.64)*ease((6.3-t)/.75)
     const knee = ease((t-2.14)/.65)*ease((6.36-t)/.69)
     if (!step) return 0
-    feet(clip,t,stance)
-    const lead = stance[side>0 ? 0 : 1], rear = stance[side>0 ? 1 : 0]
+    if (!targets) targets = feet(clip, t, stance)
+    const lead = targets[side > 0 ? 0 : 1], rear = targets[side > 0 ? 1 : 0]
+    // Turn the lead knee out with the step, leaving a lane for the
+    // descending arm between the knees. The ankle stays on its mark.
+    lead.yaw = side * 2.67 * knee
+    const toeOut = side * .49 * step
+    extra[0] = extra[2] = 0
+    extra[1] = sin(toeOut)
+    extra[3] = cos(toeOut)
+    mul(lead.q, 0, extra, 0, lead.q, 0)
+    rear.yaw = 0
     lead.x -= side * .212 * step
     rear.x += side * .207 * pivot
     rear.z -= .145 * pivot
@@ -383,7 +392,7 @@ export function createRig(info, buffer, max_ = 64) {
       // In a walk the lower boot carries the load. Preserve swing clearance
       // and the unsupported flight interval of a jog.
       const support=(1-ease((floor-lowest)/.011))*max(kneeMix,walk,1-ease((floor-.026)/.04))*(1-running)
-      const planted=max(support,rest*(1-ease((floor-.02)/.022)),kneel)
+      const planted=max(support,abs(shift)-1,rest*(1-ease((floor-.02)/.022)),kneel)
       const correction=floor<0 ? -floor : -min(.13,floor)*planted
       if(abs(correction)>.00012) adjust=true
       t.y+=correction
@@ -402,11 +411,18 @@ export function createRig(info, buffer, max_ = 64) {
   function solve(n, p) {
     const blend = p.clipB && p.mix > 0 ? min(1, p.mix) : 0
     sample(p.clip, p.time, A)
-    let plant = null
+    let plant = null, shift = 0
     if (blend) {
       if (!p.steps) {
         feet(p.clip, p.time, fa)
         feet(p.clipB, p.timeB, fb)
+        // Apply launch offsets before blending. Switching to a clip at
+        // the end of a dissolve must give the same feet as its last sample.
+        const from = lunge(p.clip, p.time, fa)
+        const to = lunge(p.clipB, p.timeB, fb)
+        const knee = (from ? from - Math.sign(from) : 0) * (1 - blend)
+          + (to ? to - Math.sign(to) : 0) * blend
+        shift = knee + Math.sign(knee)
         // Two standing motions with the feet in different places: one small step after the other.
         plant = want
         for (let i = 0; i < 2; i++) {
@@ -418,7 +434,7 @@ export function createRig(info, buffer, max_ = 64) {
           o.x = a.x + (b.x - a.x) * u
           o.z = a.z + (b.z - a.z) * u
           o.y = a.y + (b.y - a.y) * u + min(0.06, d * 0.45) * 4 * u * (1 - u)
-          o.yaw = 0
+          o.yaw = (from ? a.yaw * (1 - u) : 0) + (to ? b.yaw * u : 0)
           slerp(o.q, a.q, b.q, u)
         }
       }
@@ -428,8 +444,10 @@ export function createRig(info, buffer, max_ = 64) {
     // A walk on top of the standing motions
     if (p.over && p.overMix > 0) mix(A, sample(p.over, p.overTime, B), p.overMix)
     plant = p.steps || plant
-    const shift = !plant && !p.over ? lunge(p.clip,p.time) : 0
-    if (shift) plant = stance
+    if (!plant && !p.over) {
+      shift = lunge(p.clip, p.time)
+      if (shift) plant = stance
+    }
     if (plant) {
       // The hips come down when a foot would be out of reach.
       place(A, 0)
