@@ -68,7 +68,7 @@ export function measure({ model, machinery, tracks }) {
   return { island, deflectors, wall }
 }
 
-export function createObstacles({ fixed, machinery, rows, tractors, carts = [], tanks = [] }) {
+export function createObstacles({ fixed, machinery, rows, tractors, carts = () => [], tanks = [] }) {
   const { island, wall } = fixed,
     net = machinery.parts.barricade,
     deflectors = fixed.deflectors.map((flat, i) => ({ part: machinery.parts['deflector_' + (i + 1)], box: flat, label: 'blast deflector ' + (i + 1) }))
@@ -85,8 +85,8 @@ export function createObstacles({ fixed, machinery, rows, tractors, carts = [], 
     for (const r of rows())
       if (r.spot !== spot && Math.abs(r.dy - dy) < 1)
         add(r.label, outline(r.kind, part, r.x, r.z, r.heading), r.spot)
-    // The weapons carts stand still, low enough for a wing to pass over them.
-    if (!dy && part === 'low') for (const c of carts) add('weapons cart ' + c.name, [box(c.x, c.z, c.heading, -1.35, 2.6, 0.62)])
+    // The weapons carts, low enough for a wing to pass over them.
+    if (!dy && part === 'low') for (const c of carts()) add('weapons cart ' + c.id, [box(c.x, c.z, c.heading, -1.35, 2.6, 0.62)])
     if (!dy && part === 'low') for (const c of tanks) add('fuel tank ' + c.name, [box(c.x, c.z, c.heading, -2.35, 2.35, 0.42)])
     for (const t of tractors())
       if (t !== tractor && Math.abs(t.dy - dy) < 1)

@@ -1,12 +1,13 @@
 // I35. What the red shirts handle: weapons under the wings of the F/A-18F and on carts, and
 // the holdback bars at the catapults. Shapes: Stores/Source/build.py. Which aircraft carries
-// what is made up, by its number, so an aircraft keeps its load when it is parked, towed or flown.
+// what: loads.js. An aircraft keeps its load when it is parked, towed or flown.
 // One material draws all of it. Colour, dirt, roughness and metal are in the vertices.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {parseModel,DECK} from './carrier.js'
 import {shades} from './tires.js'
 import file from '../Stores/Web/Stores-Q03-web.glb'
+import {armed,still,OUT as RUNS} from './loads.js'
 import places from '../Stores/Carts.json' with {type:'json'}
 const D=Math.PI/180,HINGE=[2.236,4.622],FOLD=100*D // F18F-rig.json, wing_fold
 // Where the aircraft model holds a load, measured on its mesh. The pylons and rails lean: they
@@ -33,9 +34,10 @@ const LOADS={
  gbu12:{tip:TIPS,body:[...FITS,...AMRAAM,...bomb('GBU12',-.098)]},
  gbu38:{tip:TIPS,body:[...FITS,...AMRAAM,...bomb('GBU38',.082)]},
  air:{tip:TIPS,body:[...FITS,...AMRAAM,['AIM120',RAIL_IN],['AIM9X',OUTER],...TANKS]},
+ clean:{tip:TIPS,body:[...FITS,['Sway',INNER]]},
+ spent:{tip:TIPS,body:[...FITS,...AMRAAM,['Sway',INNER]]}, // back without its bombs
  bare:{tip:[],body:[...FITS,['Sway',INNER]]}, // nothing hangs, but launchers and racks stay
 }
-const MIX=['tips','gbu38','gbu12','air',null]
 // On a cart: metres ahead, up, to starboard and the turn about its own axis.
 const ON={
  gbu12:[['CradlePair',0,0,0],['GBU12',.10,.572,-.215],['GBU12',.10,.572,.215]],
@@ -111,7 +113,11 @@ export async function stores(noise){
   kits[kind].near.castShadow=kits[kind].spread.castShadow=true
  }
  let mode='mixed'
- const loadOf=modex=>{const k=mode==='none'?null:MIX[+modex%5];return mode==='all'&&(!k||k==='tips')?'gbu12':k||'bare'}
+ const given=new Map() // modex -> load, from apps/experience/arms.js
+ const loadOf=modex=>{
+  const k=given.get(modex)||still(modex)
+  return mode==='none'?'bare':mode==='all'&&!armed(k)?'gbu12':k
+ }
  let shown=[]
  function park(list=shown){
   shown=list
@@ -140,22 +146,34 @@ export async function stores(noise){
   return craft
  }
  const paint=c=>{const want=loadOf(c.modex);for(const [kind,o] of c.rows)o.visible=kind===want}
- // ---- carts
- const base=Object.values(places.items).flatMap(c=>{
-  const m=new T.Matrix4().makeRotationY(c.heading*D).setPosition(c.x,places.deck,-c.y)
-  return [['Cart',m],...ON[c.load].map(([n,x,y,z])=>[n,m.clone().multiply(place(x,y,z))])]
- })
+ // ---- carts. Those in RUNS go to the aircraft and come back, the others are one mesh.
+ const matrix=(x,z,heading)=>new T.Matrix4().makeRotationY(heading).setPosition(x,places.deck,z),
+  on=load=>[['Cart',new T.Matrix4()],...ON[load].map(([n,x,y,z])=>[n,place(x,y,z)])]
+ const list=Object.entries(places.items).map(([id,c])=>({id,x:c.x,z:-c.y,heading:c.heading*D,home:{x:c.x,z:-c.y,heading:c.heading*D},load:c.load,full:true,to:null,by:null})),out=RUNS.map(([id])=>id)
+ const base=list.filter(c=>!out.includes(c.id)).flatMap(c=>on(c.load).map(([n,m])=>[n,matrix(c.x,c.z,c.heading).multiply(m)]))
  for(const c of Object.values(places.tanks)){
-  const m=new T.Matrix4().makeRotationY(c.heading*D).setPosition(c.x,places.deck,-c.y)
+  const m=matrix(c.x,-c.y,c.heading*D)
   base.push(['TankStand',m],['Tank',m.clone().multiply(place(0,.545,0))])
  }
  const carts=[mesh(joined(base),'Weapons_Carts'),mesh(joined(base,true),'Weapons_Carts_Light')]
  carts[1].visible=false
  group.add(...carts)
+ const shapes={}
+ for(const load of new Set(['empty',...list.filter(c=>out.includes(c.id)).map(c=>c.load)]))shapes[load]=[joined(on(load)),joined(on(load),true)]
+ for(const c of list)if(out.includes(c.id)){
+  c.mesh=mesh(shapes[c.load][0],'Weapons_Cart_'+c.id);c.mesh.position.set(c.x,places.deck,c.z);c.mesh.rotation.y=c.heading;c.near=true
+  group.add(c.mesh)
+ }
  // The same dark contact below the wheels as under the aircraft.
- const feet=shades(4*Object.keys(places.items).length)
- feet.userData.show(Object.values(places.items).map(c=>({type:'Cart',matrix:new T.Matrix4().makeRotationY(c.heading*D).setPosition(c.x,20,-c.y)})))
+ const feet=shades(4*list.length),step=()=>feet.userData.show(list.map(c=>({type:'Cart',matrix:matrix(c.x,c.z,c.heading).setPosition(c.x,20,c.z)})))
+ step()
  group.add(feet)
+ function send(c,at,full){
+  Object.assign(c,{x:at.x,z:at.z,heading:at.heading,full})
+  c.mesh.position.set(c.x,places.deck,c.z);c.mesh.rotation.y=c.heading
+  c.mesh.geometry=shapes[full?c.load:'empty'][c.near?0:1]
+  step()
+ }
  const middle=new T.Box3().setFromBufferAttribute(carts[0].geometry.attributes.position).getCenter(new T.Vector3())
  // ---- holdback bars: one lies behind the shuttle of every catapult, its deck end in the slot
  const LONG=1.49,BACK=1.40,bars=[]
@@ -205,8 +223,13 @@ export async function stores(noise){
   group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld))
   const s=pixels/(2*Math.tan(cam.fov*D/2))/Math.max(1,middle.distanceTo(eye)-12),near=s>(carts[0].visible?30:38)
   if(near!==carts[0].visible){carts[0].visible=near;carts[1].visible=!near}
+  for(const c of list)if(c.mesh){
+   const near=pixels/(2*Math.tan(cam.fov*D/2))/Math.max(1,c.mesh.position.distanceTo(eye))>(c.near?30:38)
+   if(near!==c.near){c.near=near;c.mesh.geometry=shapes[c.full?c.load:'empty'][near?0:1]}
+  }
  }
- return {group,park,hang,rig,hold,update,crafts,loadOf,carts:Object.entries(places.items).map(([id,c])=>({id,...c})),bars,
+ return {group,park,hang,rig,hold,update,crafts,loadOf,carts:list,cart:id=>list.find(c=>c.id===id),send,bars,
+  has:id=>given.get(id),give(id,kind){const old=loadOf(id);given.set(id,kind);return loadOf(id)!==old},refresh(){park();crafts.forEach(paint)},
   tanks:Object.entries(places.tanks).map(([id,c])=>({id,...c})),
   get mode(){return mode},set mode(v){mode=v;park();crafts.forEach(paint)},
   }

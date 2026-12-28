@@ -1,5 +1,5 @@
 """Weapons, carts and holdback bars. Run after node Ocean/experience.mjs.
-Loads follow the aircraft number and the panel, carts keep clear of aircraft and of each other,
+Loads follow Ocean/loads.js and the panel (tests/loads.test.mjs has the rules), carts keep clear of aircraft and of each other,
 and the bar holds the nose gear from the hook-up until the catapult pulls."""
 import os
 from pathlib import Path
@@ -22,29 +22,48 @@ with sync_playwright() as p:
     seen = """() => { const { jet, weapons } = flightQA.app, out = new Set()
       weapons.crafts[0].root.traverse(o => { if (/^Load_(?!bare)/.test(o.name) && o.visible) out.add(o.name.split('_')[1]) }); return [...out] }"""
     choose = "t => [...document.querySelectorAll('#loads button')].find(b => b.textContent === t).click()"
-    for number, load in [('202', ['gbu12']), ('201', ['gbu38']), ('203', ['air']), ('200', ['tips']), ('204', [])]:
+    for number, load in [('202', ['gbu12']), ('220', ['gbu38']), ('222', ['air']), ('225', ['tips']), ('203', ['clean']), ('200', [])]:
         js('n => flightQA.app.jet.number(n)', number)
         assert js(seen) == load, (number, js(seen))
     js(choose, 'None')
     js("flightQA.app.jet.number('202')")
     assert js(seen) == []
     js(choose, 'All armed')
-    js("flightQA.app.jet.number('204')")
+    js("flightQA.app.jet.number('200')")
     assert js(seen) == ['gbu12']
     js(choose, 'Mixed')
-    parked = js("() => { shot(null, 5); let n = 0; flightQA.app.weapons.group.traverse(o => { if (o.isInstancedMesh && o.name !== 'Parked_bare') n += o.count }); return [n, flightQA.app.fleet.rows().filter(r => +r.modex % 5 < 4).length] }")
+    parked = js("() => { shot(null, 5); let n = 0; flightQA.app.weapons.group.traverse(o => { if (/^Parked_(?!bare)/.test(o.name)) n += o.count }); return [n, flightQA.app.fleet.rows().length] }")
     print('parked aircraft with a load', parked)
     assert parked[0] and parked[0] <= parked[1]
     assert js('flightQA.app.weapons.crafts.length') > 1, 'the doubles of the living deck carry nothing'
 
     # Carts: a tractor sees them, nothing stands in them.
-    touching = js("""() => { const { links } = flightQA.app, all = links.obstacles.around({ part: 'low' }), carts = all.filter(o => /^weapons cart/.test(o.label)), bad = []
+    touching = js("""() => { const { links } = flightQA.app, all = links.obstacles.around({ part: 'low' }), carts = all.filter(o => /^weapons cart/.test(o.label)), bad = [], own = Object.fromEntries(flightQA.app.weapons.carts.map(c => ['weapons cart ' + c.id, 'aircraft ' + c.to]))
       const corners = b => [[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j]) => [b.x + b.c*b.a*i - b.s*b.b*j, b.z + b.s*b.a*i + b.c*b.b*j])
       const apart = (p, q) => [p, q].some(b => [[b.c, b.s], [-b.s, b.c]].some(([u, v]) => { const f = r => corners(r).map(([x, z]) => x*u + z*v), P = f(p), Q = f(q); return Math.max(...P) < Math.min(...Q) || Math.max(...Q) < Math.min(...P) }))
-      for (const c of carts) for (const o of all) if (o !== c && c.boxes.some(a => o.boxes.some(d => !apart(a, d)))) bad.push(c.label + ' and ' + o.label)
+      for (const c of carts) for (const o of all) if (o !== c && o.label !== own[c.label] && c.boxes.some(a => o.boxes.some(d => !apart(a, d)))) bad.push(c.label + ' and ' + o.label)
       return [carts.length, bad, all.filter(o => /613|600/.test(o.label)).map(o => [o.label, o.boxes.map(b => [b.x, b.z, b.a, b.b, b.c].map(v => +v.toFixed(2)))])] }""")
     print('carts', touching)
     assert touching[0] == 7 and not touching[1], touching
+
+    # Three carts wait under the wing of an aircraft that gets the same bombs.
+    out = js("() => flightQA.app.weapons.carts.filter(c => c.to).map(c => [c.id, c.to, c.load, c.full])")
+    print('carts at aircraft', out)
+    assert len(out) == 3 and all(full for *_, full in out), out
+
+    # The living deck: loads change with the flight plan, at once only where nobody looks.
+    js("flightQA.app.startLive()")
+    pg.wait_for_function('flightQA.app.live.ready')
+    at = "([id, t]) => { const l = flightQA.app.live; l.go(l.zero + t); flightQA.app.arm(); return flightQA.app.weapons.loadOf(id) }"
+    assert [js(at, ['205', t]) for t in (0, 5190)] == ['gbu12', 'spent']
+    assert [js(at, ['203', t]) for t in (0, 3500, 9200)] == ['clean', 'gbu12', 'spent']
+    away = js("() => { const l = flightQA.app.live; l.go(l.zero + 3300); flightQA.app.arm(); return flightQA.app.weapons.carts.filter(c => c.to).length }")
+    assert away == 0, 'a cart stands beside an aircraft that starts its engines'
+    watched = js("""() => { const { live, weapons, fleet } = flightQA.app; live.go(live.zero + 1785); flightQA.app.arm()
+      const r = fleet.rows().find(r => r.modex === '203'); flightQA.look([9, 3, 9], [0, 0, 0], 40, [r.at.x, 21, r.at.z])
+      const first = weapons.loadOf('203'); for (let i = 0; i < 60; i++) flightQA.step(1); return [first, live.t - live.zero, weapons.loadOf('203')] }""")
+    print('watched', watched)
+    js("flightQA.app.endLive()")
 
     # The bar.
     js("flightQA.start('launch')")

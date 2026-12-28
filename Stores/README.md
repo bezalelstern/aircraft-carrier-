@@ -33,11 +33,16 @@ The published sizes are common reference values and were not looked up again for
 ## In the viewer
 
 - **Ship > Weapons on the aircraft:** Mixed, All armed or None. F/A-18F only.
-- **Mixed** goes by the aircraft number, so an aircraft keeps its load when it is parked, towed or flown. The loads are made up. By the number divided by five, the rest means: 0 wing tip missiles and two tanks, 1 GBU-38, 2 GBU-12, 3 air to air with two tanks, 4 nothing.
+- **Mixed** follows the flight plan, by the rules of [../Ocean/loads.js](../Ocean/loads.js). The mix is made up.
+  - Of a wave of eight, four carry GBU-12, two GBU-38 and two are escorts with air to air missiles and tanks. Pairs by number carry the same.
+  - The next wave is armed from 45 minutes before its first launch. Until then its bombers carry only wing tip missiles, its escorts these and two tanks.
+  - Who comes back has no bombs. Before a lift ride everything is off. Who stays on deck today has wing tip missiles or nothing.
+  - A deck without a flight plan stands as before the first wave of the recorded day.
+- A load changes at once, without people. That waits until the camera does not see the aircraft, except after a jump in time and in the last 20 minutes before a wave (`apps/experience/arms.js`).
 - Loads hang on the pylons and rails of the F/A-18F model. Those lean 3 to 4° down towards the nose and 3° outwards. Bombs and tanks hang at the recess that is painted on the pylon, 3 cm below its lower edge, between the hooks and four sway braces of a release rack. All places are measured on the mesh. Wing tip missiles fold with the wings. An unarmed aircraft keeps its launchers and racks. With the gear going up and down, a bomb and a tank on the starboard side touch nothing (checked in five gear positions).
 - The aircraft model has an inner pylon on the port wing only. `Ocean/twin.js` adds its mirror image, with the same paint, to every version of the F/A-18F while loading. It also takes out the ten plain stubs that stood for sway braces.
 - The tanks hang under the wings, not under the belly. There the main gear of this model would pass through one: its doors by 20 cm, its wheels by 37 cm on the way up.
-- **Carts:** seven at the places of the March 2023 photos, S1 to S7 of the deck equipment plan. S6 and S7 stand up to 1.9 m farther to starboard, clear of the MH-60S. Loads and draw bar directions are made up. Tractors and people go round them. Three tanks K1 to K3 lie on made up stands beside them.
+- **Carts:** seven at the places of the March 2023 photos, S1 to S7 of the deck equipment plan. S6 and S7 stand up to 1.9 m farther to starboard, clear of the MH-60S. Loads and draw bar directions are made up. Tractors and people go round them. Three tanks K1 to K3 lie on made up stands beside them. S1, S2 and S6 wait under the wing of three bombers of the next wave, with their kind of bomb, and return empty 40 minutes before the wave.
 - **Cart tires** use the shape and the pressing of the aircraft tires (`Aircraft/Tires/Source/tire.py`): flat on the deck, bulged above it, with the same dark contact below. Pressed in by 8 mm, chosen by eye.
 - **Wear:** chips and rust on the worn edges of the carts, dirt low down, dust on rubber. The catapult shuttles got grease, rust, and bright steel where the launch bar pulls. Computed in the shader of `Ocean/stores.js`.
 - **Holdback bar:** one lies behind the shuttle of each catapult. It comes up 2.7 s after the nose gear of an F/A-18F stopped there, while the holdback man kneels, and lets go when the catapult pulls.
@@ -45,7 +50,7 @@ The published sizes are common reference values and were not looked up again for
 ## Limits
 
 - The bar is not in the man's hands before the hook-up. The E-2D uses none.
-- Carts do not roll, and nobody loads an aircraft yet.
+- Carts do not roll, they change their place while nobody looks. Nobody loads an aircraft yet.
 - The outline of the F/A-18F that keeps aircraft apart on deck grew by up to 15 cm on each side for the weapons, so `apps/deck/Day.json` was recorded again.
 - Weapons stay on after a flight. Weight and drag do not change.
 - No targeting pod, center tank or loads for the MH-60.

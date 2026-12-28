@@ -11,6 +11,7 @@ import { createAudio } from './audio.js'
 import { createMachinery } from './machinery.js'
 import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
+import { createArms } from './arms.js'
 import { box, createObstacles, measure, overlap } from './obstacles.js'
 import { createTow } from './tow.js'
 import { createAirwing } from './airwing.js'
@@ -308,7 +309,7 @@ registerExperience(async (api) => {
   links.obstacles = createObstacles({
     fixed,
     machinery,
-    carts: weapons.carts.map((c) => ({ name: c.id, x: c.x, z: -c.y, heading: c.heading * D })),
+    carts: () => weapons.carts,
     tanks: weapons.tanks.map((c) => ({ name: c.id, x: c.x, z: -c.y, heading: c.heading * D })),
     tractors: () => tractors.list,
     // Aircraft on deck, in ship coordinates.
@@ -400,7 +401,12 @@ registerExperience(async (api) => {
   paintAll()
   listTow()
   paintTug()
-  app.tick = (...args) => { tick(...args); weapons.hold(args[0]); app.walk?.update(args[0]) }
+  // Who carries what, and where the carts wait
+  const arms = createArms({ weapons, fleet, model, rows: links.obstacles.parked, around: (spot, id) => links.obstacles.around({ part: 'low', spot }).filter((o) => o.label !== 'weapons cart ' + id) }),
+    plan = () => (app.live?.on && app.live.ready ? app.live.plan() : null)
+  app.arm = () => arms.tick(cam, plan(), true)
+  app.arm()
+  app.tick = (...args) => { tick(...args); weapons.hold(args[0]); arms.tick(cam, plan()); app.walk?.update(args[0]) }
   filmPanel(app)
   app.walk = createDeckWalk(app, { supported })
   qaPanel(app)
