@@ -538,6 +538,7 @@ registerExperience(async (api) => {
       culling.stats.tested = culling.stats.skipped = 0
     },
     before: (scene) => {
+      app.film.crop()
       people.draw(api.renderer, cam, env().pixels, env())
       jet.burner.before(api.renderer, scene, cam)
       // Cinematic mode draws into its own picture
