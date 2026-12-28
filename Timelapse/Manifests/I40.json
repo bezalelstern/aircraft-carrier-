@@ -1,0 +1,24 @@
+{
+  "id": "I40",
+  "parent": "I39",
+  "track": "integration",
+  "date": "2026-12-28T22:41:20.637142+00:00",
+  "summary": "Refine close deck shadows, crew silhouettes and contact beneath wheels and tractors",
+  "camera": "Deck",
+  "source": "Snapshots/I40.html",
+  "image": "Frames/I40.jpg",
+  "frame_sha256": "55e6e0ada09a949a96001099085b9aa17ff7bf0f6157da196be282c4704524e2",
+  "experience": "I40",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 51897251,
+  "sha256": "4256541562a3c88c7b132df5414248ee2dcbb1c69ea3dc7299988f64bd9c8725"
+}

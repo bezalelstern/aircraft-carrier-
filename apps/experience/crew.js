@@ -557,7 +557,9 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     group.updateWorldMatrix(true, false)
     crew.update(was, cam, pixels)
     light.copy(assets.solar.value).applyQuaternion(group.getWorldQuaternion(Q).invert())
-    crew.cast(renderer, cam, light, light.y > 0.02 ? lerp(0.62, 0.5, dusk) * (1 - 0.85 * storm) * (1 - 0.45 * night) : 0)
+    // Match the shadow to the light that reaches the aircraft at this sea state.
+    const opacity = lerp(0.62 + 0.06 * (1 - storm), 0.5, dusk) * (1 - 0.85 * assets.skyCover.value) * (1 - 0.45 * night)
+    crew.cast(renderer, cam, light, light.y > 0.02 ? opacity : 0)
   }
   // At the waist the director and the holdback man have one catapult each.
   const find = (id) => {

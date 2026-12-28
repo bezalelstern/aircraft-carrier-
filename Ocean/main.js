@@ -12,6 +12,7 @@ import {daylightCover,daySun,dayFill} from './daylight-profile.js'
 import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
 import {sunclock} from './sunclock.js'
+import {contactLight,deckDetail} from './deck-shadow.js'
 import {suncast} from './suncast.js'
 import {shipLights} from './shiplights.js'
 import {lightset,AIRCRAFT} from './lightset.js'
@@ -112,6 +113,11 @@ function frame(ms){
  if(mesh.on)mesh.render(cam)
  else{
   flight?.before(scene)
+  // The close camera can resolve small gaps. Tighten the filter and
+  // reduce the receiver offset without resizing or redrawing the map.
+  const detail=contactLight.value*deckDetail(cam.position,sun.shadow.mapSize.x)
+  sun.shadow.normalBias=.095-.041*detail
+  sun.shadow.radius*=1-.29*detail
   shadows?.before(clock.direction)
   const restore=flight?.prepareInstances?.()
   try{renderer.render(scene,cam);tally=renderer.info.render.triangles}
@@ -151,6 +157,7 @@ function update(t,dt,elapsed,jump=false){
  sea.uniforms.flash.value=flash
  const cover=daylightCover(storm)
  assets.skyCover.value=T.MathUtils.lerp(cover,storm,d)
+ contactLight.value=(1-d)*(1-T.MathUtils.smoothstep(cover,.16,.90))
  relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(daySun(cover),4.9*(1-veil)+.45*veil,d)+1.5*flash
  scene.environmentIntensity=T.MathUtils.lerp(dayFill(cover),1.95-.2*veil,d)+.35*flash

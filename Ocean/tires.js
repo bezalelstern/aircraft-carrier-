@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {contactMaterial} from './deck-shadow.js'
 import {DECK} from './carrier.js'
 import color from '../Aircraft/Tires/Web/Tire-Color.webp'
 import normal from '../Aircraft/Tires/Web/Tire-Normal.webp'
@@ -86,7 +87,7 @@ export function shade(){
  }
  return blot
 }
-export const shadeMaterial=()=>new T.MeshBasicMaterial({map:shade().map,color:0x04050a,transparent:true,opacity:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
+export const shadeMaterial=()=>contactMaterial(new T.MeshBasicMaterial({map:shade().map,color:0x04050a,transparent:true,opacity:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}))
 export const footprint=([,,,r,w])=>[r*2.5,w*2.1]
 // The same for parked aircraft, all in one draw.
 export function shades(count){
