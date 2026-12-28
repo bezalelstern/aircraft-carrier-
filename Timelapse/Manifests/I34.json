@@ -1,0 +1,24 @@
+{
+  "id": "I34",
+  "parent": "I33",
+  "track": "integration",
+  "date": "2026-12-28T02:05:38.787659+00:00",
+  "summary": "Film look like the film itself: any camera can have the light, color and picture of the film",
+  "camera": "Free camera",
+  "source": "Snapshots/I34.html",
+  "image": "Frames/I34.jpg",
+  "frame_sha256": "54f258cbc266bfe6d1783213ca7912ee2b691694ad76cdb87818a148ab53b630",
+  "experience": "I34",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 51891758,
+  "sha256": "c9e38f11fb38470b9ad53715c900306f1042811eb57d813889ff4b6c421e84c1"
+}
