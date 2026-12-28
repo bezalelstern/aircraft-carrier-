@@ -34,6 +34,7 @@ import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
 import { filmPanel } from './panels/film.js'
 import { livePanel } from './panels/live.js'
+import { arrival } from '../film/arrival.mjs'
 import { benchPanel } from './bench/panel.js'
 
 const V = (...args) => new THREE.Vector3(...args)
@@ -387,6 +388,7 @@ registerExperience(async (api) => {
   benchPanel(app)
   // The deck lives from the first moment. The browser tests ask for it by themselves.
   if (!/[?&](qa|bench|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
+  const intro = arrival(app)
 
   // dt is already scaled by the replay speed here, as the sea is.
   function tellStory(dt, paused) {
@@ -553,6 +555,7 @@ registerExperience(async (api) => {
         THREE.MathUtils.smoothstep(storm, 0.28, 1),
         jet.burner.haze(cam),
       )
+      intro?.painted()
       if (app.capture) {
         app.capture = false
         api.renderer.domElement.toBlob((blob) => {
@@ -617,6 +620,7 @@ registerExperience(async (api) => {
       cam.position.distanceTo(c.target) < 60,
     tick(dt, paused, advanced) {
       app.tick(dt, paused, advanced)
+      intro?.pose()
       if (jet.root.visible) jet.seatView(cam)
       front(inFrontSeat(), flight, env)
     },

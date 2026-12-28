@@ -42,12 +42,14 @@ export function cameras(cam,canvas,ship){
   before.copy(ship.matrixWorld)
  }
  // A camera position in ship coordinates that stays aboard while she moves.
- function stand(position,target,fov=36){
+ function stand(position,target,fov=36,stabilize=0){
   c.enableDamping=false;c.update();c.enableDamping=true
   riding=true;cam.fov=fov;cam.updateProjectionMatrix()
   cam.position.copy(position);c.target.copy(target)
   before.copy(ship.matrixWorld)
   for(const p of [cam.position,c.target])p.applyMatrix4(ship.matrixWorld)
+  // From high above, keep the view level while the target stays on the hull.
+  if(stabilize>0)cam.position.lerp(position.clone().sub(target).add(c.target),stabilize)
   c.update()
  }
  return {view,ride,c,stand}
