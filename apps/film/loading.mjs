@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 // name, and where the subject is on an upright phone, in percent from the left
 export const SHOTS = [
   ['waterline', 62], ['aerial', 38], ['reveal', 78], ['pilots', 52], ['Hawkeye', 48],
-  ['tracking', 50], ['telephoto', 46], ['gear-crew', 50], ['Officer', 50], ['Seahawk', 52],
+  ['tracking', 50], ['telephoto', 46], ['gear-crew', 50], ['Officer', 50], ['Seahawk', 38],
   ['silhouette', 52], ['exhaust-detail', 62], ['rail', 50], ['jet-profile', 58], ['cockpit', 50],
 ]
 export const MUSIC = 'Loading-Music.mp3'
