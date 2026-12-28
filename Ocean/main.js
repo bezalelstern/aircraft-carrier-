@@ -198,7 +198,7 @@ async function start(){
   // The deck hides the water beside the hull: walk mode turns the spray off there.
   shelter:on=>{sheltered=on},
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:tall()*sharp.ratio}),
-  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
+  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},release(ratio){held=null;sharp.free(ratio);size()},ratio:()=>sharp.ratio,watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)

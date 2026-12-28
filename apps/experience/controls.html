@@ -155,6 +155,7 @@ nav,#weather{display:none}
 /* Cinematic mode */
 .filming #ops,.filming nav,.filming #weather,.filming #toggle{display:none!important}
 body.benching>:not(canvas):not(#bench):not(script){display:none!important}
+body.recording>canvas{object-fit:contain;background:#000}
 body.benching>canvas{width:100vw!important;height:100vh!important;object-fit:contain;background:#000;pointer-events:none}
 #bench{position:fixed;inset:0;z-index:50;font:500 13px system-ui;color:#eef4f8}
 #bench .bar{position:absolute;top:12px;left:12px;display:flex;gap:12px;align-items:center;padding:8px 12px;border-radius:10px;background:#0b1620e6}
@@ -169,6 +170,7 @@ body.benching>canvas{width:100vw!important;height:100vh!important;object-fit:con
 #cine{position:fixed;left:0;right:0;bottom:0;padding:0 max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:#f1f4f2;font:500 14px system-ui;transition:opacity .4s;z-index:6;text-shadow:0 1px 3px #000}
 #cine.quiet{opacity:0;pointer-events:none}
 #cine .line{display:flex;align-items:center;gap:12px}
+@media(max-width:560px){#cine #cineTitle{display:none}#cine .line{gap:8px}#cine .line button{padding:0 10px}}
 #cine .line b{font-weight:650;color:#f1f4f2;letter-spacing:0}#cine #cineNow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d5dde0}
 #cine #cineTime{font-variant-numeric:tabular-nums;white-space:nowrap}
 #cine .line button{min-height:40px;padding:0 14px;border:0;border-radius:6px;background:#182126cc;color:#f1f4f2;font:600 14px system-ui;cursor:pointer}
@@ -307,4 +309,4 @@ body.benching>canvas{width:100vw!important;height:100vh!important;object-fit:con
  <p id="result"></p>
 </footer>
 </section>
-<div id="cine" hidden><div class="line"><b id="cineTitle"></b><span id="cineNow"></span><span id="cineTime"></span><button id="cinePause">Pause</button><button id="cineEnd">End film</button></div><div id="cineShots" role="group" aria-label="Shots"></div></div>
+<div id="cine" hidden><div class="line"><b id="cineTitle"></b><span id="cineNow"></span><span id="cineTime"></span><button id="cineSave" hidden>Download</button><button id="cinePause">Pause</button><button id="cineEnd">End film</button></div><div id="cineShots" role="group" aria-label="Shots"></div></div>
