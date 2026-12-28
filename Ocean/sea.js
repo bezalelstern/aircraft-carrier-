@@ -97,7 +97,11 @@ export function ocean(scene,ship,renderer,params){
   slope+=mix(oldDetail,ripples,newMaps.x*(.24+.76*closeDetail));
   // Fade far slopes only at a grazing view, where they alias. From above, keep them.
   float steep=smoothstep(.16,.62,abs(cameraPosition.y-p.y)/distanceEye);
+  // Retain broad slopes offshore, while letting subpixel ripples fall away.
+  float daylight=(1.-dusk)*(1.-smoothstep(.22,.90,skyCover));
   float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye)*(1.-.8*steep);
+  slopeFade+=daylight*.47*smoothstep(165.,830.,distanceEye)*(1.-steep)
+             *(1.-smoothstep(950.,2300.,distanceEye));
   // A stretched grid at sea can turn swell into triangular streaks.
   // Resolve the slope in world space offshore and filter near the horizon.
   float offshore=length(p.xz);
@@ -105,7 +109,7 @@ export function ocean(scene,ship,renderer,params){
   vec2 longSlope=swellData.yz;
   if(refine>0. && offshore<1250. && storm>0.){
    vec2 full=swell(p.xz+vec2(travel,0.)).yz;
-   longSlope=mix(longSlope,full*(1.-smoothstep(300.,1120.,offshore)*(1.-.7*steep)),refine);
+   longSlope=mix(longSlope,full*(1.-smoothstep(300.+daylight*330.,1120.+daylight*130.,offshore)*(1.-.7*steep)),refine);
   }
   slope=slope*(.87+.52*storm)*slopeFade+longSlope;
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
@@ -174,7 +178,10 @@ export function ocean(scene,ship,renderer,params){
    float angle=abs(V.y);
    float depthFade=mix(smoothstep(mix(1200.,2600.,contactMode),mix(6000.,15000.,contactMode),visibility),smoothstep(420.,2200.,visibility),mix(storm,smoothstep(.1,.9,storm),contactMode));
    farFade=max(depthFade,smoothstep(180.,540.,visibility)*(1.-smoothstep(.0,mix(.024,mix(.0045,.024,smoothstep(.15,.7,storm)),contactMode),angle)));
-   farFade=max(farFade,.66*storm*smoothstep(265.,740.,length(p.xz)));
+   // The old local haze plateau was visible as a grey band behind the ship.
+   // Spread it down the sightline without opening a seam at grazing angles.
+   float bank=mix(storm*smoothstep(265.,740.,length(p.xz)),skyCover*smoothstep(470.,1450.,visibility),daylight);
+   farFade=max(farFade,.66*bank);
    if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
   }
   if(dusk>0. && farFade>.0){

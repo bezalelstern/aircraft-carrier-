@@ -14,6 +14,9 @@ export const optics=`
   vec3 deep=mix(vec3(.0012,.029,.084),vec3(.010,.039,.043),storm);
   float scatter=(.16+.59*nl+.45*pow(max(0.,dot(-V,L)),4.))*(1.-.48*storm)*(1.-.55*shadeHere);
   vec3 through=deep*(.62+.59*nl)+scatter*trans*vec3(.052,.35,.325)*(.22+.78*rimLight);
+  // A thin sunlit lip transmits green. Keep shaded troughs blue.
+  float lip=rimLight*nl*(1.-shadeHere);
+  through*=mix(vec3(1.),vec3(.65,.81,1.04)+vec3(.05,.48,.14)*lip,daylight);
   float contactDistance=abs(contactMode>.5?hullGap(p):sideGap(p.xz));
   float occlusion=1.-.46*exp(-contactDistance*.12);
   // Far water is a mix of slopes, not a mirror. Rough water reflects less at a
@@ -35,12 +38,20 @@ export const optics=`
   float edge=smoothstep(0.,.048,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
   float nearShip=exp(-contactDistance*.023);
   float hullWeight=edge*nearShip*clamp(mirrored.a,0.,1.);
+  // At a low angle the sky used to overwhelm even resolved wave faces.
+  sky*=mix(vec3(1.),vec3(.56,.83,1.)*(.86+.26*nl),daylight*(1.-.45*nv));
   sky=mix(sky,reflected,.77*hullWeight);
   col=mix(through*occlusion*(1.-.46*shadeHere),sky,mirrorShare*.59);
   float shine=clamp(dot(R,L),0.,1.);
   float glint=pow(shine,mix(245.,920.,resolve))*mix(.29,2.75,resolve);
-  col+=vec3(1.,.914,.803)*(glint+.042*pow(shine,47.))*(1.-storm)*occlusion*(1.-shadeHere);
-  col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.)*mix(.00033,mix(.00007,.00033,smoothstep(.1,.7,storm)),contactMode)));
+  // Broaden and lower the sun lobe as one pixel covers more water.
+  // Measure the footprint on the surface, before the reflection is filtered.
+  float resolved=resolve*(1.-smoothstep(.32,3.2,length(fwidth(p.xz))));
+  float focus=mix(135.,1410.,resolved*resolved);
+  glint=mix(glint,pow(shine,focus)*(.0035*focus),daylight);
+  float direct=1.-mix(storm,skyCover,daylight);
+  col+=vec3(1.,.945-.031*(1.-daylight),.803+.09*daylight)*(glint+(.042+.086*daylight)*pow(shine,47.))*direct*occlusion*(1.-shadeHere);
+  col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.-daylight*240.)*mix(.00033,mix(.00007,.00033,smoothstep(.1,.7,storm)),contactMode)));
   if(dusk>0.){
    vec3 gold=sunsetSea(p,V,N,R,mirrorShare,storm,resolve,hullWeight,reflected,occlusion,through,shadeRaw,steep);
    col=mix(col,gold,dusk);

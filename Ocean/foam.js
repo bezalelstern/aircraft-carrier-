@@ -50,7 +50,12 @@ export const foamGLSL=`
   float erosion=contactMode*exp(-band*.095)*smoothstep(65.,135.,p.x);
   cap*=1.-erosion*(1.-.7*min(1.,breaking.z))*(.23+.38*(1.-smoothstep(.04,.38,threads)));
   float air=clamp(churn*(1.+.81*foamNoise+turbulent)+.32*cap,0.,.95);
+  // Expose blue-green aerated water through gaps between the filaments.
+  float froth=daylight*clamp(churn,0.,1.);
+  cap*=1.-.34*froth*(1.-smoothstep(.09,.46,sheet+.32*foamNoise));
+  air=min(.95,air+froth*(.13+.13*turbulent));
   vec3 shallow=mix(vec3(.005,.126,.191),vec3(.125,.53,.615),clamp(air+.35*foamNoise,0.,1.));
+  shallow*=mix(vec3(1.),vec3(.64,1.23,1.04),froth);
   shallow*=mix(vec3(1.),vec3(.50,.60,.70),shadeHere);
   shallow=mix(shallow,vec3(.027,.086,.12)+vec3(.122,.242,.233)*air,dusk*(1.-.53*storm));
   col=mix(col,shallow,air);
