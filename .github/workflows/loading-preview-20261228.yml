@@ -1,0 +1,134 @@
+name: Render loading preview
+on:
+  push:
+    branches: [auto/loading-preview-20261228]
+    paths: ['.github/workflows/loading-preview-20261228.yml']
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.blend
+            !*.mp4
+            !*-Viewer.html
+            !/Archives/
+            !/Models/
+            !/Parts/
+            !/Previews/
+            !/References/
+            !/Ford/Photos/
+            !/Simulation/*.html
+            !/Simulation/Models/
+            !/Landing/*.html
+            !/Landing/Video/
+            !/Timelapse/Snapshots/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install render dependencies
+        run: |
+          npm ci --prefix Ocean
+          pip install -q playwright pillow
+          python -m playwright install chromium --with-deps
+          ffmpeg -version | head -1
+      - name: Export loading screen and frame-controlled live arrival
+        run: |
+          mkdir -p /tmp/ford-preview/frames
+          node --input-type=module <<'JS'
+          import {loadingScreen} from './apps/film/loading.mjs'
+          import fs from 'node:fs'
+          fs.writeFileSync('/tmp/ford-preview/loading.html','<!doctype html><meta charset=utf-8><body style="margin:0"><div id=load></div>'+loadingScreen())
+          JS
+          # Only the disposable rendering checkout is changed, to allow deterministic sampling.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('apps/film/arrival.mjs')
+          s=p.read_text()
+          old='const time = cut ? flightSeconds : Math.max(0,elapsed-1.55)'
+          assert old in s
+          s=s.replace(old,'const time = window.__previewElapsed == null ? (cut ? flightSeconds : Math.max(0,elapsed-1.55)) : Math.max(0,window.__previewElapsed-1.55); window.__previewDrawn = time')
+          s=s.replace('if (time >= flightSeconds) release()','if (time >= flightSeconds && window.__previewElapsed == null) release()')
+          p.write_text(s)
+          PY
+          node Ocean/experience.mjs
+      - name: Capture exact loading and arrival frames
+        run: |
+          cat >/tmp/ford-preview/capture.py <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          from PIL import Image
+          import io
+          root=Path('/tmp/ford-preview')
+          frames=root/'frames'
+          fps=24
+          with sync_playwright() as p:
+              b=p.chromium.launch(args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
+              ctx=b.new_context(viewport={'width':1280,'height':720},device_scale_factor=1, reduced_motion='no-preference')
+              pg=ctx.new_page()
+              pg.set_default_timeout(180000)
+              pg.goto((root/'loading.html').as_uri())
+              pg.wait_for_function('Array.from(document.images).every(i=>i.complete && i.naturalWidth>0)')
+              assert pg.locator('#arrival .stills img').count()==15
+              pg.evaluate('''() => {
+                window.anims = document.getAnimations();
+                for (const a of window.anims) a.pause();
+                const music = document.querySelector('#arrivalMusic');
+                if(music) { music.textContent='Music on'; }
+              }''')
+              for i in range(36*fps):
+                  pg.evaluate('(ms)=>{for(const a of window.anims)a.currentTime=ms}',i*1000/fps)
+                  pg.screenshot(path=str(frames/f'{i:05d}.jpg'),type='jpeg',quality=92)
+                  if i%144==0: print('loading',i,flush=True)
+              last=Image.open(frames/f'{36*fps-1:05d}.jpg').convert('RGB')
+              pg.close()
+              live=ctx.new_page()
+              live.set_default_timeout(240000)
+              live.add_init_script('window.__previewElapsed=0')
+              live.on('pageerror',lambda err:print('page error',str(err)[:250],flush=True))
+              live.goto((Path.cwd()/'Ocean/dist/Ford-Experience.html').as_uri()+'?ratio=0.65',wait_until='load',timeout=240000)
+              live.wait_for_function("!!document.querySelector('#arrival.reveal') && window.__previewDrawn === 0",timeout=240000)
+              live.evaluate("document.querySelector('#arrival').style.visibility='hidden'")
+              for j in range(round(7.15*fps)+1):
+                  at=min(7.15,j/fps)
+                  live.evaluate('async t=>{window.__previewElapsed=t;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}',at)
+                  live.wait_for_function('t=>Math.abs(window.__previewDrawn-Math.max(0,t-1.55))<0.001',arg=at)
+                  dat=live.screenshot(type='jpeg',quality=93)
+                  image=Image.open(io.BytesIO(dat)).convert('RGB')
+                  if at<.85: image=Image.blend(last,image,at/.85)
+                  image.save(frames/f'{36*fps+j:05d}.jpg',quality=93)
+                  if j%24==0: print('arrival',j,flush=True)
+              b.close()
+          PY
+          python /tmp/ford-preview/capture.py
+      - name: Encode fast-start MP4
+        run: |
+          mkdir -p PreviewExports
+          ffmpeg -hide_banner -loglevel warning -y -framerate 24 -i /tmp/ford-preview/frames/%05d.jpg -i apps/film/loading/Ford-First-Light.mp3 -af "afade=t=out:st=35.3:d=0.7,apad" -c:v libx264 -preset fast -crf 20 -maxrate 3M -bufsize 6M -pix_fmt yuv420p -c:a aac -b:a 128k -shortest -movflags +faststart PreviewExports/Ford-Loading-Preview.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json PreviewExports/Ford-Loading-Preview.mp4
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('PreviewExports/Ford-Loading-Preview.mp4')
+          b=p.read_bytes()
+          assert len(b)>100000 and b.index(b'moov')<b.index(b'mdat')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ford-Loading-Preview
+          path: PreviewExports/Ford-Loading-Preview.mp4
+          retention-days: 14
+      - name: Save MP4 to this isolated export branch
+        run: |
+          git add -f PreviewExports/Ford-Loading-Preview.mp4
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Save loading preview MP4 [skip ci]"
+          git push origin HEAD:auto/loading-preview-20261228
