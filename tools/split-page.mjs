@@ -35,6 +35,13 @@ for (let a = code.indexOf('"'); a >= 0; ) {
 }
 const app = parts.join('') + code.slice(done)
 fs.writeFileSync(path.join(out, 'app.js'), app)
-const tags = [...names, 'app.js'].map((n) => `<script src="${n}"></script>`).join('\n')
+// After each file the loading screen hears how much is here. The rest of its line is building the ship.
+const bytes = (n) => fs.statSync(path.join(out, n)).size,
+  all = [...names, 'app.js'],
+  total = all.reduce((s, n) => s + bytes(n), 0)
+let sum = 0
+const tags = '<script>self.pageLoaded?.(.02)</script>\n' + all.map((n) => `<script src="${n}"></script><script>self.pageLoaded?.(${((0.9 * (sum += bytes(n))) / total).toFixed(3)})</script>`).join('\n')
+const music = path.join(path.dirname(page), 'Loading-Music.mp3')
+if (fs.existsSync(music)) fs.copyFileSync(music, path.join(out, 'Loading-Music.mp3'))
 fs.writeFileSync(path.join(out, 'index.html'), html.slice(0, from) + tags + html.slice(to + 9))
 console.log(['index.html', 'app.js', ...names].map((n) => `${n} ${(fs.statSync(path.join(out, n)).size / 1e6).toFixed(2)} MB`).join('\n'))

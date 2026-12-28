@@ -52,7 +52,8 @@ const ship=new T.Group()
 scene.add(ship)
 let storm={calm:0,storm:1}[params.get('weather')]??breeze
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches
-const first={day:0,night:2}[params.get('time')]??1
+// The loading screen draws lots for the light of this visit
+const first={day:0,night:2}[params.get('time')||self.loadingScreen?.light]??1
 const clock=sunclock(first,still)
 const golden={enabled:false,degrees:3.5,ev:0,
  set(on){
