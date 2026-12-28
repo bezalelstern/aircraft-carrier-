@@ -42,6 +42,10 @@ export function arrival(app) {
     window.removeEventListener('keydown', keys, true)
   }
   function keys(e) {
+    if (e.target?.id === 'arrivalMusic' && (e.key === 'Enter' || e.key === ' ')) {
+      e.stopImmediatePropagation()
+      return
+    }
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skip.click()
     if (!e.ctrlKey && !e.metaKey && e.key !== 'Tab') {
       e.stopImmediatePropagation()

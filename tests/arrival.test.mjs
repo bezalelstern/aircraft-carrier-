@@ -8,6 +8,8 @@ test('loading images are local and the wing image is absent', () => {
   const html = loadingScreen()
   const frames = [...html.matchAll(/data:image\/webp;base64,([^"]+)/g)]
   assert.equal(frames.length,12)
+  assert.match(html, /<audio loop preload="none" src="data:audio\/mpeg;base64,/)
+  assert.match(html, /id="arrivalMusic"/)
   for (const [,data] of frames) assert.equal(Buffer.from(data,'base64').toString('ascii',8,12),'WEBP')
   assert.ok(!html.includes('https:'))
   assert.doesNotMatch(readFileSync(new URL('../apps/film/loading.mjs',import.meta.url),'utf8'), /'(?:wing|Briefing)'/)
