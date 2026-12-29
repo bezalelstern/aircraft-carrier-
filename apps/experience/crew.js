@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { assets } from '../../Ocean/assets.js'
+import { contactLight } from '../../Ocean/deck-shadow.js'
 import { createCrew } from '../../Crew/Web/crew.js'
 import { partners, exchange, wheelContact } from '../../Crew/Web/team.js'
 import { react } from '../../Crew/Web/reaction.js'
@@ -55,7 +56,7 @@ function deckSurface(model) {
 
 export async function createDeckCrew({ model, supported, flight, machinery, tractors, links, lifts, deck }) {
   const files = await crewFiles(parseModel),
-    crew = createCrew({ ...files, motion: motion.buffer.slice(motion.byteOffset, motion.byteOffset + motion.byteLength) }, 80),
+    crew = createCrew({ ...files, motion: motion.buffer.slice(motion.byteOffset, motion.byteOffset + motion.byteLength) }, 80, contactLight),
     group = crew.group
   const DECK = deckSurface(model)
   group.position.y = DECK

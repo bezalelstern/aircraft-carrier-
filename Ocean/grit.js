@@ -172,10 +172,10 @@ function edit(shader,uniforms){
     // Broad mottling from wet.js survives the close grain fade. Resolve
     // individual streaks in the angled landing area only on detailed tiers.
     float streak=0.;
-    if(gritOn>.5 && tracks>.01){
+    if(gritNear>0. && tracks>.01){
      const mat2 stripe=mat2(.9874,.1583,-.1583,.9874);
      vec2 scale=vec2(33.,2.35);
-     streak=textureGrad(gritNoise,stripe*g/scale,stripe*gx/scale,stripe*gy/scale).b-.5;
+     streak=gritNear*(textureGrad(gritNoise,stripe*g/scale,stripe*gx/scale,stripe*gy/scale).b-.5);
     }
     float useMask=clamp(tracks*(1.+streak*1.8+(broad-.5)*.6),0.,1.);
     float paint=step(.5,gritKind)-step(1.5,gritKind);

@@ -73,7 +73,7 @@ export function crewPaint(files, uniforms) {
   if (!surfaces.has(files.color)) surfaces.set(files.color, loadSurface(files))
   const { maps, head } = surfaces.get(files.color)
   const paint = (relief, seat) => {
-  const shared = seat ? { time: seat.time } : uniforms
+  const shared = seat ? { time: seat.time, daylight: { value: 0 } } : uniforms
   const palette = seat?.colors
     ? { value: COLORS.map((color, i) => seat.colors[i] == null ? color : new T.Color(seat.colors[i])) }
     : head.palette
@@ -97,7 +97,7 @@ export function crewPaint(files, uniforms) {
           vFinish = abs(seatedRest.w); vRest = seatedRest.xyz; vDirt = .52;`)
     } else s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <beginnormal_vertex>', NORMAL).replace('#include <begin_vertex>', POSITION)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float time; uniform vec3 palette[${COLORS.length}]; uniform sampler2D surfaceMap, tintMap, labelMap, weaveMap; varying vec4 vWear, vKind; varying vec3 vRest; varying float vDirt, vFinish; bool has(float bit) { return mod(floor((vKind.z + .02) / bit), 2.) > .5; }`)
+      uniform float time, daylight; uniform vec3 palette[${COLORS.length}]; uniform sampler2D surfaceMap, tintMap, labelMap, weaveMap; varying vec4 vWear, vKind; varying vec3 vRest; varying float vDirt, vFinish; bool has(float bit) { return mod(floor((vKind.z + .02) / bit), 2.) > .5; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       vec3 part = texture2D(tintMap, vMapUv).rgb; float bare = min(part.r, min(part.g, part.b)); part -= bare;
       diffuseColor.rgb *= max(0., 1. - part.r - part.g - part.b - bare) + part.r * palette[int(vWear.x + .5)] + part.g * palette[int(vWear.y + .5)] * .62 + part.b * palette[int(vWear.z + .5)] + bare * palette[int(vWear.w + .5)];
@@ -156,6 +156,16 @@ export function crewPaint(files, uniforms) {
       roughnessFactor = mix(roughnessFactor,.48+.13*grain.r,shell);
       roughnessFactor = mix(roughnessFactor,.31+.09*thread.g,tape);
       diffuseColor.rgb *= 1. + shell*.11*grain.b + tape*.18*thread.b;
+      // Preserve each job colour. Salt lightens the weave on worn cloth,
+      // while recesses at the collar and below the vest hold less sky light.
+      float textile=cloth*(1.-leather)*(1.-step(1.5,vFinish))*(1.-shell);
+      float salt=daylight*textile*vDirt;
+      float collar=1.-smoothstep(.026,.095,abs(rest.y-1.435));
+      float belt=1.-smoothstep(.01,.072,abs(rest.y-.90));
+      float overlap=(.28*collar+.22*belt)*(1.-smoothstep(.17,.31,side));
+      diffuseColor.rgb*=1.+daylight*textile*(.12-.26*vDirt+.50*(thread.b-.5)-overlap);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.30,.27),salt*.045);
+      roughnessFactor=mix(roughnessFactor,.29+.14*vDirt+.08*grain.r,shell*daylight);
       if (lens > .5) { float k = fract(vKind.w), ex = side - .0315, ey = rest.y - 1.601; vec3 skin = palette[int(vWear.w + .5)];
         if (k < .36) {
           // Painted face behind transparent goggles. Correlated lids with
@@ -193,13 +203,16 @@ export function crewPaint(files, uniforms) {
       float phase = 104.*rest.y + 24.*rest.z + 2.3*sin(41.*rest.x+rest.y*9.);
       float fold = sin(phase) + .31*sin(phase*2.21+rest.z*27.);
       float fade = 1. - smoothstep(.45,2.1,fwidth(phase));
-      float height = fold * .0019 * (trouser+sleeve);
+      // Creases run across bent elbows and bunch above the waist.
+      float waist=(1.-smoothstep(.02,.20,abs(rest.y-1.01)))*part.g;
+      float gather=daylight*(.36*trouser+.49*sleeve+.50*waist);
+      float height = fold * .0019 * (trouser+sleeve+gather);
       vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
       vec3 rx = cross(dy,normal), ry = cross(normal,dx);
       float det = dot(dx,rx);
       vec3 grad = dFdx(height)*rx + dFdy(height)*ry;
       normal = normalize(normal - fade*sign(det)*grad/max(abs(det),1e-10));
-      diffuseColor.rgb *= 1. + fade*(trouser+sleeve)*fold*.09;` : '#include <normal_fragment_maps>')
+      diffuseColor.rgb *= 1. + fade*(trouser+sleeve+gather)*fold*.09;` : '#include <normal_fragment_maps>')
       .replace('#include <opaque_fragment>', `
       // A curved visor reflects a moving sky/deck boundary. Use incident
       // lighting for brightness so a night watch never carries a luminous visor.
@@ -211,11 +224,16 @@ export function crewPaint(files, uniforms) {
         float lightLevel = clamp(dot(irradiance,vec3(.10,.20,.05)),0.,1.);
         vec3 horizon = mix(vec3(.012,.016,.021),vec3(.12,.21,.3),smoothstep(-.07,.11,h));
         horizon += vec3(.5,.36,.21)*exp(-abs(h)*11.);
+        // Use the filtered reflection already computed for this visor.
+        // Keep the transparent goggles readable through the reflection.
+        float shade=mix(.24,1.,step(.36,fract(vKind.w)));
+        outgoingLight+=daylight*lens*shade*radiance*vec3(.09,.15,.21)*(.54+edge);
         outgoingLight += horizon * lens * mix(.23,1.,step(.36,fract(vKind.w))) * lightLevel * (.35 + edge + .18*step(.5,fract(vKind.w)));
       }
+      outgoingLight += daylight*shell*.22*reflectedLight.indirectSpecular;
       outgoingLight += tape * .22 * reflectedLight.directDiffuse;
       #include <opaque_fragment>`)
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= surf.r; reflectedLight.indirectSpecular *= surf.r; reflectedLight.directDiffuse *= mix(1., surf.r, .35);`)
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= surf.r*(1.-daylight*textile*(overlap+.22*(1.-surf.r))); reflectedLight.indirectSpecular *= surf.r; reflectedLight.directDiffuse *= mix(1., surf.r, .35);`)
   }
   return material }
   return paint
@@ -230,10 +248,10 @@ export function crewGeometry(model, k, id) {
 }
 
 /** files: { model: glTF object, motion: ArrayBuffer, info: motion JSON, color, normal, surface, tint: images } */
-export function createCrew(files, max = 64) {
+export function createCrew(files, max = 64, daylight = { value: 0 }) {
   const { info } = files, rig = createRig(info, files.motion, max), uniforms = { time: { value: 0 }, wind: { value: .5 }, glow: { value: 0 } }
   const motion = new T.DataTexture(rig.out, rig.bones * 3, max, T.RGBAFormat, T.FloatType); motion.needsUpdate = true
-  const shared = { motion: { value: motion }, ...uniforms }
+  const shared = { motion: { value: motion }, daylight, ...uniforms }
   const paint = crewPaint(files, shared)
   const material = paint(true), plain = paint(false)       // the far level has one colour per triangle and no relief
   const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide })
