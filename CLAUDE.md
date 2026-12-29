@@ -23,10 +23,12 @@ USS Gerald R. Ford (CVN-78): a Blender model of the ship and an offline Three.js
 | apps/deck, apps/film, apps/dashboard | Deck map and deck engine, cinematic film, project dashboard page |
 | Simulation, Landing | Standalone flight model and sound, arrested landing |
 | Crew, Stores | Deck crew, weapons, tanks, carts |
-| Timelapse | Construction film: snapshots, manifests, frames, scripts |
+| Timelapse | Construction film: manifests, frames, indexes, snapshot records (Assets), scripts |
 | config/rounds | Round claims. tools: rounds, chain, affected, promote, deck tools. tests: Node and browser tests |
 
-The repository is large (about 2.3 GiB packed, Timelapse/Snapshots alone about 1.2 GB). A clone with `--filter=blob:none` or a sparse checkout is enough for code and docs work.
+A shallow clone of main is about 1.6 GiB packed plus a 2.2 GB checkout, mostly old model versions in Aircraft, Models, Archives and Web. The full history is larger, because the moved snapshots stay in it. A clone with `--filter=blob:none` or a sparse checkout is enough for code and docs work.
+
+Timelapse snapshot files (.blend, .html) live in the private, append-only repository bezalelstern/aircraft-carrier-snapshots (`config/snapshots.json`), never in this one. Fetch one with `python3 Timelapse/Scripts/assets.py fetch ID` (into Timelapse/Snapshots, which Git ignores). See Timelapse/README.md.
 
 ## Build, run, test
 
@@ -50,7 +52,7 @@ CHROMIUM=/path/to/chrome python3 tests/NAME.py
 ## Working rules
 
 - Chat with Bezalel in Hebrew. Code, commits, PRs and all documents in English.
-- Every development round, intermediate ones included, ends with a Timelapse checkpoint: full cumulative model, unique `tl_id` on new objects, short English summary, `Timelapse/Scripts/record.py` (or `integration.py` for I rounds) with the real latest parent and a unique round ID, verify, then commit and push with the work.
+- Every development round, intermediate ones included, ends with a Timelapse checkpoint: full cumulative model, unique `tl_id` on new objects, short English summary, `Timelapse/Scripts/record.py` (or `integration.py` for I rounds) with the real latest parent and a unique round ID, which stores the snapshot file in the snapshot repository and writes `Timelapse/Assets/ID.json`, verify, then commit the manifest, frame, index and record and push them with the work. Never commit a snapshot file.
 - Claim the round ID first with `node tools/rounds.mjs claim ...` on the branch of the round.
 - Never force push, never overwrite a historical checkpoint, never create a competing timeline or redesign the pipeline. Reconcile parallel changes before registering. If GitHub is unavailable, hand over the new checkpoint files as a ZIP with their paths.
 - One feature branch per round. Every merge into main waits for Bezalel's explicit approval, in the dashboard or in the chat. Merge only after he says so.
