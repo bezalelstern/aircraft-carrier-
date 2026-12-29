@@ -6,10 +6,10 @@ import * as T from 'three'
 import { goldenShot } from './golden.mjs'
 import { vertexShader, optics } from './glsl.js'
 import { uniforms, airOf, picture } from './lens.js'
-import { shots, cameras, aim, key, places, ASPECT, fps } from './shots.js'
+import { shots, cameras, firstLight, aim, key, places, ASPECT, fps } from './shots.js'
 
 export function renderer(app, { start, stop, seek, refresh, root, people }) {
-  const byID = new Map([...shots, ...cameras.shots].map(s => [s.id, s]))
+  const byID = new Map([...shots, ...cameras.shots, ...firstLight.shots].map(s => [s.id, s]))
   const R = app.api.renderer, M = app.model
   let ship = M; while (ship.parent.parent) ship = ship.parent
   const scene = ship.parent, sun = scene.children.find((o) => o.isDirectionalLight), mirror = scene.children.find((o) => o.type === 'Reflector'), mirrored = mirror?.onBeforeRender
@@ -40,13 +40,15 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
     shots, fps,
     // Offline capture owns the grade and render target. Only turn on the
     // physical sun here, keeping the live lens out of the sampling loop.
-    golden(degrees, ev, angles = false) {
+    golden(degrees, ev, reel = false) {
       const g = app.api.golden
       g.degrees = degrees
       g.ev = ev
       g.set(true)
       g.offline = true
-      return (angles ? cameras.shots : shots).map(s => goldenShot(s, app.env().storm, ev))
+      // Older capture clients pass a boolean for the ten-camera study.
+      const list = reel === 'first-light' ? firstLight.shots : reel === true || reel === 'angles' ? cameras.shots : shots
+      return list.map(s => goldenShot(s, app.env().storm, ev))
     },
     begin(id, w, h) {
       const s = byID.get(id)
