@@ -1,6 +1,6 @@
 # Ford F02 • Sea trials / S52
 
-The current ship at sea: round F02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S52 are described at the end. Open [the S52 snapshot](../Timelapse/Snapshots/S52.html) in a browser to run it without a build.
+The current ship at sea: round F02 with the Q01 tow tractors, up to 34 F/A-18F, and 7 E-2D and MH-60. S36 to S52 are described at the end. Fetch the S52 snapshot with `python3 Timelapse/Scripts/assets.py fetch S52` and open Timelapse/Snapshots/S52.html in a browser to run it without a build.
 
 ![S35 and S40 in a storm](../Previews/S40/Ocean-S40-Storm.jpg)
 
