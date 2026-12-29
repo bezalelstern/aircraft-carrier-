@@ -88,6 +88,20 @@ with sync_playwright() as play:
       return results
     }""")
     print('Angle, detailed aircraft, near crew', report)
+    # The long edit has its own lighting, cuts and timeline. Closing it restores the original film.
+    page.evaluate("""() => {
+      const golden = flightQA.app.api.golden, prior = golden.enabled
+      document.getElementById('firstLightPlay').click()
+      check(film.on && golden.enabled && film.shots.length === 20, 'First Light did not start')
+      check(document.getElementById('cineShots').children.length === 20, 'missing cuts')
+      const last = film.shots.at(-1)
+      check(last.from + last.frames === 1284, 'wrong duration')
+      film.go(19, last.end - .01)
+      film.advance(.02, false)
+      check(film.shot === 0, 'First Light did not loop')
+      film.end()
+      check(film.shots.length === 8 && golden.enabled === prior, 'First Light leaked state')
+    }""")
     # An upright phone shows the whole width
     page.set_viewport_size({'width': 390, 'height': 780})
     size = page.evaluate("() => { flightQA.app.film.play(); shot(null); return film.lens.size() }")
