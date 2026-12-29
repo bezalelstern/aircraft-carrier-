@@ -117,10 +117,10 @@ Nobody stands on a lift, a deflector, the catapult in use, the landing area or t
 
 - Places, numbers of people and times of the launch crew are estimates, not from a deck plan
 - Launches from catapult 4 show 54 of 60 people, the others find no free place
-- There are no tractor drivers, no pilots and no landing officers' platform. People hold nothing in their hands except wands at night
+- There is no landing officers' platform. Pilots and tractor drivers sit in their seats since round I28, see [Seated crew](SEATED.md). People hold nothing in their hands except wands at night
 - Tractor collision checks ignore people, who step aside instead
 - People are left out of the mesh view, and cast flat shadows on the deck only
-- The page is about 44 MB. Checked in software WebGL only, not on a real graphics card or phone
+- Checked in software WebGL only, not on a real graphics card or phone. Size of the page and cost of a picture: [Performance](OPTIMIZATION.md)
 
 Limits:
 
@@ -146,7 +146,7 @@ for f in Ocean/*.test.mjs; do node $f; done
 for t in $(node tools/affected.mjs origin/main); do python3 tests/$t.py; done
 ```
 
-The last line runs only the browser tests that your change needs. `--all` instead of `origin/main` runs them all. `TEST_RATIO=0.4` makes `tests/controls.py` draw fewer pixels, which halves its time. GitHub runs the same tests on every pull request and on main ([checks.yml](../../.github/workflows/checks.yml)).
+The last line runs only the browser tests that your change needs. `--all` instead of `origin/main` runs them all. `TEST_RATIO=0.4` makes `tests/controls.py` draw fewer pixels, which halves its time. GitHub runs the same tests on every pull request and on main ([checks.yml](../../.github/workflows/checks.yml)). `tests/budget.py` compares draw calls, triangles, texture memory and page size with `tests/budget.json`. Raise a limit there only on purpose.
 
 The Scene tab also has:
 

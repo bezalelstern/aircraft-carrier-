@@ -17,6 +17,7 @@ export function createLivePage(map, told, news = () => {}) {
   let waiting = 0,
     ask,
     order, // to the handler
+    fly = null, // to the worker: solve one flight
     run = 0, // number of the run whose news counts
     wave = null, // {values, sure, zero} of the handler
     people = new Map() // key -> what people.js planned for this person so far
@@ -54,8 +55,15 @@ export function createLivePage(map, told, news = () => {}) {
       worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })))
     let lost = null, // the question that is out, if the worker cannot start
       desk = null
-    worker.onmessage = ({ data }) => ((lost = null), answer(data))
+    const flown = new Map()
+    let count = 0
+    worker.onmessage = ({ data }) => {
+      if (data.flown) return flown.get(data.flown)(data.run), flown.delete(data.flown)
+      lost = null
+      answer(data)
+    }
     worker.onerror = () => {
+      fly = null
       desk ??= inPage()
       if (lost?.handler) order(lost)
       else if (lost) desk(lost)
@@ -63,6 +71,10 @@ export function createLivePage(map, told, news = () => {}) {
     worker.postMessage({ map })
     ask = (q) => (desk ? desk(q) : ((lost = q), worker.postMessage(q)))
     order = ask
+    fly = (q, done) => {
+      worker.postMessage({ fly: { ...q, id: ++count } })
+      flown.set(count, done)
+    }
   } catch {
     ask = inPage()
   }
@@ -102,6 +114,15 @@ export function createLivePage(map, told, news = () => {}) {
     ids: jets.map((j) => j.id),
     get waiting() {
       return waiting
+    },
+    // Solve a flight beside the page: {places: for createPlans(), key, cat, pass}. False if there is
+    // no worker, then the caller solves it.
+    fly(q, done) {
+      try {
+        return fly ? (fly(q, done), true) : false
+      } catch {
+        return (fly = null), false
+      }
     },
     // Ask for a way that begins at this second. The page may not run past it before the answer.
     ask(q) {

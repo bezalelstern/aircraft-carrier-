@@ -11,7 +11,23 @@ const deckOnly=/^(FlightDeck|Catapults|ArrestingGear|BlastDeflectors|TieDowns|JB
 // Decode textures through <img>. The default loader fetches blob addresses,
 // which strict page policies block.
 const viaImage=parser=>{parser.textureLoader=new T.TextureLoader(parser.options.manager);return {name:'VIA_IMAGE'}}
-export const parseModel=async data=>(await new GLTFLoader().register(viaImage).setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene
+export const parseModel=async data=>slim((await new GLTFLoader().register(viaImage).setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')).scene)
+// These pictures are almost one color. A picture takes width x height x 5.3 bytes on the graphics
+// card however small its file is, so they are used at this part of their size. The error, measured
+// on the pictures made large again, is at most 1.1 of 255 (root mean square). See OPTIMIZATION.md.
+export const SLIM={Paint_Normal:4,Paint_ORM:4,HullPlate_Normal:2,E2D_Airframe_Normal:2,MH60R_Normal:8,MH60S_Normal:8,MH60R_ORM:2,MH60S_ORM:2}
+function slim(scene){
+ const done=new Set()
+ scene.traverse(o=>{for(const m of o.isMesh?[o.material].flat():[])for(const t of Object.values(m)){
+  const part=t?.isTexture&&SLIM[t.name],image=part&&t.image
+  if(!part||done.has(t.source)||!image?.width)continue
+  done.add(t.source)
+  const c=document.createElement('canvas'),x=c.getContext('2d')
+  c.width=image.width/part;c.height=image.height/part
+  x.imageSmoothingQuality='high';x.drawImage(image,0,0,c.width,c.height);t.source.data=c;t.needsUpdate=true
+ }})
+ return scene
+}
 function finish(o,anisotropy){
  o.receiveShadow=true
  for(const key of ['map','normalMap','roughnessMap'])if(o.material[key])o.material[key].anisotropy=anisotropy

@@ -36,13 +36,15 @@ function halo() {
 }
 
 // blockers: ship parts that can stand in the jet blast.
-export async function createJet(model, badge, blockers) {
+// dress: lends the paint of the parked aircraft, see Ocean/jets.js.
+export async function createJet(model, badge, blockers, dress = () => {}) {
   const jet = await parseModel(active),
     root = new THREE.Group(),
     node = {},
     own = node,
     { material: rubber, press } = pressed()
   let nozzle, paint
+  dress(jet)
   jet.updateMatrixWorld(true)
   jet.traverse((o) => {
     if (o.isMesh && /Pylons/.test(o.name + o.parent.name)) twin(o.geometry, o.matrixWorld)

@@ -1,8 +1,46 @@
 # Performance: measurements and plan
 
-Measured on I02 with software WebGL at 1280×720. Draw calls and triangles come from `renderer.info`: the main and mirrored passes, without the shadow pass. **No frame rate was measured on a graphics card or a phone**, so the gains below are expectations to verify.
+**No frame rate was measured on a graphics card or a phone yet.** Everything here is counted with software WebGL: draw calls, triangles and memory are exact, times are not. `tests/budget.py` counts the living deck on every pull request and compares it with `tests/budget.json`.
 
-## Measured
+## One picture of the living deck
+
+Medium quality, 960 x 540, all passes. "Before" is main at f8be05c (I44), "after" is the branch `fix/review-performance`, December 2026.
+
+| Moment | Draw calls before | after | Of these in shadow and floodlight maps before | after | Triangles before | after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Day, 6 s before the first launch | 609 | 376 | 455 | 222 | 3.5 M | 2.9 M |
+| Night, the same moment | 1,283 | 718 | 1,128 | 563 | 6.7 M | 4.9 M |
+| Night, first tows | 1,397 | 834 | 952 | 389 | 7.2 M | 5.4 M |
+
+- The shadow maps were the largest part by far, not the reflection. The reflection takes 56 to 103 calls: the deck, the aircraft and the crew are on layer 2, which the mirrored camera does not see.
+- Textures on the graphics card, night: 787 MB before, 717 MB after. The 717 include 50 MB for the kept shadow maps. Their depth buffers, about 50 MB more at night and 17 MB by day, are not in this number.
+- These numbers cannot be compared with those of I02 below, which leave out the shadow pass, nor with the 1,848 calls of `LIVING-DECK.md`, which were counted at another moment.
+
+## What was done
+
+- **Shadows** (`Ocean/still.js`, `suncast.js`, `floods.js`). The parts of the ship that stand still are drawn once into a kept map. Each redraw copies it and adds what moves. A part that starts to move leaves the kept map. The shadows still follow every picture. Compared at ten views by day, at sunset and at night: up to 0.11% of the pixels differ by more than 16 of 255, all in thin shadow edges.
+- **Paint** (`Ocean/carrier.js`, `jets.js`). Eight pictures of almost one color are used smaller. The rigged F/A-18F wears the paint of the parked ones, which differs from its own by 1.9 to 2.8 of 255 (root mean square).
+- **Flights** (`livedeck.js`, `apps/deck/worker.js`). The next flight is solved in the worker. A landing took 200 to 300 ms in the page here, 16 times in the recorded day.
+- **Resolution** (`Ocean/sharpness.js`). A phone that holds the page at 30 pictures a second is recognized and gets its sharp picture back. A ratio that was too slow is tried again after a while.
+- **Lens** (`lens.js`). "High" without rain or hot air multiplies its dark rim into the picture instead of copying it. "Cinema", the start value on a computer, always needs the copy. "Mobile", the start value on a phone, draws no lens.
+
+## Next, in order
+
+| # | Change | Where | Expected effect | Effort |
+| --- | --- | --- | --- | --- |
+| 1 | Measure on the target phone and on a graphics card with the Benchmark button | Bezalel | Decides everything below | Small |
+| 2 | Compressed textures (KTX2). The wear maps of the ship, the MH-60 and E-2D paint, the tractor and the crew are the large ones | Exports, `parseModel` | Perhaps 717 MB to 200 to 300 MB. Has to be looked at on a real device, and the offline page grows or shrinks with the format | Medium |
+| 3 | Merge the full jet by material inside each rig node (stage 5b of the aircraft plan) | Aircraft export | It has 105 primitives and is drawn in the picture, the shadow map and both floodlight maps | Medium |
+| 4 | Merge static ship meshes by material at load time, leaving moving nodes alone | `Ocean/carrier.js` | 147 of 253 primitives never move | Medium |
+| 5 | Leave small parts of the jet out of the shadow maps | `jet.js` | Fewer of the calls that are left there | Small |
+| 6 | Simplified ship for distant cameras | Ocean | Fewer triangles | Large |
+| 7 | Several files with lazy loading where a server exists | Build | Faster start. The single offline file stays | Medium |
+
+Looked at and left alone: the work in JavaScript for one step of the living deck is 0.4 ms (median) here, so fewer allocations there would gain little.
+
+## Measured on I02
+
+At 1280 x 720. Draw calls and triangles come from `renderer.info`: the main and mirrored passes, **without** the shadow pass.
 
 | Case | Draw calls | Triangles |
 | --- | ---: | ---: |
@@ -21,17 +59,3 @@ Measured on I02 with software WebGL at 1280×720. Draw calls and triangles come 
 
 - Deck support is a grid built once. Ray tests made the first Launch block for 2.1 s. It now takes 0.06 s on the same machine, and driving needs no ray test.
 - Only the tractor that moves leaves the instanced set.
-
-## Next, in order
-
-| # | Change | Where | Expected effect | Effort |
-| --- | --- | --- | --- | --- |
-| 1 | Merge the full jet by material inside each rig node (stage 5b of the aircraft plan) | Aircraft export | Removes most of the 155 extra calls of an active jet | Medium |
-| 2 | Merge static ship meshes by material at load time, leaving moving nodes alone | Ocean/carrier.js | Perhaps 158 primitives to about 60, in both passes. The ship file does not change | Medium |
-| 3 | Reflect only hull, sponsons and island | Ocean/sea.js | Fewer calls in the mirrored pass | Small |
-| 4 | Redraw shadows at 15 to 20 Hz while something moves | Ocean/suncast.js | Today any motion redraws the whole shadow map every frame | Small |
-| 5 | Solve the landing in a Web Worker, or during idle time | flight.js | Removes a pause of 0.4 s here, likely longer on a phone, when a condition changes | Small |
-| 6 | Simplified ship for distant cameras | Ocean | Fewer of the 1.15 M ship and sea triangles | Large |
-| 7 | Load the jet and its sounds on first use, and serve compressed files where a server exists | Build | Faster start. A single offline file limits this | Medium |
-
-Start with a frame timing on the target phone. It tells whether draw calls, triangles or pixel fill limits the frame, and that decides between items 1 to 3 and the pixel ratio in `Ocean/sharpness.js`.

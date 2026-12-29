@@ -54,8 +54,8 @@ export function affected(files) {
     if (aside.test(f) || !viewer.test(f)) continue
     const part = parts.find(([p]) => p.test(f))
     if (!part) return all
-    // Every change of the viewer has to load and draw.
-    for (const t of ['experience', ...part[1]]) need.add(t)
+    // Every change of the viewer has to load and draw, and to stay inside the budget.
+    for (const t of ['experience', 'budget', ...part[1]]) need.add(t)
   }
   return all.filter((t) => need.has(t))
 }
@@ -76,6 +76,11 @@ export function lanes(tests, most = 4) {
 }
 // A line of its own, so that two rounds which add a test do not change the same one.
 SECONDS.grit = 300
+
+// What a picture costs, tests/budget.json
+SECONDS.budget = 60
+// The page goes on after an error, and keeps the view
+SECONDS.robust = 60
 
 // Walk is estimated at 100 s until its first complete measured CI run.
 SECONDS.walk = 100

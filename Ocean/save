@@ -1,6 +1,0 @@
-set -e
-node build.mjs
-git add .
-git commit -qm "$1"
-mkdir -p ../runs
-cp dist/Ford-Sea.html ../runs/${1:0:3}.html

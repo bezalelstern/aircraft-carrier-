@@ -64,9 +64,33 @@ export function lens(renderer) {
   gl_FragColor=vec4(rgb+rim*.24,1.);
  }`,
   })
-  pass.add(new T.Mesh(new T.PlaneGeometry(2, 2), mat))
+  const full = new T.Mesh(new T.PlaneGeometry(2, 2), mat)
+  pass.add(full)
+  // Without rain, hot air and film only the dark rim is left. It multiplies the picture where it
+  // is, so nothing has to be copied.
+  const rim = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    blending: T.CustomBlending,
+    blendSrc: T.ZeroFactor,
+    blendDst: T.SrcColorFactor,
+    blendSrcAlpha: T.ZeroFactor,
+    blendDstAlpha: T.OneFactor,
+    vertexShader: mat.vertexShader,
+    fragmentShader: 'varying vec2 v;void main(){vec2 q=v-.5;gl_FragColor=vec4(vec3(1.-.08*smoothstep(.07,.56,dot(q,q))),1.);}',
+  })
   return (quality, time, rain, haze) => {
     if (quality === 'mobile') return
+    const auto = renderer.autoClear
+    if (quality !== 'cinema' && rain <= 0.01 && !(haze?.amount > 0)) {
+      full.material = rim
+      renderer.autoClear = false
+      renderer.render(pass, camera)
+      renderer.autoClear = auto
+      return
+    }
+    full.material = mat
     const size = renderer.getDrawingBufferSize(u.res.value)
     let f = u.frame.value
     if (!f || f.image.width !== size.x || f.image.height !== size.y) {
@@ -82,7 +106,6 @@ export function lens(renderer) {
       u.hotFrom.value.fromArray(haze.from)
       u.hotTo.value.fromArray(haze.to)
     }
-    const auto = renderer.autoClear
     renderer.copyFramebufferToTexture(f)
     renderer.autoClear = false
     renderer.render(pass, camera)
