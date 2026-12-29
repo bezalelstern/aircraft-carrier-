@@ -24,7 +24,7 @@ const MODELS = [
     ['searchlight', 'Searchlight', WHITE],
   ]],
   ['F18F', 'F/A-18F', [...AIR, ['strobe', 'Strobes', RED], ['taxi', 'Taxi light', WHITE], ['approach', 'Approach light', AMBER]]],
-  ['E2D', 'E-2D', [...AIR, ['strobe', 'Beacons', RED], ['taxi', 'Taxi light', WHITE]]],
+  ['E2D', 'E-2D', [...AIR, ['strobe', 'Beacons', RED], ['taxi', 'Taxi light', WHITE], ['approach', 'Approach light', AMBER]]],
   ['MH60R', 'MH-60R', [...AIR, ['strobe', 'Beacons', RED], ['taxi', 'Landing light', WHITE]]],
   ['MH60S', 'MH-60S', [...AIR, ['strobe', 'Beacons', RED], ['taxi', 'Landing light', WHITE]]],
   ['tractors', 'Tractors', [['head', 'Head lamps', WHITE], ['tail', 'Tail lamps', RED]]],
@@ -78,7 +78,7 @@ export function lightsPanel(app) {
       status.textContent = (s.mode === 'off' ? 'Off' : lit && lamps.hidden(key) ? 'Lit for launch and landing' : lit ? 'Lit' : key === 'tractors' && s.level > 0.05 ? 'Lit while one works' : key === 'crew' ? 'Dark until night' : 'Dark until evening') + (left ? `, ${left} circuit${left > 1 ? 's' : ''} off` : '')
       for (const [id, b] of lenses) {
         press(b, s.circuits[id])
-        b.classList.toggle('lit', s.circuits[id] && (id === 'searchlight' ? s.mode !== 'off' : lit))
+        b.classList.toggle('lit', s.circuits[id] && (id === 'searchlight' ? s.mode !== 'off' : lit && (!/^(landing|aid)$/.test(id) || lamps.landing() > 0.5)))
       }
     }
   })
@@ -97,9 +97,15 @@ export function lightsPanel(app) {
   Object.assign(app, {
     deckLamps,
     stepLights() {
+      // In the dark and in bad weather aircraft on deck show nothing, by the rules in
+      // lightrules.js. The landing area waits for a landing.
+      const { dusk, storm } = env()
+      lamps.dark = dusk > 0.35 || storm > 0.5
+      lamps.each = !!app.live?.on
+      lamps.recovery = app.live?.on ? app.live.recovering() : app.flight.recovering()
       deckLamps.update(lamps.state, env(), cam.fov, works)
       // The evening changes what is lit without a press.
-      const now = MODELS.map(([k]) => +burning(k, lamps.state[k]) + +lamps.hidden(k)).join('')
+      const now = MODELS.map(([k]) => +burning(k, lamps.state[k]) + +lamps.hidden(k)).join('') + +(lamps.landing() > 0.5)
       if (now !== shown) {
         shown = now
         paint()

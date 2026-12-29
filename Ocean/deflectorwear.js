@@ -1,4 +1,4 @@
-// I33. The back of the blast deflectors: years of soot, grease, rust and chipped paint.
+// I44. The back of the blast deflectors: years of soot, grease, rust and chipped paint.
 // It is only seen while a deflector is up, so it is only computed then: `raised` is 0 on a
 // closed one and the shader steps over all of it. It fades in during the first degree,
 // before anyone can look under the plate. The arms get it with their deflector.

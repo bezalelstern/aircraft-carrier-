@@ -1,6 +1,6 @@
 # Catapult steam
 
-The Ford launches with electric motors and has no steam catapults. Bezalel asked for steam on 27 December 2026, because it looks better. It follows Nimitz-class ships. **Ship > Catapults and blast deflectors > Steam** switches between Off, Light and Full. Full is the default.
+The Ford launches with electric motors and has no steam catapults. Bezalel asked for steam on 27 December 2026, because it looks better. It follows Nimitz-class ships. **Ship > Catapults and blast deflectors > Steam** switches between Off, Light and Full. Off is the default.
 
 ## What steams and why
 

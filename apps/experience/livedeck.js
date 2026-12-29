@@ -14,7 +14,9 @@ import { copies } from '../../Ocean/carrier.js'
 import { createPlans } from './flightplan.js'
 import { DECK_Y, SINK } from '../../Ocean/tires.js'
 import { bar } from './tow.js'
+import { dolly } from './dolly.js'
 import { LENGTH } from './haul.js'
+import { LEAD, recovers, SALUTE, shows } from './lightrules.js'
 
 const D = Math.PI / 180,
   DECK = 20,
@@ -25,9 +27,8 @@ const D = Math.PI / 180,
   UP = new THREE.Vector3(0, 1, 0)
 const HOT = new Set(['starting', 'ready', 'hold', 'taxi', 'spreading', 'catapult', 'power', 'launch', 'away', 'flight', 'final', 'landing', 'taxi_in', 'stopping'])
 // When an aircraft shows its lights in the dark. The pilot turns them on at full power: that is
-// the salute, and the catapult officer answers it. After a landing they go off with the first roll.
-const SHOWS = new Set(['launch', 'away', 'flight', 'final', 'landing', 'rotor', 'hover', 'guard flight', 'guard']),
-  SALUTE = 4.6 // seconds before the catapult fires
+// the salute, and the catapult officer answers it. After a landing they go off in the wire.
+const SHOWS = new Set(['launch', 'away', 'flight', 'final', 'landing', 'rotor', 'hover', 'guard flight', 'guard'])
 export const HELO = '613',
   HAWK = '600'
 
@@ -68,12 +69,12 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       model.add(m)
       return m
     }),
-    // Below deck everything is a copy: tractors, bars and folded aircraft.
+    // Below deck everything is a copy: low tractors without a tow bar, and folded aircraft.
     hangar = createHangar(map),
-    below = { tugs: tractors.copies(12), bars: copies(bar(), 12), jets: new Map() },
+    below = { tugs: copies(dolly(), 12), jets: new Map() },
     // What the cameras look at.
     focus = { root: new THREE.Object3D(), id: null }
-  model.add(focus.root, below.tugs.group, below.bars.group)
+  model.add(focus.root, below.tugs.group)
 
   // The flight that is on now, and the next ones, solved early enough.
   // After a landing the plan takes over when the aircraft starts to roll.
@@ -91,11 +92,19 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   const rows = new Map()
 
   function lit(type, p, id) {
-    if (!lamps.hidden(type) || SHOWS.has(p.state)) return true
+    if (!lamps.hidden(type)) return true
+    if (p.state === 'landing') {
+      const f = flights.findLast((q) => q.jet === id && !q.cat && q.at <= t)
+      return !f || shows('landing', solve(f).sum, t - f.at)
+    }
+    if (SHOWS.has(p.state)) return true
     if (p.state !== 'power') return false
     const f = flights.find((q) => q.jet === id && q.cat && q.at + 20 > t)
     return !!f && t > f.at + solve(f).sum.t0 - SALUTE
   }
+
+  // Are aircraft landing now, or soon? Then the landing area is lit.
+  const recovering = () => flights.some((f) => !f.cat && t > f.at - LEAD && (t < f.at || recovers('landing', solve(f).sum, t - f.at)))
 
   // Where an aircraft is now: on the flight deck, in the air, on a lift or below deck.
   const spot = (id) => below.jets.get(id) || page.at(id, t)
@@ -106,18 +115,13 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     shown = []
   function lower() {
     seen = sees()
-    const { jets, tugs, bars } = seen ? hangar.scene(news?.rides || [], t) : { jets: [], tugs: [], bars: [] }
+    const { jets, tugs } = seen ? hangar.scene(news?.rides || [], t) : { jets: [], tugs: [] }
     below.jets = new Map(jets.map((p) => [p.id, { fold: 1, jet: '', ...p }]))
     tugs.forEach((p, i) => {
       place(holder, p).updateMatrix()
       below.tugs.place(i, holder.matrix)
     })
     below.tugs.show(tugs.length)
-    bars.forEach(({ from, to }, i) => {
-      M.makeRotationFromEuler(new THREE.Euler(0, Math.atan2(-(to.z - from.z), to.x - from.x), Math.asin((0.35 - nose.y) / LENGTH), 'YZX')).setPosition(from.x, DECK - 11 * DEEP + nose.y, from.z)
-      below.bars.place(i, M)
-    })
-    below.bars.show(bars.length)
   }
 
   // Everything at second t.
@@ -314,6 +318,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   let quiet = 0, skipQuiet = true
 
   return {
+    hangarBatches: [below.tugs.group],
     get on() {
       return on
     },
@@ -338,7 +343,6 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       for (const d of doubles) (d.id = null), (d.root.visible = false)
       for (const b of bars) b.visible = false
       below.tugs.show(0)
-      below.bars.show(0)
       below.jets = new Map()
       for (const type of ['E2D', 'MH60S']) crafts(type).away()
       squad.override(new Map())
@@ -388,6 +392,8 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       return news?.zero ?? 0
     },
     report: () => news?.report || null,
+    // For the weapons, see arms.js.
+    plan: () => ({ t, flights, rides: news?.rides || [] }),
     decisions: () => decisions,
     flight: () => flying,
     // For the tests: every flight, with the second at which the catapult fires, and every exchange by lift.
@@ -432,6 +438,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       return { u: (l.min[0] + l.max[0]) / 2, side: Math.sign(l.min[1] + l.max[1]) }
     },
     guests: () => guests,
+    recovering,
     // Whose lamps are allowed to burn now, for the tests.
     shows: () => [...shown.filter((r) => r.lit).map((r) => r.id), ...(flying?.lit ? [flying.jet] : []), ...guests.filter((g) => g.lit).map((g) => g.id)],
     // For the cameras: an aircraft that is followed, as an object in the scene.

@@ -14,25 +14,14 @@ import { createFollowers } from './follow.js'
 import { TUG } from './shapes.js'
 import { AROUND, AWAY, CALM, LAUNCH, TEAMS } from './posts.js'
 import { parseModel } from '../../Ocean/carrier.js'
-import body from '../../Crew/Web/Crew-C01-web.glb'
+import { crewFiles, seatedTime } from '../../Ocean/seated.js'
 import motion from '../../Crew/Web/Crew-Motion.bin'
 import info from '../../Crew/Web/Crew-Motion.json'
-import color from '../../Crew/Web/Crew-C01-Color.webp'
-import normal from '../../Crew/Web/Crew-C01-Normal.webp'
-import surface from '../../Crew/Web/Crew-C01-Surface.webp'
-import tint from '../../Crew/Web/Crew-C01-Tint.webp'
-
 const { clamp, lerp, smoothstep } = THREE.MathUtils,
   D = Math.PI / 180,
   R = 0.45, // room that a person takes
   WALK = info.clips.walk.speed,
   BLEND = (clip) => (CALM.includes(clip) ? 1 : 0.55) // seconds from one motion to the next
-const picture = async (src) => {
-  const i = new Image()
-  i.src = src
-  await i.decode()
-  return i
-}
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 // A repeatable random number from a text.
 const chance = (key) => {
@@ -65,11 +54,8 @@ function deckSurface(model) {
 }
 
 export async function createDeckCrew({ model, supported, flight, machinery, tractors, links, lifts, deck }) {
-  const files = await Promise.all([color, normal, surface, tint].map(picture)),
-    crew = createCrew(
-      { model: await parseModel(body), motion: motion.buffer.slice(motion.byteOffset, motion.byteOffset + motion.byteLength), info, color: files[0], normal: files[1], surface: files[2], tint: files[3] },
-      80,
-    ),
+  const files = await crewFiles(parseModel),
+    crew = createCrew({ ...files, motion: motion.buffer.slice(motion.byteOffset, motion.byteOffset + motion.byteLength) }, 80),
     group = crew.group
   const DECK = deckSurface(model)
   group.position.y = DECK
@@ -474,6 +460,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
   /** clock: seconds on deck. script: second of the launch, or null. jet: its root while something happens.
    *  live: the living deck, with the second and the people of its plan. */
   function update({ clock, dt, script, watch, plans, live = null, night, storm, wands: lit = night > 0.4 }) {
+    seatedTime.value = clock
     wandsUp = lit
     group.visible = wanted > 0
     if (!wanted) return
@@ -598,6 +585,22 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     },
     // For the sounds of people at work.
     places: () => people.map((p) => p.body.at),
+    // Read the same foot clock as gait.js. No joint solve or pose change.
+    soundRows(ear) {
+      const rows = []
+      if (!wanted) return rows
+      for (const { key, body: b } of people) {
+        const { x, z } = b.at, dist = Math.hypot(ear.x - x, ear.y - DECK, ear.z - z)
+        if (dist > 33) continue
+        const walking = b.steps && (b.over === 'walk' || b.over === 'jog')
+        const clip = b.mix > .5 ? b.clipB : b.clip
+        rows.push({ id: key, x, y: DECK, z, dist, time: b.overTime, jog: b.over === 'jog',
+          curve: walking && dist <= 12 ? crew.rig.curve(b.over) : null,
+          heading: b.heading, wide: b.wide,
+          working: !!walking || (!!clip && !CALM.includes(clip)) })
+      }
+      return rows
+    },
     // For the tests.
     state: () => ({
       side,

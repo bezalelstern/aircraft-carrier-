@@ -2,9 +2,12 @@
 // serves both the flight sequences and the manual controls.
 import * as THREE from 'three'
 import { parseModel, DECK } from '../../Ocean/carrier.js'
+import { twin } from '../../Ocean/twin.js'
+import { hollow, dim } from '../../Ocean/hollow.js'
 import { createBurner } from './burner.js'
 import { lamps } from '../../Ocean/lamps.js'
 import { pressed } from '../../Ocean/tires.js'
+import { board } from '../../Ocean/seated.js'
 import active from 'active-jet'
 import rig from '../../Aircraft/F18F/Web/F18F-rig.json'
 
@@ -40,6 +43,14 @@ export async function createJet(model, badge, blockers) {
     own = node,
     { material: rubber, press } = pressed()
   let nozzle, paint
+  jet.updateMatrixWorld(true)
+  jet.traverse((o) => {
+    if (o.isMesh && /Pylons/.test(o.name + o.parent.name)) twin(o.geometry, o.matrixWorld)
+  })
+  const holes = []
+  jet.traverse((o) => {
+    if (o.isMesh && !/Glass|Lamp|Tire|HUD/.test(o.material.name) && !/MLG|NLG|Door|Bay/.test(o.name) && hollow(o.geometry, o.matrixWorld)) holes.push(o)
+  })
   root.add(jet)
   model.add(root)
   root.visible = false
@@ -61,8 +72,11 @@ export async function createJet(model, badge, blockers) {
     }
   })
 
+  const { view: seatView, signal } = board(root)
+
   // The number of the aircraft that this model stands in for.
   const number = badge(paint)
+  for (const o of holes) dim(o.material)
 
   // Lamps on the nose gear strut, from the lenses of the model: the taxi light and the
   // approach light, which shows the landing officer green, amber or red for a slow,
@@ -91,7 +105,8 @@ export async function createJet(model, badge, blockers) {
       slow: strut('slow', '#2cff5a', 0.8),
       onspeed: strut('onspeed', '#ffab30', 0.8),
       fast: strut('fast', '#ff3020', 0.8),
-    }
+    },
+    white = strut('id', '#f4f8ff', 1.3)
   // The beam is always in the scene, at zero when off, so that switching it does not
   // rebuild every material.
   const beam = new THREE.SpotLight('#fff0d6', 0, 75, 17 * (Math.PI / 180), 0.75, 1.7)
@@ -110,9 +125,9 @@ export async function createJet(model, badge, blockers) {
     qb = new THREE.Quaternion(),
     spin = V(0, 0, 1)
   let values = {}
-  function pose(p, node = own) {
+  function pose(p, approval = -Infinity, node = own) {
     // What the sound of its mechanisms follows. A double keeps its own.
-    if (node === own) values = p
+    if (node === own) { values = p; signal(approval) }
     for (const n in node) {
       const o = node[n],
         r = rig.nodes[n]
@@ -202,7 +217,7 @@ export async function createJet(model, badge, blockers) {
     local = new THREE.Matrix4()
   pose({})
   root.updateWorldMatrix(true, true)
-  for (const l of [taxiLamp, ...Object.values(approach)]) {
+  for (const l of [taxiLamp, white, ...Object.values(approach)]) {
     l.back = l.lens.matrixWorld.clone().invert().multiply(root.matrixWorld)
     l.p0 = V(...l.row.p)
     l.n0 = V(...l.row.n)
@@ -251,6 +266,8 @@ export async function createJet(model, badge, blockers) {
     const dark = Math.max(env.dusk, 0.75 * env.storm)
     for (const k in approach) burn(approach[k], k === which, dt, dark, cam)
   }
+  // The white identification strobe, on: lit at this moment.
+  const identify = (on, dt, env, cam) => burn(white, on, dt * 4, Math.max(env.dusk, 0.75 * env.storm), cam)
   // The nose axle in the aircraft's frame, in the parked pose.
   pose(PARKED)
   root.updateWorldMatrix(true, true)
@@ -266,20 +283,23 @@ export async function createJet(model, badge, blockers) {
       nodes = {},
       skin = paint.clone(),
       set = badge(skin)
+    skin.userData.dims = false
+    dim(skin)
     top.rotation.order = 'YZX'
     body.traverse((o) => {
       if (rig.nodes[o.name]) nodes[o.name] = o
       if (o.isMesh && o.material === paint) o.material = skin
     })
     top.add(body)
+    board(top, false)
     top.visible = false
     top.traverse((o) => o.layers.set(DECK))
     model.add(top)
-    const other = { root: top, number: set, values: {}, pose: (p) => pose((other.values = p), nodes) }
+    const other = { root: top, number: set, values: {}, pose: (p) => pose((other.values = p), -Infinity, nodes) }
     return other
   }
 
   const wheels = ['F18_MLG_L_Wheel', 'F18_MLG_R_Wheel', 'F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'].map((n) => node[n])
   if (wheels.some((w) => !w)) throw Error('Missing wheel binding on the active jet')
-  return { get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  return { seatView, get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, identify, identified: () => white.burning > 0.5, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

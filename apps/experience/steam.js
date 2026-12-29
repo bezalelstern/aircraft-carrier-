@@ -1,4 +1,4 @@
-// I33. Steam on the four catapults. The Ford launches with electric motors and makes none.
+// I44. Steam on the four catapults. The Ford launches with electric motors and makes none.
 // This is how a Nimitz-class deck looks, wanted by Bezalel because it looks better.
 // What steams, and why (sources in STEAM.md):
 //   - the whole track, a little, all the time: the crew keeps it hot with steam
@@ -116,7 +116,7 @@ export function createSteam({ model, machinery, layer }) {
 
   // x y z, speed along each, age, life, size at birth, growth, opacity, turn, spin
   const N = 13, P = new Float32Array(COUNT * N), free = Array.from({ length: COUNT }, (_, i) => i), alive = []
-  let clock = 0, amount = 1, busy = 0
+  let clock = 0, amount = 0, busy = 0
   function puff(k, u, o) {
     if (!free.length) return
     const i = free.pop(), p = i * N, side = (random() - 0.5) * 0.25
@@ -272,7 +272,9 @@ export function createSteam({ model, machinery, layer }) {
     },
     // 0 off, 1 as on a busy Nimitz deck, more for a denser cloud.
     set amount(v) {
-      if (!(amount = v)) clear()
+      // The shuttles may have moved while it was off: switching on must not count that as a shot.
+      if (!amount || !v) clear()
+      amount = v
       cloud.visible = v > 0
     },
     state: () => ({ alive: alive.length, amount }),

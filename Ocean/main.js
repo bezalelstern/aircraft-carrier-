@@ -7,6 +7,7 @@ import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
+import {stores,shuttleWear} from './stores.js'
 import {wing} from './wing.js'
 import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
@@ -46,13 +47,14 @@ scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
 const mesh=meshView(renderer,scene)
 let lit=null
-let soak=()=>{},fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
+let soak=()=>{},weapons,fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
 let storm={calm:0,storm:1}[params.get('weather')]??breeze
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches
-const first={day:0,night:2}[params.get('time')]??1
+// The loading screen draws lots for the light of this visit
+const first={day:0,night:2}[params.get('time')||self.loadingScreen?.light]??1
 const clock=sunclock(first,still)
 const golden={enabled:false,degrees:3.5,ev:0,
  set(on){
@@ -106,14 +108,16 @@ function frame(ms){
  const near=flight?.tracking()?flight.near():T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
  if(fittings.length){const far=cam.position.length()>models[grade.state.models].fittings;for(const o of fittings)o.visible=!far}
- fleet?.update(cam,tall()*sharp.ratio);squad?.update(cam,tall()*sharp.ratio)
+ fleet?.update(cam,tall()*sharp.ratio);squad?.update(cam,tall()*sharp.ratio);weapons?.update(cam,tall()*sharp.ratio)
  // A benchmark experiment that breaks the picture is reported, and the loop goes on.
  try{
  if(mesh.on)mesh.render(cam)
  else{
   flight?.before(scene)
   shadows?.before(clock.direction)
-  renderer.render(scene,cam);tally=renderer.info.render.triangles
+  const restore=flight?.prepareInstances?.()
+  try{renderer.render(scene,cam);tally=renderer.info.render.triangles}
+  finally{restore?.()}
   shadows?.after()
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
@@ -159,15 +163,17 @@ function update(t,dt,elapsed,jump=false){
  const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
  light(scene,sun,warmth)
- for(const type of AIRCRAFT){const {on,parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(type==='F18F'?on:parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
+ for(const type of AIRCRAFT){const {parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
- lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
+ lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,landing:lamps.landing(),dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
 let arrange
 async function start(){
  const model=await carrier(renderer)
  const sharpest=Math.min(8,renderer.capabilities.getMaxAnisotropy())
 ;[fleet,squad]=await Promise.all([jets(sharpest),wing(sharpest)])
- model.add(fleet.group,squad.group)
+ weapons=await stores(sea.uniforms.detail)
+ fleet.onload(weapons.park)
+ model.add(fleet.group,squad.group,weapons.group)
  const move=mover(model)
  arrange=(name,flying=false)=>{
   deck=name;fleet.show(name,flying);squad.show(name)
@@ -184,6 +190,7 @@ async function start(){
  arrange(deck)
  // Close detail of the deck. It is left out on Light.
  grit=deckGrit(model,renderer,sea.uniforms);grit.on=scenes[grade.state.scene].grit
+ shuttleWear(model,sea.uniforms.detail)
  const worn=deflectorWear(model) // the back of the raised blast deflectors
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
@@ -193,12 +200,12 @@ async function start(){
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
-  fleet,squad,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
+  fleet,squad,weapons,stand,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   // The deck hides the water beside the hull: walk mode turns the spray off there.
   shelter:on=>{sheltered=on},
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
-  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:tall()*sharp.ratio}),
+  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},release(ratio){held=null;sharp.free(ratio);size()},ratio:()=>sharp.ratio,watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)

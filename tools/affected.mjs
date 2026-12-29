@@ -34,6 +34,7 @@ const parts = [
   [/^(apps\/experience\/(airwing|takeoff|touchdown|parked|rotorsound)\.js|Aircraft\/AirWing\/|Ocean\/wing\.js)/, ['airwing', 'controls', 'experience']],
   [/^(Ocean\/(shiplights|floods|lamps)\.js|Ford\/Data\/Lights\.json)/, ['lights', 'experience']],
   [/^Ocean\/grit\.js$/, ['grit', 'lights']],
+  [/^(Ocean\/(stores|loads)\.js|apps\/experience\/arms\.js|Stores\/)/, ['stores', 'crew', 'livedeck']],
   [/^Ocean\/(sea|foam|breaking|spray|whitecaps|kelvin|optics|contact|wake\.glsl|impact|draft|rain|weather)\.js$/, ['experience', 'director', 'lights']],
 ]
 
@@ -62,7 +63,7 @@ export function affected(files) {
 export { SECONDS }
 // Seconds that each test took on GitHub, to share the tests between machines that work at
 // the same time. The longest one decides how long a check takes.
-const SECONDS = { lights: 841, controls: 615, quality: 379, airwing: 300, experience: 187, masts: 143, story: 136, sound: 120, contact: 66, director: 58, layout: 52, crew: 39, deckmap: 240, film: 120, livedeck: 240, dimensions: 40, bench: 500 }
+const SECONDS = { lights: 841, controls: 615, quality: 379, airwing: 300, experience: 187, masts: 143, story: 136, sound: 120, contact: 66, director: 58, layout: 52, crew: 39, deckmap: 240, film: 120, livedeck: 240, dimensions: 40, bench: 500, seated: 100 }
 export function lanes(tests, most = 4) {
   const cost = (t) => SECONDS[t] ?? 200,
     out = Array.from({ length: Math.min(most, tests.length) }, () => ({ time: 0, tests: [] }))

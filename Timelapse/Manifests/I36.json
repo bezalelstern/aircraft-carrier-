@@ -1,0 +1,24 @@
+{
+  "id": "I36",
+  "parent": "I34",
+  "track": "integration",
+  "date": "2026-12-28T13:11:11.362905+00:00",
+  "summary": "Smoother deck signals and transitions of the crew: arms clear the helmet, boots stay planted, no knee jumps",
+  "camera": "Free camera",
+  "source": "Snapshots/I36.html",
+  "image": "Frames/I36.jpg",
+  "frame_sha256": "54f258cbc266bfe6d1783213ca7912ee2b691694ad76cdb87818a148ab53b630",
+  "experience": "I36",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 51895190,
+  "sha256": "78168ce9e59941904bece72e2a9ef0888cded2320de8837a78433a5668f851b4"
+}

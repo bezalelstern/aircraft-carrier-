@@ -95,3 +95,8 @@ https://sketchfab.com/3d-models/grumman-e-2d-advanced-hawkeye-0082cf8f15044cfd80
 MH-60R and MH-60S helicopters. Based on "Sikorsky MH-60R Seahawk" and a UH-60A model by mgg8, CC0
 https://sketchfab.com/3d-models/sikorsky-mh-60r-seahawk-166563-bc3016ba639043b7b354544625c94348
 Changes are listed in Aircraft/AirWing/README.md.
+
+Crew C01 and seated variants. Body, skeleton and weights from MakeHuman and MPFB (CC0).
+Project clothing and helmets reference DVIDS 8710278, 9455136 and 8710280.
+Deck motion sources include Quaternius (CC0) and mocap.cs.cmu.edu, funded by
+NSF EIA-0196217, BVH conversion by Bruce Hahne. See Crew/README.md.

@@ -1,7 +1,7 @@
 {
   "id": "I33",
-  "parent": "I27",
-  "branch": "feature/deflector-wear",
-  "title": "Worn blast deflectors and catapult steam",
+  "parent": "I31",
+  "branch": "feature/hangar-look",
+  "title": "Hangar light and ship F05 in the viewer",
   "date": "2026-12-27"
 }

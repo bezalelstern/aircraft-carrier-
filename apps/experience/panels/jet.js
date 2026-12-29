@@ -223,7 +223,7 @@ export function jetPanel(app) {
     const sky = env(),
       set = app.lamps.aircraft('F18F')
     jet.light(
-      manual.lights ? 1 : set.on,
+      manual.lights ? 1 : set.parked,
       v.wing_fold < 0.5,
       sky,
       cam.fov,

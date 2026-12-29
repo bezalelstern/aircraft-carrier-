@@ -309,11 +309,27 @@ async function show(host, url) {
   } catch { if (frames.get(host) === mine) standIn(host, url, NO_EMBED) }
 }
 function drop(host) { frames.get(host)?.handle?.remove?.(); frames.delete(host); host.replaceChildren() }
+// ---------------------------------------------------------------- the film as a file
+// The copy of the flight deck records the film from its Film screen. It cannot save files itself,
+// so the dashboard saves them.
+let saver = null
+const filmNote = h('span', { role: 'status' })
+addEventListener('message', async (e) => {
+  const deck = $('env').querySelector('iframe')?.contentWindow
+  if (e.data?.ford !== 'film' || !deck || e.source !== deck) return
+  if (e.data.state === 'hello') return void (saver && deck.postMessage({ ford: 'save-here' }, '*'))
+  if (e.data.state !== 'done' || !(e.data.blob instanceof Blob) || !saver) return
+  try {
+    await saver.save({ filename: e.data.name === 'Ford-Film.mp4' ? 'Ford-Film.mp4' : 'Ford-Film.webm', data: e.data.blob })
+    filmNote.textContent = ' Saved. '
+  } catch { filmNote.textContent = ' The film was not saved. Press Download on the film again. ' }
+})
+
 function drawEnvironment() {
   const e = D.system.get('environment')
   if (!e) return
   const copied = frames.get($('env'))?.copy, behind = copied && e.deck && e.commit && e.deck !== e.commit
-  $('env-note').replaceChildren([e.contents, e.updated && 'updated ' + ago(e.updated)].filter(Boolean).join(' · '), behind ? ' · This copy is one merge behind. ' : '  ', safe(e.url) ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Open in its own window') : '')
+  $('env-note').replaceChildren([e.contents, e.updated && 'updated ' + ago(e.updated)].filter(Boolean).join(' · '), behind ? ' · This copy is one merge behind. ' : '  ', safe(e.url) ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Open in its own window') : '', filmNote)
   if (screen === 'main') show($('env'), e.url)
 }
 
@@ -587,6 +603,7 @@ async function start() {
   const use = (n) => (self.claude?.use ? self.claude.use(n).catch(() => null) : Promise.resolve(null))
   use('embed').then((e) => { embed = e || null; if (!frames.get($('env'))?.copy) { frames.delete($('env')); drawEnvironment() } if (screen === 'review') { $('review-body').dataset.stamp = ''; drawReview() } })
   use('mcp').then((m) => (mcp = m))
+  use('downloads').then((d) => (saver = d))
   db = await use('db')
   if (!db) return line('The project data is not available in this view')
   const slow = setTimeout(() => line('The project data is slow to answer'), 10000)

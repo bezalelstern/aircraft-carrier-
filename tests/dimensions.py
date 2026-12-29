@@ -74,7 +74,10 @@ with sync_playwright() as play:
     page.set_default_timeout(int(os.getenv('TEST_TIMEOUT_MS', '240000')))
     page.goto((root / 'Ocean/dist/Ford-Experience.html').as_uri() + '?qa')
     page.wait_for_function('!!window.flightQA')
+    # The published sizes are without weapons. The outlines have to cover the widest load.
     r = page.evaluate(MEASURE)
+    page.evaluate("flightQA.app.weapons.crafts.forEach((c) => c.rows.forEach(([, o]) => o.removeFromParent()))")
+    r['size'] = page.evaluate(MEASURE)['size']
     browser.close()
 bad = []
 for row in json.loads((root / 'Ford/Data/Published.json').read_text())['rows']:
