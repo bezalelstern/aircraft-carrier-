@@ -53,6 +53,14 @@ export function sky(scene){
     skyDay+=vec3(1.,.911,.765)*spread*(1.-skyCover);
     vec3 peak=max(skyDay-.82,0.);
     skyDay=min(skyDay,.82)+peak/(1.+peak*5.6);
+    // Reserve headroom for the cinema lens where the solar lobe
+    // overlaps bright cloud. Only the small disc reaches full white.
+    if(s>.88){
+     vec3 hot=max(skyDay-.54,0.);
+     vec3 held=min(skyDay,.54)+hot/(1.+hot*2.65);
+     float core=smoothstep(.99982,.99998,s);
+     skyDay=mix(skyDay,mix(held,vec3(1.,.992,.955),core),smoothstep(.88,.984,s));
+    }
     col=mix(col,mix(horizon,skyDay,smoothstep(0.,.009,h)),airWeight);
    }
    if(dusk>0.){
