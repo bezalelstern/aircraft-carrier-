@@ -9,6 +9,8 @@ import { createJet } from './jet.js'
 import { createGround } from './ground.js'
 import { createAudio } from './audio.js'
 import { createMachinery } from './machinery.js'
+import { createSteam } from './steam.js'
+import { DECK } from '../../Ocean/layers.js'
 import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
 import { createArms } from './arms.js'
@@ -41,6 +43,7 @@ import { benchPanel } from './bench/panel.js'
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
 const { clamp } = THREE.MathUtils
+const WIND = 12.9 // m/s over the deck, 25 knots, as in the launch
 
 registerExperience(async (api) => {
   // What the panels share. Each panel takes what it needs and adds its own functions, in
@@ -101,6 +104,8 @@ registerExperience(async (api) => {
     app.paintDeck(id)
     app.paintMasts?.(id)
   })
+  // Steam as on a Nimitz-class ship. The real Ford has none.
+  const steam = (app.steam = createSteam({ model, machinery, layer: DECK }))
   // The E-2D and MH-60 that fly. Each type is made once and hidden between flights.
   const NUMBER = { E2D: '600', MH60R: '701', MH60S: '613' },
     flyers = {}
@@ -407,7 +412,15 @@ registerExperience(async (api) => {
     plan = () => (app.live?.on && app.live.ready ? app.live.plan() : null)
   app.arm = () => arms.tick(cam, plan(), true)
   app.arm()
-  app.tick = (...args) => { tick(...args); weapons.hold(args[0]); arms.tick(cam, plan()); app.walk?.update(args[0]) }
+  app.tick = (dt, paused, ...rest) => {
+    tick(dt, paused, ...rest)
+    weapons.hold(dt)
+    arms.tick(cam, plan())
+    // Steam keeps the pace of the picture: slow motion slows it, a fast deck up to twice.
+    const pace = app.live.on ? Math.min(app.rate, 2) : flight.mode() || story.on ? app.rate : 1
+    steam.step(paused || (flight.mode() && app.ended) ? 0 : dt * pace, WIND, env(), flight.mode() === 'launch' ? flight.catapult() : 0)
+    app.walk?.update(dt)
+  }
   filmPanel(app)
   app.walk = createDeckWalk(app, { supported })
   qaPanel(app)

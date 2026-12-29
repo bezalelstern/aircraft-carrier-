@@ -1,0 +1,24 @@
+{
+  "id": "I44",
+  "parent": "I35",
+  "track": "integration",
+  "date": "2026-12-29T01:10:15.960896+00:00",
+  "summary": "Worn back of the blast deflectors, and catapult steam as on a Nimitz-class ship, off by default",
+  "camera": "Follow",
+  "source": "Snapshots/I44.html",
+  "image": "Frames/I44.jpg",
+  "frame_sha256": "858fd97c462d1e9b8ad8bc9fc7aef8dd05316467a83e9d838035a27fd67c3d81",
+  "experience": "I44",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53400023,
+  "sha256": "7eaf3041f9571b3c4ae82ac7a1a3594c2978fde1bc74ab4ef93fab9bf7ba1f4b"
+}
