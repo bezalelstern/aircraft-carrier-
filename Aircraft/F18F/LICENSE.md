@@ -6,7 +6,7 @@ Every file that contains the airframe follows the same license:
 
 - everything in `Models`, `Web` and `Previews` in this folder, and `F18F-Lights-Afterburner.html`
 - `Simulation/Ford-F18F-Simulation.html`, `Simulation/Models/Ford-F18F-Flight.blend`, `Simulation/Video` and `Simulation/Previews`
-- `Timelapse/Snapshots/Ford-D19.blend`, `Ford-D20.blend` and later ship snapshots with aircraft, and `S42.html` and later sea snapshots, for the aircraft in them
+- The snapshot files `Ford-D19.blend`, `Ford-D20.blend` and later ship snapshots (in the snapshot repository named in `config/snapshots.json`, which carries a copy of this file) with aircraft, and `S42.html` and later sea snapshots, for the aircraft in them
 - `Previews/D20` and `Previews/S46`
 
 | Condition | What it means here |
