@@ -51,7 +51,7 @@ export const optics=`
   glint=mix(glint,pow(shine,focus)*(.0035*focus),daylight);
   float direct=1.-mix(storm,skyCover,daylight);
   col+=vec3(1.,.945-.031*(1.-daylight),.803+.09*daylight)*(glint+(.042+.086*daylight)*pow(shine,47.))*direct*occlusion*(1.-shadeHere);
-  col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.-daylight*240.)*mix(.00033,mix(.00007,.00033,smoothstep(.1,.7,storm)),contactMode)));
+  col=mix(col,vec3(.53,.704,.855),1.-exp(-max(0.,distEye-370.-daylight*240.)*mix(.00033,mix(.00007,.00033,smoothstep(.1,.7,storm)),contactMode)*(1.-airWeight)));
   if(dusk>0.){
    vec3 gold=sunsetSea(p,V,N,R,mirrorShare,storm,resolve,hullWeight,reflected,occlusion,through,shadeRaw,steep);
    col=mix(col,gold,dusk);

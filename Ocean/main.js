@@ -1,3 +1,4 @@
+import {shipAir} from './marine-air.js'
 import {assets,ready} from './assets.js'
 import {panel,breeze} from "./panel.js"
 import {rain,lightning} from "./weather.js"
@@ -159,6 +160,7 @@ function update(t,dt,elapsed,jump=false){
  sea.uniforms.flash.value=flash
  const cover=daylightCover(storm)
  assets.skyCover.value=T.MathUtils.lerp(cover,storm,d)
+ assets.airWeight.value=(1-d)*(1-T.MathUtils.smoothstep(cover,.22,.80))
  contactLight.value=(1-d)*(1-T.MathUtils.smoothstep(cover,.16,.90))
  relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(daySun(cover),4.9*(1-veil)+.45*veil,d)+1.5*flash
@@ -168,7 +170,7 @@ function update(t,dt,elapsed,jump=false){
  scene.environmentIntensity=T.MathUtils.lerp(scene.environmentIntensity,2.2+.35*flash,n)
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
  scene.fog.color.lerp(dark,n)
- scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
+ scene.fog.density=(storm*.00090+d*(1-storm)*.00037*(1-.6*n))*Math.sqrt(1-assets.airWeight.value)
  const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
  light(scene,sun,warmth)
@@ -215,6 +217,7 @@ async function start(){
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:tall()*sharp.ratio}),
   bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},release(ratio){held=null;sharp.free(ratio);size()},ratio:()=>sharp.ratio,watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
+ shipAir(ship,assets.airWeight,assets.solar,assets.skyCover)
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')

@@ -1,0 +1,24 @@
+{
+  "id": "I44",
+  "parent": "I43",
+  "track": "integration",
+  "date": "2026-12-29T00:54:16.631373+00:00",
+  "summary": "Blend daylight sea and sky through a height-dependent marine layer and soften distant ship contrast toward the sun",
+  "camera": "Deck",
+  "source": "Snapshots/I44.html",
+  "image": "Frames/I44.jpg",
+  "frame_sha256": "d3ea8835660c833c26f9624e2efeb7d2cc6910980ccd9c4d3a1a59ce91c04483",
+  "experience": "I44",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53400467,
+  "sha256": "fc60caa7db6a9cf5efb9fa87c8021e81642a754f53ff4a751a7f5fc800e0bdd2"
+}

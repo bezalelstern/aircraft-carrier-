@@ -1,3 +1,4 @@
+import {marineAir} from './marine-air.js'
 import {duskGLSL,glitterGLSL} from './dusk.js'
 import {loads,launchHistory} from './impact.js'
 import {sectionUniforms} from './sections.js'
@@ -69,7 +70,8 @@ export function ocean(scene,ship,renderer,params){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
- ${duskGLSL}${panorama}
+ ${duskGLSL}${panorama}${marineAir}
+ uniform float airWeight;
  uniform vec4 newMaps; uniform sampler2D rippleMap,laceMap;
  uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;
@@ -112,6 +114,9 @@ export function ocean(scene,ship,renderer,params){
    longSlope=mix(longSlope,full*(1.-smoothstep(300.+daylight*330.,1120.+daylight*130.,offshore)*(1.-.7*steep)),refine);
   }
   slope=slope*(.87+.52*storm)*slopeFade+longSlope;
+  // Subpixel wave contrast falls away in the marine layer. Retain
+  // steep views of the wake, even when the eye is well above the deck.
+  slope*=1.-.58*airWeight*(1.-steep)*smoothstep(650.,2900.,distanceEye);
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
   vec2 secondary=mat2(.798,.603,-.603,.798)*q;
   slope+=texture2D(wave,secondary/129.+.0019*time).bg*.46*slopeFade*offshoreWeight;
@@ -183,6 +188,21 @@ export function ocean(scene,ship,renderer,params){
    float bank=mix(storm*smoothstep(265.,740.,length(p.xz)),skyCover*smoothstep(470.,1450.,visibility),daylight);
    farFade=max(farFade,.66*bank);
    if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
+  }
+  if(airWeight>0.){
+   float forwardLight=marineForward(-V,solar);
+   float column=marineColumn(cameraPosition.y,p.y);
+   float pathFade=marineOpacity(visibility,column,forwardLight,skyCover);
+   // Merge the finite sea grid with the dome before its far edge.
+   float grazing=(1.-smoothstep(.0,.009,abs(V.y)))*smoothstep(500.,1950.,visibility);
+   float rim=max(grazing,smoothstep(2300.,10400.,visibility));
+   float mergeAir=mix(pathFade,1.,rim);
+   vec3 target=mix(marineTint(forwardLight,skyCover),
+                   marineHorizon(fogTint,forwardLight,skyCover),rim);
+   // At oblique angles both paths cross the same layer. Do not stack
+   // the fair-weather attenuation on top of the original storm haze.
+   farFade=mix(farFade,mergeAir,airWeight);
+   fogTint=mix(fogTint,target,airWeight);
   }
   if(dusk>0. && farFade>.0){
    vec3 haze=eveningAir(fogTint,vec3(-V.x,.0,-V.z),storm,0.);

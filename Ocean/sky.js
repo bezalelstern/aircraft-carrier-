@@ -1,3 +1,4 @@
+import {marineAir} from './marine-air.js'
 import {duskGLSL} from './dusk.js'
 import {assets} from './assets.js'
 import {panorama} from './panorama.js'
@@ -13,7 +14,8 @@ export function sky(scene){
   vertexShader:`varying vec3 ray;
   void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
   fragmentShader:`
-  varying vec3 ray;uniform float time;uniform sampler2D cloud;
+  ${marineAir}
+  varying vec3 ray;uniform float airWeight,time;uniform sampler2D cloud;
   uniform vec4 newMaps; ${duskGLSL}${panorama}${clouds}${bolt}${offshore}
   void main(){
    vec3 d=normalize(ray);
@@ -35,6 +37,24 @@ export function sky(scene){
    col=mix(col,skyPhoto,newMaps.z*mix(.91,.58,skyCover));
    vec3 air=mix(horizonTint(storm),horizonAir(d,horizonTint(storm),storm),newMaps.z);
    col=mix(air,col,smoothstep(.0,mix(.064,mix(.041,.092,storm),newMaps.z),h));
+   if(airWeight>0.){
+    float forwardLight=marineForward(d,solar);
+    vec3 horizon=marineHorizon(air,forwardLight,skyCover);
+    float heightMix=1./(1.+max(0.,cameraPosition.y)/450.);
+    float band=1.-smoothstep(0.,.068+.109*heightMix,h);
+    // The low layer thins with altitude. Keep a single horizon colour
+    // at the tangent and a gradual transition into the cloud texture.
+    float nearRim=1.-smoothstep(0.,.052,h);
+    vec3 skyDay=mix(col,horizon,mix(.36*band,1.,nearRim));
+    float side=1.-abs(dot(d,solar));
+    skyDay*=1.-vec3(.14,.055,.008)*side*smoothstep(.04,.31,h)*(1.-smoothstep(.29,.64,col.r));
+    // Broad warm aureole and smaller white core, with a soft highlight shoulder.
+    float spread=.11*pow(s,14.)+.28*pow(s,96.);
+    skyDay+=vec3(1.,.911,.765)*spread*(1.-skyCover);
+    vec3 peak=max(skyDay-.82,0.);
+    skyDay=min(skyDay,.82)+peak/(1.+peak*5.6);
+    col=mix(col,mix(horizon,skyDay,smoothstep(0.,.009,h)),airWeight);
+   }
    if(dusk>0.){
     vec3 evening=eveningAir(col,d,storm,0.);
     col=mix(col,evening,dusk);
