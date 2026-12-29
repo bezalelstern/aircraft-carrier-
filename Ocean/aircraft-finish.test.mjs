@@ -38,6 +38,9 @@ test('parked glass retains its existing reflections and has a distinct program',
   for (const pane of [parked, active]) {
     const {fragmentShader, uniforms} = compile(pane)
     assert.equal(uniforms.flightSun, aircraftLight.day)
+    assert.equal(uniforms.flightEvening, aircraftLight.evening)
+    assert.match(fragmentShader, /sunsetPane=exterior\*flightEvening/)
+    assert.match(fragmentShader, /mix\(outgoingLight,sunsetCoat,sunsetPane\)/)
     assert.equal(uniforms.flightMoon, aircraftLight.moon)
     assert.match(fragmentShader, /exterior=gl_FrontFacing\?smoothstep/)
     assert.match(fragmentShader, /darkPane=exterior\*flightNight/)

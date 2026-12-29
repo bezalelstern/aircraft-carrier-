@@ -2,15 +2,16 @@ import {Vector4} from 'three'
 
 // The paint and hardware belong to the aircraft. Only the reflected light
 // changes with the clock. The moon vector also carries cloud transmission.
-export const aircraftLight={day:{value:0},night:{value:0},moon:{value:new Vector4(0,1,0,0)}}
+export const aircraftLight={evening:{value:0},day:{value:0},night:{value:0},moon:{value:new Vector4(0,1,0,0)}}
 
 function aircraft(shader,glass=false){
  shader.uniforms.flightNight=aircraftLight.night
  shader.fragmentShader='#define FORD_AIRCRAFT\nuniform float flightNight;\n'+shader.fragmentShader
  if(glass){
+  shader.uniforms.flightEvening=aircraftLight.evening
   shader.uniforms.flightSun=aircraftLight.day
   shader.uniforms.flightMoon=aircraftLight.moon
-  shader.fragmentShader='#define FORD_CANOPY\nuniform float flightSun; uniform vec4 flightMoon;\n'+shader.fragmentShader
+  shader.fragmentShader='#define FORD_CANOPY\nuniform float flightSun,flightEvening; uniform vec4 flightMoon;\n'+shader.fragmentShader
  }
 }
 
@@ -27,7 +28,8 @@ export function glazing(material){
     float exterior=gl_FrontFacing?smoothstep(1.25,2.65,length(vViewPosition)):0.;
     float outerPane=exterior*flightSun;
     float darkPane=exterior*flightNight;
-    roughnessFactor=mix(roughnessFactor,.068,outerPane+darkPane);`)
+    float sunsetPane=exterior*flightEvening;
+    roughnessFactor=mix(roughnessFactor,.068,outerPane+darkPane+sunsetPane);`)
    .replace('#include <opaque_fragment>',`
     vec3 paneEye=normalize(vViewPosition);
     float paneEdge=pow(1.-clamp(dot(paneEye,normal),0.,1.),4.);
@@ -39,6 +41,16 @@ export function glazing(material){
     float opacityDay=clamp(.19+.11*above+.52*paneEdge+max3(highlight),.19,.91);
     diffuseColor.a=mix(diffuseColor.a,opacityDay,outerPane);
     outgoingLight=mix(outgoingLight,coating,outerPane);
+    if(sunsetPane>0.){
+     // The evening environment already contains the warm solar aureole.
+     // Use its direction and the shadowed specular term, not a painted stripe.
+     vec3 glassTint=mix(vec3(.38,.47,.54),vec3(.83,.90,.98),above);
+     vec3 sunsetCoat=radiance*glassTint*(.44+.58*paneEdge);
+     sunsetCoat+=min(1.78*highlight,vec3(2.4));
+     float opacityEvening=clamp(.16+.07*above+.44*paneEdge+.24*max3(sunsetCoat),.16,.81);
+     diffuseColor.a=mix(diffuseColor.a,opacityEvening,sunsetPane);
+     outgoingLight=mix(outgoingLight,sunsetCoat,sunsetPane);
+    }
     if(darkPane>0.){
      // The real directional specular term carries the aircraft shadow.
      // Broaden the lunar glint on the curved pane without lighting the HUD.

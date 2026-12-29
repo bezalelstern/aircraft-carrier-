@@ -195,8 +195,10 @@ function update(t,dt,elapsed,jump=false){
  aircraftLight.night.value=n
  aircraftLight.moon.value.set(clock.direction.x,clock.direction.y,clock.direction.z,moon)
  // Even in diffuse light the wheels still shield the deck beneath them.
- contactLight.value=.52+.48*clearDay+.27*n
  const sunClear=sunset ? evening*(1-veil) : 0
+ assets.eveningStrength.value=sunClear
+ aircraftLight.evening.value=sunClear
+ contactLight.value=.52+.48*clearDay+.27*n+.36*sunClear
  const transmission=sunset ? sunThroughCloud(clock.direction,t,style===3) : 1
  assets.solarThrough.value=1-sunClear*(1-transmission)
  const rim=sunClear*(style===2 ? .82 : .57)

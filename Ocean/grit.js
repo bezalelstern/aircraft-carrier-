@@ -133,7 +133,7 @@ export function deckGrit(root,renderer,shared){
  deckTraffic(map,rows,name=>root.getObjectByName(name).position,Object.values(placement.layouts.B))
  const traffic=texture(map,W,D,true)
  traffic.wrapS=traffic.wrapT=T.ClampToEdgeWrapping
- const uniforms={gritMap:{value:stone},gritHoles:{value:traffic},gritOn:{value:1},gritNoise:shared.detail,
+ const uniforms={gritMap:{value:stone},gritHoles:{value:traffic},gritOn:{value:1},gritNoise:shared.detail,gritEvening:shared.eveningStrength,
   gritOrigin:{value:new T.Vector2(root.position.x,root.position.z)}}
  const seen=new Set()
  root.traverse(o=>{
@@ -153,7 +153,7 @@ function edit(shader,uniforms){
   varying float gritHalf;`).replace('#include <project_vertex>',`#include <project_vertex>
   gritHalf=-mvPosition.z/projectionMatrix[1][1];`)
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
-  varying float gritHalf;uniform float gritOn,gritKind;uniform vec2 gritOrigin;uniform sampler2D gritMap,gritHoles,gritNoise;
+  varying float gritHalf;uniform float gritOn,gritKind,gritEvening;uniform vec2 gritOrigin;uniform sampler2D gritMap,gritHoles,gritNoise;
   float gritHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`)
  .replace('#include <map_fragment>',`#include <map_fragment>
   float gritFinish=0.,gritMetal=0.,gritNear=0.,gritSmooth=0.,gritFlat=0.;vec2 gritSlope=vec2(0.);
@@ -183,7 +183,11 @@ function edit(shader,uniforms){
     coat=mix(coat,.92,rail)*(1.-useMask*mix(.46,.20,paint));
     diffuseColor.rgb*=mix(1.,coat,deckSurface);
     gritFinish=deckSurface*(.025-.105*paint-.19*rail-.095*useMask+.08*(broad-.5));
-    gritMetal=deckSurface*rail*.42;
+    // Low sun picks up burnished rails and traffic on the non-skid.
+    // Reuse the landing and taxi maps so the sheen follows the tyre marks.
+    float grazing=gritEvening*deckSurface;
+    gritFinish-=grazing*(.028+.095*rail+.056*paint+.098*useMask);
+    gritMetal=deckSurface*rail*(.42+.15*grazing);
    }
    // Reads name their own gradients, as they stand inside a condition.
    if(gritNear>0.){
