@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {details} from './details.js'
-import {moon} from './sunclock.js'
-import {moonSampler} from './moonlight.js'
+import {moon,evening} from './sunclock.js'
+import {moonSampler,cloudSampler} from './moonlight.js'
 
 const through=moonSampler(details())
 test('shared lunar light matches the I45 shader on an open and an obscured moon',()=>{
@@ -22,5 +22,22 @@ test('cloud attenuation is continuous across wrapping texture boundaries and wea
    assert.ok(Math.abs(value-through(moon,t+.001,i/100))<.003)
    prior=value
   }
+ }
+})
+
+test('evening light tracks cloud motion and restores the same shadow on seek',()=>{
+ const {solar}=cloudSampler(details())
+ const low=evening.clone().setY(evening.y-.046).normalize()
+ for(const [ray,after] of [[evening,false],[low,true]]){
+  const initial=solar(ray,4,after)
+  let min=1,max=0
+  for(let t=0;t<=360;t++){
+   const v=solar(ray,t,after)
+   assert.ok(v>=.2199 && v<=1)
+   min=Math.min(min,v);max=Math.max(max,v)
+   assert.ok(Math.abs(v-solar(ray,t+.001,after))<.002)
+  }
+  assert.ok(max-min>.2)
+  assert.equal(solar(ray,4,after),initial)
  }
 })

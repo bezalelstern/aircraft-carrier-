@@ -17,6 +17,33 @@ export function sky(scene){
   ${marineAir}
   varying vec3 ray;uniform float airWeight,time;uniform sampler2D cloud;
   uniform vec4 newMaps; ${duskGLSL}${panorama}${clouds}${bolt}${offshore}
+  // Height-projected cloud field. Sample the light path near the surface
+  // and deeper into the bank to separate lit edges from the shaded core.
+  vec4 eveningCloud(vec3 d,float h,float alignment){
+   bool after=sunsetStyle==3.;
+   vec2 uv=d.xz/(h+.104)*vec2(.166,.211)+time*vec2(.00064,-.00032)+vec2(after?.26:.91,.51);
+   float f=cloudField(cloud,uv,0.);
+   float mask=after?smoothstep(.014,.064,h+.092*(f-.51)):smoothstep(.495,.665,f)*smoothstep(.018,.074,h);
+   vec2 stepUV=solar.xz*vec2(.018,.023);
+   float front=cloudField(cloud,uv+stepUV,0.);
+   float deep=textureLod(cloud,uv+stepUV*3.7,1.).b;
+   float relief=clamp(.46+3.7*(f-front)+.76*(.51-deep),0.,1.);
+   float edge=4.*mask*(1.-mask);
+   float sunward=pow(alignment,7.);
+   float scatter=exp(-h*3.6)*sunward;
+   vec3 base=mix(vec3(.042,.069,.106),vec3(.25,.31,.385),relief);
+   base*=1.-.46*smoothstep(.54,.79,f);
+   if(after){
+    // Broad masses dominate the overcast ceiling. Preserve fine relief
+    // at the open edge without stippling the entire sky.
+    float mass=textureLod(cloud,uv*.76+.028,1.).b;
+    vec3 ceiling=mix(vec3(.023,.041,.069),vec3(.146,.191,.242),1.-smoothstep(.32,.72,mass));
+    base=mix(ceiling,.59*base,.42+.38*edge);
+   }
+   vec3 light=vec3(1.,.59,.229)*scatter;
+   vec3 bank=base+light*(.59*edge+.54*relief*relief)*(after?.45:1.);
+   return vec4(bank,mask);
+  }
   void main(){
    vec3 d=normalize(ray);
    float h=max(0.,d.y);
@@ -68,30 +95,25 @@ export function sky(scene){
     col=mix(col,evening,dusk);
     float a=length(d-solar);
     float glow=dusk*sunVisible(storm);
-    // A few flat clouds: gold where the low sun reaches them, mauve in shade.
     float veil=0.;
-    vec2 at=d.xz/(h+.085)*vec2(.115,.16)+time*vec2(.00022,.0001);
-    float body=layer(at);
-    float low=smoothstep(.022,.085,h)*(1.-smoothstep(.34,.62,h));
-    veil=smoothstep(.535,.66,body)*low;
-    if(sunsetStyle==3.){
-     // Wind-driven ceiling above a narrow opening on the sunward horizon.
-     float slit=smoothstep(.012,.052,h+.078*(body-.52));
-     vec3 bank=overcast(d)*vec3(.48,.61,.73);
-     bank*=.54+.89*smoothstep(.40,.65,body);
-     col=mix(col,max(bank,vec3(.012,.025,.046)),slit*glow);
-     veil=slit;
-    }else if(veil>0.){
-     float edge=clamp((body-layer(at+normalize(solar.xz)*.028))*7.+.42,0.,1.);
-     float toward=pow(.5+.5*dot(normalize(d.xz),normalize(solar.xz)),3.);
-     vec3 shade=mix(vec3(.085,.075,.150),vec3(.235,.095,.105),toward);
-     vec3 lit=mix(vec3(.50,.22,.26),vec3(1.08,.46,.15),toward);
-     if(sunsetStyle>0.){
-      shade=mix(vec3(.087,.124,.174),vec3(.19,.165,.135),toward);
-      lit=mix(vec3(.34,.395,.44),vec3(1.03,.61,.235),toward);
+    if(sunsetStyle>0.){
+     vec4 bank=eveningCloud(d,h,s);
+     veil=bank.a;
+     col=mix(col,bank.rgb,glow*veil);
+    }else{
+     // Preserve the original sunset.
+     vec2 at=d.xz/(h+.085)*vec2(.115,.16)+time*vec2(.00022,.0001);
+     float body=layer(at);
+     float low=smoothstep(.022,.085,h)*(1.-smoothstep(.34,.62,h));
+     veil=smoothstep(.535,.66,body)*low;
+     if(veil>0.){
+      float edge=clamp((body-layer(at+normalize(solar.xz)*.028))*7.+.42,0.,1.);
+      float toward=pow(.5+.5*dot(normalize(d.xz),normalize(solar.xz)),3.);
+      vec3 shade=mix(vec3(.085,.075,.150),vec3(.235,.095,.105),toward);
+      vec3 lit=mix(vec3(.50,.22,.26),vec3(1.08,.46,.15),toward);
+      vec3 tone=mix(shade,lit,edge*edge*(1.-.55*smoothstep(.62,.78,body)));
+      col=mix(col,tone,veil*.86*glow);
      }
-     vec3 tone=mix(shade,lit,edge*edge*(1.-.55*smoothstep(.62,.78,body)));
-     col=mix(col,tone,veil*.86*glow);
     }
     // The low sun is a soft gold disc, redder at its lower edge.
     float radius=.0074,disc=1.-smoothstep(radius*.93,radius*1.07,a);
@@ -100,10 +122,15 @@ export function sky(scene){
     vec3 glare=vec3(1.,.40,.085)*(.34*exp(-a*7.)+.62*exp(-a*26.)+.55*exp(-a*110.));
     if(sunsetStyle>0.){
      glare*=vec3(.94,1.39,1.75);
-     if(sunsetStyle==2.)glare+=vec3(.41,.20,.024)*exp(-a*3.7);
+     if(sunsetStyle==2.)glare+=vec3(.27,.146,.022)*exp(-a*4.8);
      if(sunsetStyle==3.)glare*=.42;
     }
-    col+=glow*(1.-.6*veil)*(glare+face*disc);
+    if(sunsetStyle>0.){
+     col+=glow*((1.-.81*veil)*glare+(1.-.96*veil)*face*disc);
+     // A soft shoulder retains colour beside the sun, even through haze.
+     vec3 hot=max(col-.68,0.);
+     col=min(col,.68)+hot/(1.+hot*3.1);
+    }else col+=glow*(1.-.6*veil)*(glare+face*disc);
    }
    if(night>0.){
     float weather=cover(storm);
