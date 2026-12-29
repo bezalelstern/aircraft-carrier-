@@ -1,7 +1,7 @@
 import * as T from 'three'
 
-// One scalar for both moving and instanced contact patches. Leave the original
-// coverage intact for dusk, night and storm, including the fade during liftoff.
+// Contact strength for moving and instanced patches. Material opacity
+// still controls the fade as each tire leaves the deck.
 export const contactLight={value:0}
 export function contactMaterial(material,tractor=false){
  material.onBeforeCompile=shader=>{

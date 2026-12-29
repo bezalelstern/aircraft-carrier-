@@ -1,0 +1,24 @@
+{
+  "id": "I46",
+  "parent": "I45",
+  "track": "integration",
+  "date": "2026-12-29T10:25:23.732781+00:00",
+  "summary": "Carry deck wear and aircraft finishes across all hours. Reflect floodlights on canopies, track cloud cover in moonlight and make lens rain opt-in.",
+  "camera": "Aircraft",
+  "source": "Snapshots/I46.html",
+  "image": "Frames/I46.jpg",
+  "frame_sha256": "81cf9ab43f1ff6a71ae55e010934610dfa09fbe07399a733c7f4742ccbcc22e4",
+  "experience": "I46",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53406723,
+  "sha256": "e415d48aefcde508bb8819416f2f2e245da6b88741d23fe629224917b3178a86"
+}

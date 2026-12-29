@@ -83,7 +83,20 @@ export function viewPanel(app) {
   }
   $('pilot').onclick = () => choose('pilot')
   $('quality').value = app.quality
-  $('quality').onchange = (e) => (app.quality = e.target.value)
+  const rain = $('lensRain')
+  // The mobile tier skips the full-screen lens pass.
+  const syncLens = () => {
+    rain.disabled = app.quality === 'mobile'
+    rain.title = rain.disabled ? 'Select High or Cinema to enable rain on the lens' : ''
+    app.lensRain = rain.value === 'on'
+  }
+  rain.value = 'off'
+  rain.onchange = syncLens
+  $('quality').onchange = (e) => {
+    app.quality = e.target.value
+    syncLens()
+  }
+  syncLens()
   $('photo').onclick = $('still').onclick = () => (app.capture = true)
   let saved
   $('saveLens').onclick = () => {

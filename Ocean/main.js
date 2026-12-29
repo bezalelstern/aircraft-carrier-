@@ -13,6 +13,8 @@ import {wing} from './wing.js'
 import {daylightCover,daySun,dayFill} from './daylight-profile.js'
 import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
+import {moonSampler} from './moonlight.js'
+import {aircraftLight} from './aircraft-finish.js'
 import {sunclock} from './sunclock.js'
 import {contactLight,deckDetail} from './deck-shadow.js'
 import {suncast} from './suncast.js'
@@ -135,6 +137,7 @@ function frame(ms){
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
+const moonThroughCloud=moonSampler(sea.uniforms.detail.value)
 let shadows,extension,flight,parts,fittings=[]
 const grade=quality({params,store,info:()=>({fps:params.has('qa')?0:fps,triangles:tally}),apply(kind,name,user){
  if(kind==='models'){for(const f of [fleet,squad])f?.detail(models[name].near);return}
@@ -161,12 +164,19 @@ function update(t,dt,elapsed,jump=false){
  const cover=daylightCover(storm)
  assets.skyCover.value=T.MathUtils.lerp(cover,storm,d)
  assets.airWeight.value=(1-d)*(1-T.MathUtils.smoothstep(cover,.22,.80))
- contactLight.value=(1-d)*(1-T.MathUtils.smoothstep(cover,.16,.90))
+ const clearDay=(1-d)*(1-T.MathUtils.smoothstep(cover,.16,.90))
+ const moon=n>0?moonThroughCloud(clock.direction,t,storm):0
+ sea.uniforms.moonStrength.value=moon
+ aircraftLight.day.value=clearDay
+ aircraftLight.night.value=n
+ aircraftLight.moon.value.set(clock.direction.x,clock.direction.y,clock.direction.z,moon)
+ // Even in diffuse light the wheels still shield the deck beneath them.
+ contactLight.value=.52+.48*clearDay+.27*n
  relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
  sun.intensity=T.MathUtils.lerp(daySun(cover),4.9*(1-veil)+.45*veil,d)+1.5*flash
  scene.environmentIntensity=T.MathUtils.lerp(dayFill(cover),1.95-.2*veil,d)+.35*flash
  sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(cover,veil,d)).lerp(moonlight,n)
- sun.intensity=T.MathUtils.lerp(sun.intensity,.75-.55*veil+1.5*flash,n)
+ sun.intensity=T.MathUtils.lerp(sun.intensity,.20+.55*moon+1.5*flash,n)
  scene.environmentIntensity=T.MathUtils.lerp(scene.environmentIntensity,2.2+.35*flash,n)
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
  scene.fog.color.lerp(dark,n)
@@ -174,6 +184,7 @@ function update(t,dt,elapsed,jump=false){
  const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
  light(scene,sun,warmth)
+ sun.shadow.radius*=1+.54*n*(1-moon)
  for(const type of AIRCRAFT){const {parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
  lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,landing:lamps.landing(),dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}

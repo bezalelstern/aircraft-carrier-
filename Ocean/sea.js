@@ -36,7 +36,7 @@ export function ocean(scene,ship,renderer,params){
  const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
  const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
  const impacts=loads(),past=launchHistory()
- const uniforms={kelvinMap:{value:kelvin()},launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const uniforms={moonStrength:{value:0},kelvinMap:{value:kelvin()},launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
  uniforms.froth={value:fft.tex}
  Object.assign(uniforms,{castMap:{value:null},castMatrix:{value:new T.Matrix4()},castOn:{value:0},castSpread:{value:new T.Vector2(.0052,.0038)},castBias:{value:.0008}})
@@ -71,7 +71,7 @@ export function ocean(scene,ship,renderer,params){
  }`
  const fragmentShader=`
  ${duskGLSL}${panorama}${marineAir}
- uniform float airWeight;
+ uniform float airWeight,moonStrength;
  uniform vec4 newMaps; uniform sampler2D rippleMap,laceMap;
  uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;
@@ -217,13 +217,8 @@ export function ocean(scene,ship,renderer,params){
    // Keep the path broken across individual wave faces. Use the
    // cloud above the moon, even if the camera looks away from it.
    float toMoon=clamp(dot(R,solar),0.,1.);
-   float lunar=1.-smoothstep(.13,.87,storm);
-   if(lunar>0. && toMoon>.68){
-    float field=cloudField(detail,nightUV(solar,time),0.);
-    lunar*=1.-.92*cloudOpacity(field,storm);
-   }
    float glints=.55*pow(toMoon,550.)+.046*pow(toMoon,65.);
-   vec3 late=moonlit(col)+vec3(.55,.71,1.)*glints*lunar*(1.-shadeRaw);
+   vec3 late=moonlit(col)+vec3(.55,.71,1.)*glints*moonStrength*(1.-shadeRaw);
    // Lamps of the ship, drawn out into streaks by the waves.
    vec3 lamps=vec3(0.);
    vec2 base=mirror.xy/mirror.w+vec2(N.x*.05,0.);

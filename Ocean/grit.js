@@ -1,6 +1,5 @@
-// Flight deck finish. Coarse traffic wear is visible at altitude in daylight.
+// Flight deck finish. Coarse traffic wear is visible at altitude in every light.
 // S52 grains and individual scuffs still resolve only at close range.
-import {contactLight} from './deck-shadow.js'
 import placement from './placement.json' with {type:'json'}
 import * as T from 'three'
 // Half the height of the picture, in metres, where the ground is. A person's view of the
@@ -135,7 +134,7 @@ export function deckGrit(root,renderer,shared){
  const traffic=texture(map,W,D,true)
  traffic.wrapS=traffic.wrapT=T.ClampToEdgeWrapping
  const uniforms={gritMap:{value:stone},gritHoles:{value:traffic},gritOn:{value:1},gritNoise:shared.detail,
-  gritLight:contactLight,gritOrigin:{value:new T.Vector2(root.position.x,root.position.z)}}
+  gritOrigin:{value:new T.Vector2(root.position.x,root.position.z)}}
  const seen=new Set()
  root.traverse(o=>{
   for(const m of o.isMesh?[o.material].flat():[]){
@@ -154,7 +153,7 @@ function edit(shader,uniforms){
   varying float gritHalf;`).replace('#include <project_vertex>',`#include <project_vertex>
   gritHalf=-mvPosition.z/projectionMatrix[1][1];`)
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
-  varying float gritHalf;uniform float gritOn,gritKind,gritLight;uniform vec2 gritOrigin;uniform sampler2D gritMap,gritHoles,gritNoise;
+  varying float gritHalf;uniform float gritOn,gritKind;uniform vec2 gritOrigin;uniform sampler2D gritMap,gritHoles,gritNoise;
   float gritHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`)
  .replace('#include <map_fragment>',`#include <map_fragment>
   float gritFinish=0.,gritMetal=0.,gritNear=0.,gritSmooth=0.,gritFlat=0.;vec2 gritSlope=vec2(0.);
@@ -165,8 +164,8 @@ function edit(shader,uniforms){
    // aboard is relative to the sea's ship group. Correct for the model's
    // translation when addressing the baked map, also for the scuff rings.
    vec2 cellAt=(g-gritOrigin-vec2(${X0.toFixed(1)},${Z0.toFixed(1)}))/${CELL.toFixed(1)};
-   float sunDeck=gritLight*smoothstep(19.7,19.97,aboard.y)*smoothstep(.85,.97,abs(gn.y));
-   if(sunDeck>0.){
+   float deckSurface=smoothstep(19.7,19.97,aboard.y)*smoothstep(.85,.97,abs(gn.y));
+   if(deckSurface>0.){
     vec2 grid=vec2(${W}.0,${D}.0);
     float tracks=textureGrad(gritHoles,cellAt/grid,gx/(grid*${CELL.toFixed(1)}),gy/(grid*${CELL.toFixed(1)})).a;
     // Broad mottling from wet.js survives the close grain fade. Resolve
@@ -182,9 +181,9 @@ function edit(shader,uniforms){
     float rail=step(1.5,gritKind);
     float coat=mix(.72+.38*(broad-.5),.98,paint);
     coat=mix(coat,.92,rail)*(1.-useMask*mix(.46,.20,paint));
-    diffuseColor.rgb*=mix(1.,coat,sunDeck);
-    gritFinish=sunDeck*(.025-.105*paint-.19*rail-.095*useMask+.08*(broad-.5));
-    gritMetal=sunDeck*rail*.42;
+    diffuseColor.rgb*=mix(1.,coat,deckSurface);
+    gritFinish=deckSurface*(.025-.105*paint-.19*rail-.095*useMask+.08*(broad-.5));
+    gritMetal=deckSurface*rail*.42;
    }
    // Reads name their own gradients, as they stand inside a condition.
    if(gritNear>0.){
@@ -256,7 +255,7 @@ function edit(shader,uniforms){
      gritFlat=.25*(1.-gone);gritSmooth=oil*.12-gone*.04;
     }
     diffuseColor.rgb=mix(diffuseColor.rgb,max(bed,0.),gritNear);
-    gritSlope=(1.+.22*sunDeck)*((fine.rg-.5)*1.55+(coarse.rg-.5)*turn*.9)*(gritKind>.5&&gritKind<1.5?.6:1.)*(1.-.45*gritFlat)*(1.-.5*oil);
+    gritSlope=(1.+.22*deckSurface)*((fine.rg-.5)*1.55+(coarse.rg-.5)*turn*.9)*(gritKind>.5&&gritKind<1.5?.6:1.)*(1.-.45*gritFlat)*(1.-.5*oil);
     #undef GRIT
    }
   }`)

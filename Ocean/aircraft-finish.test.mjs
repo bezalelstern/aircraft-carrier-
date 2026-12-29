@@ -1,21 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {MeshStandardMaterial, ShaderLib} from 'three'
-import {fighterPaint, glazing, hardware} from './aircraft-finish.js'
-import {contactLight} from './deck-shadow.js'
+import {aircraftLight, fighterPaint, glazing, hardware} from './aircraft-finish.js'
 import {dim} from './hollow.js'
 
 function compile(material) {
   const {vertexShader, fragmentShader} = ShaderLib.standard
   const shader = {vertexShader, fragmentShader, uniforms: {}}
   material.onBeforeCompile(shader)
-  assert.deepEqual(Object.keys(shader.uniforms), ['flightSun'])
-  assert.equal(shader.uniforms.flightSun, contactLight)
+  assert.equal(shader.uniforms.flightNight, aircraftLight.night)
+  assert.match(shader.fragmentShader, /#define FORD_AIRCRAFT/)
   assert.equal(shader.fragmentShader.match(/#include <opaque_fragment>/g)?.length, 1)
   return shader
 }
 
-test('I35 inlet shading composes with the daylight finish once per shared material', () => {
+test('I35 inlet shading composes with the all-hour finish once per shared material', () => {
   const skin = new MeshStandardMaterial()
   skin.onBeforeCompile = fighterPaint
   dim(skin)
@@ -24,7 +23,8 @@ test('I35 inlet shading composes with the daylight finish once per shared materi
   assert.match(vertexShader, /airframePoint=position/)
   assert.match(fragmentShader, /dot\(vModex,/)
   assert.equal(fragmentShader.match(/float open=1\.-vHollow/g)?.length, 1)
-  assert.match(fragmentShader, /float paintWeight=flightSun/)
+  assert.match(fragmentShader, /float paintWeight=paintBand/)
+  assert.doesNotMatch(fragmentShader, /flightSun|contactLight/)
   assert.match(fragmentShader, /normal-nonPerturbedNormal/)
 })
 
@@ -36,8 +36,12 @@ test('parked glass retains its existing reflections and has a distinct program',
   glazing(active)
   assert.notEqual(parked.customProgramCacheKey(), active.customProgramCacheKey())
   for (const pane of [parked, active]) {
-    const {fragmentShader} = compile(pane)
-    assert.match(fragmentShader, /gl_FrontFacing\?flightSun/)
+    const {fragmentShader, uniforms} = compile(pane)
+    assert.equal(uniforms.flightSun, aircraftLight.day)
+    assert.equal(uniforms.flightMoon, aircraftLight.moon)
+    assert.match(fragmentShader, /exterior=gl_FrontFacing\?smoothstep/)
+    assert.match(fragmentShader, /darkPane=exterior\*flightNight/)
+    assert.match(fragmentShader, /mix\(outgoingLight,nightCoat,darkPane\)/)
     assert.match(fragmentShader, /length\(vViewPosition\)/)
     assert.match(fragmentShader, /mix\(outgoingLight,coating,outerPane\)/)
   }
