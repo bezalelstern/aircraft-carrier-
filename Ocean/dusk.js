@@ -2,7 +2,7 @@
 // 0.599853515625 - (-147/360), wrapped to one turn.
 export const duskGLSL=`
  uniform sampler2D sunsetMap;
- uniform float dusk,night,sunsetStyle;
+ uniform float dusk,night,sunsetStyle,solarThrough;
  uniform vec3 solar;
  // At night solar is the moon.
  vec3 nightHorizon(float k){return mix(vec3(.010,.019,.038),vec3(.011,.015,.022),k);}
@@ -120,7 +120,7 @@ export const glitterGLSL=`
   glitter=2.6*(1.-exp(-glitter/2.6))*smoothstep(.2,.85,forward);
   if(sunsetStyle>0.){
    vec3 gold=sunsetStyle==2.?vec3(1.,.54,.155):vec3(1.,.67,.28);
-   return body+lit*gold*(glitter+.016*pow(forward,12.));
+   return body+lit*solarThrough*gold*(glitter+.016*pow(forward,12.));
   }
   body+=lit*(vec3(1.,.40,.095)*glitter+vec3(1.,.30,.05)*.030*pow(forward,9.));
   return body;
