@@ -18,7 +18,7 @@ Medium quality, 960 x 540, all passes. "Before" is main at f8be05c (I44), "after
 
 ## What was done
 
-- **Shadows** (`Ocean/still.js`, `suncast.js`, `floods.js`). The parts of the ship that stand still are drawn once into a kept map. Each redraw copies it and adds what moves. A part that starts to move leaves the kept map. The shadows still follow every picture. Compared at ten views by day, at sunset and at night: up to 0.11% of the pixels differ by more than 16 of 255, all in thin shadow edges.
+- **Shadows** (`Ocean/still.js`, `suncast.js`, `floods.js`). The parts of the ship that stand still are drawn once into a kept map. Each redraw copies it and adds what moves. A part that starts to move leaves the kept map. The shadows still follow every picture. Compared picture by picture with I44, wide and close to the F/A-18F, MH-60, E-2D and the hull, by day, at sunset and at night: at most 0.25% of the pixels differ by more than 16 of 255, mostly thin shadow edges. By eye the pictures are the same.
 - **Paint** (`Ocean/carrier.js`, `jets.js`). Eight pictures of almost one color are used smaller. The rigged F/A-18F wears the paint of the parked ones, which differs from its own by 1.9 to 2.8 of 255 (root mean square).
 - **Flights** (`livedeck.js`, `apps/deck/worker.js`). The next flight is solved in the worker. A landing took 200 to 300 ms in the page here, 16 times in the recorded day.
 - **Resolution** (`Ocean/sharpness.js`). A phone that holds the page at 30 pictures a second is recognized and gets its sharp picture back. A ratio that was too slow is tried again after a while.
@@ -36,7 +36,7 @@ Medium quality, 960 x 540, all passes. "Before" is main at f8be05c (I44), "after
 | 6 | Simplified ship for distant cameras | Ocean | Fewer triangles | Large |
 | 7 | Several files with lazy loading where a server exists | Build | Faster start. The single offline file stays | Medium |
 
-Looked at and left alone: the work in JavaScript for one step of the living deck is 0.4 ms (median) here, so fewer allocations there would gain little.
+Looked at and left alone: the work in JavaScript for one step of the living deck is 0.4 ms (median) here, so fewer allocations there would gain little. Taking a parked tractor out of its batch takes 1 to 10 ms, once for each tractor.
 
 ## Measured on I02
 
