@@ -1,11 +1,13 @@
 // Outlines of everything that stands on the flight deck, as rectangles in ship
 // coordinates: x forward, z starboard, heading 0 is the bow. Pure numbers, no renderer.
 // [from, to, half width], metres along the aircraft from its origin.
+// The F/A-18F with everything that it can carry, see Ocean/stores.js. Half its span is 6.53 m bare.
 const FUSELAGE = [
   [-7, -5, 3.7],
   [-5, -3, 2],
-  [2, 3, 3.9],
-  [3, 6, 1.8],
+  [2, 3, 4.5], // the noses of the AIM-9X
+  [3, 4, 3.9], // the noses of the AIM-120 and the fuel tanks
+  [4, 6, 1.8],
 ]
 const NOSE = [
   [6, 7, 0.95],
@@ -37,8 +39,8 @@ export const SHAPES = {
     high: [...FUSELAGE, [-3, 2, 4.85], ...NOSE],
   },
   F18F_spread: {
-    low: [...FUSELAGE, [-3, 2, 6.6]],
-    high: [...FUSELAGE, [-3, 2, 6.6], ...NOSE],
+    low: [...FUSELAGE, [-3, 2, 6.75]],
+    high: [...FUSELAGE, [-3, 2, 6.75], ...NOSE],
   },
   E2D_folded: {
     low: [

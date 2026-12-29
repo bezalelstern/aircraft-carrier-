@@ -7,6 +7,8 @@ import placement from './placement.json' with {type:'json'}
 import numbers from './numbers.json' with {type:'json'}
 import {lamps} from './lamps.js'
 import {tire,shades,SINK} from './tires.js'
+import {twin} from './twin.js'
+import {hollow,dim} from './hollow.js'
 // Parked aircraft. Far ones share one light mesh, near ones a detailed one.
 // The choice follows pixels per metre on screen, with a gap against flicker.
 const GAP=27/32,STRIP=32/1024,D=Math.PI/180
@@ -68,6 +70,8 @@ export async function jets(anisotropy){
    else if(key==='light')numbered(m,atlas,STRIP);else if(/Paint/.test(m.name))numbered(m,atlas,0)
    for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy
   }
+  twin(o.geometry,o.matrixWorld)
+  if(!m.transparent&&hollow(o.geometry,o.matrixWorld,1.3))dim(m)
   const mesh=new T.InstancedMesh(o.geometry.clone(),m,34)
   mesh.geometry.setAttribute('modex',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2))
   mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
@@ -84,6 +88,7 @@ export async function jets(anisotropy){
  for(const mesh of [nearCrew,farCrew]){mesh.layers.set(DECK);group.add(mesh)}
  const feet=shades(37*4);group.add(feet)
  let sharpest=32 // pixels per metre
+ let loaded=null // draws the weapons of the parked aircraft, see stores.js
  let list=[],all=[],over=new Map(),stale=true
  const eye=new T.Vector3(),M=new T.Matrix4()
  function fill(meshes,rows){
@@ -154,11 +159,12 @@ export async function jets(anisotropy){
   nearCrew.instanceMatrix.needsUpdate=farCrew.instanceMatrix.needsUpdate=true
   const parked=list.filter(r=>!r.spread)
   fill(sets.medium,parked.filter(r=>r.near));fill(sets.light,parked.filter(r=>!r.near))
+  loaded?.(list)
  }
  // Paint numbers on the rigged model. Returns a function that sets the number.
  function badge(material){
   const one={value:new T.Vector2()};numbered(material,atlas,0,one);material.needsUpdate=true
   return modex=>one.value.set(...cell(Math.max(0,numbers.numbers.indexOf(modex))))
  }
- return {group,show,live,update,detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ return {group,show,live,update,onload(f){loaded=f;stale=true},detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

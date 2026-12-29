@@ -1,0 +1,24 @@
+{
+  "id": "I35",
+  "parent": "I36",
+  "track": "integration",
+  "date": "2026-12-28T20:42:25.243002+00:00",
+  "summary": "Weapons, fuel tanks, weapons carts and holdback bar; loads follow the flight plan",
+  "camera": "Cart with two GBU-38 under the wing of 217",
+  "source": "Snapshots/I35.html",
+  "image": "Frames/I35.jpg",
+  "frame_sha256": "d300096356887842453a671ad03058eeeefdf9ac11499a022edd0823eb069732",
+  "experience": "I35",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 52580111,
+  "sha256": "542be196b07f771bff5e84e43ad0af0af2c80ae04110db3d0a8d6a2c50132858"
+}

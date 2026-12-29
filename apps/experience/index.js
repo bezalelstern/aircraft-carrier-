@@ -11,6 +11,7 @@ import { createAudio } from './audio.js'
 import { createMachinery } from './machinery.js'
 import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
+import { createArms } from './arms.js'
 import { box, createObstacles, measure, overlap } from './obstacles.js'
 import { createTow } from './tow.js'
 import { createAirwing } from './airwing.js'
@@ -34,6 +35,7 @@ import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
 import { filmPanel } from './panels/film.js'
 import { livePanel } from './panels/live.js'
+import { arrival } from '../film/arrival.mjs'
 import { benchPanel } from './bench/panel.js'
 
 const V = (...args) => new THREE.Vector3(...args)
@@ -59,6 +61,7 @@ registerExperience(async (api) => {
     play,
     fleet,
     squad,
+    weapons,
     lights,
     gear,
     env,
@@ -76,6 +79,17 @@ registerExperience(async (api) => {
     },
     audio = createAudio($('audio')),
     airwing = await createAirwing({ model, squad, glow: jet.glow, beam: jet.beam })
+  // The weapons under the wings follow the number of the aircraft that a rigged one stands for.
+  // The copies for the living deck take the parts over from this first one.
+  const armed = (craft) => {
+    const load = weapons.hang(craft.root, '202'),
+      number = craft.number
+    craft.number = (modex) => { number(modex); load.set(modex) }
+    return craft
+  }
+  armed(jet)
+  const { double } = jet
+  jet.double = () => armed(double())
   const onDeck = createGround(model)
   const front = cockpit(jet.root)
   const inFrontSeat = () => jet.root.visible && !!flight.mode() && !flight.guest() &&
@@ -107,6 +121,12 @@ registerExperience(async (api) => {
     env,
     supported: onDeck,
   })
+
+  // The holdback bars lie where the nose gear of an F/A-18F stops.
+  weapons.rig([1, 2, 3, 4].map((n) => {
+    const { p, a } = flight.catapults[n]
+    return { x: p.x + Math.cos(a) * 5.71, z: p.z - Math.sin(a) * 5.71, a }
+  }))
 
   // arrange() raises deflector 2 for flight operations; keep the panel in step.
   function layout(name, flying) {
@@ -256,7 +276,7 @@ registerExperience(async (api) => {
   }
 
   Object.assign(app, {
-    lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
+    lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, weapons, env, jet, flameNight, audio,
     machinery, flight, layout, lifts, height, links, manual, moved, overrides, obstructions,
     padClear, stripClear, same, last, focus, follow, api, crafts, flyers,
   })
@@ -290,6 +310,8 @@ registerExperience(async (api) => {
   links.obstacles = createObstacles({
     fixed,
     machinery,
+    carts: () => weapons.carts,
+    tanks: weapons.tanks.map((c) => ({ name: c.id, x: c.x, z: -c.y, heading: c.heading * D })),
     tractors: () => tractors.list,
     // Aircraft on deck, in ship coordinates.
     rows: () => {
@@ -380,13 +402,19 @@ registerExperience(async (api) => {
   paintAll()
   listTow()
   paintTug()
-  app.tick = (...args) => { tick(...args); app.walk?.update(args[0]) }
+  // Who carries what, and where the carts wait
+  const arms = createArms({ weapons, fleet, model, rows: links.obstacles.parked, around: (spot, id) => links.obstacles.around({ part: 'low', spot }).filter((o) => o.label !== 'weapons cart ' + id) }),
+    plan = () => (app.live?.on && app.live.ready ? app.live.plan() : null)
+  app.arm = () => arms.tick(cam, plan(), true)
+  app.arm()
+  app.tick = (...args) => { tick(...args); weapons.hold(args[0]); arms.tick(cam, plan()); app.walk?.update(args[0]) }
   filmPanel(app)
   app.walk = createDeckWalk(app, { supported })
   qaPanel(app)
   benchPanel(app)
   // The deck lives from the first moment. The browser tests ask for it by themselves.
   if (!/[?&](qa|bench|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
+  const intro = arrival(app)
 
   // dt is already scaled by the replay speed here, as the sea is.
   function tellStory(dt, paused) {
@@ -553,6 +581,7 @@ registerExperience(async (api) => {
         THREE.MathUtils.smoothstep(storm, 0.28, 1),
         jet.burner.haze(cam),
       )
+      intro?.painted()
       if (app.capture) {
         app.capture = false
         api.renderer.domElement.toBlob((blob) => {
@@ -617,6 +646,7 @@ registerExperience(async (api) => {
       cam.position.distanceTo(c.target) < 60,
     tick(dt, paused, advanced) {
       app.tick(dt, paused, advanced)
+      intro?.pose()
       if (jet.root.visible) jet.seatView(cam)
       front(inFrontSeat(), flight, env)
     },
