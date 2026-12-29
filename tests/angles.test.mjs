@@ -90,3 +90,39 @@ test('wing enters before fuselage, same prototype can rotate and move off screen
   assert.ok(!volume.aircraft(deck, matrix, rear, []))
   assert.ok(volume.aircraft(deck, matrix, [], wing))
 })
+
+test('First Light retains all three reels and resolves every frame of the new edit', () => {
+  const { firstLight: reel, key } = mod.exports
+  assert.equal(reel.shots.length, 20)
+  assert.equal(reel.fps, 24)
+  assert.equal(reel.length, 1284)
+  const all = [...original.shots, ...cameras.shots, ...reel.shots]
+  assert.equal(new Set(all.map(s => s.id)).size, all.length)
+  const camera = new T.PerspectiveCamera(36, ASPECT, .25, 22000)
+  const model = new T.Group(), root = new T.Group()
+  model.add(root)
+  const people = ['director', 'officer'].map(k => ({ key: 'launch ' + k, x: 230, z: -12 }))
+  const place = places({ model, root: () => root, people: () => people })
+  let frame = 0
+  for (const s of reel.shots) {
+    assert.equal(s.from, frame)
+    assert.equal(s.mode, 'launch')
+    assert.ok(s.padding > 0 && s.padding < .25)
+    if (s.space.startsWith('crew:')) assert.ok(people.some(p => p.key === s.space.slice(5)))
+    camera.near = s.near ?? .25
+    for (let i = 0; i < s.frames; i++) {
+      const t = s.start + i / reel.fps
+      const x = Math.max(0, t - 9.6)
+      root.position.set(221 + (x < 3 ? 12*x*x : 108 + 72*(x-3)), 20, -4)
+      const distance = aim(camera, s, t, place)
+      assert.ok(Number.isFinite(distance) && distance > camera.near, s.id)
+      assert.ok(key(s.mm, t) > 0 && camera.fov < 180)
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      const target = place(s.look ?? s.space, key(s.to, t)).project(camera)
+      assert.ok(Math.abs(target.x) < 1 && Math.abs(target.y) < 1 && Math.abs(target.z) < 1, s.id)
+      frame++
+    }
+  }
+  assert.equal(frame, reel.length)
+})
