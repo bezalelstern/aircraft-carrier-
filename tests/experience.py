@@ -27,6 +27,16 @@ with sync_playwright() as p:
  assert pg.locator('#lensRain').input_value()=='off'
  assert pg.evaluate('flightQA.app.lensRain') is False
  weather=pg.locator('#mix').input_value()
+ # Sunset styles can be selected directly from a different hour or Golden Hour.
+ pg.evaluate("document.getElementById('night').click()")
+ for style in ('natural','haze','after','original'):
+  if style=='after': pg.evaluate("document.getElementById('goldenHour').click()")
+  pg.eval_on_selector('#sunsetStyle',"""(el,v)=>{el.value=v; el.dispatchEvent(new Event('change'))}""",style)
+  assert pg.locator('#sunsetStyle').input_value()==style
+  assert pg.locator('#sunset').get_attribute('aria-pressed')=='true'
+  assert not pg.evaluate('flightQA.app.api.golden.enabled')
+  assert pg.locator('#mix').input_value()==weather
+  assert pg.locator('#lensRain').input_value()=='off'
  for setting in ('on','off'):
   pg.locator('#lensRain').select_option(setting,force=True)
   assert pg.evaluate('flightQA.app.lensRain')==(setting=='on')

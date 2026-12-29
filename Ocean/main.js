@@ -60,16 +60,35 @@ const still=matchMedia("(prefers-reduced-motion: reduce)").matches
 // The loading screen draws lots for the light of this visit
 const first={day:0,night:2}[params.get('time')||self.loadingScreen?.light]??1
 const clock=sunclock(first,still)
+const sunsetMenu=document.getElementById('sunsetStyle')
+const sunsets=new Map([
+ ['original',null],
+ ['natural',{id:1,sun:new T.Color(0xffc37e),power:4.55,fill:1.72,fog:new T.Color(0xada697),density:.00050}],
+ ['haze',{id:2,sun:new T.Color(0xffae54),power:5.25,fill:1.45,fog:new T.Color(0xf3b463),density:.00245}],
+ ['after',{id:3,sun:new T.Color(0xffbd72),power:3.1,fill:2.86,fog:new T.Color(0x637685),density:.00091}]
+])
+let sunsetName=sunsets.has(params.get('sunset'))?params.get('sunset'):'original'
 const golden={enabled:false,degrees:3.5,ev:0,
  set(on){
   if(on && !this.enabled){this.previous=clock.target;lighting(1,true)}
   if(!on && this.enabled)lighting(this.previous,true)
   this.enabled=on
+  syncSunset()
   shadows?.redraw()
  }
 }
+function syncSunset(){
+ sunsetMenu.value=clock.target===1&&!golden.enabled&&!golden.filmLight?.()?sunsetName:''
+}
+sunsetMenu.onchange=()=>{
+ if(!sunsets.has(sunsetMenu.value))return
+ sunsetName=sunsetMenu.value
+ // Use the regular time button to leave film matching or Golden Hour.
+ document.getElementById('sunset').click()
+}
 function lighting(value,snap=false){
  clock.set(value,snap)
+ syncSunset()
  ;['day','sunset','night'].forEach((id,i)=>document.getElementById(id).setAttribute('aria-pressed',value===i))
 }
 lighting(first,true)
@@ -155,7 +174,12 @@ const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0
 function update(t,dt,elapsed,jump=false){
  storm=weather.advance(dt)
  const hour=clock.advance(elapsed),d=Math.min(1,hour),n=Math.max(0,hour-1),veil=T.MathUtils.smoothstep(storm,.08,.96)
+ const sunset=d>0&&n<1&&!golden.enabled&&!golden.filmLight?.()?sunsets.get(sunsetName):null
+ const style=sunset?.id??0
+ assets.sunsetStyle.value=style
+ const evening=d*(1-n)
  const warmth=golden.enabled?sunWeight(storm):0
+ if(style===3)clock.direction.setY(clock.direction.y-.046*evening).normalize()
  if(golden.enabled)setSun(clock.direction,golden.degrees)
  assets.dusk.value=d;assets.night.value=n;assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
@@ -172,7 +196,8 @@ function update(t,dt,elapsed,jump=false){
  aircraftLight.moon.value.set(clock.direction.x,clock.direction.y,clock.direction.z,moon)
  // Even in diffuse light the wheels still shield the deck beneath them.
  contactLight.value=.52+.48*clearDay+.27*n
- relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
+ relight(storm,d,n,warmth,golden.enabled?golden.degrees:0,style)
+ soak(storm,paused?0:dt,params.has('qa'),style===3 ? .58*evening : 0)
  sun.intensity=T.MathUtils.lerp(daySun(cover),4.9*(1-veil)+.45*veil,d)+1.5*flash
  scene.environmentIntensity=T.MathUtils.lerp(dayFill(cover),1.95-.2*veil,d)+.35*flash
  sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(cover,veil,d)).lerp(moonlight,n)
@@ -181,6 +206,14 @@ function update(t,dt,elapsed,jump=false){
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
  scene.fog.color.lerp(dark,n)
  scene.fog.density=(storm*.00090+d*(1-storm)*.00037*(1-.6*n))*Math.sqrt(1-assets.airWeight.value)
+ if(sunset){
+  const clear=evening*(1-veil)
+  sun.color.lerp(sunset.sun,clear)
+  sun.intensity+=(sunset.power-4.9)*clear
+  scene.environmentIntensity+=(sunset.fill-1.95)*clear
+  scene.fog.color.lerp(sunset.fog,clear)
+  scene.fog.density+=(sunset.density-.00037)*clear*(1-storm)
+ }
  const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
  light(scene,sun,warmth)
@@ -247,7 +280,7 @@ function compare(stage){
  sea.uniforms.contactMode.value=Number(stage>31)
  for(const key of ['old','maps','new'])$('#'+key).setAttribute('aria-pressed',key===(stage===26?'old':stage===31?'maps':'new'))
 }
-$('#home').onclick=()=>{flight?.stop();look(false);lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
+$('#home').onclick=()=>{flight?.stop();look(false);sunsetName='original';lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
 $('#more').onclick=()=>{const open=$('#extras').hidden;$('#extras').hidden=!open;$('#more').setAttribute('aria-expanded',open);$('#more').textContent=open?'Less −':'More +'}
 // Short controls of the sea viewer. The flight deck viewer has a panel with every circuit.
 const cycle=(id,values,text,set)=>{let i=0;$(id).onclick=()=>{i=(i+1)%values.length;set(values[i]);$(id).textContent=text[i];$(id).setAttribute('aria-pressed',i>0)}}

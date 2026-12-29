@@ -2,7 +2,7 @@
 // 0.599853515625 - (-147/360), wrapped to one turn.
 export const duskGLSL=`
  uniform sampler2D sunsetMap;
- uniform float dusk,night;
+ uniform float dusk,night,sunsetStyle;
  uniform vec3 solar;
  // At night solar is the moon.
  vec3 nightHorizon(float k){return mix(vec3(.010,.019,.038),vec3(.011,.015,.022),k);}
@@ -39,6 +39,28 @@ export const duskGLSL=`
  vec3 clearEvening(vec3 d){
   float h=max(0.,d.y);
   float fwd=dot(normalize(d.xz+vec2(.00001)),normalize(solar.xz));
+  // Directional amber stays close to the low sun. Use the same lobes
+  // for the sky, water, far haze and prefiltered model reflections.
+  if(sunsetStyle>0.){
+   float toward=max(0.,fwd);
+   float wide=toward*toward,core=wide*wide*wide;
+   vec3 cool=ramp(h,vec3(.32,.37,.40),vec3(.30,.35,.40),vec3(.24,.31,.39),
+     vec3(.15,.227,.32),vec3(.083,.149,.243),vec3(.029,.067,.136));
+   if(sunsetStyle==3.){
+    vec3 grey=mix(vec3(.116,.155,.20),vec3(.025,.046,.079),smoothstep(0.,.38,h));
+    return grey+vec3(1.55,.76,.158)*core*exp(-h*30.);
+   }
+   bool hazy=sunsetStyle==2.;
+   float glow=exp(-h*(hazy?6.:10.));
+   vec3 rim=mix(vec3(.47,.396,.30),vec3(1.02,.54,.162),wide);
+   vec3 tint=mix(cool,rim,glow*(.23+.77*wide));
+   tint+=vec3(1.,.56,.13)*core*glow*(hazy?.63:.46);
+   if(hazy){
+    tint*=vec3(.90,.84,.68);
+    tint+=vec3(.23,.125,.017)*exp(-h*5.)*(.22+.78*wide);
+   }
+   return tint;
+  }
   vec3 near=ramp(h,vec3(.93,.150,.022),vec3(.97,.255,.045),vec3(.90,.40,.140),vec3(.57,.385,.31),vec3(.165,.215,.41),vec3(.020,.045,.165));
   vec3 away=ramp(h,vec3(.135,.115,.205),vec3(.33,.175,.265),vec3(.33,.23,.37),vec3(.175,.185,.37),vec3(.075,.115,.30),vec3(.018,.042,.160));
   float w=.5+.5*fwd;
@@ -52,6 +74,7 @@ export const duskGLSL=`
   float v=acos(clamp(d.y,0.,1.))*.636619772;
   float wisp=dot(textureLod(sunsetMap,vec2(az,v),level).rgb-textureLod(sunsetMap,vec2(az,v),5.).rgb,vec3(.4,.4,.2));
   wisp=clamp(wisp*7.,-.55,1.)*smoothstep(.03,.16,d.y);
+  if(sunsetStyle>0.)return sky*(1.+.42*wisp)+max(wisp,0.)*vec3(.074,.067,.057);
   return sky*(1.+.55*wisp)+max(0.,wisp)*vec3(.16,.066,.045);
  }
  vec3 twilight(vec3 d,float k,float level){
@@ -95,6 +118,10 @@ export const glitterGLSL=`
   float patchy=mix(texture2D(detail,lane+.013*time).b,texture2D(detail,lane*.5+.013*time).b,reach-step_);
   glitter*=mix(1.,.12+2.6*smoothstep(.34,.72,patchy),1.-resolve);
   glitter=2.6*(1.-exp(-glitter/2.6))*smoothstep(.2,.85,forward);
+  if(sunsetStyle>0.){
+   vec3 gold=sunsetStyle==2.?vec3(1.,.54,.155):vec3(1.,.67,.28);
+   return body+lit*gold*(glitter+.016*pow(forward,12.));
+  }
   body+=lit*(vec3(1.,.40,.095)*glitter+vec3(1.,.30,.05)*.030*pow(forward,9.));
   return body;
  }`

@@ -50,9 +50,13 @@ export function wetness(root,shared){
   }
  })
  // The deck wets in seconds and dries over about half a minute.
- const soak=(storm,dt,seek)=>{
-  const goal=Math.min(1,Math.max(0,(storm-.22)/.45)),rate=goal>uniforms.wet.value?4:28
-  uniforms.wet.value=seek?goal:uniforms.wet.value+(goal-uniforms.wet.value)*(1-Math.exp(-dt/rate))
+ // Residual surface moisture is visual only. It does not start rain
+ // or change how much water the real weather leaves behind.
+ let rainWet=0
+ const soak=(storm,dt,seek,residual=0)=>{
+  const goal=Math.min(1,Math.max(0,(storm-.22)/.45)),rate=goal>rainWet?4:28
+  rainWet=seek?goal:rainWet+(goal-rainWet)*(1-Math.exp(-dt/rate))
+  uniforms.wet.value=Math.max(rainWet,residual)
  }
  soak.level=()=>uniforms.wet.value
  return soak

@@ -74,11 +74,22 @@ export function sky(scene){
     float body=layer(at);
     float low=smoothstep(.022,.085,h)*(1.-smoothstep(.34,.62,h));
     veil=smoothstep(.535,.66,body)*low;
-    if(veil>0.){
+    if(sunsetStyle==3.){
+     // Wind-driven ceiling above a narrow opening on the sunward horizon.
+     float slit=smoothstep(.012,.052,h+.078*(body-.52));
+     vec3 bank=overcast(d)*vec3(.48,.61,.73);
+     bank*=.54+.89*smoothstep(.40,.65,body);
+     col=mix(col,max(bank,vec3(.012,.025,.046)),slit*glow);
+     veil=slit;
+    }else if(veil>0.){
      float edge=clamp((body-layer(at+normalize(solar.xz)*.028))*7.+.42,0.,1.);
      float toward=pow(.5+.5*dot(normalize(d.xz),normalize(solar.xz)),3.);
      vec3 shade=mix(vec3(.085,.075,.150),vec3(.235,.095,.105),toward);
      vec3 lit=mix(vec3(.50,.22,.26),vec3(1.08,.46,.15),toward);
+     if(sunsetStyle>0.){
+      shade=mix(vec3(.087,.124,.174),vec3(.19,.165,.135),toward);
+      lit=mix(vec3(.34,.395,.44),vec3(1.03,.61,.235),toward);
+     }
      vec3 tone=mix(shade,lit,edge*edge*(1.-.55*smoothstep(.62,.78,body)));
      col=mix(col,tone,veil*.86*glow);
     }
@@ -87,6 +98,11 @@ export function sky(scene){
     float rise=clamp((d.y-solar.y)/radius*.5+.5,0.,1.);
     vec3 face=mix(vec3(2.1,.95,.24),vec3(2.6,2.1,1.25),rise)*(1.-.22*pow(a/radius,2.));
     vec3 glare=vec3(1.,.40,.085)*(.34*exp(-a*7.)+.62*exp(-a*26.)+.55*exp(-a*110.));
+    if(sunsetStyle>0.){
+     glare*=vec3(.94,1.39,1.75);
+     if(sunsetStyle==2.)glare+=vec3(.41,.20,.024)*exp(-a*3.7);
+     if(sunsetStyle==3.)glare*=.42;
+    }
     col+=glow*(1.-.6*veil)*(glare+face*disc);
    }
    if(night>0.){
