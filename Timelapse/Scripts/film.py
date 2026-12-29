@@ -18,6 +18,8 @@ def timeline():
    if p!=r['id'] or sha(Path(r['image']))!=r['frame_sha256']:raise ValueError(p)
    src=Path(r['source'])
    if src.exists() and sha(src)!=r['sha256']:raise ValueError(str(src))
+   stored=Path('Assets',p+'.json')
+   if stored.exists() and json.loads(stored.read_text())['sha256']!=r['sha256']:raise ValueError(f'{stored} differs from manifest {p}')
    order.append(r)
  if len(order)!=len(catalog) or not order:raise ValueError('Invalid tracks')
  return order
