@@ -3,7 +3,7 @@
 import { goldenShot } from '../../film/golden.mjs'
 import { $, make, button, mark, slider } from './ui.js'
 import { filmLens } from '../../film/lens.js'
-import { original, cameras, aim, key, places, ASPECT, fps } from '../../film/shots.js'
+import { original, cameras, firstLight, aim, key, places, ASPECT, fps } from '../../film/shots.js'
 
 const clock = (f) => (f / fps).toFixed(1)
 
@@ -102,9 +102,10 @@ export function filmPanel(app) {
     if (app.walk?.active) app.walk.leave(true)
     selectReel(reel)
     const time = ['day', 'sunset', 'night'].findIndex((id) => $(id).getAttribute('aria-pressed') === 'true')
-    before = { live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.count() }
+    before = { golden: golden.enabled, live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.count() }
     if (app.live.on || app.story.on || flight.mode()) app.stop()
     if (!golden.enabled) $('sunset').click()
+    if (reel === firstLight && !golden.enabled) setGolden(true)
     flight.settings.catapult = shots[0].catapult ?? 2
     document.querySelector('#crewCount [data-n="60"]').click()
     app.start(shots[0].mode)
@@ -130,6 +131,7 @@ export function filmPanel(app) {
     cam.up.set(0, 1, 0)
     app.stop()
     document.querySelector(`#crewCount [data-n="${before.crew}"]`)?.click()
+    if (shots === firstLight.shots && !before.golden) setGolden(false)
     selectReel(original)
     cam.updateProjectionMatrix()
     if (before.time !== 1 && before.time >= 0) $(['day', 'sunset', 'night'][before.time]).click()
@@ -153,6 +155,7 @@ export function filmPanel(app) {
     look(!film.look)
   }
   $('filmPlay').onclick = $('filmRail').onclick = () => play()
+  $('firstLightPlay').onclick = () => play(0, firstLight)
   $('cineEnd').onclick = end
   $('cinePause').onclick = () => $('pause').click()
   const strip = $('cineShots')
