@@ -120,6 +120,10 @@ with sync_playwright() as play:
     for size in (dict(width=960, height=540), dict(width=390, height=780)):
         page = open_page(size, '')
         page.wait_for_function("!document.querySelector('#load') && document.querySelector('#stamp').textContent.startsWith('T')")
+        # The loading screen hides the controls. A visitor can skip its way down, which takes
+        # minutes with software graphics.
+        page.evaluate('self.loadingScreen.skipped = true')
+        page.wait_for_function("!document.querySelector('#arrival')")
         assert page.inner_text('#live') == 'Stop the living deck' or size['width'] < 700
         assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
         page.close()
