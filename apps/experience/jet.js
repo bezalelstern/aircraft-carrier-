@@ -2,6 +2,8 @@
 // serves both the flight sequences and the manual controls.
 import * as THREE from 'three'
 import { parseModel, DECK } from '../../Ocean/carrier.js'
+import { twin } from '../../Ocean/twin.js'
+import { hollow, dim } from '../../Ocean/hollow.js'
 import { createBurner } from './burner.js'
 import { lamps } from '../../Ocean/lamps.js'
 import { pressed } from '../../Ocean/tires.js'
@@ -41,6 +43,14 @@ export async function createJet(model, badge, blockers) {
     own = node,
     { material: rubber, press } = pressed()
   let nozzle, paint
+  jet.updateMatrixWorld(true)
+  jet.traverse((o) => {
+    if (o.isMesh && /Pylons/.test(o.name + o.parent.name)) twin(o.geometry, o.matrixWorld)
+  })
+  const holes = []
+  jet.traverse((o) => {
+    if (o.isMesh && !/Glass|Lamp|Tire|HUD/.test(o.material.name) && !/MLG|NLG|Door|Bay/.test(o.name) && hollow(o.geometry, o.matrixWorld)) holes.push(o)
+  })
   root.add(jet)
   model.add(root)
   root.visible = false
@@ -66,6 +76,7 @@ export async function createJet(model, badge, blockers) {
 
   // The number of the aircraft that this model stands in for.
   const number = badge(paint)
+  for (const o of holes) dim(o.material)
 
   // Lamps on the nose gear strut, from the lenses of the model: the taxi light and the
   // approach light, which shows the landing officer green, amber or red for a slow,
@@ -272,6 +283,8 @@ export async function createJet(model, badge, blockers) {
       nodes = {},
       skin = paint.clone(),
       set = badge(skin)
+    skin.userData.dims = false
+    dim(skin)
     top.rotation.order = 'YZX'
     body.traverse((o) => {
       if (rig.nodes[o.name]) nodes[o.name] = o

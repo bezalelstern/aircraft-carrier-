@@ -392,6 +392,8 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       return news?.zero ?? 0
     },
     report: () => news?.report || null,
+    // For the weapons, see arms.js.
+    plan: () => ({ t, flights, rides: news?.rides || [] }),
     decisions: () => decisions,
     flight: () => flying,
     // For the tests: every flight, with the second at which the catapult fires, and every exchange by lift.

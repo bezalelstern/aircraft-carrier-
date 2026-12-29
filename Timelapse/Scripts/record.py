@@ -1,4 +1,7 @@
-"""Append one immutable, parent-linked checkpoint and rebuild the preview."""
+"""Append one immutable, parent-linked checkpoint, store its snapshot file and rebuild the preview.
+
+The full file goes to the snapshot repository (Scripts/assets.py). Timelapse/Snapshots is a
+local copy that Git ignores."""
 import json,hashlib,sys,subprocess,shutil,gzip,re,datetime,os,csv
 from pathlib import Path
 from PIL import Image
@@ -60,8 +63,14 @@ if __name__=='__main__':
  p.add_argument('id');p.add_argument('parent');p.add_argument('file',type=Path);p.add_argument('summary')
  p.add_argument('--view',choices=['wide','edge','bow','island'],default='wide')
  p.add_argument('--hero',type=Path,help='Three.js Hero image for an HTML checkpoint')
+ p.add_argument('--no-publish',action='store_true',help='do not store the snapshot yet; run assets.py publish ID later')
  args=p.parse_args()
  from film import timeline
  timeline()
  archive(args.id,args.parent,args.summary,CALLER/args.file,'Hero' if args.hero else args.view,datetime.datetime.now(datetime.timezone.utc).isoformat(),CALLER/args.hero if args.hero else None)
+ if args.no_publish:print(f'Not stored yet. Before you commit: python3 Timelapse/Scripts/assets.py publish {args.id}')
+ else:
+  import assets
+  try:assets.publish([args.id])
+  except Exception as e:sys.exit(f'{e}\nThe round is recorded. Store its file with: python3 Timelapse/Scripts/assets.py publish {args.id}')
  subprocess.run([sys.executable,'Scripts/film.py'],check=True)

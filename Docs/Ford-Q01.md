@@ -111,4 +111,4 @@ The light version changed only the web files and `Tractor-Q01.blend`. The ship m
 
 The round was built with the Blender 4.3.0 Python module, which writes the same file format as 4.3.2.
 
-**For the next rounds:** put new equipment in the collection `52   Q01 | deck equipment` or in another collection whose name starts with 52. The ship exporter skips those. Tag against the snapshot in Timelapse/Snapshots, not against the file in Models.
+**For the next rounds:** put new equipment in the collection `52   Q01 | deck equipment` or in another collection whose name starts with 52. The ship exporter skips those. Tag against the snapshot (`python3 Timelapse/Scripts/assets.py fetch Q01`), not against the file in Models.

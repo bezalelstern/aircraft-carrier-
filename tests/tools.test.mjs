@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { affected, all, lanes, SECONDS } from '../tools/affected.mjs'
-import { problems, edited, next, read, onMain } from '../tools/rounds.mjs'
+import { problems, edited, next, read, onMain, newSnapshots, stored } from '../tools/rounds.mjs'
 
 test('documents and Blender files need no browser test', () => {
   assert.deepEqual(affected(['README.md', 'apps/experience/README.md', 'Models/Ford-F03.blend', 'Ocean/wake.test.mjs', 'Timelapse/Manifests/F03.json', 'config/rounds/I17.json']), [])
@@ -57,6 +57,31 @@ test('finished rounds stay as they are', () => {
   assert.deepEqual(edited(['a F/1', 'b F/2'], ['x F/1']), ['F/1', 'F/2'])
 })
 test('the rounds of this repository have no conflict', () => {
-  const { manifests, claims } = read()
-  assert.deepEqual(problems(manifests, claims, onMain()), [])
+  const { manifests, claims, records } = read()
+  assert.deepEqual(problems(manifests, claims, onMain(), records), [])
+})
+test('a stored snapshot may leave Git, but not change', () => {
+  const manifests = [{ id: 'D05', parent: 'D04', track: 'model', source: 'Snapshots/Ford-D05.blend', sha256: 'aa' }]
+  const ok = stored(manifests, [{ id: 'D05', path: 'Snapshots/Ford-D05.blend', sha256: 'aa' }])
+  assert.deepEqual([...ok], ['Timelapse/Snapshots/Ford-D05.blend'])
+  assert.deepEqual([...stored(manifests, [{ id: 'D05', path: 'Snapshots/Ford-D05.blend', sha256: 'bb' }])], [])
+  const before = ['a Timelapse/Snapshots/Ford-D05.blend', 'b Timelapse/Manifests/D05.json']
+  assert.deepEqual(edited(before, ['b Timelapse/Manifests/D05.json'], ok), [])
+  assert.deepEqual(edited(before, ['c Timelapse/Snapshots/Ford-D05.blend', 'b Timelapse/Manifests/D05.json'], ok), ['Timelapse/Snapshots/Ford-D05.blend'])
+  assert.deepEqual(edited(before, ['b Timelapse/Manifests/D05.json']), ['Timelapse/Snapshots/Ford-D05.blend'])
+  assert.deepEqual(newSnapshots(before, [...before, 'd Timelapse/Snapshots/S60.html']), ['Timelapse/Snapshots/S60.html'])
+})
+test('a new model or sea round needs its stored snapshot', () => {
+  const manifests = [
+    { id: 'S52', parent: 'S51', track: 'sea', source: 'Snapshots/S52.html', sha256: 'aa' },
+    { id: 'S53', parent: 'S52', track: 'sea', source: 'Snapshots/S53.html', sha256: 'bb' },
+    { id: 'I50', parent: 'I49', track: 'integration', source: 'Snapshots/I50.html', sha256: 'cc' },
+  ]
+  const claims = [{ id: 'S53', parent: 'S52' }, { id: 'I50', parent: 'I49' }]
+  const base = new Set(['S52', 'S51', 'I49'])
+  const all = [...manifests, { id: 'S51', parent: null, track: 'sea', source: 'Snapshots/S51.html', sha256: 'zz' }, { id: 'I49', parent: null, track: 'integration', source: 'x', sha256: 'y' }]
+  assert.match(problems(all, claims, base, []).join(), /S53 is new and its snapshot is not stored/)
+  assert.doesNotMatch(problems(all, claims, base, []).join(), /I50/)
+  assert.deepEqual(problems(all, claims, base, [{ id: 'S53', path: 'Snapshots/S53.html', sha256: 'bb' }]), [])
+  assert.match(problems(all, claims, base, [{ id: 'S53', path: 'Snapshots/S53.html', sha256: 'xx' }]).join(), /differs from its manifest/)
 })

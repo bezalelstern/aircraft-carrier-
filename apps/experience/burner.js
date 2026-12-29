@@ -123,7 +123,7 @@ z=mvPosition.z;}`,
     const f = lit * (0.93 + 0.07 * Math.sin(time * 61) + 0.05 * Math.sin(time * 97 + 1))
     metal.Liner.emissiveIntensity = f * mix(0.85, 0.55, night)
     metal.Flameholder.emissiveIntensity = f * mix(3.4, 2.4, night)
-    metal.Turbine.emissiveIntensity = (dry * 0.05 + f * 1.2) * mix(1, 0.8, night)
+    metal.Turbine.emissiveIntensity = dry * mix(0.008, 0.04, night) + f * 1.2 * mix(1, 0.8, night)
     lamp.color.copy(warm).lerp(cold, night * 0.75)
     lamp.intensity = f * mix(16, 30, night)
     halo.visible = lit > 0.004
