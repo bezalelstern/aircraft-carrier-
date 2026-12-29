@@ -101,8 +101,10 @@ export function ocean(scene,ship,renderer,params){
   float steep=smoothstep(.16,.62,abs(cameraPosition.y-p.y)/distanceEye);
   // Retain broad slopes offshore, while letting subpixel ripples fall away.
   float daylight=(1.-dusk)*(1.-smoothstep(.22,.90,skyCover));
+  float eveningSea=sunsetStyle>0.?dusk*(1.-night)*sunVisible(storm):0.;
+  float waveDetail=daylight+.84*eveningSea;
   float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye)*(1.-.8*steep);
-  slopeFade+=daylight*.47*smoothstep(165.,830.,distanceEye)*(1.-steep)
+  slopeFade+=waveDetail*.47*smoothstep(165.,830.,distanceEye)*(1.-steep)
              *(1.-smoothstep(950.,2300.,distanceEye));
   // A stretched grid at sea can turn swell into triangular streaks.
   // Resolve the slope in world space offshore and filter near the horizon.
@@ -111,7 +113,7 @@ export function ocean(scene,ship,renderer,params){
   vec2 longSlope=swellData.yz;
   if(refine>0. && offshore<1250. && storm>0.){
    vec2 full=swell(p.xz+vec2(travel,0.)).yz;
-   longSlope=mix(longSlope,full*(1.-smoothstep(300.+daylight*330.,1120.+daylight*130.,offshore)*(1.-.7*steep)),refine);
+   longSlope=mix(longSlope,full*(1.-smoothstep(300.+waveDetail*330.,1120.+waveDetail*130.,offshore)*(1.-.7*steep)),refine);
   }
   slope=slope*(.87+.52*storm)*slopeFade+longSlope;
   // Subpixel wave contrast falls away in the marine layer. Retain

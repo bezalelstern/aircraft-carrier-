@@ -22,6 +22,15 @@ export const duskGLSL=`
          .26*textureLod(field,q+.27,lod+.55).b+
          .13*textureLod(field,q*2.62-.36,lod+1.1).b;
  }
+ // Use one world-space projection for the visible and reflected cloud bank.
+ vec2 eveningUV(vec3 d,float seconds){
+  return d.xz/(max(d.y,0.)+.104)*vec2(.166,.211)
+   +seconds*vec2(.00064,-.00032)+vec2(sunsetStyle==3.?.26:.91,.51);
+ }
+ float eveningMask(float h,float f){
+  return sunsetStyle==3.?smoothstep(.014,.064,h+.092*(f-.51)):
+   smoothstep(.495,.665,f)*smoothstep(.018,.074,h);
+ }
  float cloudOpacity(float density,float weather){
   float threshold=.568-.29*cover(weather);
   return smoothstep(threshold-.077,threshold+.088,density);
@@ -90,16 +99,38 @@ export const duskGLSL=`
 // Sun glitter is blocked by the real shadow map of the ship and its aircraft.
 export const glitterGLSL=`
  vec3 sunsetSea(vec3 p,vec3 V,vec3 N,vec3 R,float f,float storm,float resolve,
-                float hullWeight,vec3 reflected,float occlusion,vec3 through,float shaded,float steep){
+                float hullWeight,vec3 reflected,float occlusion,vec3 through,float shaded,float steep,float resolved,float lip){
   // Ripples inside one pixel spread the reflection upward, away from pure red.
   vec3 env=twilight(normalize(vec3(R.x,abs(R.y)+.075,R.z)),storm,4.);
   // Looking straight down, the evening sky lights the upper water.
   vec3 shade=mix(vec3(.006,.017,.048),vec3(.020,.036,.074),steep)+through*vec3(.34,.21,.23);
+  if(sunsetStyle>0.){
+   // A ripple reflects a broad part of the sky. Blur the existing cloud
+   // noise with distance rather than evaluating the sky shader per wave.
+   vec3 ray=normalize(vec3(R.x,abs(R.y)+.026,R.z));
+   vec2 uv=eveningUV(ray,time);
+   float field=cloudField(detail,uv,mix(3.6,1.6,resolved));
+   float mask=eveningMask(ray.y,field);
+   float sunward=pow(clamp(dot(ray,solar),0.,1.),9.);
+   vec3 bank=mix(vec3(.146,.193,.25),vec3(.04,.064,.092),smoothstep(.36,.73,field));
+   bank+=vec3(.29,.147,.056)*sunward*(1.-mask);
+   float clear=sunVisible(storm);
+   env=mix(env,bank,mask*.65*clear);
+   // The day model's transmitted crest survives the evening reflection.
+   shade=mix(shade,shade*vec3(.60,.89,.96)+through*vec3(.035,.23,.17)*
+     (.25+.75*lip*solarThrough),clear);
+  }
   // Keep deep blue troughs under the orange sky at grazing angles.
   vec3 body=mix(shade,env,.075+.055*steep+.78*f);
   // Slopes hidden in a far pixel also mirror higher, bluer sky.
   body=mix(body,body*.50+clearEvening(normalize(vec3(R.x,.62,R.z)))*.30,(1.-resolve)*(1.-cover(storm)));
   body*=mix(vec3(.82,.85,1.),vec3(1.),smoothstep(.28,.94,f));
+  if(sunsetStyle>0.){
+   // Less red in troughs. Broad sky remains visible on grazing faces.
+   float facing=clamp(dot(N,solar)*3.,0.,1.);
+   body*=mix(vec3(1.),mix(vec3(.50,.73,.88),vec3(.94,1.,1.),facing),
+             sunVisible(storm)*(1.-.45*f));
+  }
   body=mix(body,reflected,.69*hullWeight)*occlusion;
   // Sun glitter (Cox and Munk 1954): the share of small mirrors in this pixel
   // that point the sun at the eye. Near waves are drawn, far ones are statistics.
@@ -108,6 +139,7 @@ export const glitterGLSL=`
   vec3 H=normalize(V+solar);
   vec2 miss=H.xz/max(H.y,.05)-N.xz/max(N.y,.2);
   float spread=mix(.15,.047,resolve)*(1.+.5*storm);
+  if(sunsetStyle>0.)spread=mix(.115,.043,resolved)*(1.+.55*storm);
   float share=exp(-dot(miss,miss)/(spread*spread))/(3.1416*spread*spread);
   float bounce=.02+.98*pow(1.-max(0.,dot(H,V)),5.);
   float glitter=.075*share*bounce/(4.*max(V.y,.075));
@@ -120,7 +152,12 @@ export const glitterGLSL=`
   glitter=2.6*(1.-exp(-glitter/2.6))*smoothstep(.2,.85,forward);
   if(sunsetStyle>0.){
    vec3 gold=sunsetStyle==2.?vec3(1.,.54,.155):vec3(1.,.67,.28);
-   return body+lit*solarThrough*gold*(glitter+.016*pow(forward,12.));
+   // Carry the filtered daylight footprint into the solar track. At a
+   // distance unresolved slopes still break the track across the swell.
+   float bands=smoothstep(.26,.70,patchy+.14*dot(N.xz,solar.xz));
+   float sparkle=mix(.19+1.03*bands,1.,resolved);
+   float trackLight=1.63*(1.-exp(-glitter*sparkle*.86));
+   return body+lit*solarThrough*gold*(trackLight+.010*pow(forward,12.));
   }
   body+=lit*(vec3(1.,.40,.095)*glitter+vec3(1.,.30,.05)*.030*pow(forward,9.));
   return body;

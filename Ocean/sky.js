@@ -21,9 +21,9 @@ export function sky(scene){
   // and deeper into the bank to separate lit edges from the shaded core.
   vec4 eveningCloud(vec3 d,float h,float alignment){
    bool after=sunsetStyle==3.;
-   vec2 uv=d.xz/(h+.104)*vec2(.166,.211)+time*vec2(.00064,-.00032)+vec2(after?.26:.91,.51);
+   vec2 uv=eveningUV(d,time);
    float f=cloudField(cloud,uv,0.);
-   float mask=after?smoothstep(.014,.064,h+.092*(f-.51)):smoothstep(.495,.665,f)*smoothstep(.018,.074,h);
+   float mask=eveningMask(h,f);
    vec2 stepUV=solar.xz*vec2(.018,.023);
    float front=cloudField(cloud,uv+stepUV,0.);
    float deep=textureLod(cloud,uv+stepUV*3.7,1.).b;
