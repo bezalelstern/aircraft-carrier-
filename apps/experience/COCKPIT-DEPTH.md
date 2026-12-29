@@ -19,8 +19,7 @@ There is no extra draw for the third mirror or the new switch panels.
 Check Launch in Cockpit at 5 and 8 seconds. Drag down, then look to both sides.
 Check Land at 8 seconds by day and 11.5 seconds at night. Double-click to centre.
 Check the HUD, indexer and return to exterior view. Check the harness at extreme
-angles and the glove at narrow aspect ratios. The shoulder and buckle still
-need a close-up pass. A later round can add moving controls and live reflections.
+angles and the glove at narrow aspect ratios. A later round can add moving controls and live reflections.
 
 Shape references only, no copied assets:
 - [General Dynamics, Super Hornet cockpit](https://gdmissionsystems.com/articles/2022/05/26/featured-story-inside-the-nerve-center-of-the-fa-18-super-hornet)
@@ -44,3 +43,21 @@ Local review used Chromium with SwiftShader and a saved viewer with the
 updated station bundled in. The full seated test stops at the aircraft
 count check in that viewer. Run tests/seated.py on the fresh integrated
 build before approval. Check on a real GPU and on a phone.
+
+## Pilot close-up
+
+The front view hides the stock harness and shows curved webbing, two
+adjusters, a zipper pull and a left kneeboard. They share one mesh
+(9,434 triangles) and one 512 px canvas. The old harness returns on exit.
+The kneeboard fits the G08 front seat and C01 lap. The log entries are
+fictional and fixed. The equipment is visual only.
+
+The vest, sleeves, knees and glove seams use the original bind coordinates.
+The shader adds fold shading and surface relief. It does not move vertices.
+The straps and board stay still during the hand signal. Check the fit again
+if the pilot pose or camera changes.
+
+Local checks used the standalone Free Flight II scene in Chromium with
+SwiftShader. Compared five views and tested touch controls at 852 by 393.
+A local Three.js check covered view changes and harness restoration.
+The integrated seated test, phone and hardware GPU checks remain open.
