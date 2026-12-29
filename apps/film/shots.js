@@ -1,8 +1,9 @@
 // A shot: where the camera stands, what it looks at, lens and focus, for any second of the flight.
-// The viewer (panels/film.js) and the renderer (offline.js) both read both shot lists through this file.
+// The viewer (panels/film.js) and the renderer (offline.js) both read all shot lists through this file.
 import * as T from 'three'
 import film from './Shots.json'
 import angles from './Angles.json'
+import light from './FirstLight.json'
 
 export const ASPECT = 2.39
 // Vertical angle of a lens in degrees. Millimetres are for a 36 mm wide picture.
@@ -17,7 +18,7 @@ export function sequence(film) {
   })
   return { shots, fps: film.fps, length: at, title: film.title }
 }
-export const original = sequence(film), cameras = sequence(angles)
+export const original = sequence(film), cameras = sequence(angles), firstLight = sequence(light)
 export const { shots, fps, length, title } = original
 
 const lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k)
