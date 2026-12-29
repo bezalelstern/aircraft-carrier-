@@ -10,7 +10,7 @@ export const COLOR={white:[1,.80,.52],blue:[.06,.085,1],red:[1,.035,.02],green:[
 const CIRCUIT={deck_edge:'edge',landing_center:'landing',landing_edge:'landing',landing_ramp:'landing',drop_line:'landing',deck_status:'status',island_status:'status',masthead:'navigation',side_port:'navigation',side_starboard:'navigation',stern:'navigation',mast_red:'navigation'}
 const LEVEL={blue:2.6,white:2.6,cyan:2.2,sodium:2.6,red:2.8,green:2.4,amber:2.6}
 const own=p=>p[2]<21?[.45,-.15,-.88]:[.86,-.2,p[2]<30?-.47:.47]
-export function shipLights({renderer,scene,ship,model,before,after}){
+export function shipLights({renderer,scene,ship,model,parts,before,after}){
  const names=table.groups.map(g=>g.id),list=[]
  table.groups.forEach((g,k)=>g.lights.forEach((p,i)=>{
   let to=g.facing==='own'?own(p):g.facing,arc=g.arc??-2
@@ -59,7 +59,7 @@ export function shipLights({renderer,scene,ship,model,before,after}){
  }
  const size=new T.Vector2()
  model.add(points)
- const beams=floods({renderer,scene,ship,model,table,COLOR,before,after})
+ const beams=floods({renderer,scene,ship,model,table,COLOR,parts,before,after})
  beams.adopt(model)
  const set=(id,v)=>{uniforms.level.value[names.indexOf(id)]=v}
  // The landing aid. aid: 1 while it is in use, then it shines by day too. flash: whether

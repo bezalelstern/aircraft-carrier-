@@ -1,11 +1,12 @@
 import * as T from 'three'
+import {copyTarget} from './still.js'
 // Light that the ship's lamps throw on the ship, her aircraft and tractors.
 // It is worked out in ship coordinates, so it stays put while she moves. Every
 // lit material gets the same few beams through its own shading model. Two depth
 // maps, forward and to port, give the long shadows of parked aircraft. They are
-// drawn again only when the deck changes.
+// drawn again only when the deck changes. The still parts of the ship are drawn once and kept.
 const SIZE=2048,FAR=400
-export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
+export function floods({renderer,scene,ship,model,table,COLOR,parts,before,after}){
  const rows=table.floods,N=rows.length,v=a=>new T.Vector3(...a)
  const eyes=[{at:[89.2,41.6,29],to:[150,2,24]},{at:[82.4,38.4,18.6],to:[84,6,-26]}].map(e=>{
   const cam=new T.PerspectiveCamera(122,1,1.6,FAR);cam.matrixAutoUpdate=false
@@ -160,6 +161,8 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
  const clear=new T.Color()
  function draw(){
   wanted=false
+  // Before anything is hidden below, which would look like a change.
+  const now=parts.check()
   ship.updateMatrixWorld(true);before?.()
   const hidden=[],{background,fog,overrideMaterial}=scene,target=renderer.getRenderTarget(),auto=renderer.autoClear,alpha=renderer.getClearAlpha()
   renderer.getClearColor(clear)
@@ -167,17 +170,30 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   ship.traverseVisible(o=>{if(skip(o))hidden.push(o)})
   for(const o of hidden)o.visible=false
   scene.background=null;scene.fog=null;scene.overrideMaterial=depth;renderer.autoClear=true;renderer.setClearColor(0xffffff,1)
-  for(const e of eyes){
-   e.cam.matrix.multiplyMatrices(model.matrixWorld,e.local);e.cam.updateMatrixWorld(true)
+  const fresh=now!==version||!eyes[0].base,masks=new Map(),own=new Set(parts.meshes)
+  // No camera looks at a layer mask of zero.
+  const mute=o=>{masks.set(o,o.layers.mask);o.layers.disableAll()},free=()=>{for(const [o,m] of masks)o.layers.mask=m;masks.clear()}
+  const pass=into=>{for(const e of eyes){
    depth.uniforms.eye.value.setFromMatrixPosition(e.cam.matrixWorld);depth.uniformsNeedUpdate=true
-   renderer.setRenderTarget(e.map);renderer.render(scene,e.cam)
-  }
+   renderer.setRenderTarget(into(e));renderer.render(scene,e.cam)
+  }}
+  try{
+   for(const e of eyes){e.cam.matrix.multiplyMatrices(model.matrixWorld,e.local);e.cam.updateMatrixWorld(true)}
+   if(fresh){
+    ship.traverse(o=>{if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&!own.has(o))mute(o)})
+    pass(e=>e.base??=new T.WebGLRenderTarget(SIZE,SIZE,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false}))
+    free();version=now
+   }
+   for(const o of own)mute(o)
+   for(const e of eyes)copyTarget(renderer,e.base,e.map)
+   renderer.autoClear=false;pass(e=>e.map)
+  }finally{free()}
   renderer.setRenderTarget(target);renderer.setClearColor(clear,alpha);renderer.autoClear=auto
   Object.assign(scene,{background,fog,overrideMaterial})
   for(const o of hidden)o.visible=true
   after?.()
  }
- let count=0
+ let count=0,version=-1
  function update({amber,blue,rest,red,aid,datum,low,waveoff,hangar}){
   const on=Math.max(amber,blue,rest)>.004
   uniforms.beamOn.value=+on;uniforms.hangarGlow.value.fromArray(hangar)
@@ -185,7 +201,11 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   // Models that joined later, such as an aircraft that is taken over.
   if(count++%20===0)adopt(model)
   uniforms.lampGlow.value.set(amber,blue,0,waveoff);uniforms.ballGlow.value.fromArray(low?COLOR.red:COLOR.amber).multiplyScalar(aid);uniforms.datumGlow.value=aid*datum;uniforms.roomGlow.value=rest
-  if(!on)return
+  if(!on){
+   // Give the memory of the kept maps back by day.
+   if(eyes[0].base){for(const e of eyes){e.base.dispose();e.base=null}wanted=true}
+   return
+  }
   rows.forEach((r,i)=>uniforms.beamColor.value[i].fromArray(COLOR[r.color]).multiplyScalar(r.power*(r.color==='sodium'?amber:r.color==='cyan'?blue:red)))
   if(wanted)draw()
  }

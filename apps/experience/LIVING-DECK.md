@@ -52,9 +52,9 @@ The hangar is ship round [F04](../../Docs/Ford-F04.md). While a lift is down: ch
 
 ## Limits
 
-- Nobody walks beside a towed aircraft, and nobody is seen in the hangar. The tractors there have no drivers, as on deck.
+- Nobody walks beside a towed aircraft, and nobody walks in the hangar.
 - People keep clear of aircraft and machines, but two of them may pass closely.
 - Aircraft that wait with running engines show no heat or nozzle movement. Only the one that launches has an afterburner.
 - Speeds, places and the order of the work below deck are estimates.
 - A light copy and a rigged double differ slightly when one replaces the other.
-- About 2% more draw calls and 3% more triangles than round I19 at a launch (1,848 and 6.1 million). Not measured on a real graphics card or phone.
+- About 2% more draw calls and 3% more triangles than round I19 at a launch (1,848 and 6.1 million, counted when the living deck was new). What a picture costs now: [Performance](OPTIMIZATION.md). Not measured on a real graphics card or phone.

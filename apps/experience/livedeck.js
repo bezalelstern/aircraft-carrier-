@@ -54,7 +54,9 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     drawn = NaN
     changed()
   })
-  const plans = createPlans({ catapults: flight.catapults, recovery: flight.recovery, gear: flight.gear }),
+  const track = ({ p, a, end }) => ({ p: { x: p.x, z: p.z }, a, end }),
+    places = { catapults: Object.fromEntries(Object.entries(flight.catapults).map(([n, c]) => [n, track(c)])), recovery: track(flight.recovery), gear: flight.gear },
+    plans = createPlans(places),
     solve = (f) => {
       if (f.cat) plans.settings.catapult = f.cat
       else plans.settings[f.key].pass = f.pass
@@ -365,8 +367,13 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
         // The day is over: again from the start.
         if (news.done && t >= last() + 19) t = news.zero - START
       }
-      const soon = flights.find((f) => !f.run && f.from > t && f.from < t + 90)
-      if (soon) solve(soon)
+      // A landing takes a quarter of a second or more to solve, so the worker does it. What is
+      // needed before it answers, or without a worker, is solved here.
+      const soon = flights.find((f) => !f.run && !f.asked && f.from > t && f.from < t + 90)
+      if (soon) {
+        soon.asked = page.fly({ places, key: soon.key, cat: soon.cat, pass: soon.pass }, (run) => (soon.run ??= run))
+        if (!soon.asked) solve(soon)
+      }
       const rule = ['F18F', 'E2D', 'MH60S'].map(lamps.hidden).join()
       if (dt || drawn !== t || flying || rule !== lamped || seen !== sees()) draw()
       lamped = rule

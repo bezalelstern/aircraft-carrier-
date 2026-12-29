@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -75,7 +75,17 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      # Only what promote.mjs looks at. The whole repository is 3.5 GB.
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /config/
+            /tools/
+            /Web/*.glb
+            /Aircraft/F18F/Web/
+            /Aircraft/AirWing/Web/
       - id: promote
         run: node tools/promote.mjs
       - name: Open the pull request

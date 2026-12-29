@@ -11,7 +11,7 @@ import {twin} from './twin.js'
 import {hollow,dim} from './hollow.js'
 // Parked aircraft. Far ones share one light mesh, near ones a detailed one.
 // The choice follows pixels per metre on screen, with a gap against flicker.
-const GAP=27/32,STRIP=32/1024,D=Math.PI/180
+const GAP=27/32,STRIP=32/1024,D=Math.PI/180,SKINS=['map','normalMap','roughnessMap','metalnessMap','aoMap']
 export const layouts={
  none:{},
  parked:placement.layouts.A,
@@ -43,12 +43,27 @@ export function numbered(material,atlas,strip,one){
  material.userData.variant='numbered'+strip+(one?'one':'')
 }
 const cell=i=>[i%numbers.columns*numbers.step[0],Math.floor(i/numbers.columns)*numbers.step[1]]
+// The most F/A-18F at one time. Layout A has 34, the living deck adds those in the hangar.
+export const MOST=40
+let told=false
+const room=rows=>{
+ if(rows.length<=MOST)return rows
+ if(!told){told=true;console.warn(`${rows.length} F/A-18F, room for ${MOST}: raise MOST in Ocean/jets.js`)}
+ return rows.slice(0,MOST)
+}
+// A geometry with the same buffers, to which the numbers can be added.
+function sharing(source){
+ const g=new T.BufferGeometry()
+ for(const k in source.attributes)g.setAttribute(k,source.attributes[k])
+ g.setIndex(source.index);for(const p of source.groups)g.addGroup(p.start,p.count,p.materialIndex)
+ return g
+}
 export async function jets(anisotropy){
  const [scene,atlas]=await Promise.all([parseModel(file),new T.TextureLoader().loadAsync(digits)])
  atlas.flipY=false;atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=anisotropy
  scene.updateMatrixWorld(true)
  const group=new T.Group();group.name='Aircraft'
- const sets={light:[],medium:[],catapult:[]},done=new Set()
+ const sets={light:[],medium:[],catapult:[]},done=new Set(),skins={}
  let shadow
  const lights=lamps();lights.group.traverse(o=>o.layers.set(DECK));group.add(lights.group)
  scene.traverse(o=>{
@@ -68,25 +83,25 @@ export async function jets(anisotropy){
      #include <opaque_fragment>`)}
    }
    else if(key==='light')numbered(m,atlas,STRIP);else if(/Paint/.test(m.name))numbered(m,atlas,0)
-   for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy
+   for(const k of SKINS)if(m[k]){m[k].anisotropy=anisotropy;if(/Paint/.test(m.name))skins[m[k].name]=m[k]}
   }
   twin(o.geometry,o.matrixWorld)
   if(!m.transparent&&hollow(o.geometry,o.matrixWorld,1.3))dim(m)
-  const mesh=new T.InstancedMesh(o.geometry.clone(),m,34)
+  const mesh=new T.InstancedMesh(sharing(o.geometry),m,MOST)
   mesh.geometry.setAttribute('modex',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2))
   mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
   sets[key].push(mesh);group.add(mesh)
   if(m.transparent)mesh.renderOrder=2
   if(name==='Light'){
    // Casts for every aircraft, whichever version is on screen.
-   shadow=new T.InstancedMesh(o.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),34)
+   shadow=new T.InstancedMesh(o.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),MOST)
    shadow.userData.base=mesh.userData.base;shadow.castShadow=true;shadow.frustumCulled=false;shadow.visible=false;shadow.layers.set(DECK);shadow.isShade=true;group.add(shadow)
   }
  })
  for(const m of sets.catapult)m.castShadow=true
  const nearCrew=parkedCrew(shadow.instanceMatrix.count,false),farCrew=parkedCrew(shadow.instanceMatrix.count,true)
  for(const mesh of [nearCrew,farCrew]){mesh.layers.set(DECK);group.add(mesh)}
- const feet=shades(37*4);group.add(feet)
+ const feet=shades((MOST+3)*4);group.add(feet)
  let sharpest=32 // pixels per metre
  let loaded=null // draws the weapons of the parked aircraft, see stores.js
  let list=[],all=[],over=new Map(),stale=true
@@ -128,7 +143,7 @@ export async function jets(anisotropy){
  // its lamps, because a rigged model stands there. lit: false leaves those out too. feet: draws the shade under its wheels.
  const known=new Map()
  function live(rows){
-  all=rows.map(r=>{
+  all=room(rows).map(r=>{
    let q=known.get(r.id)
    if(!q)known.set(r.id,q={spot:r.id,modex:r.modex,near:false,offset:cell(numbers.numbers.indexOf(r.modex)),home:{x:r.at.x,z:r.at.z,heading:r.heading}})
    return Object.assign(q,{at:r.at,heading:r.heading,matrix:r.matrix,spread:r.spread,active:r.active,drawn:r.drawn,feet:r.feet,lit:r.lit!==false})
@@ -166,5 +181,9 @@ export async function jets(anisotropy){
   const one={value:new T.Vector2()};numbered(material,atlas,0,one);material.needsUpdate=true
   return modex=>one.value.set(...cell(Math.max(0,numbers.numbers.indexOf(modex))))
  }
- return {group,show,live,update,onload(f){loaded=f;stale=true},detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
+ // The rigged jet wears the same paint. Give it these pictures in place of its own copies.
+ function dress(root){
+  root.traverse(o=>{for(const m of o.isMesh?[o.material].flat():[])for(const k of SKINS)if(m[k]&&skins[m[k].name])m[k]=skins[m[k].name]})
+ }
+ return {group,show,live,update,dress,onload(f){loaded=f;stale=true},detail(n){sharpest=n},shadow,lights,badge,rows:()=>all,override(map){over=map;build()},state:()=>({aircraft:list.length,near:list.filter(r=>r.near).length})}
 }

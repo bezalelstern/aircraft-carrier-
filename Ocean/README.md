@@ -151,7 +151,7 @@ node prepare.mjs ../Web/Ford-E03-web.glb ../Web/Ford-Equipment-Q02-web.glb
 node build.mjs
 ```
 
-This rewrites the waterline data. From D08 to E01 and E02 the stern waterline moved by up to 2.1 m, so foam from the old data would sit in the wrong place. `ship.json` records the rounds in use.
+This rewrites the waterline data. From D08 to E01 and E02 the stern waterline moved by up to 2.1 m, so foam from the old data would sit in the wrong place. `config/versions.json` has the rounds in use.
 
 ### Ship motion
 

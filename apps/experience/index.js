@@ -74,6 +74,7 @@ registerExperience(async (api) => {
       model,
       fleet.badge,
       [1, 2, 3, 4].map((n) => model.getObjectByName('JBD_' + n)),
+      fleet.dress,
     ),
     // How dark it is for a flame: some at sunset, all at night.
     flameNight = () => {

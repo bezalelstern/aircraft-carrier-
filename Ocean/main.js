@@ -13,6 +13,7 @@ import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
 import {sunclock} from './sunclock.js'
 import {suncast} from './suncast.js'
+import {still as resting} from './still.js'
 import {shipLights} from './shiplights.js'
 import {lightset,AIRCRAFT} from './lightset.js'
 import {meshView} from './meshview.js'
@@ -28,7 +29,7 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.5,22000)
 // The benchmark reloads the page once without antialiasing, which cannot change while it runs.
 let noaa=false
 try{noaa=sessionStorage.getItem('benchNoAA')==='1';sessionStorage.removeItem('benchNoAA')}catch{}
-const renderer=new T.WebGLRenderer({antialias:!noaa,preserveDrawingBuffer:location.search.includes("qa")})
+const renderer=new T.WebGLRenderer({antialias:!noaa,powerPreference:'high-performance',preserveDrawingBuffer:location.search.includes("qa")})
 document.body.append(renderer.domElement)
 // Only the ship uses tone mapping. Sky, sea and spray write final colors.
 renderer.toneMapping=T.ACESFilmicToneMapping
@@ -84,8 +85,33 @@ document.getElementById('solid').onclick=()=>look(false)
 document.getElementById('mesh').onclick=()=>look(true)
 document.getElementById('through').onclick=()=>look(true,!(mesh.on&&mesh.through))
 let t=0,last=0,paused=params.has('qa'),speed=22
-const {view,ride,c,stand}=cameras(cam,renderer.domElement,ship)
- onresize=()=>{if(held)return;size();view(document.querySelector("#camera").value||"Golden")}
+const {view:preset,ride,c,stand}=cameras(cam,renderer.domElement,ship)
+// The chosen view, until somebody moves the camera or the director takes it.
+let chosen=null
+const view=key=>{preset(key);chosen=key}
+c.addEventListener('start',()=>chosen=null)
+const lensFor=shape=>36+27*T.MathUtils.clamp((1.45-shape)/.9,0,1) // as in cameras.js
+onresize=()=>{
+ if(held)return
+ const usual=Math.abs(cam.fov-lensFor(cam.aspect))<.01
+ size()
+ if(chosen)view(chosen)
+ // Turning a phone keeps the own view, with the lens for the new shape.
+ else if(usual){cam.fov=lensFor(cam.aspect);cam.updateProjectionMatrix()}
+}
+// A line over the picture when it cannot go on.
+function notice(text){
+ let box=document.getElementById('notice')
+ if(!box){
+  box=document.createElement('div');box.id='notice';box.setAttribute('role','alert')
+  box.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:2147483647;max-width:min(420px,86vw);padding:16px 18px;border-radius:14px;background:#081c2cf2;color:#f6fbff;font:500 15px/1.4 system-ui;text-align:center'
+  const button=document.createElement('button');button.textContent='Reload';button.style.cssText='display:block;margin:12px auto 0;min-height:44px;padding:0 20px'
+  button.onclick=()=>location.reload();box.append(document.createElement('span'),button);document.documentElement.append(box)
+ }
+ box.firstChild.textContent=text
+}
+// three.js starts again after this, but the kept light and shadow maps are gone.
+renderer.domElement.addEventListener('webglcontextlost',()=>notice('The device took back the graphics memory. Reload to go on.'))
 let fps=0,sparkle=1,store=null,sheltered=false
 try{store=params.has('qa')?null:localStorage}catch{}
 // Lights come on by themselves in the evening and in bad weather, as navigation rules
@@ -102,7 +128,7 @@ function frame(ms){
  const step=flight?.advance(dt,paused)
  if(step){t=step.time;update(t,step.dt,step.dt,step.jump)}
  else{if(!paused)t+=dt;update(t,dt,elapsed)}
- if(!flight?.locked()){ride();c.update()}
+ if(!flight?.locked()){ride();c.update()}else chosen=null
  flight?.tick(paused?0:(step?.dt??dt),paused,!!step)
  cam.position.y=Math.max(cam.position.y,1.3,sea.surface(cam.position.x,cam.position.z)+2.1*storm)
  const near=flight?.tracking()?flight.near():T.MathUtils.clamp((cam.position.length()-179)*.015,.28,9)
@@ -117,15 +143,24 @@ function frame(ms){
   shadows?.before(clock.direction)
   const restore=flight?.prepareInstances?.()
   try{renderer.render(scene,cam);tally=renderer.info.render.triangles}
-  finally{restore?.()}
-  shadows?.after()
+  finally{restore?.();shadows?.after()}
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
  flight?.finish(t,mesh.on?0:storm)
  }catch(e){if(!watcher)throw e;renderer.setRenderTarget(null);watcher.fail(e)}
  grade.tick(ms)
  watcher?.end(ms)
- if(!params.has('qa'))requestAnimationFrame(frame)
+}
+// One picture that fails must not stop the next ones. The same error is written once.
+let told='',failed=0
+function loop(ms){
+ try{frame(ms);failed=0}
+ catch(e){
+  if(told!==(told=String(e)))console.error(e)
+  renderer.setRenderTarget(null)
+  if(++failed===90)notice('The picture cannot be drawn. Reload to try again.')
+ }
+ requestAnimationFrame(loop)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
 let shadows,extension,flight,parts,fittings=[]
@@ -184,7 +219,8 @@ async function start(){
  }
  model.position.x=-168
  ship.add(model)
- shadows=suncast(renderer,sun,ship,sea.uniforms,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
+ const fixed=resting(model.getObjectByName('CVN78_Ford'))
+ shadows=suncast(renderer,sun,ship,sea.uniforms,fixed,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
  fittings=['TieDowns','SafetyNets','Walkways'].map(n=>model.getObjectByName(n)).filter(Boolean)
  grade.begin()
  arrange(deck)
@@ -194,7 +230,7 @@ async function start(){
  const worn=deflectorWear(model) // the back of the raised blast deflectors
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
- lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
+ lit=shipLights({renderer,scene,ship,model,parts:fixed,before:shade(true),after:shade(false)})
  const again=shadows.redraw;shadows.redraw=()=>{again();lit.redraw()}
  if(extension)flight=await extension({golden,renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
@@ -215,8 +251,9 @@ async function start(){
  if(params.has('qa'))window.wornQA=on=>worn.on=on
  if(params.has('qa'))window.gritQA=on=>on===undefined?grit.on:grit.on=on
  if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
- if(params.has("qa"))window.lampQA=lit;window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
- frame(0)
+ if(params.has("qa"))window.lampQA=lit
+ if(params.has('qa'))window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
+ if(params.has('qa'))frame(0);else loop(0)
 }
 ready.then(start).catch(e=>{document.querySelector('#load').textContent=e.message;console.error(e)})
 import {views} from './cameras.js'
@@ -246,6 +283,8 @@ for(const b of document.querySelectorAll('[data-deck]'))b.onclick=()=>{flight?.s
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Play':'Pause'}
 $('#toggle').onclick=()=>{$("#weather").hidden=$("nav").hidden=!$('nav').hidden;$('#toggle').textContent=$('nav').hidden?'Show':'Hide'}
 onkeydown=e=>{
+ // Ctrl+F searches the page, and a letter in a field is typing.
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input,select,textarea'))return
  if(e.key==='h')$('#toggle').click()
  if(e.key==='f'){$("#weather").hidden=$("nav").hidden=$('#toggle').hidden=!$('#toggle').hidden;$('#toggle').textContent='Hide'}
 }

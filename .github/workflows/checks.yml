@@ -1,11 +1,13 @@
 name: Checks
-# Every branch: Node tests, round IDs, film chain and a build of the viewer.
-# Pull requests and main also run the browser tests that the change needs.
+# Every pull request and main: Node tests, round IDs, film chain, a build of the viewer
+# and the browser tests that the change needs. A branch without a pull request is not
+# checked by itself: open a draft, or start this workflow by hand. With a pull request
+# every push used to run all of this twice.
 # The same content is tested only once.
 # The repository variable CI_RUNNER moves the jobs to another machine, see Docs/Self-hosted-tests.md.
 on:
   push:
-    branches-ignore: ['auto/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -25,6 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # The clone has no file contents of older commits. Git fetches them when a step
+          # compares commits, and needs the token for it.
           persist-credentials: true
           fetch-depth: 0
           filter: blob:none
@@ -111,7 +115,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: *files
