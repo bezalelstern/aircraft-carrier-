@@ -10,6 +10,22 @@ export const duskGLSL=`
  // Keep open sky over the gentle swell. A storm closes in later.
  float cover(float k){return mix(k,smoothstep(.19,.81,k),.72);}
  float sunVisible(float k){return 1.-smoothstep(.08,.96,k);}
+ // sky.cloud and sea.detail use the same deterministic noise. Sample
+ // the same moving cloud bank on a sky ray and on the lunar light path.
+ vec2 nightUV(vec3 ray,float seconds){
+  return ray.xz/(max(ray.y,0.)+.125)*vec2(.198,.236)
+         +vec2(.0018,-.00074)*seconds+vec2(.26,.51);
+ }
+ float cloudField(sampler2D field,vec2 uv,float lod){
+  vec2 q=mat2(1.89,1.29,-1.29,1.89)*uv;
+  return .61*textureLod(field,uv,lod).b+
+         .26*textureLod(field,q+.27,lod+.55).b+
+         .13*textureLod(field,q*2.62-.36,lod+1.1).b;
+ }
+ float cloudOpacity(float density,float weather){
+  float threshold=.568-.29*cover(weather);
+  return smoothstep(threshold-.077,threshold+.088,density);
+ }
  // S50. Colors of a clear evening, linear light, by height above the horizon.
  // Toward the sun: red, orange, peach, then blue. Away from it: the grey blue
  // shadow of the earth under a pink band, then blue. Read from photographs.

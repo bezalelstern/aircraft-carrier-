@@ -214,8 +214,16 @@ export function ocean(scene,ship,renderer,params){
   fogTint*=mix(vec3(1.),vec3(.68,.71,.86),edgeHaze*clearDusk);
   col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
   if(night>0.){
-   float toMoon=max(0.,dot(R,solar));
-   vec3 late=moonlit(col)+vec3(.50,.62,.86)*(.42*pow(toMoon,420.)+.035*pow(toMoon,45.))*(1.-cover(storm))*(1.-shadeRaw);
+   // Keep the path broken across individual wave faces. Use the
+   // cloud above the moon, even if the camera looks away from it.
+   float toMoon=clamp(dot(R,solar),0.,1.);
+   float lunar=1.-smoothstep(.13,.87,storm);
+   if(lunar>0. && toMoon>.68){
+    float field=cloudField(detail,nightUV(solar,time),0.);
+    lunar*=1.-.92*cloudOpacity(field,storm);
+   }
+   float glints=.55*pow(toMoon,550.)+.046*pow(toMoon,65.);
+   vec3 late=moonlit(col)+vec3(.55,.71,1.)*glints*lunar*(1.-shadeRaw);
    // Lamps of the ship, drawn out into streaks by the waves.
    vec3 lamps=vec3(0.);
    vec2 base=mirror.xy/mirror.w+vec2(N.x*.05,0.);

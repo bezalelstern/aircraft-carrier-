@@ -1,0 +1,24 @@
+{
+  "id": "I45",
+  "parent": "I44",
+  "track": "integration",
+  "date": "2026-12-29T10:06:55.013323+00:00",
+  "summary": "Thin stars and drift two cloud layers across the moon, shading its path on the sea. Add a Moon view above the deck.",
+  "camera": "Moon",
+  "source": "Snapshots/I45.html",
+  "image": "Frames/I45.jpg",
+  "frame_sha256": "969b9f6410312d1553cf13a13a61ebcfb5f47d216902436db7dee976845d459b",
+  "experience": "I45",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53403626,
+  "sha256": "017fd6573f4a8fcf3f45a9c58c443af17fe7099ffa7126a95b48abec1516d436"
+}

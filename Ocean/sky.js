@@ -90,13 +90,44 @@ export function sky(scene){
     col+=glow*(1.-.6*veil)*(glare+face*disc);
    }
    if(night>0.){
-    vec3 late=mix(nightHorizon(storm),mix(vec3(.0016,.0035,.0110),vec3(.006,.008,.013),storm),smoothstep(0.,.42,h));
-    vec3 cell=floor(d*380.);
-    float r=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
-    float star=step(.9955,r)*(.2+.8*fract(r*91.7))*(1.-smoothstep(.2,.5,length(fract(d*380.)-.5)))*smoothstep(.02,.14,h);
+    float weather=cover(storm);
+    float up=smoothstep(.01,.45,h);
+    vec3 late=mix(nightHorizon(storm),mix(vec3(.0021,.0046,.0135),vec3(.006,.008,.013),weather),up);
     float m=length(d-solar);
-    vec3 moon=vec3(.82,.86,.93)*(1.-smoothstep(.0086,.0104,m))+vec3(.10,.15,.27)*(.35*exp(-m*14.)+.55*exp(-m*80.));
-    late+=(vec3(star)+moon)*(1.-smoothstep(.08,.8,storm));
+    float moonClear=1.-smoothstep(.13,.87,storm);
+    // A fixed field on the unit sphere. Fade tiny points as their
+    // footprint shrinks, and let sky glow hide the faint stars.
+    vec3 cell=floor(d*380.);
+    // A larger multiplier rounds the rare upper tail away in float32.
+    float r=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*2153.3271);
+    float point=length(fract(d*380.)-.5);
+    float footprint=clamp(190.*length(fwidth(d)),.07,.75);
+    float star=step(.99825,r)*(.135+.64*pow(fract(r*2719.59),3.))
+       *(1.-smoothstep(.10,.38+footprint*.32,point))*(1.-.60*footprint);
+    late+=star*moonClear*smoothstep(.047,.235,h)*smoothstep(.07,.41,m)*vec3(.83,.90,1.);
+    // Use a softly filtered limb and two scales of scattered moonlight.
+    float pixel=clamp(fwidth(m),.00018,.003);
+    float disc=1.-smoothstep(.009-pixel*.6,.009+pixel*.6,m);
+    vec3 halo=vec3(.30,.48,.88)*(.072*exp(-m*6.4)+.21*exp(-m*46.));
+    late+=moonClear*(halo+vec3(.86,.91,.96)*disc);
+    vec2 at=nightUV(d,time);
+    float lod=clamp(log2(max(1.,512.*length(fwidth(at)))),0.,5.);
+    float field=cloudField(cloud,at,lod);
+    float mask=cloudOpacity(field,storm);
+    float front=textureLod(cloud,at+solar.xz*.018,lod+.45).b;
+    float relief=clamp(.52+2.8*(field-front),0.,1.);
+    float fringe=4.*mask*(1.-mask);
+    float glow=exp(-m*3.7)*moonClear;
+    float dense=smoothstep(.5,.8,field);
+    vec3 deckCloud=mix(vec3(.005,.009,.021),vec3(.022,.039,.075),relief)*(1.-.5*dense);
+    deckCloud*=1.-.57*weather;
+    deckCloud+=vec3(.59,.73,1.)*(.025+.125*fringe+.079*relief)*glow;
+    // A higher, slower veil above the broken low layer.
+    float wisp=textureLod(cloud,at*vec2(.61,1.87)-time*vec2(.00057,-.00024)+.42,lod+.7).b;
+    float thin=smoothstep(.52,.84,wisp)*(.28+.21*glow)*(1.-weather);
+    float aboveSea=smoothstep(.012,.12,h);
+    late=mix(late,vec3(.026,.041,.076)+.048*glow,thin*aboveSea);
+    late=mix(late,deckCloud,mask*aboveSea);
     // Break up banding in the dark gradient.
     late+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.0012;
     col=mix(col,late,night);
