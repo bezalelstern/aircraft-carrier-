@@ -43,8 +43,11 @@ with sync_playwright() as p:
       const at = (light, t) => {
         lightQA(light, 0); L.go(t); shot(null, 4)
         let r
-        // The second and third picture: what is kept between pictures is there by then.
-        for (let i = 1; i < 4; i++) r = spend(() => { app.tick(0.05, false); shot(null, 4 + i * 0.05) })
+        // What is parked joins the kept shadow maps after a few pictures without a change. The picture
+        // in which it does so costs more. So: the middle one of the later pictures.
+        const all = []
+        for (let i = 1; i < 20; i++) all.push(spend(() => { app.tick(0.05, false); shot(null, 4 + i * 0.05) }))
+        r = all.slice(10).sort((a, b) => a.calls - b.calls)[4]
         return r
       }
       const day = at(0, first.fire - 6), night = at(2, first.fire - 6), tow = at(2, L.zero + 300)
@@ -54,7 +57,8 @@ with sync_playwright() as p:
     # The still parts are kept, so a part that starts to move has to leave them and still cast its shadow.
     moved = g.evaluate("""() => { flightQA.stop(); shot(null, 5); const o = flightQA.app.model.getObjectByName('JBD_3')
       const calls = () => spend(() => { flightQA.app.shadows.redraw(); shot(null, 5) }).shadowCalls
-      calls(); const rest = calls(); o.rotation.z += 0.3; calls(); const more = calls(); return [rest, more] }""")
+      const settled = () => { let n; for (let i = 0; i < 10; i++) n = calls(); return n }
+      const rest = settled(); o.rotation.z += 0.3; const more = settled(); return [rest, more] }""")
     b.close()
 print(json.dumps(out), 'a deflector that moves:', moved)
 over = [f'{k}.{q}: {out[k][q]} > {v}' for k in ('day', 'night', 'tow') for q, v in limit[k].items() if out[k][q] > v]
