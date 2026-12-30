@@ -126,3 +126,10 @@ Run `node --test tests/crewcontact.test.mjs` after changing any of these.
 - **Short steps:** `planSteps` in `Web/gait.js` moves a standing person a step or two to the side while the body faces something else. A boot lifts before it moves and does not slide.
 
 Run `node --test tests/crewteam.test.mjs` after changing any of these.
+
+### I66 recovery
+
+- **Chest and shoulders:** `p.turn` turns the chest and carries the head and arms along, `p.shrug` raises the shoulders, both in radians. The hips and boots stay.
+- **Field glasses:** the grip `glasses` closes the fingers over a barrel with the thumb behind it. `rig.rows` is the number of rows, so a caller can solve a body in the last one to find out where the head is before the hands follow it.
+
+Run `node --test tests/crewwatch.test.mjs` after changing any of these.

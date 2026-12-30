@@ -70,7 +70,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     o.isPerson = o.name !== 'Crew_Shade' && o.name !== 'Crew_Wands'
   })
 
-  const scenes = createScenes({ model, rig: crew.rig, links, tractors, beam, DECK })
+  const scenes = createScenes({ model, rig: crew.rig, links, tractors, beam, flight, DECK })
   let pairs = []
   let wanted = 60,
     signature = '',
@@ -506,7 +506,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     // A scene of the film: who takes part, and what each of them does at this second.
     const directed = live ? null : roles
     scenes.settle(directed)
-    const acts = scenes.play(directed, (rows) => cued(rows, second), people)
+    const acts = scenes.play(directed, (rows) => cued(rows, second), people, !live && !plans)
     const busy = !live && movers(),
       signal = (clip, s) => (s < 0 && ['tension', 'launch'].includes(clip) ? clip + 'R' : wandsUp && info.clips[clip + 'W'] ? clip + 'W' : clip)
     let axle = null
@@ -526,13 +526,14 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       const act = acts?.get(p.key)
       let told = !!act || (!live && !!roles?.[p.key] && !!WALKS[p.key])
       b.hands = null
+      b.turn = b.shrug = 0
       if (b.lent) b.gear = b.own
       b.lent = !!act
       b.wands = p.jersey === 'yellow' && !!lit
       if (live) {
         if (p.track.legs.length > p.legs || p.track.acts.length > p.acts) crowd.grow(p, p.track)
         crowd.pose(p, live.t, signal)
-      } else if (act) told = act(b)
+      } else if (act) told = act(b, p)
       else if (p.role && script != null) launchPose(p, roles?.[p.key] ? cued(roles[p.key], script) : script, clock)
       else if (told) told = crossing(p, cued(roles[p.key], second), clock)
       else if (p.errand) errand(p, clock)
@@ -593,6 +594,8 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       if (act) {
         b.lean += told.lean
         b.hands = told.hands
+        b.turn = told.turn ?? 0
+        b.shrug = told.shrug ?? 0
         // He carries what the scene needs.
         b.own = b.gear
         b.gear |= told.gear ?? 0

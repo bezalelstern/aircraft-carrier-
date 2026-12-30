@@ -97,6 +97,29 @@ export const SCENES = {
   wheel: { kind: 'turning', spot: 'C1', cast: { worker: 'aircraft 7' }, side: 1, axle: [5.815, .252], track: .19, radius: .28, hub: .33, swing: [2.15, 2.85],
     worker: { at: [5.74, 0, .86], face: [.05, -1] } },
 }
+// The people beside the landing area while an aircraft comes home, see watch.js. Seconds, radians.
+// home: where the boots point during the approach. away: after it has gone past. ref: keeps an angle
+// from jumping by a full turn. Each one follows the aircraft at a rate of their own: lag for the
+// helmet, follow for the chest after it, turn for the boots after it has passed.
+// A shot can start the action apart from its flight with "cue": { "watch": rows }. Before second 0 of
+// the action they are still getting ready, so shot 36 shows that and shot 37 goes on from there.
+export const WATCH = [
+  { ref: 0, home: -.80, away: 1.15, team: {
+    // Both hands on the glasses, from the approach until the aircraft stands.
+    'landing 3': { glasses: true, lag: 0, follow: .12, chest: .56, turn: .1 },
+    // Listens on the headset. After a catch the eyes go back to the wires, then one nod.
+    'landing 5': { clip: 'hips', radio: 'l', from: 'lane', up: [-1.0, -.4], lag: .10, follow: .26, turn: .45, caught: 'area', nod: { to: 'landing 3', at: .74 } },
+    'landing 4': { clip: 'arms', home: -.62, lag: .20, follow: .30, turn: .3 },
+    'landing 6': { clip: 'wait2', home: -.70, lag: .28, follow: .22, turn: .6, caught: 'area' },
+  } },
+  { ref: -2.9, home: -2.13, away: -3.35, team: {
+    'landing 0': { lag: .10, follow: .24, turn: .35 },
+    // Shot 35. One looks over the wires and then up at the aircraft, the other one never leaves the deck.
+    'landing 1': { clip: 'hips', from: 'wire', stoop: .24, up: [-1.0, -.42], lag: .06, follow: .22, turn: .2 },
+    'landing 2': { clip: 'arms', stays: true, from: 'area', away: null, nod: { at: 1.05 } },
+    'landing 7': { away: null, lag: .16 },
+  } },
+]
 export function cued(rows, t) {
   let i = 0
   while (i + 2 < rows.length && t > rows[i + 1][0]) i++

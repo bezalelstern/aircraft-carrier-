@@ -97,3 +97,23 @@ A key can also name a scene in `SCENES` of the same file: one or two people at a
 | `wheel` | 33 | A mechanic turns a wrench twice on the hub of the nose wheel, lets go and reaches for the pouch. |
 
 `apps/experience/scenes.js` plays them and `apps/experience/props.js` draws the hose, coupling, light and wrench. The people are the ones already posted at those places, so nobody appears twice. Tractor T2 is the parked one, moved while the scene plays and sent back to its place by the first shot without it. Seeking to any second gives the same picture as playing to it. `tests/crewteam.test.mjs` checks the hands, hose, tires, boots and cues.
+
+## The landing watch
+
+The eight people of the landing team watch every landing that is played on its own, in the film and in the viewer (Flight, Land). The living deck and the deck story keep their own crews. `WATCH` in `apps/experience/posts.js` says who does what, `apps/experience/watch.js` plays it, and `binoculars` in `props.js` is what the observer holds.
+
+| Moment | What they do |
+| --- | --- |
+| Approach | The observer has both hands on the glasses, the partner a hand on the ear cup. Both helmets aim at the aircraft. One of the wire crew never looks away from the landing area. |
+| It comes past | The helmet leads, the chest follows, each at a rate of their own. The boots turn only after it has gone past. |
+| Wire caught (`hit` of the solver) | 0.3 s later the partner looks back to the wires. The observer follows the aircraft. |
+| Standing (`stop`) | The glasses come down to the chest, then the partner nods once. About four seconds later everybody is back on watch. |
+| Missed wire or wave-off | None of that. The eyes and the glasses stay on the aircraft until it is far away, then back on watch. |
+
+A pose depends only on the second of the flight and on what the solver has said by then (`news` in `watch.js`), so a seek or a replay cannot leave an old answer behind. `tests/crewwatch.test.mjs` checks the three passes, seeks, hands, helmets and boots.
+
+A shot can set the action apart from its flight, as with the scenes above. Before second 0 of the action they are still getting ready. Shot 36 shows that, and shot 37 goes on from there although its flight clock starts again.
+
+```json
+{ "id": "paddles", "start": 8, "cue": { "watch": [[8, -1.5], [9.5, 0]] } }
+```

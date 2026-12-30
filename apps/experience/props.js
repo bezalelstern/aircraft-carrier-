@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 const V = (...a) => new T.Vector3(...a), Y = V(0, 1, 0)
 const paint = (color, roughness, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
-const steel = paint('#8d9296', .38, .75), dark = paint('#1b1c1e', .82), rubber = paint('#6a645e', .7), signal = paint('#b98a1c', .55, .1), grey = paint('#5d6468', .5, .4)
+const steel = paint('#8d9296', .38, .75), dark = paint('#1b1c1e', .82), rubber = paint('#6a645e', .7), signal = paint('#b98a1c', .55, .1), grey = paint('#5d6468', .5, .4), glass = paint('#2b2118', .06, .6)
 
 // Rows of [geometry, material] in one group, one draw call for each material.
 function build(name, rows) {
@@ -65,6 +65,23 @@ export function coupling() {
   const group = build('Fuel_Coupling', rows)
   group.userData.tail = V(...ELBOW).addScaledVector(TAIL, .05)
   return group
+}
+
+// Field glasses. Along +Z away from the eyes, the middle of the body at 0. eyes, chest: that middle
+// in the rest pose of a person, dip: how far they point down at the chest. A palm lies on each side:
+// half across, low, and along from the middle.
+export const GLASSES = { eyes: [0, 1.598, .266], chest: [0, 1.17, .305], dip: .60, half: .070, low: -.004, along: .012 }
+export function binoculars() {
+  const rows = [[bar([-.034, 0, 0], [.034, 0, 0], .013), dark], [bar([0, 0, -.03], [0, 0, .035], .010), dark], [bar([0, 0, -.045], [0, 0, -.028], .013), grey]]
+  for (const s of [-1, 1]) rows.push(
+    [bar([s * .034, 0, -.082], [s * .034, 0, -.066], .021, .021, 20), dark], // cup at the eye
+    [bar([s * .034, 0, -.068], [s * .034, 0, -.03], .015), grey],
+    [new T.BoxGeometry(.050, .046, .062).translate(s * .046, 0, -.004), dark], // the prisms
+    [bar([s * .052, 0, .022], [s * .054, 0, .085], .023, .031, 20), dark],
+    [disc(.0305, .0035, .086).translate(s * .054, 0, 0), grey],
+    [new T.CylinderGeometry(.027, .027, .003, 20).rotateX(Math.PI / 2).translate(s * .054, 0, .082), glass],
+  )
+  return build('Field_Glasses', rows)
 }
 
 /**
