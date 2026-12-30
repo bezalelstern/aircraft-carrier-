@@ -7,6 +7,7 @@ import {experiments} from "./experiments.js"
 import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {frontFirst} from './front.js'
+import {shadowReads} from './shadowreads.js'
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
 import {stores,shuttleWear} from './stores.js'
@@ -30,6 +31,7 @@ import {sharpness} from './sharpness.js'
 import {quality,models,scenes} from './quality.js'
 import {cameras} from "./cameras.js"
 import * as T from 'three'
+shadowReads()
 const params=new URLSearchParams(location.search)
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.5,22000)
 // The benchmark reloads the page once without antialiasing, which cannot change while it runs.

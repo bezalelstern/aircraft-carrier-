@@ -42,9 +42,13 @@ export function wetness(root,shared){
   .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
    material.specularF90*=1.-film*level*mix(.82,.50,puddle);`)
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-   vec2 drops=texture2D(wetNoise,aboard.xz*.41+vec2(.7,-.5)*time).rg+texture2D(wetNoise,aboard.zx*.53-vec2(.6,.8)*time).gr-1.;
-   vec3 shaken=normalize(nonPerturbedNormal+mat3(viewMatrix)*vec3(drops.x,0.,drops.y)*.085*wet*level);
-   normal=normalize(mix(normal,shaken,film*mix(.45,.96,puddle)));`)
+   vec3 shaken=nonPerturbedNormal;
+   // Drops only in real rain. In the gentle swell the film is so thin that they turn nothing.
+   if(wet>.08){
+    vec2 drops=texture2D(wetNoise,aboard.xz*.41+vec2(.7,-.5)*time).rg+texture2D(wetNoise,aboard.zx*.53-vec2(.6,.8)*time).gr-1.;
+    shaken=normalize(shaken+mat3(viewMatrix)*vec3(drops.x,0.,drops.y)*.085*wet*level);
+   }
+   if(film>0.)normal=normalize(mix(normal,shaken,film*mix(.45,.96,puddle)));`)
  }
  const seen=new Set()
  root.traverse(o=>{

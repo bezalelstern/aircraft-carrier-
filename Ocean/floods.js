@@ -35,7 +35,7 @@ export function floods({renderer,scene,ship,model,table,COLOR,parts,before,after
    float far=length(p-eye),bias=.22+far*.0026/max(slope,.13),lit=0.;
    for(int i=0;i<4;i++){
     vec2 o=vec2(float(i%2)-.5,float(i/2)-.5)*1.5/${SIZE}.;
-    lit+=step(far-bias,unpackRGBAToDepth(texture2D(map,uv+o))*${FAR}.);
+    lit+=step(far-bias,unpackRGBAToDepth(textureLod(map,uv+o,0.))*${FAR}.);
    }
    return lit*.25;
   }`
@@ -44,18 +44,29 @@ export function floods({renderer,scene,ship,model,table,COLOR,parts,before,after
    mat3 beamTurn=mat3(viewMatrix)*mat3(outOfModel);
    IncidentLight beam;beam.visible=true;
    vec3 upright=normalize(geometryNormal*beamTurn);
-   vec2 open=vec2(
-    beamHit(beamMap0,beamView[0],beamEye[0],beamSpot,dot(upright,normalize(beamEye[0]-beamSpot))),
-    beamHit(beamMap1,beamView[1],beamEye[1],beamSpot,dot(upright,normalize(beamEye[1]-beamSpot))));
+   // The two depth maps are read for the first beam that needs them, and only if it arrives.
+   vec2 open=vec2(-1.);
    for(int i=0;i<${N};i++){
     vec3 d=beamAt[i].xyz-beamSpot;float far=length(d),reach=beamAt[i].w;
     if(far>=reach)continue;
     d/=far;
     float k=smoothstep(beamCone[i].x,beamCone[i].y,-dot(d,beamAim[i].xyz)),e=far/reach;
     k*=(1.-e*e*e*e)/(1.+13.*e*e);
-    if(beamAim[i].w>-.5)k*=beamAim[i].w<.5?open.x:open.y;
     if(k<.0005)continue;
-    beam.color=beamColor[i]*k;beam.direction=normalize(beamTurn*d);
+    beam.direction=normalize(beamTurn*d);
+    // A side that faces away gets nothing from it.
+    if(dot(geometryNormal,beam.direction)<=0.)continue;
+    if(beamAim[i].w>-.5){
+     if(beamAim[i].w<.5){
+      if(open.x<0.)open.x=beamHit(beamMap0,beamView[0],beamEye[0],beamSpot,dot(upright,normalize(beamEye[0]-beamSpot)));
+      k*=open.x;
+     }else{
+      if(open.y<0.)open.y=beamHit(beamMap1,beamView[1],beamEye[1],beamSpot,dot(upright,normalize(beamEye[1]-beamSpot)));
+      k*=open.y;
+     }
+     if(k<.0005)continue;
+    }
+    beam.color=beamColor[i]*k;
     #ifdef FORD_AIRCRAFT
      // Finite floodlights make wider highlights than a mathematical point.
      // Reuse the cone, circuit level and shadow visibility already in beam.color.
