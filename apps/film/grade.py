@@ -21,7 +21,7 @@ if __name__=='__main__':                                                        
     book=Path(sys.argv[1])/'Manifest.json'
     manifest=json.loads(book.read_text()) if book.exists() else {}
     source='Angles.json' if manifest.get('reel')=='angles' else 'Shots.json'
-    rows=manifest['shots'] if manifest.get('lighting',{}).get('preset')=='golden' else json.loads((Path(__file__).resolve().parent/source).read_text())['shots']
+    rows=manifest['shots'] if manifest.get('lighting',{}).get('preset') in ('golden','film') else json.loads((Path(__file__).resolve().parent/source).read_text())['shots']
     for s in rows:
         for f in sorted(Path(sys.argv[1]).glob(s['id']+'-*.png')):
             x=(cv2.imread(str(f),-1)[...,::-1].astype('f')/65535)**2*16;cv2.imwrite(str(f.with_suffix('.jpg')),grade(x,s,int(f.stem[-4:])),[1,94])
