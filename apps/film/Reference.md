@@ -1,6 +1,6 @@
 # Deck Cycle • Camera and blocking book
 
-A separate edit on top of I57 (0d20e937). Choose **Scene → Cinematic → Deck Cycle**. First Light, the 58-shot full film and the three-angle wire study remain available.
+Choose **Scene → Cinematic → Deck Cycle · 2:26**. The extended edit has 93 shots and 3,504 frames at 24 fps. [Traffic.json](Traffic.json) adds 813 frames after rc29. The 83-shot version remains available separately. First Light, the 58-shot full film and the three-angle wire study remain available.
 
 The source is the user-supplied 3,364-frame flight-deck excerpt from *Top Gun: Maverick* at 30 fps. Boundaries were identified from changes between adjacent frames and reviewed as image pairs. The cut at source frame 2503 returns from a whip pan to a low cable insert. Foreground occlusions at 1915 and 2070 stay inside their takes. No film footage, credit artwork, score or dialogue is distributed. All 3D asset credits remain with the original project.
 
@@ -10,11 +10,13 @@ Each source boundary is rounded independently to 24 fps. The resulting 2,691 fra
 
 **A · 01–29** follows the first F/A-18F from X212 into catapult 2. The hands pass the action from director to holdback to two checkers to pilot to officer. The rail must still be readable until the tires break the skyline. A return to the officer bridges the cut to the parked row.
 
-**B · 30–53** introduces the work between launches. Cross-cut between D6–D8, the starboard service team, the launch fitting and a second launch. The cart, booth and group actions in the pickup list have stand-ins in this build.
+**T · 30–39** covers the lift, paired shields, taxi and crew. See [Traffic.md](Traffic.md) for staging. Shot 32 uses two additional rigged aircraft.
 
-**C · 54–69** approaches along the angled deck. Show the hook before impact, show wire 2 carrying load, then let the audience see braking. The low inserts repeat one arrest. Keep only one impact if sound is added. The late cut across the platform bridges to the next departure.
+**B · 40–63** introduces the work between launches. Cross-cut between D6–D8, the starboard service team, the launch fitting and a second launch. The cart, booth and group actions in the pickup list have stand-ins in this build.
 
-**D · 70–71**, **E · 72–74** and **F · 75–82** alternate a launch wipe, another arrival and a final climb. **83** returns to E after arrest. These letters are editing labels. All passes use the same rigged F/A-18F and existing markings. Only one aircraft is controlled at once. The parking list captures 26 other layout positions. The folded E-2D and MH-60s stay parked. Deck work uses staged crew rather than live traffic.
+**C · 64–79** approaches along the angled deck. Show the hook before impact, show wire 2 carrying load, then let the audience see braking. The low inserts repeat one arrest. Keep only one impact if sound is added. The late cut across the platform bridges to the next departure.
+
+**D · 80–81**, **E · 82–84** and **F · 85–92** alternate a launch wipe, another arrival and a final climb. **93** returns to E after arrest. These letters are editing labels. All passes use the same rigged F/A-18F and existing markings. Only one aircraft is controlled at once. The parking list captures 26 other layout positions. The folded E-2D and MH-60s stay parked. Deck work uses staged crew rather than live traffic.
 
 ## Playback and capture
 
@@ -24,14 +26,14 @@ Use the default flight settings, CAT 2, 25 kt model wind, launch mass 26,000 kg 
 npm ci --prefix Ocean
 node Ocean/experience.mjs
 node --test tests/angles.test.mjs
-python3 apps/film/render.py /tmp/deck-proof --reference-cut --size 960x402 --samples 2 --still rc23:6 --still rc58:8 --still rc61:8
-python3 apps/film/render.py /tmp/deck-master --reference-cut --size 1920x804 --samples 12
+python3 apps/film/render.py /tmp/deck-proof --deck-traffic --size 960x402 --samples 2 --still rc23:6 --still rc58:8 --still rc61:8
+python3 apps/film/render.py /tmp/deck-master --deck-traffic --size 1920x804 --samples 12
 python3 apps/film/cut.py /tmp/deck-master /tmp/Deck-Cycle.mp4
 ```
 
 ## Camera audit
 
-Of 83 shot slots, 31 retain the original camera path and lens with retimed keys, 31 change the framing of a related camera, and 21 introduce a new setup. Reuse describes geometry, not a guaranteed match to the source performance. A dash means the older setup is outside this cut. The 58 original IDs below are taken from FirstLight.json and Recovery.json.
+The ten T inserts use new setups. Of the 83 base shot slots, 31 retain the original camera path and lens with retimed keys, 31 change the framing of a related camera, and 21 introduce a new setup. Reuse describes geometry, not a guaranteed match to the source performance. A dash means the older setup is outside this cut. The 58 original IDs below are taken from FirstLight.json and Recovery.json.
 
 | Prior ID | Retimed | Reframed |
 |---|---|---|
@@ -129,62 +131,74 @@ The positions in the last column are sampled at the first and last displayed fra
 | 00:45.167 | rc27 · A · Belly rail | 1355–1388 | Underbody view down the track | new jet · 14 | Ride just aft of the twin tires. Allow the deck to drop away as the jet clears the bow. | 11.43–12.472 · 264.765/19.992/-5.421 → 325.813/20.071/-7.021 |
 | 00:46.250 | rc28 · A · Through the fins | 1388–1442 | Rear-facing mount over open water | reuse fl_wake · 19→27 | Hold the island between the tails. Let the wake narrow as the aircraft gains distance. | 12.65–14.442 · 338.121/20.125/-7.344 → 471.772/18.82/-10.846 |
 | 00:48.083 | rc29 · A · After the blast | 1442–1480 | Two figures silhouetted in the aftermath | adapt fl_silhouette · 34 | Cut back to the low officer with the director braced clear of the track. ★ | 10.1–11.188 · 224.92/19.984/-4.377 → 254.278/20.008/-5.146 |
-| 00:49.333 | rc30 · B · The other row | 1480–1520 | Compressed stack of parked noses | reuse line · 35 | Glide above D6–D8. Aircraft crew 10 and 11 hold by the row. Keep all parked jets fixed. | 1–2.163 · 221.05/20.015/-4.275 → 221.05/20.013/-4.275 |
-| 00:50.667 | rc31 · B · Signal through the wash | 1520–1552 | Yellow figure passes through haze | reuse fl_tracking · 43 | Move around the director as tension comes on. Hold the active jet beyond the shoulders. ★ | 2–2.938 · 221.05/20.021/-4.275 → 221.051/20.015/-4.275 |
-| 00:51.750 | rc32 · B · Low wheel study | 1552–1572 | Dark tire under an external tank | reuse fl_gear · 78 | Pick up the nose gear instead of the store and bring the tire into focus. ★ | 2.8–3.3 · 221.051/20.011/-4.275 → 221.05/20.013/-4.275 |
-| 00:52.417 | rc33 · B · Across the radome | 1572–1604 | Marshaller gestures across the fighter nose | reuse fl_signal · 93 | Keep the director in tension. Hold the angular separation of arms and jet. | 3.4–4.3 · 221.048/20.011/-4.275 → 221.028/20.021/-4.275 |
-| 00:53.458 | rc34 · B · Passing the parked line | 1604–1627 | Crew and line equipment move past parked aircraft | reuse runner · 46 | Follow aircraft 3 across the starboard work area. Aircraft 2 holds off its path. ★ | 3.9–4.65 · 221.029/20.019/-4.275 → 221.031/20.013/-4.275 |
-| 00:54.250 | rc35 · B · Red team heave | 1627–1642 | Red jerseys lean into a cart | reuse stores · 49 | Drop to weapons 2 at the knees. Weapons 0 and 1 stay outside the jet envelope. ★ | 4.32–4.71 · 221.028/20.022/-4.275 → 221.032/20.011/-4.275 |
-| 00:54.750 | rc36 · B · Wheels at boot height | 1642–1660 | Low crossing cart wheels and feet | reuse steps · 43 | Lead aircraft 3 with the camera at shin height. Let a full stride cross the center. ★ | 4.8–5.342 · 221.031/20.013/-4.275 → 221.032/20.012/-4.275 |
-| 00:55.333 | rc37 · B · Shoulder load | 1660–1712 | Backlit worker carries a tool | new crew:weapons 3 · 43 | Frame weapons 3 in profile. Keep weapons 4 at the next post. ★ | 5.1–6.467 · 221.028/20.023/-4.275 → 221.029/20.017/-4.275 |
-| 00:57.083 | rc38 · B · Clear the point | 1712–1757 | Glove crosses the pointed nose | adapt fl_tracking · 33 | Track the director from tension into the jog. Leave room on the outboard side. | 5.58–6.79 · 221.028/20.021/-4.275 → 221.029/20.018/-4.275 |
-| 00:58.583 | rc39 · B · Hands overhead | 1757–1777 | Pair of raised arms below wing | new crew:launch checker starboard · 33 | Look up from below the starboard checker as the hand comes up. ★ | 6.05–6.613 · 221.031/20.013/-4.275 → 221.031/20.012/-4.275 |
-| 00:59.250 | rc40 · B · Securing pin | 1777–1793 | Glove and metal latch | adapt fl_gear · 46 | Revisit the launch fitting in profile, holding the pin end against the light. ★ | 3–3.367 · 221.051/20.018/-4.275 → 221.049/20.011/-4.275 |
-| 00:59.750 | rc41 · B · Helmet salute | 1793–1834 | Helmet fills frame as hand rises | adapt fl_salute · 82 | Crop to the forward seat on acknowledgment. Keep the canopy rim below the visor. ★ | 5.45–6.783 · 221.031/20.014/-4.275 → 221.029/20.018/-4.275 |
-| 01:01.125 | rc42 · B · One last reach | 1834–1852 | Crouched checker reaches away from nose wheel | adapt fl_under · 33 | Take the transition out of kneel into the clearing jog. ★ | 3.94–4.506 · 221.031/20.017/-4.275 → 221.028/20.021/-4.275 |
-| 01:01.750 | rc43 · B · Canopy in profile | 1852–1875 | Two flight seats cross the light | reuse fl_canopy · 94 | Slide rearward past the forward seat. The crew are already outside the track. | 8–8.609 · 221.03/20.015/-4.275 → 221.03/20.015/-4.275 |
-| 01:02.500 | rc44 · B · Rail breakaway | 1875–1889 | Low launch mechanism disappearing | new jet · 32 | Cut across launch release at 9.50. Hold focus on the shoe and moving bar. | 9.44–9.857 · 221.028/20.021/-4.275 → 222.29/20.004/-4.308 |
-| 01:02.958 | rc45 · B · Backlit go | 1889–1907 | Thumb appears below the passing wing | new crew:launch checker starboard · 41 | Stay on the starboard hand through release. Use the accelerating fuselage for the wipe. | 9.7–10.254 · 221.374/19.984/-4.284 → 227.318/20.002/-4.44 |
-| 01:03.583 | rc46 · B · Outside the lane | 1907–1920 | Two watchers, jet moving behind them | new crew:launch checker port · 48 | Hold the port checker at the edge of the frame and let the jet depart. ★ | 10.28–10.655 · 227.773/20.005/-4.452 → 236.294/19.997/-4.675 |
-| 01:04.000 | rc47 · B · Fast across | 1920–1945 | Side blur clears into vapor | reuse fl_side · 20 | Carry the aft quarter along the track. Hold the director in brace on deck. ★ | 10.71–11.502 · 237.822/20.005/-4.715 → 268.155/19.993/-5.51 |
-| 01:04.833 | rc48 · B · Bow exit | 1945–1997 | Rear quarter and aircraft lifting over bow | reuse fl_edge · 58→48→75 | Pan past the end of the catapult and into the dip beyond the edge. | 11.52–13.194 · 269.012/19.995/-5.532 → 376.817/19.712/-8.358 |
-| 01:06.583 | rc49 · B · Control station | 1997–2023 | Aircraft recedes beyond low control windows | new deck · 35 | Look down the catapult from the shoulder of the control area. Keep the track above the lower third. ★ | 11.55–12.342 · 270.503/19.998/-5.571 → 317.026/20.028/-6.791 |
-| 01:07.417 | rc50 · B · Over yellow shoulders | 2023–2052 | Inside booth behind yellow jersey | new crew:launch officer · 29 | Move behind the officer instead and frame the departure over the shoulder. ★ | 10.45–11.36 · 231.219/19.994/-4.542 → 261.606/19.999/-5.338 |
-| 01:08.417 | rc51 · B · Over the lens | 2052–2078 | Fuselage wipes the lens at deck height | reuse fl_rail · 19 | Set the lens beside the line. The jet passes the fixed camera as its main gear reaches X265. | 10.88–11.672 · 243.043/19.998/-4.852 → 276.631/20.01/-5.732 |
-| 01:09.250 | rc52 · B · Emptying track | 2078–2102 | Departure silhouetted against clouds | adapt fl_edge · 37 | From the port edge let the jet shrink toward the horizon. Keep the deck stripe static. | 12.1–12.892 · 301.235/20.007/-6.377 → 355.071/20.038/-7.788 |
-| 01:10.083 | rc53 · B · Reset on deck | 2102–2124 | Crew pull a line and call out | reuse plane · 30 | Cut to aircraft 10 by D8. Keep aircraft 11 still at the adjacent position. ★ | 12.9–13.48 · 355.674/20.032/-7.804 → 397.827/19.329/-8.908 |
-| 01:10.792 | rc54 · C · Turn home | 2124–2178 | Aircraft beside carrier on glittering sea | adapt return · 31 | Approach from aft starboard. Keep the angled deck and ship silhouette in one wide view. | 6.8–8.463 · -271.338/41.939/51.617 → -178.505/36.192/36.664 |
-| 01:12.583 | rc55 · C · Watch the ball | 2178–2214 | Approach behind a headset silhouette | adapt paddles · 47 | Look over landing 3 toward the inbound jet. Landing 4–6 hold their platform. ★ | 9.4–10.473 · -126.195/32.885/28.201 → -66.151/29.188/18.601 |
-| 01:13.792 | rc56 · C · Island and final | 2214–2262 | Descending jet framed alongside the island | new deck · 72 | Track along the angled approach from high above port. Allow the sea to separate wings from deck. ★ | 10.28–11.626 · -76.967/29.83/20.328 → -1.402/25.313/8.215 |
-| 01:15.417 | rc57 · C · Hook first | 2262–2298 | Rear gear and hook descend toward the line | adapt hook · 39 | Frame both mains, let the shoe meet wire 2, then read the first compression. | 12.57–13.121 · 51.814/22.125/-0.353 → 82.784/20.363/-5.347 |
-| 01:16.583 | rc58 · C · Wire two | 2298–2318 | A wheel flashes past a cable at deck level | reuse wire_line · 33 | Look along the resting wire. The shoe crosses X72 and starts pulling it forward. Replay from before engagement. | 12.994–13.107 · 75.677/20.748/-4.203 → 81.978/20.417/-5.218 |
-| 01:17.250 | rc59 · C · Rolling out | 2318–2353 | Rear of jet moves away past observers | reuse brake · 54→36 | Pan from the port side as the nose settles. Keep observers on the far edge. ★ | 13.11–14.145 · 82.166/20.404/-5.248 → 132.175/20.065/-13.277 |
-| 01:18.417 | rc60 · C · Heads turn | 2353–2384 | Deck crew watch the jet disappear in spray | reuse arrest · 46 | Cut to landing 1 and 2 beside the lane. Hold their feet outside the arresting area. ★ | 14.1–14.9 · 130.374/20.091/-12.981 → 157.102/20.057/-17.627 |
-| 01:19.458 | rc61 · C · Inside the bight | 2384–2404 | Cable tightens near the deck | reuse wire_shoe · 38 | Replay the catch from beside the shoe. The wire lifts with the hook and starts to form a V. | 13.04–13.19 · 78.255/20.599/-4.618 → 86.625/20.157/-5.965 |
-| 01:20.125 | rc62 · C · Two legs | 2404–2427 | Cable arches against the sea | reuse wire_draw · 32 | Travel with the hook and watch the two legs separate astern. Hold the shoe on center. ★ | 13.2–13.448 · 87.189/20.134/-6.056 → 100.398/20.053/-8.175 |
-| 01:20.917 | rc63 · C · Cross deck pull | 2427–2455 | Pendant runs laterally away from camera | new rail · 34 | Stay just above pendant height. Track diagonally toward the shoe as payout increases. | 13.46–13.95 · 101.019/20.062/-8.275 → 124.11/20.179/-11.964 |
-| 01:21.833 | rc64 · C · Fast pan | 2455–2503 | Side approach into touchdown and whip | reuse flare · 34 | Revisit the ramp crossing from port. Follow the wings through impact and the first second of braking. | 12.44–13.889 · 44.518/22.549/0.824 → 121.455/20.209/-11.538 |
-| 01:23.417 | rc65 · C · Line snaps up | 2503–2518 | Taut line sweeps across a fixed horizon | new rail · 41 | Look forward along the port leg. Let the hook pull the pendant through frame. | 13.09–13.278 · 81.059/20.44/-5.07 → 91.43/20.009/-6.737 |
-| 01:23.917 | rc66 · C · Square to the ramp | 2518–2535 | Head-on compression, nose light on center | adapt center · 106 | Replay the last few metres head-on. Let both mains take weight before the nose drops. | 12.85–13.218 · 67.594/21.215/-2.9 → 88.164/20.102/-6.213 |
-| 01:24.500 | rc67 · C · Braking from above | 2535–2555 | Fast overhead pass along parked aircraft | reuse wire · 35 | Run aft and above the loaded cable. Keep the jet and both lines in the same moving view. | 14.36–14.985 · 140.27/19.995/-14.644 → 159.331/20.033/-18.022 |
-| 01:25.167 | rc68 · C · Watch calls | 2555–2583 | Group calls across the deck | reuse paddles · 50 | Cut to landing 3 and platform partners as the jet slows through the last few metres. ★ | 15.1–15.914 · 162.185/20.008/-18.522 → 175.745/20.006/-20.777 |
-| 01:26.083 | rc69 · C · Feet on deck | 2583–2625 | Boots in a cluster below the airframe | adapt steps · 29 | Hold at boot height on the landing team as C reaches rest. No crossing of the live cable. ★ | 15.99–17.173 · 176.398/20.01/-20.885 → 176.806/20.007/-20.976 |
-| 01:27.500 | rc70 · D · Into the frame | 2625–2632 | A nose enters across open sea | adapt fl_rail · 21 | Begin a separate departure insert. Fixed camera on starboard, nose cuts across the line first. | 11.66–11.868 · 276.034/20.009/-5.716 → 287.353/20.002/-6.013 |
-| 01:27.750 | rc71 · D · Tail wipe | 2632–2639 | Tail flashes away into clear sky | adapt fl_rail · 25 | Finish the same pass with a tighter view. Hold horizon level after the tail leaves. | 11.91–12.077 · 289.761/19.999/-6.076 → 299.753/20.005/-6.338 |
-| 01:27.958 | rc72 · E · Another return | 2639–2669 | Approach between two moving deck workers | adapt ramp · 41 | Switch to a fresh landing setup. Pan from outside the stern to catch the gear descending. ★ | 12.07–12.99 · 23.642/23.786/4.186 → 75.448/20.762/-4.166 |
-| 01:28.958 | rc73 · E · Out of the wash | 2669–2689 | Yellow worker shields face in haze | reuse runner · 46 | Follow aircraft 3 on the starboard side. E passes the wire out of frame. ★ | 13.1–13.663 · 81.63/20.436/-5.162 → 110.995/20.159/-9.866 |
-| 01:29.625 | rc74 · E · Two hands meet | 2689–2710 | Two workers exchange a high five | reuse blue · 23 | Frame tow 4 and the next staging position outside the landing lane. ★ | 13.74–14.353 · 114.682/20.205/-10.455 → 140.042/19.994/-14.604 |
-| 01:30.333 | rc75 · F · Length of the deck | 2710–2810 | High axial view into sunlight | adapt fl_reveal · 47 | Change to a fresh launch setup. Hold the bow and two tracks as F moves from rest to the end of the stroke. | 8.7–11.86 · 221.029/20.018/-4.275 → 286.893/20.003/-6.001 |
-| 01:33.667 | rc76 · F · Below the wing | 2810–2843 | Kneeling crew frame the next launch | adapt fl_silhouette · 27 | Cut back to the officer going down as the director braces clear. Leave negative space beside the pointing arm. | 8.34–9.319 · 221.029/20.018/-4.275 → 221.029/20.018/-4.275 |
-| 01:34.750 | rc77 · F · Final thumb | 2843–2858 | A raised thumb above the horizon | new crew:launch checker port · 37 | Isolate the checker holding clearance. Keep the helmet and raised hand side by side. | 7.8–8.235 · 221.03/20.015/-4.275 → 221.028/20.022/-4.275 |
-| 01:35.250 | rc78 · F · Held breath | 2858–2903 | Fast pan resolves into a low green jersey | new crew:launch holdback · 36 | Hold the braced worker outboard before the launch. Align the background row behind the shoulder. ★ | 8.28–9.651 · 221.028/20.021/-4.275 → 221.202/19.999/-4.279 |
-| 01:36.750 | rc79 · F · Under load | 2903–2933 | Tires and hardware pass close to deck | adapt fl_decklow · 44 | Stay beside the nose wheel across release. Let the gear unload as F starts moving. | 9.43–10.34 · 221.028/20.021/-4.275 → 228.916/20.008/-4.482 |
-| 01:37.750 | rc80 · F · Across the stripe | 2933–2984 | Aircraft accelerates from profile into rear view | reuse fl_side · 20 | Ride parallel to F. Let the engines replace the nose in frame as the shoulder falls behind. | 10.37–12.037 · 229.498/20.006/-4.497 → 297.305/20.001/-6.274 |
-| 01:39.458 | rc81 · F · From the stern | 2984–3027 | Jet recedes with standing workers either side | new deck · 88 | Look directly down the lane. Follow the receding exhaust while the team holds its brace. | 11.92–13.28 · 290.33/19.999/-6.091 → 383.063/19.599/-8.521 |
-| 01:40.917 | rc82 · F · Clear the ship | 3027–3132 | Aircraft climbing behind a deck silhouette | adapt fl_edge · 104 | Pan above the bow. Keep the initial dip before the climb into clear sky. ★ | 13.34–16.798 · 387.484/19.517/-8.637 → 670.4/30.894/-16.052 |
-| 01:44.417 | rc83 · E · Hull in gold | 3132–3364 | Wide carrier recedes against the sun, fade | adapt out · 30 | Return to the recovered deck. Pull back over the sea for the entire closing hold. ★ | 20–27.513 · 175.528/20.011/-20.816 → 175.5/20.014/-20.928 |
+| 00:49.333 | liftPair · T · Two up from the hangar | Original | deck | new · 15 | Look down over the port aft edge, then move back 6.1 m and tilt up as C1 and C2 rise together. Hold at deck level before cutting. | 0–6.458 · frames 1184–1339 |
+| 00:55.833 | liftSide · T · Port lift in profile | Original | deck | new · 21 | Replay the final 4.16 m of the C1/C2 rise in profile from the forward end of the platform. Hold the camera at crew eye height. | 0–5.958 · frames 1340–1483 |
+| 01:01.833 | twinJBD · T · Two blast deflectors | Original | deck | new · 27 | 207 on CAT 3 and 211 on CAT 4 hold the normal 7 s tension pose with launch bars engaged. The director and port checker cover 207, the officer and starboard checker cover 211. Pitch checks begin at 0.05 and 0.48 s, roll follows by 0.22 s and rudder by 0.41 s. Shields rise at 0.12 and 0.39 s to 50° over 3.2 s. Allow partial occlusion. Hold both jets. | 0–3.958 · frames 1484–1579 |
+| 01:05.833 | taxiGap · T · Between the noses | Original | deck | new · 46 | Hold near the D6 row as the taxiing jet crosses behind it. | -6.45–-3.242 · frames 1580–1657 |
+| 01:09.083 | taxiTail · T · Through the parked line | Original | deck | new · 57 | Shift forward to the D7 row to see the cockpit pass through the gap. | -4.55–-1.592 · frames 1658–1729 |
+| 01:12.083 | taxiLow · T · Below the folded wings | Original | deck | new · 48 | Drop to 67 cm and follow the final braking movement. | -2.25–-0.042 · frames 1730–1783 |
+| 01:14.333 | holdIn · T · Running to the fitting | Original | deck | new · 37 | Follow the holdback worker approaching the nose wheel and kneeling. | 0.1–1.933 · frames 1784–1828 |
+| 01:16.208 | holdOut · T · Clear of the wheels | Original | deck | new · 31 | Reverse the view as the worker runs clear. | 4.75–7.458 · frames 1829–1894 |
+| 01:18.958 | directorRun · T · Director crossing | Original | deck | new · 33 | Pan with the director leaving the track and bracing. | 5.95–8.158 · frames 1895–1948 |
+| 01:21.208 | holdBoots · T · Boots on the stripe | Original | deck | new · 40 | Repeat the clearing run at 27 cm above the deck for a footfall insert. | 5.6–7.558 · frames 1949–1996 |
+| 01:23.208 | rc30 · B · The other row | 1480–1520 | Compressed stack of parked noses | reuse line · 35 | Glide above D6–D8. Aircraft crew 10 and 11 hold by the row. Keep all parked jets fixed. | 1–2.163 · 221.05/20.015/-4.275 → 221.05/20.013/-4.275 |
+| 01:24.542 | rc31 · B · Signal through the wash | 1520–1552 | Yellow figure passes through haze | reuse fl_tracking · 43 | Move around the director as tension comes on. Hold the active jet beyond the shoulders. ★ | 2–2.938 · 221.05/20.021/-4.275 → 221.051/20.015/-4.275 |
+| 01:25.625 | rc32 · B · Low wheel study | 1552–1572 | Dark tire under an external tank | reuse fl_gear · 78 | Pick up the nose gear instead of the store and bring the tire into focus. ★ | 2.8–3.3 · 221.051/20.011/-4.275 → 221.05/20.013/-4.275 |
+| 01:26.292 | rc33 · B · Across the radome | 1572–1604 | Marshaller gestures across the fighter nose | reuse fl_signal · 93 | Keep the director in tension. Hold the angular separation of arms and jet. | 3.4–4.3 · 221.048/20.011/-4.275 → 221.028/20.021/-4.275 |
+| 01:27.333 | rc34 · B · Passing the parked line | 1604–1627 | Crew and line equipment move past parked aircraft | reuse runner · 46 | Follow aircraft 3 across the starboard work area. Aircraft 2 holds off its path. ★ | 3.9–4.65 · 221.029/20.019/-4.275 → 221.031/20.013/-4.275 |
+| 01:28.125 | rc35 · B · Red team heave | 1627–1642 | Red jerseys lean into a cart | reuse stores · 49 | Drop to weapons 2 at the knees. Weapons 0 and 1 stay outside the jet envelope. ★ | 4.32–4.71 · 221.028/20.022/-4.275 → 221.032/20.011/-4.275 |
+| 01:28.625 | rc36 · B · Wheels at boot height | 1642–1660 | Low crossing cart wheels and feet | reuse steps · 43 | Lead aircraft 3 with the camera at shin height. Let a full stride cross the center. ★ | 4.8–5.342 · 221.031/20.013/-4.275 → 221.032/20.012/-4.275 |
+| 01:29.208 | rc37 · B · Shoulder load | 1660–1712 | Backlit worker carries a tool | new crew:weapons 3 · 43 | Frame weapons 3 in profile. Keep weapons 4 at the next post. ★ | 5.1–6.467 · 221.028/20.023/-4.275 → 221.029/20.017/-4.275 |
+| 01:30.958 | rc38 · B · Clear the point | 1712–1757 | Glove crosses the pointed nose | adapt fl_tracking · 33 | Track the director from tension into the jog. Leave room on the outboard side. | 5.58–6.79 · 221.028/20.021/-4.275 → 221.029/20.018/-4.275 |
+| 01:32.458 | rc39 · B · Hands overhead | 1757–1777 | Pair of raised arms below wing | new crew:launch checker starboard · 33 | Look up from below the starboard checker as the hand comes up. ★ | 6.05–6.613 · 221.031/20.013/-4.275 → 221.031/20.012/-4.275 |
+| 01:33.125 | rc40 · B · Securing pin | 1777–1793 | Glove and metal latch | adapt fl_gear · 46 | Revisit the launch fitting in profile, holding the pin end against the light. ★ | 3–3.367 · 221.051/20.018/-4.275 → 221.049/20.011/-4.275 |
+| 01:33.625 | rc41 · B · Helmet salute | 1793–1834 | Helmet fills frame as hand rises | adapt fl_salute · 82 | Crop to the forward seat on acknowledgment. Keep the canopy rim below the visor. ★ | 5.45–6.783 · 221.031/20.014/-4.275 → 221.029/20.018/-4.275 |
+| 01:35.000 | rc42 · B · One last reach | 1834–1852 | Crouched checker reaches away from nose wheel | adapt fl_under · 33 | Take the transition out of kneel into the clearing jog. ★ | 3.94–4.506 · 221.031/20.017/-4.275 → 221.028/20.021/-4.275 |
+| 01:35.625 | rc43 · B · Canopy in profile | 1852–1875 | Two flight seats cross the light | reuse fl_canopy · 94 | Slide rearward past the forward seat. The crew are already outside the track. | 8–8.609 · 221.03/20.015/-4.275 → 221.03/20.015/-4.275 |
+| 01:36.375 | rc44 · B · Rail breakaway | 1875–1889 | Low launch mechanism disappearing | new jet · 32 | Cut across launch release at 9.50. Hold focus on the shoe and moving bar. | 9.44–9.857 · 221.028/20.021/-4.275 → 222.29/20.004/-4.308 |
+| 01:36.833 | rc45 · B · Backlit go | 1889–1907 | Thumb appears below the passing wing | new crew:launch checker starboard · 41 | Stay on the starboard hand through release. Use the accelerating fuselage for the wipe. | 9.7–10.254 · 221.374/19.984/-4.284 → 227.318/20.002/-4.44 |
+| 01:37.458 | rc46 · B · Outside the lane | 1907–1920 | Two watchers, jet moving behind them | new crew:launch checker port · 48 | Hold the port checker at the edge of the frame and let the jet depart. ★ | 10.28–10.655 · 227.773/20.005/-4.452 → 236.294/19.997/-4.675 |
+| 01:37.875 | rc47 · B · Fast across | 1920–1945 | Side blur clears into vapor | reuse fl_side · 20 | Carry the aft quarter along the track. Hold the director in brace on deck. ★ | 10.71–11.502 · 237.822/20.005/-4.715 → 268.155/19.993/-5.51 |
+| 01:38.708 | rc48 · B · Bow exit | 1945–1997 | Rear quarter and aircraft lifting over bow | reuse fl_edge · 58→48→75 | Pan past the end of the catapult and into the dip beyond the edge. | 11.52–13.194 · 269.012/19.995/-5.532 → 376.817/19.712/-8.358 |
+| 01:40.458 | rc49 · B · Control station | 1997–2023 | Aircraft recedes beyond low control windows | new deck · 35 | Look down the catapult from the shoulder of the control area. Keep the track above the lower third. ★ | 11.55–12.342 · 270.503/19.998/-5.571 → 317.026/20.028/-6.791 |
+| 01:41.292 | rc50 · B · Over yellow shoulders | 2023–2052 | Inside booth behind yellow jersey | new crew:launch officer · 29 | Move behind the officer instead and frame the departure over the shoulder. ★ | 10.45–11.36 · 231.219/19.994/-4.542 → 261.606/19.999/-5.338 |
+| 01:42.292 | rc51 · B · Over the lens | 2052–2078 | Fuselage wipes the lens at deck height | reuse fl_rail · 19 | Set the lens beside the line. The jet passes the fixed camera as its main gear reaches X265. | 10.88–11.672 · 243.043/19.998/-4.852 → 276.631/20.01/-5.732 |
+| 01:43.125 | rc52 · B · Emptying track | 2078–2102 | Departure silhouetted against clouds | adapt fl_edge · 37 | From the port edge let the jet shrink toward the horizon. Keep the deck stripe static. | 12.1–12.892 · 301.235/20.007/-6.377 → 355.071/20.038/-7.788 |
+| 01:43.958 | rc53 · B · Reset on deck | 2102–2124 | Crew pull a line and call out | reuse plane · 30 | Cut to aircraft 10 by D8. Keep aircraft 11 still at the adjacent position. ★ | 12.9–13.48 · 355.674/20.032/-7.804 → 397.827/19.329/-8.908 |
+| 01:44.667 | rc54 · C · Turn home | 2124–2178 | Aircraft beside carrier on glittering sea | adapt return · 31 | Approach from aft starboard. Keep the angled deck and ship silhouette in one wide view. | 6.8–8.463 · -271.338/41.939/51.617 → -178.505/36.192/36.664 |
+| 01:46.458 | rc55 · C · Watch the ball | 2178–2214 | Approach behind a headset silhouette | adapt paddles · 47 | Look over landing 3 toward the inbound jet. Landing 4–6 hold their platform. ★ | 9.4–10.473 · -126.195/32.885/28.201 → -66.151/29.188/18.601 |
+| 01:47.667 | rc56 · C · Island and final | 2214–2262 | Descending jet framed alongside the island | new deck · 72 | Track along the angled approach from high above port. Allow the sea to separate wings from deck. ★ | 10.28–11.626 · -76.967/29.83/20.328 → -1.402/25.313/8.215 |
+| 01:49.292 | rc57 · C · Hook first | 2262–2298 | Rear gear and hook descend toward the line | adapt hook · 39 | Frame both mains, let the shoe meet wire 2, then read the first compression. | 12.57–13.121 · 51.814/22.125/-0.353 → 82.784/20.363/-5.347 |
+| 01:50.458 | rc58 · C · Wire two | 2298–2318 | A wheel flashes past a cable at deck level | reuse wire_line · 33 | Look along the resting wire. The shoe crosses X72 and starts pulling it forward. Replay from before engagement. | 12.994–13.107 · 75.677/20.748/-4.203 → 81.978/20.417/-5.218 |
+| 01:51.125 | rc59 · C · Rolling out | 2318–2353 | Rear of jet moves away past observers | reuse brake · 54→36 | Pan from the port side as the nose settles. Keep observers on the far edge. ★ | 13.11–14.145 · 82.166/20.404/-5.248 → 132.175/20.065/-13.277 |
+| 01:52.292 | rc60 · C · Heads turn | 2353–2384 | Deck crew watch the jet disappear in spray | reuse arrest · 46 | Cut to landing 1 and 2 beside the lane. Hold their feet outside the arresting area. ★ | 14.1–14.9 · 130.374/20.091/-12.981 → 157.102/20.057/-17.627 |
+| 01:53.333 | rc61 · C · Inside the bight | 2384–2404 | Cable tightens near the deck | reuse wire_shoe · 38 | Replay the catch from beside the shoe. The wire lifts with the hook and starts to form a V. | 13.04–13.19 · 78.255/20.599/-4.618 → 86.625/20.157/-5.965 |
+| 01:54.000 | rc62 · C · Two legs | 2404–2427 | Cable arches against the sea | reuse wire_draw · 32 | Travel with the hook and watch the two legs separate astern. Hold the shoe on center. ★ | 13.2–13.448 · 87.189/20.134/-6.056 → 100.398/20.053/-8.175 |
+| 01:54.792 | rc63 · C · Cross deck pull | 2427–2455 | Pendant runs laterally away from camera | new rail · 34 | Stay just above pendant height. Track diagonally toward the shoe as payout increases. | 13.46–13.95 · 101.019/20.062/-8.275 → 124.11/20.179/-11.964 |
+| 01:55.708 | rc64 · C · Fast pan | 2455–2503 | Side approach into touchdown and whip | reuse flare · 34 | Revisit the ramp crossing from port. Follow the wings through impact and the first second of braking. | 12.44–13.889 · 44.518/22.549/0.824 → 121.455/20.209/-11.538 |
+| 01:57.292 | rc65 · C · Line snaps up | 2503–2518 | Taut line sweeps across a fixed horizon | new rail · 41 | Look forward along the port leg. Let the hook pull the pendant through frame. | 13.09–13.278 · 81.059/20.44/-5.07 → 91.43/20.009/-6.737 |
+| 01:57.792 | rc66 · C · Square to the ramp | 2518–2535 | Head-on compression, nose light on center | adapt center · 106 | Replay the last few metres head-on. Let both mains take weight before the nose drops. | 12.85–13.218 · 67.594/21.215/-2.9 → 88.164/20.102/-6.213 |
+| 01:58.375 | rc67 · C · Braking from above | 2535–2555 | Fast overhead pass along parked aircraft | reuse wire · 35 | Run aft and above the loaded cable. Keep the jet and both lines in the same moving view. | 14.36–14.985 · 140.27/19.995/-14.644 → 159.331/20.033/-18.022 |
+| 01:59.042 | rc68 · C · Watch calls | 2555–2583 | Group calls across the deck | reuse paddles · 50 | Cut to landing 3 and platform partners as the jet slows through the last few metres. ★ | 15.1–15.914 · 162.185/20.008/-18.522 → 175.745/20.006/-20.777 |
+| 01:59.958 | rc69 · C · Feet on deck | 2583–2625 | Boots in a cluster below the airframe | adapt steps · 29 | Hold at boot height on the landing team as C reaches rest. No crossing of the live cable. ★ | 15.99–17.173 · 176.398/20.01/-20.885 → 176.806/20.007/-20.976 |
+| 02:01.375 | rc70 · D · Into the frame | 2625–2632 | A nose enters across open sea | adapt fl_rail · 21 | Begin a separate departure insert. Fixed camera on starboard, nose cuts across the line first. | 11.66–11.868 · 276.034/20.009/-5.716 → 287.353/20.002/-6.013 |
+| 02:01.625 | rc71 · D · Tail wipe | 2632–2639 | Tail flashes away into clear sky | adapt fl_rail · 25 | Finish the same pass with a tighter view. Hold horizon level after the tail leaves. | 11.91–12.077 · 289.761/19.999/-6.076 → 299.753/20.005/-6.338 |
+| 02:01.833 | rc72 · E · Another return | 2639–2669 | Approach between two moving deck workers | adapt ramp · 41 | Switch to a fresh landing setup. Pan from outside the stern to catch the gear descending. ★ | 12.07–12.99 · 23.642/23.786/4.186 → 75.448/20.762/-4.166 |
+| 02:02.833 | rc73 · E · Out of the wash | 2669–2689 | Yellow worker shields face in haze | reuse runner · 46 | Follow aircraft 3 on the starboard side. E passes the wire out of frame. ★ | 13.1–13.663 · 81.63/20.436/-5.162 → 110.995/20.159/-9.866 |
+| 02:03.500 | rc74 · E · Two hands meet | 2689–2710 | Two workers exchange a high five | reuse blue · 23 | Frame tow 4 and the next staging position outside the landing lane. ★ | 13.74–14.353 · 114.682/20.205/-10.455 → 140.042/19.994/-14.604 |
+| 02:04.208 | rc75 · F · Length of the deck | 2710–2810 | High axial view into sunlight | adapt fl_reveal · 47 | Change to a fresh launch setup. Hold the bow and two tracks as F moves from rest to the end of the stroke. | 8.7–11.86 · 221.029/20.018/-4.275 → 286.893/20.003/-6.001 |
+| 02:07.542 | rc76 · F · Below the wing | 2810–2843 | Kneeling crew frame the next launch | adapt fl_silhouette · 27 | Cut back to the officer going down as the director braces clear. Leave negative space beside the pointing arm. | 8.34–9.319 · 221.029/20.018/-4.275 → 221.029/20.018/-4.275 |
+| 02:08.625 | rc77 · F · Final thumb | 2843–2858 | A raised thumb above the horizon | new crew:launch checker port · 37 | Isolate the checker holding clearance. Keep the helmet and raised hand side by side. | 7.8–8.235 · 221.03/20.015/-4.275 → 221.028/20.022/-4.275 |
+| 02:09.125 | rc78 · F · Held breath | 2858–2903 | Fast pan resolves into a low green jersey | new crew:launch holdback · 36 | Hold the braced worker outboard before the launch. Align the background row behind the shoulder. ★ | 8.28–9.651 · 221.028/20.021/-4.275 → 221.202/19.999/-4.279 |
+| 02:10.625 | rc79 · F · Under load | 2903–2933 | Tires and hardware pass close to deck | adapt fl_decklow · 44 | Stay beside the nose wheel across release. Let the gear unload as F starts moving. | 9.43–10.34 · 221.028/20.021/-4.275 → 228.916/20.008/-4.482 |
+| 02:11.625 | rc80 · F · Across the stripe | 2933–2984 | Aircraft accelerates from profile into rear view | reuse fl_side · 20 | Ride parallel to F. Let the engines replace the nose in frame as the shoulder falls behind. | 10.37–12.037 · 229.498/20.006/-4.497 → 297.305/20.001/-6.274 |
+| 02:13.333 | rc81 · F · From the stern | 2984–3027 | Jet recedes with standing workers either side | new deck · 88 | Look directly down the lane. Follow the receding exhaust while the team holds its brace. | 11.92–13.28 · 290.33/19.999/-6.091 → 383.063/19.599/-8.521 |
+| 02:14.792 | rc82 · F · Clear the ship | 3027–3132 | Aircraft climbing behind a deck silhouette | adapt fl_edge · 104 | Pan above the bow. Keep the initial dip before the climb into clear sky. ★ | 13.34–16.798 · 387.484/19.517/-8.637 → 670.4/30.894/-16.052 |
+| 02:18.292 | rc83 · E · Hull in gold | 3132–3364 | Wide carrier recedes against the sun, fade | adapt out · 30 | Return to the recovered deck. Pull back over the sea for the entire closing hold. ★ | 20–27.513 · 175.528/20.011/-20.816 → 175.5/20.014/-20.928 |
 
 ## Mechanical cue sheet
+
+Shot 32 runs from 01:01.833 to 01:05.833 exclusive. Keep the fixed 27 mm camera at [78, 20.45, −10] aimed at [103, 21.8, −25]. Shield 3 reaches its stop at 3.32 s and shield 4 at 3.59 s.
 
 Numbers refer to the nominal simulated pass. The local frame can fall between exposures. Multiple rows for the same action indicate replay coverage. Settings that change the flight solution may shift these marks.
 
@@ -203,40 +217,40 @@ Numbers refer to the nominal simulated pass. The local frame can fall between ex
 | 00:42.583 | rc23 · A | Launch | 9.5 | 11.52 |
 | 00:42.625 | rc24 · A | Launch | 9.5 | 1.44 |
 | 00:46.000 | rc27 · A | Stroke ends | 12.269 | 20.14 |
-| 00:56.083 | rc37 · B | Director clears | 5.7 | 18.00 |
-| 00:56.667 | rc37 · B | Officer cue | 6.15 | 31.50 |
-| 00:57.208 | rc38 · B | Director clears | 5.7 | 3.47 |
-| 00:57.750 | rc38 · B | Officer cue | 6.15 | 16.48 |
-| 00:58.708 | rc39 · B | Officer cue | 6.15 | 2.67 |
-| 01:00.000 | rc41 · B | Director clears | 5.7 | 6.00 |
-| 01:00.458 | rc41 · B | Officer cue | 6.15 | 16.80 |
-| 01:02.542 | rc44 · B | Launch | 9.5 | 1.44 |
-| 01:05.583 | rc48 · B | Stroke ends | 12.269 | 18.34 |
-| 01:05.958 | rc48 · B | Off bow | 12.636 | 27.33 |
-| 01:07.292 | rc49 · B | Stroke ends | 12.269 | 17.26 |
-| 01:09.417 | rc52 · B | Stroke ends | 12.269 | 4.06 |
-| 01:09.792 | rc52 · B | Off bow | 12.636 | 12.86 |
-| 01:16.417 | rc57 · C | Wire 2 | 13.051 | 23.56 |
-| 01:16.500 | rc57 · C | Mains | 13.098 | 25.86 |
-| 01:16.917 | rc58 · C | Wire 2 | 13.051 | 7.60 |
-| 01:17.167 | rc58 · C | Mains | 13.098 | 13.87 |
-| 01:17.583 | rc59 · C | Nose settles | 13.42 | 8.09 |
-| 01:19.500 | rc61 · C | Wire 2 | 13.051 | 1.10 |
-| 01:19.708 | rc61 · C | Mains | 13.098 | 5.80 |
-| 01:20.792 | rc62 · C | Nose settles | 13.42 | 16.00 |
-| 01:22.500 | rc64 · C | Wire 2 | 13.051 | 15.60 |
-| 01:22.542 | rc64 · C | Mains | 13.098 | 16.80 |
-| 01:22.875 | rc64 · C | Nose settles | 13.42 | 25.02 |
-| 01:23.417 | rc65 · C | Mains | 13.098 | 0.47 |
-| 01:24.208 | rc66 · C | Wire 2 | 13.051 | 7.09 |
-| 01:24.292 | rc66 · C | Mains | 13.098 | 8.75 |
-| 01:26.542 | rc69 · C | Stop | 16.397 | 11.36 |
-| 01:29.333 | rc73 · E | Nose settles | 13.42 | 8.53 |
-| 01:31.167 | rc75 · F | Launch | 9.5 | 20.00 |
-| 01:36.542 | rc78 · F | Launch | 9.5 | 31.15 |
-| 01:36.833 | rc79 · F | Launch | 9.5 | 1.77 |
-| 01:39.833 | rc81 · F | Stroke ends | 12.269 | 8.73 |
-| 01:40.208 | rc81 · F | Off bow | 12.636 | 17.90 |
+| 01:29.958 | rc37 · B | Director clears | 5.7 | 18.00 |
+| 01:30.542 | rc37 · B | Officer cue | 6.15 | 31.50 |
+| 01:31.083 | rc38 · B | Director clears | 5.7 | 3.47 |
+| 01:31.625 | rc38 · B | Officer cue | 6.15 | 16.48 |
+| 01:32.583 | rc39 · B | Officer cue | 6.15 | 2.67 |
+| 01:33.875 | rc41 · B | Director clears | 5.7 | 6.00 |
+| 01:34.333 | rc41 · B | Officer cue | 6.15 | 16.80 |
+| 01:36.417 | rc44 · B | Launch | 9.5 | 1.44 |
+| 01:39.458 | rc48 · B | Stroke ends | 12.269 | 18.34 |
+| 01:39.833 | rc48 · B | Off bow | 12.636 | 27.33 |
+| 01:41.167 | rc49 · B | Stroke ends | 12.269 | 17.26 |
+| 01:43.292 | rc52 · B | Stroke ends | 12.269 | 4.06 |
+| 01:43.667 | rc52 · B | Off bow | 12.636 | 12.86 |
+| 01:50.292 | rc57 · C | Wire 2 | 13.051 | 23.56 |
+| 01:50.375 | rc57 · C | Mains | 13.098 | 25.86 |
+| 01:50.792 | rc58 · C | Wire 2 | 13.051 | 7.60 |
+| 01:51.042 | rc58 · C | Mains | 13.098 | 13.87 |
+| 01:51.458 | rc59 · C | Nose settles | 13.42 | 8.09 |
+| 01:53.375 | rc61 · C | Wire 2 | 13.051 | 1.10 |
+| 01:53.583 | rc61 · C | Mains | 13.098 | 5.80 |
+| 01:54.667 | rc62 · C | Nose settles | 13.42 | 16.00 |
+| 01:56.375 | rc64 · C | Wire 2 | 13.051 | 15.60 |
+| 01:56.417 | rc64 · C | Mains | 13.098 | 16.80 |
+| 01:56.750 | rc64 · C | Nose settles | 13.42 | 25.02 |
+| 01:57.292 | rc65 · C | Mains | 13.098 | 0.47 |
+| 01:58.083 | rc66 · C | Wire 2 | 13.051 | 7.09 |
+| 01:58.167 | rc66 · C | Mains | 13.098 | 8.75 |
+| 02:00.417 | rc69 · C | Stop | 16.397 | 11.36 |
+| 02:03.208 | rc73 · E | Nose settles | 13.42 | 8.53 |
+| 02:05.042 | rc75 · F | Launch | 9.5 | 20.00 |
+| 02:10.417 | rc78 · F | Launch | 9.5 | 31.15 |
+| 02:10.708 | rc79 · F | Launch | 9.5 | 1.77 |
+| 02:13.708 | rc81 · F | Stroke ends | 12.269 | 8.73 |
+| 02:14.083 | rc81 · F | Off bow | 12.636 | 17.90 |
 
 ## Pickups and substitutions
 
@@ -285,4 +299,4 @@ These directions describe unimplemented details or optional plates. Positions ar
 
 ## Validation scope
 
-The dedicated camera edit was exercised with the existing I57 standalone scene in Chromium with software WebGL. All 2,691 frame times and 60 crew keys were sampled. Crew coordinates refer to the actor root and clips report the dominant pose, not the blended bones or screen visibility. Numbers reflect the default scene. Camera math is tested at each frame. Each shot midpoint was rendered with one sample. No complete video was rendered. Final occlusion checks, the full integrated rebuild and hardware playback remain for the project checkout.
+The original 83-shot camera edit was exercised with the existing I57 standalone scene in Chromium with software WebGL. All 2,691 frame times and 60 crew keys were sampled. Crew coordinates refer to the actor root and clips report the dominant pose, not the blended bones or screen visibility. Numbers reflect the default scene. Camera math is tested at each frame. Each shot midpoint was rendered with one sample. No complete video was rendered. Final occlusion checks, the full integrated rebuild and hardware playback remain for the project checkout.
