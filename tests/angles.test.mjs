@@ -126,3 +126,35 @@ test('First Light retains all three reels and resolves every frame of the new ed
   }
   assert.equal(frame, reel.length)
 })
+
+test('Recovery cuts, launch inheritance and 112-second timeline', () => {
+  const { fullFilm, recovery, firstLight, key } = mod.exports
+  assert.equal(recovery.length, 1404)
+  assert.equal(fullFilm.length, 2688)
+  assert.equal(fullFilm.fps, 24)
+  assert.equal(fullFilm.shots.length, 55)
+  assert.equal(new Set(fullFilm.shots.map(s => s.id)).size, 55)
+  assert.deepEqual([20, 22, 37, 52].map(i => fullFilm.shots[i].from), [1284, 1440, 1992, 2472])
+  assert.deepEqual(fullFilm.shots.slice(0,20).map(s => s.buzz), firstLight.shots.map(s => s.buzz))
+  const model = new T.Group(), root = new T.Group()
+  model.add(root)
+  const people = recovery.shots.filter(s => s.space.startsWith('crew:')).map(s => ({key:s.space.slice(5), x:140, z:20}))
+  const place = places({model, root:()=>root, people:()=>people})
+  const cam = new T.PerspectiveCamera(30, ASPECT, .25, 22000)
+  for (const shot of fullFilm.shots) assert.equal(shot.shake, 0)
+  for (const s of recovery.shots) {
+    assert.equal(s.mode, 'landing')
+    assert.ok(s.start >= 0 && s.end <= 28.4)
+    for (let i=0; i<s.frames; i++) {
+      const t = s.start + i/24, x = Math.min(176, 81 + (t-13.1)*56)
+      root.position.set(x, Math.max(20,20+(81-x)*.062), 8-x*.16)
+      cam.near = s.near ?? .25
+      const focus = aim(cam, s, t, place)
+      assert.ok(Number.isFinite(focus) && focus > cam.near, s.id)
+      cam.updateProjectionMatrix()
+      cam.updateMatrixWorld()
+      const hit = place(s.look ?? s.space, key(s.to,t)).project(cam)
+      assert.ok(hit.toArray().every(v => Math.abs(v) < 1), s.id)
+    }
+  }
+})
