@@ -216,6 +216,14 @@ export function createRig(info, buffer, max_ = 64) {
       ky=ky*scale-u*along*dy
       kz=kz*scale+u*(1-along*dz)
     }
+    // A hand that holds something names the side its elbow opens to.
+    if (t.pole) {
+      const u = t.open, scale = (1 - u) / max(1e-6, hypot(kx, ky, kz)), [px, py, pz] = t.pole
+      const along = px * dx + py * dy + pz * dz
+      kx = kx * scale + u * (px - along * dx)
+      ky = ky * scale + u * (py - along * dy)
+      kz = kz * scale + u * (pz - along * dz)
+    }
     // Solve a supported knee on the intersection circle of hip and ankle
     // spheres. Measure the height at the joint, leaving space for trousers.
     if (kneel) {
@@ -237,7 +245,7 @@ export function createRig(info, buffer, max_ = 64) {
         // Guide the knee around the ankle before loading it. Aiming for
         // the lowest reachable point too early drags the knee along the deck.
         const arc = from + abs(kneel) * (1.17 - from)
-        const settle = ease((abs(kneel) - .86) / .14)
+        const settle = ease((abs(kneel) - .78) / .22)
         const angle = arc + settle * (to - arc)
         const radial = cos(angle), lateral = sign * sin(angle)
         kx = (dx*dy*radial - dz*lateral) / horizontal
@@ -298,10 +306,18 @@ export function createRig(info, buffer, max_ = 64) {
   // Use fixed marks in the officer's local space, independent of playback
   // direction. The upper body still follows the authored signal.
   const marks = {}
+  // How much of the planned stance is in force. Outside of it the clip has his feet.
+  const staged = (clip, t) => clip === 'launch' || clip === 'launchR' ? ease((t - 1.65) / .22) * ease((7.24 - t) / .32) : 0
+  let unstaged = false
+  // As the hips go down they pass over the boot in front, then settle between boot and knee.
+  function overBoot(clip, t) {
+    if (!staged(clip, t)) return 0
+    return (clip === 'launch' ? 1 : -1) * .05 * ease((t - 2.18) / .46) * ease((3.38 - t) / .70)
+  }
   function lunge(clip, t, targets) {
-    if (clip !== 'launch' && clip !== 'launchR') return 0
+    if (unstaged || clip !== 'launch' && clip !== 'launchR') return 0
     const side = clip === 'launch' ? 1 : -1
-    const weight = ease((t - 1.65) / .22) * ease((7.24 - t) / .32)
+    const weight = staged(clip, t)
     if (!weight) return 0
     if (!targets) targets = feet(clip, t, stance)
     const start = marks[clip] ??= feet(clip, 1.76)
@@ -346,6 +362,88 @@ export function createRig(info, buffer, max_ = 64) {
     wrist.clearance = hit.x > 0 ? (hit.clearance ?? hit.weight) : 0
     solveLimb(g,wrist)
     for(let b=g.foot+1;b<=g.end;b++) place(A,b)
+  }
+
+  // ------------------------------------------------------------------ hands that hold something
+  // A palm has its own frame, read once from the rest pose: along the fingers, towards the
+  // index finger, and out of the palm. AT is the middle of the palm, THICK the glove below it.
+  const AT = .07, THICK = .033
+  // Turn of the three joints of a finger towards the palm, from the knuckle out, and how far
+  // the thumb comes up to lie beside it, in radians.
+  const GRIPS = { flat: { fingers: [-.04, -.12, -.24], thumb: .52 }, round: { fingers: [-.10, .02, .62], thumb: .50 } }
+  const unit = v => { const l = hypot(...v); return v.map(x => x / l) }
+  const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]]
+  const palms = ['l', 'r'].map((s, i) => {
+    const at = n => [0, 1, 2].map(k => rest[id[n + '_' + s] * 3 + k]), less = (a, b) => a.map((x, k) => x - b[k])
+    const f = unit(less(at('middle_01'), at('hand'))), n = unit(cross(f, less(at('index_01'), at('pinky_01')))).map(x => i ? -x : x)
+    const frame = [f, cross(n, f), n]
+    const tip = less(at('thumb_03'), at('thumb_01')), up = tip[0]*n[0] + tip[1]*n[1] + tip[2]*n[2]
+    return { frame, thumb: id['thumb_01_' + s], spread: cross(unit(tip.map((x, k) => x - up*n[k])), n), middle: f.map((x, k) => x * AT + n[k] * THICK), fingers: ['index', 'middle', 'ring', 'pinky'].map(k => id[k + '_01_' + s]) }
+  })
+  // Quaternion of the turn that takes three perpendicular directions to three others.
+  function between(from, to, o) {
+    const m = (r, c) => to[0][r]*from[0][c] + to[1][r]*from[1][c] + to[2][r]*from[2][c]
+    const a = m(0,0), b = m(1,1), c = m(2,2), t = a + b + c
+    if (t > 0) { const s = sqrt(t + 1) * 2; o[0] = (m(2,1) - m(1,2))/s; o[1] = (m(0,2) - m(2,0))/s; o[2] = (m(1,0) - m(0,1))/s; o[3] = s/4 }
+    else if (a > b && a > c) { const s = sqrt(1 + a - b - c) * 2; o[0] = s/4; o[1] = (m(0,1) + m(1,0))/s; o[2] = (m(0,2) + m(2,0))/s; o[3] = (m(2,1) - m(1,2))/s }
+    else if (b > c) { const s = sqrt(1 + b - a - c) * 2; o[0] = (m(0,1) + m(1,0))/s; o[1] = s/4; o[2] = (m(1,2) + m(2,1))/s; o[3] = (m(0,2) - m(2,0))/s }
+    else { const s = sqrt(1 + c - a - b) * 2; o[0] = (m(0,2) + m(2,0))/s; o[1] = (m(1,2) + m(2,1))/s; o[2] = s/4; o[3] = (m(1,0) - m(0,1))/s }
+  }
+  const aimed = new Float32Array(4), middle = new Float32Array(3), bent = new Float32Array(4), still = new Float32Array(3)
+  /**
+   * Put a palm on a surface. at: the point under the middle of the palm. fingers, normal: where
+   * the fingers point, and into the surface. go: how far the wrist is on its way there, 0 to 1.
+   * turn: how far the hand has turned. flat: how far the fingers left the clip for a flat hand,
+   * close: and from there for the grip.
+   * pole: the side that the elbow opens to.
+   */
+  function hold(h) {
+    const right = h.hand === 'r' ? 1 : 0, g = arms[right], palm = palms[right], f = 3*g.foot, w = 4*g.foot
+    const n = unit(h.normal), along = h.fingers[0]*n[0] + h.fingers[1]*n[1] + h.fingers[2]*n[2]
+    const d = unit(h.fingers.map((x, k) => x - along * n[k]))
+    between(palm.frame, [d, cross(n, d), n], aimed)
+    slerp(wrist.q, D.subarray(w, w + 4), aimed, h.turn)
+    reach(middle, 0, still, 0, wrist.q, 0, palm.middle, 0)
+    wrist.x = H[f] + (h.at[0] - middle[0] - H[f]) * h.go
+    wrist.y = H[f+1] + (h.at[1] - middle[1] - H[f+1]) * h.go
+    wrist.z = H[f+2] + (h.at[2] - middle[2] - H[f+2]) * h.go
+    wrist.clearance = 0
+    wrist.pole = h.pole
+    wrist.open = h.go
+    solveLimb(g, wrist)
+    wrist.pole = null
+    // The forearm rolls with the palm. All of the turn at the wrist would wring the cuff.
+    const e = 4*g.calf, k = 3*g.foot, l = g.l2, x = off[k]/l, y = off[k+1]/l, z = off[k+2]/l
+    const ax = -D[e], ay = -D[e+1], az = -D[e+2], aw = D[e+3], bx = D[w], by = D[w+1], bz = D[w+2], bw = D[w+3]
+    const qx = aw*bx + ax*bw + ay*bz - az*by, qy = aw*by - ax*bz + ay*bw + az*bx, qz = aw*bz + ax*by - ay*bx + az*bw, qw = aw*bw - ax*bx - ay*by - az*bz
+    const half = .6 * h.turn * Math.atan2((x*qx + y*qy + z*qz) * (qw < 0 ? -1 : 1), abs(qw))
+    extra[0] = x*sin(half)
+    extra[1] = y*sin(half)
+    extra[2] = z*sin(half)
+    extra[3] = cos(half)
+    mul(D, e, D, e, extra, 0)
+    for (let b = g.foot + 1; b <= g.end; b++) place(A, b)
+    // Fingers bend about the line through the knuckles, seen from the hand.
+    const open = GRIPS.flat, grip = GRIPS[h.grip ?? 'flat'], u = h.close || 0
+    if (h.flat > 0) for (const first of [...palm.fingers, palm.thumb]) for (let j = 0; j < 3; j++) {
+      const b = first + j, half = (first === palm.thumb ? open.thumb + (grip.thumb - open.thumb)*u : open.fingers[j] + (grip.fingers[j] - open.fingers[j])*u) / 2, a = first === palm.thumb ? palm.spread : palm.frame[1]
+      extra[0] = -a[0]*sin(half)
+      extra[1] = -a[1]*sin(half)
+      extra[2] = -a[2]*sin(half)
+      extra[3] = cos(half)
+      mul(bent, 0, D, w, extra, 0)
+      if (j) reach(H, b*3, H, (b-1)*3, D, (b-1)*4, off, b*3)
+      slerp(bent, D.subarray(b*4, b*4 + 4), bent, h.flat)
+      D.set(bent, b*4)
+    }
+  }
+  // The free hand of somebody on one knee rests on that thigh, elbow out.
+  const THIGH = { along: .50, front: .088 }
+  function restOnThigh(h) {
+    const right = h.hand === 'r' ? 1 : 0, g = LEG[right], a = 3*g.thigh, b = 3*g.calf, side = right ? -1 : 1
+    const leg = unit([0, 1, 2].map(k => H[b+k] - H[a+k])), out = unit([-leg[0]*leg[2] + side*.25, -leg[1]*leg[2], 1 - leg[2]*leg[2]])
+    hold({ ...h, at: [0, 1, 2].map(k => H[a+k] + (H[b+k] - H[a+k]) * THIGH.along + out[k] * THIGH.front),
+      normal: out.map(x => -x), fingers: [leg[0] - side*.55, leg[1], leg[2]], pole: [side, .1, -.5] })
   }
 
   // For signal batons, take the finger rotations only from the closed
@@ -470,7 +568,24 @@ export function createRig(info, buffer, max_ = 64) {
       }
     }
   }
+  // The planned stance also turns the knees and supports the soles in its own way. Where it
+  // takes over from the clip and gives back to it, the officer moves from one to the other.
+  const bones = new Float32Array(N * 12), joints = new Float32Array(N * 3)
   function solve(n, p) {
+    const k = p.over || p.steps || p.clipB && p.mix > 0 ? 0 : staged(p.clip, p.time)
+    if (k > 0 && k < 1) {
+      unstaged = true
+      posture(n, p)
+      unstaged = false
+      const o = n * N * 12
+      bones.set(out.subarray(o, o + N * 12))
+      joints.set(H)
+      posture(n, p)
+      for (let i = 0; i < bones.length; i++) out[o + i] = bones[i] + (out[o + i] - bones[i]) * k
+      for (let i = 0; i < joints.length; i++) H[i] = joints[i] + (H[i] - joints[i]) * k
+    } else posture(n, p)
+  }
+  function posture(n, p) {
     const blend = p.clipB && p.mix > 0 ? min(1, p.mix) : 0
     sample(p.clip, p.time, A)
     let plant = null, shift = 0
@@ -517,6 +632,7 @@ export function createRig(info, buffer, max_ = 64) {
         mul(A.q, id.upperarm_r * 4, extra, 0, A.q, id.upperarm_r * 4)
       }
     }
+    if (!unstaged) A.p[0] += (1 - blend) * overBoot(p.clip, p.time) + (blend ? blend * overBoot(p.clipB, p.timeB) : 0)
     // A walk on top of the standing motions
     if (p.over && p.overMix > 0) mix(A, sample(p.over, p.overTime, B), p.overMix)
     plant = p.steps || plant
@@ -599,7 +715,8 @@ export function createRig(info, buffer, max_ = 64) {
       const clear = ease((t-.43)/.67)*ease((4.85-t)/.78)*kneeMix
       if(clear>0) inspect({x:1,y:0,z:0,weight:0,clearance:clear})
     }
-    if(p.touch?.weight > 0) inspect(p.touch)
+    if (p.touch) hold(p.touch)
+    if (p.free) restOnThigh(p.free)
     const base = 1 - (p.overMix || 0)
     settleSleeve(p.clip, p.time, base * (1 - blend))
     if (blend) settleSleeve(p.clipB, p.timeB, base * blend)
@@ -631,6 +748,62 @@ export function createRig(info, buffer, max_ = 64) {
 
   // ------------------------------------------------------------------ steps of a captured walk
   // For each half of the cycle: how far the foot is on its way, how high, and how it rolls.
+  // The captured walker had a softer shoe. As the heel of C01's stiff boot comes up, its toe
+  // would slide back by up to 5 cm. Walk the finished legs through one stride, add up the slide
+  // of the points that touch the deck, and move the ankle by as much, so the sole stays on its
+  // patch until the toe leaves. The swing gives it back in the air. Needs the mesh.
+  function plantToes(name, { stride, T, legs }) {
+    if (name !== 'walk' || !soles[0].length) return
+    const M = 128, feet = [foot(), foot()], person = { clip: name, steps: feet }
+    for (let pass = 0; pass < 3; pass++) {
+      const seen = legs.map(() => []), at = (l, j) => { const c = j / M + 1 - l.lift; return c - floor(c) }
+      for (let j = 0; j < M; j++) {
+        legs.forEach((l, i) => {
+          const c = at(l, j), half = read3(l.table, c, 2) / 2, o = feet[i]
+          o.x = l.side
+          o.y = l.height + read3(l.table, c, 1)
+          o.z = l.z + (read3(l.table, c, 0) - 1 + (1 + l.swing) / 2 - c) * stride
+          o.q.set([sin(half), 0, 0, cos(half)])
+        })
+        person.time = (j / M) * T
+        posture(0, person)
+        legs.forEach((l, i) => {
+          // The ankle leaves first. The toe still stands on the deck in the first part of the swing.
+          const u = at(l, j), c = u < l.swing / 2 ? u + 1 : u
+          if (c < l.swing) return
+          const list = soles[i], row = []
+          for (let k = 0; k < list.length; k += 11) {
+            let y = 0, z = c * stride
+            for (let q = k + 3; q < k + 11 && list[q + 1] > 0; q += 2) {
+              const o = list[q], w = list[q + 1]
+              y += w * (out[o] * list[k] + out[o + 1] * list[k + 1] + out[o + 2] * list[k + 2] + out[o + 3])
+              z += w * (out[o + 4] * list[k] + out[o + 5] * list[k + 1] + out[o + 6] * list[k + 2] + out[o + 7])
+            }
+            row.push([y, z])
+          }
+          seen[i].push({ c, row, low: min(...row.map((q) => q[0])) })
+        })
+      }
+      legs.forEach((l, i) => {
+        const list = seen[i].sort((a, b) => a.c - b.c), slide = [0], sum = []
+        for (let j = 1; j < list.length; j++) {
+          const a = list[j - 1], b = list[j], v = []
+          if (b.low < .004) b.row.forEach((q, k) => { if (q[0] < b.low + .003 && a.row[k][0] < a.low + .006) v.push(q[1] - a.row[k][1]) })
+          slide.push(v.length ? v.sort((x, y) => x - y)[v.length >> 1] : 0)
+        }
+        // Nothing moves in the middle of the stance, where the whole sole is down.
+        const flat = list.findIndex((q) => q.c >= (1 + l.swing) / 2)
+        sum[flat] = 0
+        for (let j = flat + 1; j < list.length; j++) sum[j] = sum[j - 1] - slide[j]
+        for (let j = flat - 1; j >= 0; j--) sum[j] = sum[j + 1] + slide[j + 1]
+        const first = sum[0], last = sum[sum.length - 1], K = l.table.length - 1
+        l.table.forEach((row, n) => {
+          const c = n / K, half = l.swing / 2, x = min(max(0, ((c < half ? c + 1 : c) - list[0].c) * M), list.length - 1.001), j = floor(x)
+          row[0] += (c >= half && c < l.swing ? last + (first - last) * ease(c / half - 1) : sum[j] + (sum[j + 1] - sum[j]) * (x - j)) / stride
+        })
+      })
+    }
+  }
   const curves = {}
   function curve(name) {
     if (curves[name]) return curves[name]
@@ -659,6 +832,7 @@ export function createRig(info, buffer, max_ = 64) {
         })
         return { lift: lift / M, swing, table, side: (i ? -1 : 1) * max(0.062, abs(mid.x)), height: mid.y, z: mid.w - (stride * (lift + round(M * (swing + 1) * 0.5))) / M }
       })
+    plantToes(name, { stride, T, legs })
     return (curves[name] = { stride, T, speed: c.speed, legs })
   }
   const round = Math.round

@@ -6,13 +6,13 @@ import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { assets } from '../../Ocean/assets.js'
 import { createCrew } from '../../Crew/Web/crew.js'
-import { partners, exchange, wheelContact } from '../../Crew/Web/team.js'
+import { partners, exchange, wheelGrip } from '../../Crew/Web/team.js'
 import { react } from '../../Crew/Web/reaction.js'
 import { planWalk } from '../../Crew/Web/gait.js'
 import { box, outline } from './obstacles.js'
 import { createFollowers } from './follow.js'
 import { TUG } from './shapes.js'
-import { AROUND, AWAY, CALM, LAUNCH, TEAMS } from './posts.js'
+import { AROUND, AWAY, CALM, LAUNCH, TEAMS, WALKS, cued } from './posts.js'
 import { parseModel } from '../../Ocean/carrier.js'
 import { crewFiles, seatedTime } from '../../Ocean/seated.js'
 import motion from '../../Crew/Web/Crew-Motion.bin'
@@ -318,6 +318,13 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     })
     return (p.plot = { key, rows, list })
   }
+  // The nose wheel on this side of the aircraft that is flown, its twin, and the tire's radius.
+  function noseWheels(b) {
+    const pair = (flight.guest()?.shades ?? flight.contact).wheels.filter((w) => w.nose).slice(0, 2)
+    if (pair.length < 2) return []
+    const [n, f] = pair.map((w) => w.center), far = (p) => Math.hypot(p.x - b.at.x, p.z - b.at.z)
+    return far(n) <= far(f) ? [n, f, pair[0].full] : [f, n, pair[0].full]
+  }
   const clear = (b) => {
     b.clipB = b.over = b.steps = null
     b.mix = b.overMix = 0
@@ -397,6 +404,23 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     ;(first ? go : back).pose(b, first ? s - wait : s - 2 * wait - go.T, time, time)
   }
 
+  // A walk of the film from one fixed place to another. Everybody else stays on the deck clock.
+  function crossing(p, second, clock) {
+    const w = WALKS[p.key], b = p.body
+    if (!w.plan || w.body !== b) {
+      const [x, z] = w.from, [u, v] = w.to, way = Math.atan2(u - x, v - z), stand = { clip: 'shift', time: b.phase }
+      w.body = b
+      w.plan = planWalk(crew.rig, { from: { x, z, heading: way }, to: { x: u, z: v, heading: way + w.turn }, size: b, before: stand, after: stand })
+    }
+    const time = loopAt(p, clock)
+    clear(b)
+    w.plan.pose(b, second, time, time)
+    // One look along the path, led by the eyes. It ends before the next task begins.
+    const { at, long, yaw, pitch } = w.look,
+      k = smoothstep(second, at, at + .32) * (1 - smoothstep(second, at + long - .42, at + long))
+    return { yaw: yaw * k, pitch: pitch * k }
+  }
+
   // Step aside for a tractor or a towed aircraft that comes close, and go back after.
   const hull = []
   function movers() {
@@ -458,8 +482,9 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     light = new THREE.Vector3(),
     Q = new THREE.Quaternion()
   /** clock: seconds on deck. script: second of the launch, or null. jet: its root while something happens.
-   *  live: the living deck, with the second and the people of its plan. */
-  function update({ clock, dt, script, watch, plans, live = null, night, storm, wands: lit = night > 0.4 }) {
+   *  live: the living deck, with the second and the people of its plan.
+   *  cue: who is directed by the shot that plays, see WALKS in posts.js. second: of the flight. */
+  function update({ clock, dt, script, watch, plans, live = null, cue: roles = null, second = 0, night, storm, wands: lit = night > 0.4 }) {
     seatedTime.value = clock
     wandsUp = lit
     group.visible = wanted > 0
@@ -492,11 +517,13 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     const release = live || script == null ? null : script - launchTiming().t0
     for (const p of people) {
       const b = p.body
+      let told = !live && !!roles?.[p.key] && !!WALKS[p.key]
       b.wands = p.jersey === 'yellow' && !!lit
       if (live) {
         if (p.track.legs.length > p.legs || p.track.acts.length > p.acts) crowd.grow(p, p.track)
         crowd.pose(p, live.t, signal)
-      } else if (p.role && script != null) launchPose(p, script, clock)
+      } else if (p.role && script != null) launchPose(p, roles?.[p.key] ? cued(roles[p.key], script) : script, clock)
+      else if (told) told = crossing(p, cued(roles[p.key], second), clock)
       else if (p.errand) errand(p, clock)
       else rest(p, clock)
       if (!live && (busy || p.push.walk > 0.01 || p.push.x || p.push.z || p.push.vx || p.push.vz)) dodge(p, dt)
@@ -520,8 +547,9 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       const tech = role === 'holdback' && (live ? !!gear : script != null)
       const cue = pilot ? mixed(c => ['come','comeW','stop','tension','tensionR','tensionW'].includes(c) ? 1 : 0) : 0
       const inspecting = tech ? kneels : 0
-      b.touch = tech && b.clip === 'kneel' && !b.steps && !b.over
-        ? wheelContact(b,gear,DECK,inspecting) : null
+      const grip = tech && !live && inspecting ? wheelGrip(b, ...noseWheels(b), DECK, inspecting, b.clip === 'kneel' ? b.time : b.timeB) : null
+      b.touch = grip?.touch ?? null
+      b.free = grip?.free ?? null
       b.headOnly = Math.max(cue, inspecting)
       if ((watch || tech) && (free || cue || inspecting)) {
         const target = tech ? (live ? wheel : gearPoint) : pilot ? cockpit : jetAt,
@@ -537,13 +565,20 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
         const height = target.y + (target === jetAt ? 1.8 : 0) - DECK - eye
         pitch = lerp(pitch, clamp(-Math.atan2(height, far), -.48, .32), k)
       }
-      b.busy = Math.max(watching, 1-calm, b.overMix || 0)
+      // Somebody who is directed looks where the shot needs it, without the random glances.
+      if (told) ({ yaw, pitch } = told)
+      b.busy = told ? 1 : Math.max(watching, 1-calm, b.overMix || 0)
       // Nobody nods while walking, and a nod ends before the next step begins.
       if (live) b.busy = Math.max(b.busy, p.moving ? 1 : 1 - smoothstep(Math.min(live.t - p.pieces[p.i].t0, (p.pieces[p.i + 1]?.t0 ?? Infinity) - live.t), 0, 1))
       b.yaw = yaw
       b.pitch = pitch
       const brace = mixed(c => c === 'brace' ? 1 : 0)
-      react(b, clock, !p.role ? null : live ? (brace ? fires(p, live) : null) : release, calm, brace, watching)
+      react(b, clock, !p.role ? null : live ? (brace ? fires(p, live) : null) : release, told ? 0 : calm, brace, watching)
+      // The chest sinks a little as the wheel takes his weight, and the helmet dips to the glove.
+      if (grip) {
+        b.lean += -.20 * grip.lift + .09 * grip.load
+        b.pitch += .07 * grip.load
+      }
     }
     if (live) neighbours()
     for(const [a,b,phase] of pairs) exchange(a.body,b.body,clock,phase)
@@ -588,7 +623,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     // For the tests.
     state: () => ({
       side,
-      people: people.map((p) => ({ key: p.key, jersey: p.jersey, x: p.body.at.x, z: p.body.at.z, heading: p.body.heading, clip: p.body.overMix > 0.5 ? p.body.over : p.body.mix > 0.5 ? p.body.clipB : p.body.clip, yaw: p.body.yaw, level: p.body.level, walks: tracks ? p.moving : !!p.errand })),
+      people: people.map((p) => ({ key: p.key, jersey: p.jersey, x: p.body.at.x, z: p.body.at.z, heading: p.body.heading, clip: p.body.overMix > 0.5 ? p.body.over : p.body.mix > 0.5 ? p.body.clipB : p.body.clip, yaw: p.body.yaw, level: p.body.level, walks: tracks ? p.moving : !!p.errand, steps: !!p.body.steps })),
       blocked: people.filter((p) => !tracks && !p.role && !p.errand && blocked(p.x, p.z, R - 0.05)).map((p) => p.key),
       pairCount: pairs.length,
       touch: find('holdback')?.body.touch,
