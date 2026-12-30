@@ -285,7 +285,8 @@ export function createRig(info, buffer, max_ = 64) {
     want = [foot(), foot()],
     REACH = 0.9965
   /**
-   * n: row in the texture. p: { clip, time, clipB, timeB, mix, over, overTime, overMix, yaw, pitch, steps }.
+   * n: row in the texture. p: { clip, time, clipB, timeB, mix, over, overTime, overMix, yaw, pitch, steps, turn, shrug }.
+   * turn: of the chest, shrug: how far the shoulders come up, both in radians.
    * steps, from gait.js: where both feet are, in the space of the person.
    */
   // Finish the descending arc with a bend above the pelvis,
@@ -384,7 +385,7 @@ export function createRig(info, buffer, max_ = 64) {
   // the thumb comes up to lie beside it, in radians.
   const GRIPS = { flat: { fingers: [-.04, -.12, -.24], thumb: .52 }, round: { fingers: [-.10, .02, .62], thumb: .50 },
     // Under a hose, and over the ear cup of a helmet.
-    hose: { fingers: [.55, 1.55, 2.35], thumb: .75 }, cup: { fingers: [.10, .38, .62], thumb: .60 } }
+    hose: { fingers: [.55, 1.55, 2.35], thumb: .75 }, glasses: { fingers: [.50, 1.35, 1.95], thumb: -.30 }, cup: { fingers: [.10, .38, .62], thumb: .60 } }
   const unit = v => { const l = hypot(...v); return v.map(x => x / l) }
   const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]]
   const palms = ['l', 'r'].map((s, i) => {
@@ -712,6 +713,15 @@ export function createRig(info, buffer, max_ = 64) {
       }
       // Looking around starts in the chest and ends in the head.
       if (b === id.spine_02 && bend) twist(b, 0, bend)
+      // A turn of the chest that carries the head and the arms along. The hips and the boots stay.
+      if (p.turn && (b === id.spine_01 || b === id.spine_02 || b === SPINE)) twist(b, p.turn / 3, 0)
+      if (p.shrug && (b === id.clavicle_l || b === id.clavicle_r)) {
+        const half = (b === id.clavicle_l ? p.shrug : -p.shrug) / 2
+        extra[0] = extra[1] = 0
+        extra[2] = sin(half)
+        extra[3] = cos(half)
+        mul(D, b * 4, extra, 0, D, b * 4)
+      }
       if (b === SPINE && yaw) twist(b, yaw * chest, 0)
       else if (b === NECK && (yaw || pitch)) twist(b, yaw * (.46 - chest), pitch * 0.35)
       else if (b === HEAD && (yaw || pitch)) twist(b, yaw * 0.54, pitch * 0.65)
@@ -896,5 +906,5 @@ export function createRig(info, buffer, max_ = 64) {
     const b = id['hand_' + side], o = (n * N + b) * 12, p = (bar ? bars : palms)[side === 'r' ? 1 : 0].middle.map((x, k) => x + rest[b * 3 + k])
     return [0, 4, 8].map((k) => out[o + k] * p[0] + out[o + k + 1] * p[1] + out[o + k + 2] * p[2] + out[o + k + 3])
   }
-  return { bindSoles, solve, palmAt, feet, curve, read: read3, slerp, out, bones: N, foot, id, joint: (b) => [H[b * 3], H[b * 3 + 1], H[b * 3 + 2]], ease, PI }
+  return { rows: max_, bindSoles, solve, palmAt, feet, curve, read: read3, slerp, out, bones: N, foot, id, joint: (b) => [H[b * 3], H[b * 3 + 1], H[b * 3 + 2]], ease, PI }
 }

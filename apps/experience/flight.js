@@ -745,6 +745,10 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     },
     ball: () => (trapping() ? onBall() : null),
     trapping,
+    // A landing as the crew beside it can follow it: what the solver found, and where the aircraft is
+    // at any second.
+    outcome: () => (trapping() && run.sum.due != null ? run.sum : null),
+    path: (s) => at(mode, val('x', s), val('y', s), val('z', s)),
     vertical,
     // The landing officer can send the jet around until it is over the stern.
     canWave: () =>

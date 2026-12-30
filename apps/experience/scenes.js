@@ -10,6 +10,7 @@ import { GEAR } from '../../Crew/Web/crew.js'
 import { driverPose } from '../../Ocean/seated.js'
 import { SCENES } from './posts.js'
 import { DECK as deckLayer } from '../../Ocean/layers.js'
+import { createWatch } from './watch.js'
 import { HANDLE, HOSE, TAIL, WRENCH, coupling, hose, socket, torch, wrench } from './props.js'
 
 const { clamp, lerp } = THREE.MathUtils, V = (...a) => new THREE.Vector3(...a)
@@ -26,7 +27,7 @@ export function roll(t, T, a, v) {
   return (v * up * up) / (2 * a) + v * Math.max(0, Math.min(t, T - a) - a) + v * down - (v * down * down) / (2 * a)
 }
 
-export function createScenes({ model, rig, links, tractors, beam, DECK }) {
+export function createScenes({ model, rig, links, tractors, beam, flight, DECK }) {
   const group = new THREE.Group()
   group.name = 'Film_Props'
   model.add(group)
@@ -348,12 +349,16 @@ export function createScenes({ model, rig, links, tractors, beam, DECK }) {
     return acts
   }
 
+  // The people beside the landing area are at it whenever an aircraft comes home, in the film or not.
+  const watch = flight && createWatch({ rig, flight, prop, DECK })
   const KINDS = { hosing, towing, inspecting, ducking, listening, guarding, turning }
   let playing = false
-  /** cue: the cue of the shot, second -> the second of an action. Returns who does what, or null. */
-  function play(cue, second, people) {
+  /** cue: the cue of the shot, second -> the second of an action. alone: a landing on its own, not one
+   *  of the deck story or the living deck. Returns who does what, or null. */
+  function play(cue, second, people, alone = true) {
     rest()
-    let acts = null
+    let acts = !alone || !watch ? null : watch.play(cue?.watch ? second(cue.watch) : flight.time(), people)
+    if (acts) playing = true
     for (const key in cue ?? {}) {
       const q = SCENES[key]
       if (!q) continue
@@ -362,7 +367,7 @@ export function createScenes({ model, rig, links, tractors, beam, DECK }) {
       if (more) (acts ??= new Map()), more.forEach((f, k) => acts.set(k, f)), (playing = true)
     }
     // Everybody takes the right place first, so that a look at the partner never lags behind.
-    acts?.forEach((f, k) => { const b = people.find((p) => p.key === k)?.body; if (b) f(b) })
+    acts?.forEach((f, k) => { const p = people.find((p) => p.key === k); if (p) f(p.body, p) })
     return acts
   }
   // Everything back to where it was: called before each picture, so nothing is left behind by a cut.
