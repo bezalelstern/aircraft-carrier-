@@ -132,6 +132,11 @@ test('the tractor answers the guide, its tires turn with the distance, and it st
   // A cut to another shot: parked again, on its chains, and no bar.
   S.scenes.settle({ hose: [[0, 0], [1, 1]] })
   assert.ok(!S.T2.moved && S.T2.x === S.T2.home.x && !S.bar.out)
+  // A tractor that the user had driven away goes back to where they left it.
+  Object.assign(S.T2, { x: S.T2.home.x - 5, moved: true })
+  S.play('tow', 2)
+  S.scenes.settle(null)
+  assert.equal(S.T2.x, S.T2.home.x - 5)
 })
 
 test('boots in the scenes hold their patch of deck', () => {

@@ -375,17 +375,20 @@ export function createScenes({ model, rig, links, tractors, beam, DECK }) {
     borrowed?.()
     borrowed = null
   }
-  // The tractor goes home when a shot without it begins.
+  // The tractor goes back when a shot without it begins: to its chains, or to where the user had left it.
+  let before = null
   function settle(cue) {
     for (const q of Object.values(SCENES)) {
       if (q.kind !== 'towing') continue
       const t = tractors.list.find((x) => x.id === q.tractor), on = !!cue && Object.keys(cue).some((k) => SCENES[k] === q)
-      if (on) lent = q
-      else if (lent === q) {
+      if (on && lent !== q) {
+        lent = q
+        before = t && (t.moved || tractors.current?.() === t) ? { x: t.x, z: t.z, heading: t.heading, steer: t.steer, roll: t.roll } : null
+      } else if (!on && lent === q) {
         lent = null
         borrowed?.()
         borrowed = null
-        if (t) tractors.home(t)
+        if (t) before ? tractors.put(t, before) : tractors.home(t)
         if (!links.tow?.load()) links.tow?.detach()
       }
     }
