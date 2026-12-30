@@ -32,15 +32,21 @@ export async function prepare({renderer,scene,cam,begin,draw,more=[],report=()=>
  const tell=n=>report((done+=n)/steps*.9)
 
  let at=performance.now()
+ const waiting=new Set()
  for(let i=0;i<objects.length;i+=4){
   const some=objects.slice(i,i+4)
   // begin() sets the picture that the scene is drawn into: the shaders depend on it
   begin()
   const made=renderer.compile({traverse:f=>some.forEach(f),traverseVisible(){}},cam,scene)
   renderer.setRenderTarget(null)
-  // With KHR_parallel_shader_compile the driver works beside the page
-  while([...made].some(m=>renderer.properties.get(m).currentProgram?.isReady?.()===false))await rest(6)
-  await rest(0);tell(some.length)
+  for(const m of made)waiting.add(m)
+  await rest(0);tell(some.length/2)
+ }
+ // With KHR_parallel_shader_compile the driver works beside the page, on every core that is free.
+ // So it gets all of them first, and only then somebody waits.
+ for(const m of waiting){
+  while(renderer.properties.get(m).currentProgram?.isReady?.()===false)await rest(6)
+  tell(objects.length/2/waiting.size)
  }
  times.shaders=performance.now()-at;at=performance.now()
 
