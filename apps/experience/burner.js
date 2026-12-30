@@ -183,10 +183,14 @@ z=mvPosition.z;}`,
     a.set(nozzle.x - 0.3, nozzle.z, 0).applyMatrix4(root.matrixWorld)
     const d = a.distanceTo(cam.position)
     b.set(nozzle.x - 10, nozzle.z, 0).applyMatrix4(root.matrixWorld)
-    a.project(cam)
-    b.project(cam)
-    if (a.z > 1 || b.z > 1 || d > 160) return null
+    a.applyMatrix4(cam.matrixWorldInverse)
+    b.applyMatrix4(cam.matrixWorldInverse)
+    if (a.z >= -cam.near || b.z >= -cam.near || d > 160) return null
+    const depth = [-a.z, -b.z]
+    a.applyMatrix4(cam.projectionMatrix)
+    b.applyMatrix4(cam.projectionMatrix)
     return {
+      depth,
       from: [a.x / 2 + 0.5, a.y / 2 + 0.5],
       to: [b.x / 2 + 0.5, b.y / 2 + 0.5],
       width: 1.15 / (d * 2 * Math.tan((cam.fov * Math.PI) / 360)),
