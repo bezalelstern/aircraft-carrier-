@@ -575,9 +575,8 @@ registerExperience(async (api) => {
     },
     // The camera is final now, and the picture not drawn yet.
     prepareInstances() {
-      if (!app.film.on && !app.walk.active && app.view !== 'orbit' && director.active === 'pilot')
-        return culling.prepare(cam)
-      culling.stats.tested = culling.stats.skipped = 0
+      // Every camera: a long lens gives full detail to aircraft and people beside and behind it.
+      return culling.prepare(cam)
     },
     before: (scene) => {
       app.film.crop()
