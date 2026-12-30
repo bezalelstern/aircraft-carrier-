@@ -101,6 +101,17 @@ test('C01 launch contact, helmet clearance and recovery on both sides', async ()
       const [a, b] = feet.map(lowest)
       assert.ok(Math.abs(Math.min(a, b)) < .0002, clip + ' lost support at ' + time)
       if (time >= 3 && time <= 5.4) assert.ok(Math.max(a, b) < .0002, clip + ' rear toe lifted')
+      // At an evenly weighted sleeve seam the two rotation blocks retain
+      // cos(angle / 2) of the width perpendicular to their relative axis.
+      if (time >= 2.36 && time <= 4.02) {
+        const arm = actor.id['upperarm_' + rear] * 12
+        const forearm = actor.id['lowerarm_' + rear] * 12
+        let trace = 0
+        for (let j = 0; j < 12; j++) {
+          if (j % 4 !== 3) trace += actor.out[arm + j] * actor.out[forearm + j]
+        }
+        assert.ok((1 + trace) / 4 > .70 ** 2, clip + ' pinched sleeve at ' + time)
+      }
       const knee = point('calf_' + rear)
       if (lastKnee && time >= 1.85 && time <= 6.8) {
         assert.ok(far(knee, lastKnee) < .035, clip + ' rear knee jump at ' + time)

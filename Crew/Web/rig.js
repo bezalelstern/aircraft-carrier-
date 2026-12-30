@@ -366,6 +366,29 @@ export function createRig(info, buffer, max_ = 64) {
           worldAxis[0]/len,worldAxis[1]/len,worldAxis[2]/len)
     place(A,b)
   }
+  // C01's upper arm rolls nearly half a turn against the forearm as the
+  // officer reaches down. Remove the axial part of the shoulder rotation
+  // after posing the chain, so the elbow, glove and fingers keep their paths.
+  function settleSleeve(clip, time, mix) {
+    if (clip !== 'launch' && clip !== 'launchR') return
+    const weight = mix * ease((time - 2.36) / .30) * ease((4.02 - time) / .40)
+    if (!weight) return
+    const elbow = clip === 'launch' ? id.lowerarm_r : id.lowerarm_l
+    const k = elbow * 3, i = above[elbow] * 4
+    const length = hypot(off[k], off[k+1], off[k+2])
+    const x = off[k] / length, y = off[k+1] / length, z = off[k+2] / length
+    const q = A.q, along = x*q[i] + y*q[i+1] + z*q[i+2]
+    const roll = Math.atan2(along * (q[i+3] < 0 ? -1 : 1), abs(q[i+3]))
+    // Let the sleeve follow the palm by about 35 degrees at deck contact.
+    const follow = (clip === 'launch' ? 1 : -1) * .31 * ease((time - 2.76) / .30)
+    const half = weight * (follow - roll)
+    const s = sin(half)
+    extra[0] = x*s
+    extra[1] = y*s
+    extra[2] = z*s
+    extra[3] = cos(half)
+    mul(D, i, D, i, extra, 0)
+  }
   // Sole support in character metres. Cache the bind positions and weights
   // once from C01, so choosing a different render LOD never moves the hips.
   const soles = [[], []], ankle = [foot(),foot()]
@@ -577,6 +600,9 @@ export function createRig(info, buffer, max_ = 64) {
       if(clear>0) inspect({x:1,y:0,z:0,weight:0,clearance:clear})
     }
     if(p.touch?.weight > 0) inspect(p.touch)
+    const base = 1 - (p.overMix || 0)
+    settleSleeve(p.clip, p.time, base * (1 - blend))
+    if (blend) settleSleeve(p.clipB, p.timeB, base * blend)
     write(n)
     ground(n,p,shift,kneeMix,blend)
   }
