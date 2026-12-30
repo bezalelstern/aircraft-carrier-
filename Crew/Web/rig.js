@@ -297,17 +297,22 @@ export function createRig(info, buffer, max_ = 64) {
   // C01 launch. Place the outside boot before the other heel rolls up.
   // Use fixed marks in the officer's local space, independent of playback
   // direction. The upper body still follows the authored signal.
-  const marks = {}
+  const marks = {}, tilt = new Float32Array(4)
+  let grip = 0 // how firmly the marks hold the boots, 0 to 1
+  const LEVEL = [0, 0, 0, 1]
+  const heading = (q, half) => { q[0] = q[2] = 0; q[1] = sin(half); q[3] = cos(half) }
   function lunge(clip, t, targets) {
     if (clip !== 'launch' && clip !== 'launchR') return 0
     const side = clip === 'launch' ? 1 : -1
-    const weight = ease((t - 1.65) / .22) * ease((7.24 - t) / .32)
+    const weight = ease((t - 1.65) / .22) * ease((7.33 - t) / .28)
     if (!weight) return 0
-    if (!targets) targets = feet(clip, t, stance)
+    if (!targets) { targets = feet(clip, t, stance); grip = weight }
     const start = marks[clip] ??= feet(clip, 1.76)
-    const step = ease((t - 1.87) / .59) * ease((6.92 - t) / .87)
-    const pivot = ease((t - 2.46) / .45) * ease((6.05 - t) / .62)
-    const knee = ease((t - 2.02) / .98) * ease((6.54 - t) / 1.15)
+    const step = ease((t - 1.87) / .59) * ease((7.06 - t) / .84)
+    const pivot = ease((t - 2.46) / .45) * ease((6.36 - t) / .90)
+    const knee = ease((t - 2.02) / .98) * ease((6.47 - t) / 1.08)
+    // The rear boot turns with the knee above it, so the shin never twists.
+    const turn = ease((t - 2.36) / .58) * ease((6.40 - t) / .92)
     for (let i = 0; i < 2; i++) {
       const lead = i === (side > 0 ? 0 : 1)
       const boot = targets[i], home = start[i], u = lead ? step : pivot
@@ -319,12 +324,20 @@ export function createRig(info, buffer, max_ = 64) {
       boot.lift = lift
       boot.yaw = lead ? side * 2.67 * knee : 0
       // Quaternion half angles. Turn the foot, then lift the heel about its local X axis.
-      const yaw = side * (lead ? .45 : .68), pitch = lead ? 0 : .61
-      extra[0] = cos(yaw) * sin(pitch)
-      extra[1] = sin(yaw) * cos(pitch)
-      extra[2] = -sin(yaw) * sin(pitch)
-      extra[3] = cos(yaw) * cos(pitch)
-      slerp(extra, home.q, extra, u)
+      if (lead) {
+        heading(extra, side * .45)
+        slerp(extra, home.q, extra, u)
+      } else {
+        // Keep turn and heel apart: a single slerp would roll the boot on its side.
+        const q = home.q, from = Math.atan2(q[1], q[3])
+        heading(extra, -from)
+        mul(tilt, 0, extra, 0, q, 0)
+        slerp(tilt, tilt, LEVEL, u)
+        heading(extra, from + (side * .68 - from) * turn)
+        axis[0] = sin(.61 * u); axis[1] = axis[2] = 0; axis[3] = cos(.61 * u)
+        mul(extra, 0, extra, 0, axis, 0)
+        mul(extra, 0, extra, 0, tilt, 0)
+      }
       slerp(boot.q, boot.q, extra, weight)
     }
     return side * (1 + knee)
@@ -444,13 +457,14 @@ export function createRig(info, buffer, max_ = 64) {
       // A planned change of stance already contains a smooth foot lift.
       // Keep it independent of thresholds for free-standing boot support.
       let correction = floor < 0 ? -floor : -min(.13, floor) * planted
-      if (shift && !blend) correction = stance[i].lift - floor
+      if (shift && !blend) correction += grip * (stance[i].lift - floor - correction)
       if (planned) correction += planned * (want[i].lift - floor - correction)
       if(abs(correction)>.00012) adjust=true
       t.y+=correction
       const reach=(g.l1+g.l2)*(.9998 - .006 * planned), dx=t.x-H[h], dz=t.z-H[h+2]
       drop=max(drop,H[h+1]-t.y-sqrt(max(0,reach*reach-dx*dx-dz*dz)))
     }
+    if (shift && !blend) drop *= grip
     if(!adjust && !shift)return
     if(drop>0) for(let k=4;k<H.length;k+=3) H[k]-=drop
     for(let i=0;i<2;i++){
@@ -463,7 +477,7 @@ export function createRig(info, buffer, max_ = 64) {
     // remaining vertical error after the calf turns or the feet trade support.
     if (!running && (kneeMix || planned || shift)) {
       const left = low(soles[0], offset), right = low(soles[1], offset)
-      const residual = min(left, right)
+      const residual = min(left, right) * (kneeMix || planned || blend ? 1 : grip)
       if (abs(residual) > .0001) {
         for (let k = 4; k < H.length; k += 3) H[k] -= residual
         write(n)
@@ -544,7 +558,7 @@ export function createRig(info, buffer, max_ = 64) {
         // Rounded, so that the hips do not jerk when the limit is met.
         drop = max(drop, over > e ? over : over < -e ? 0 : (over + e) ** 2 / (4 * e))
       }
-      A.p[1] -= drop
+      A.p[1] -= drop * (plant === stance ? grip : 1)
     }
     if(p.wands) for(const arm of arms) {
       const a=(arm.foot+1)*4
