@@ -23,7 +23,7 @@ export function news(S, t) {
   return { caught: since(S.hit), stopped: since(S.stop), gone: S.hit != null ? null : since(S.wave ?? (Number.isFinite(S.td) ? S.td : null)) }
 }
 const after = (x, a, b) => (x == null ? 0 : ramp(x, a, b))
-const nodAt = (x, at) => after(x, at, at + .17) * (1 - after(x, at + .20, at + .46))
+const nodAt = (x, at) => after(x, at, at + .18) * (1 - after(x, at + .24, at + .50))
 
 export function createWatch({ rig, flight, prop, DECK }) {
   // When the aircraft passes a place on its way up the deck. Known from its path, whatever happens to the hook.
@@ -123,8 +123,8 @@ export function createWatch({ rig, flight, prop, DECK }) {
       }
       if (q.nod) {
         const nod = nodAt(now.stopped, q.nod.at)
-        told.pitch += .50 * nod
-        told.lean += .06 * nod
+        told.pitch += .56 * nod
+        told.lean += .11 * nod
       }
       if (q.radio) {
         // Up to the ear cup in front of the shoulder, and down again the same way.

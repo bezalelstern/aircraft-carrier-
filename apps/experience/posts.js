@@ -108,7 +108,7 @@ export const WATCH = [
     // Both hands on the glasses, from the approach until the aircraft stands.
     'landing 3': { glasses: true, lag: 0, follow: .12, chest: .56, turn: .1 },
     // Listens on the headset. After a catch the eyes go back to the wires, then one nod.
-    'landing 5': { clip: 'hips', radio: 'l', from: 'lane', up: [-1.0, -.4], lag: .10, follow: .26, turn: .45, caught: 'area', nod: { to: 'landing 3', at: .78 } },
+    'landing 5': { clip: 'hips', radio: 'l', from: 'lane', up: [-1.0, -.4], lag: .10, follow: .26, turn: .45, caught: 'area', nod: { to: 'landing 3', at: .74 } },
     'landing 4': { clip: 'arms', home: -.62, lag: .20, follow: .30, turn: .3 },
     'landing 6': { clip: 'wait2', home: -.70, lag: .28, follow: .22, turn: .6, caught: 'area' },
   } },

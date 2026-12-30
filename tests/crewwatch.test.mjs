@@ -69,11 +69,12 @@ const faces = (b) => b.heading + b.turn + b.yaw
 const beside = (b, p) => Math.abs(wrap(faces(b) - Math.atan2(p.x - b.at.x, p.z - b.at.z)))
 const WIRES = { x: map.recovery.p.x + 9, z: map.recovery.p.z }, FRAME = 1 / 24
 const all = WATCH.flatMap((g) => Object.keys(g.team)).map((k) => k.slice(8))
-// Tops of the pitch that stand out by more than a glance: nods.
+// How often the chin goes down by more than a glance within a third of a second and comes up again.
 function nods(run, who, sum) {
   const S = stage(run, sum), row = []
   for (let t = 11; t < 26; t += FRAME) row.push(S.play(t)[who].pitch)
-  return row.filter((v, i) => i > 6 && i < row.length - 6 && v >= Math.max(...row.slice(i - 6, i + 7)) && v - Math.min(row[i - 6], row[i + 6]) > .2).length
+  const low = row.map((v, i) => v - Math.min(row[Math.max(0, i - 8)], row[Math.min(row.length - 1, i + 12)]) > .3)
+  return low.filter((v, i) => v && !low[i - 1]).length
 }
 
 test('the three passes are a catch, a missed wire and a wave-off', () => {
