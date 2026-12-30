@@ -61,7 +61,7 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
     },
     frame(id, k, n) {
       const original = byID.get(id)
-      const s = app.api.golden.offline ? goldenShot(original, app.env().storm, app.api.golden.ev) : original, t = s.start + k / fps, shutter = (s.shutter ?? 180) / 360 / fps
+      const s = app.api.golden.offline ? goldenShot(original, app.env().storm, app.api.golden.ev) : original, step = (s.rate ?? 1) / fps, t = s.start + k * step, shutter = (s.shutter ?? 180) / 360 * step
       n ??= s.samples ?? 12; pose(s, t)
       // The page's own frame moves the sea and draws the shadows. Detail is resolved below for the actual lens.
       app.cam.fov = cam.fov; app.cam.position.copy(cam.position); app.cam.quaternion.copy(cam.quaternion); app.api.c.target.copy(place(s.look ?? s.space, key(s.to, t))); app.cam.updateProjectionMatrix(); app.cam.updateMatrixWorld()

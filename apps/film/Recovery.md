@@ -4,30 +4,43 @@ I55 extends I52. It needs the camera system from I30 and the launch cut from I52
 
 ## Playback
 
-Build the experience as described in FirstLight.md. In Scene → Cinematic use **Deck life + landing** for the 35 new shots only, or **First Light · 1:52** for all 55. Arrow keys cut in both directions. Escape restores the previous settings. The new edits use the sunset film grade, calm water, 22 knots and a 60-person crew. Use the default flight settings for the arrested pass.
+Build the experience as described in FirstLight.md. In Scene → Cinematic use **Deck life + landing** for the 38 recovery shots only, or **First Light · 1:56.5** for all 58. Arrow keys cut in both directions. Escape restores the previous settings. The new edits use the sunset film grade, calm water, 22 knots and a 60-person crew. Use the default flight settings for the arrested pass.
 
 | Film time | Cut | What to watch |
 | --- | --- | --- |
 | 0–53.5 s | 1–20 | Launch and departure |
 | 53.5–60 s | 21–22 | Aerial return and island watch |
 | 60–83 s | 23–37 | Parked jets, maintenance, fuel team, tractors, crash crew, lifts, arresting crew and the approach watch |
-| 83–103 s | 38–52 | Approach, HUD, landing gear, hook, ramp crossing, touchdown, cable, rollout, release |
-| 103–112 s | 53–55 | Rise above the landing area and pull out over the sea |
+| 83–107.5 s | 38–55 | Approach, HUD, landing gear, hook, ramp crossing, touchdown, cable, rollout, release |
+| 107.5–116.5 s | 56–58 | Rise above the landing area and pull out over the sea |
 
 The edit uses flight time separately from screen time. The ship and team cutaways use the landing setup with a distant inbound jet. It is a separate approach, not a continuous return by the launch aircraft. Touchdown and arrest overlap deliberately across cameras. The reference pass touches at about 13.10 simulation seconds, stops at 16.40 and releases at 18.68. Changing wind, load or the flight seed may miss those cuts. The deck cutaways use the crew rigs and staged tractors, not the scheduler for live tow operations.
+
+## Wire close-ups
+
+Choose **Scene → Cinematic → Wire close-ups** for the 108-frame loop. The same three angles appear directly after shot 47 in the full film. All previous shots retain their durations. Each camera is 0.13 m above the flight deck, the nominal resting height of the wire. The aim point follows the posed hook shoe. No camera shake is added.
+
+| Shot | Film start | ID | Flight speed | Framing |
+| --- | --- | --- | --- | --- |
+| 48 | 96.75 s | wire_line | 1/12 | Look along wire 2 from just beside the cable so it does not block the lens. The reference catch is between frames 16 and 17. |
+| 49 | 98.25 s | wire_shoe | 1/8 | Follow the hook from the side as the cable lifts off the deck. |
+| 50 | 99.75 s | wire_draw | 1/4 | Follow from aft to keep the two taut legs in frame. |
+
+These views revisit the same physical event. The shot rate scales flight time and shutter duration, with output at 24 fps. Keep the original capture sound on one cut only. Reference framing assumes the default arrested landing. A different approach may catch a different wire.
 
 ## Capture
 
 Build the viewer before rendering. Use independent, empty directories for different edits and settings. These commands render pictures only.
 
 ```sh
+python apps/film/render.py wire-test --recovery --size 960x402 --samples 4 --still wire_line:17 --still wire_shoe:10 --still wire_draw:16
 python apps/film/render.py proof --recovery --size 960x402 --samples 4 --still mains:9 --still catch:9 --still wire:12
 python apps/film/render.py work --recovery --size 1920x804 --samples 16
 python apps/film/render.py movie --full-film --size 1920x804 --samples 16
 python apps/film/cut.py movie First-Light.mp4
 ```
 
-Expect 1,404 frames for the extension or 2,688 for the full edit. Confirm a complete render before cutting. The standalone review uses the I51 sunset viewer with the same camera list. The branch uses the older I52 asset baseline. Check crew placement in that build before committing to a final render.
+Expect 1,512 frames for the extension or 2,796 for the full edit. Confirm a complete render before cutting. The standalone review uses the I51 sunset viewer with the same camera list. The branch uses the older I52 asset baseline. Check crew placement in that build before committing to a final render.
 
 ## Production priorities
 

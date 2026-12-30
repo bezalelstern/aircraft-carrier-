@@ -127,14 +127,14 @@ test('First Light retains all three reels and resolves every frame of the new ed
   assert.equal(frame, reel.length)
 })
 
-test('Recovery cuts, launch inheritance and 112-second timeline', () => {
+test('Recovery cuts, launch inheritance and 116.5-second timeline', () => {
   const { fullFilm, recovery, firstLight, key } = mod.exports
-  assert.equal(recovery.length, 1404)
-  assert.equal(fullFilm.length, 2688)
+  assert.equal(recovery.length, 1512)
+  assert.equal(fullFilm.length, 2796)
   assert.equal(fullFilm.fps, 24)
-  assert.equal(fullFilm.shots.length, 55)
-  assert.equal(new Set(fullFilm.shots.map(s => s.id)).size, 55)
-  assert.deepEqual([20, 22, 37, 52].map(i => fullFilm.shots[i].from), [1284, 1440, 1992, 2472])
+  assert.equal(fullFilm.shots.length, 58)
+  assert.equal(new Set(fullFilm.shots.map(s => s.id)).size, 58)
+  assert.deepEqual([20, 22, 37, 55].map(i => fullFilm.shots[i].from), [1284, 1440, 1992, 2580])
   assert.deepEqual(fullFilm.shots.slice(0,20).map(s => s.buzz), firstLight.shots.map(s => s.buzz))
   const model = new T.Group(), root = new T.Group()
   model.add(root)
@@ -146,7 +146,7 @@ test('Recovery cuts, launch inheritance and 112-second timeline', () => {
     assert.equal(s.mode, 'landing')
     assert.ok(s.start >= 0 && s.end <= 28.4)
     for (let i=0; i<s.frames; i++) {
-      const t = s.start + i/24, x = Math.min(176, 81 + (t-13.1)*56)
+      const t = s.start + i*(s.rate ?? 1)/24, x = Math.min(176, 81 + (t-13.1)*56)
       root.position.set(x, Math.max(20,20+(81-x)*.062), 8-x*.16)
       cam.near = s.near ?? .25
       const focus = aim(cam, s, t, place)
@@ -155,6 +155,41 @@ test('Recovery cuts, launch inheritance and 112-second timeline', () => {
       cam.updateMatrixWorld()
       const hit = place(s.look ?? s.space, key(s.to,t)).project(cam)
       assert.ok(hit.toArray().every(v => Math.abs(v) < 1), s.id)
+    }
+  }
+})
+
+test('wire study follows the moving shoe at 13 cm without changing the other cuts', () => {
+  const { wireStudy, fullFilm, aim, places, key } = mod.exports
+  const shots = wireStudy.shots
+  assert.equal(wireStudy.length, 108)
+  assert.deepEqual(shots.map(s => s.id), ['wire_line', 'wire_shoe', 'wire_draw'])
+  assert.deepEqual(fullFilm.shots.slice(47,50).map(s => s.id), shots.map(s => s.id))
+  assert.deepEqual(shots.map(s=>s.from), [0,36,72])
+  assert.ok(shots[0].start < 13.051 && shots[0].end > 13.051)
+  const model = new T.Group(), jet = new T.Group(), shoe = new T.Group()
+  model.position.set(-168,1.8,2)
+  model.rotation.set(.02,.1,-.03)
+  model.add(jet)
+  jet.add(shoe)
+  shoe.name = 'F18F_Hook'
+  const place = places({model, root:()=>jet})
+  const camera = new T.PerspectiveCamera(30, ASPECT)
+  for (const s of shots) {
+    assert.ok(Math.abs(s.end - s.start - s.frames*s.rate/24) < 1e-9)
+    for (let frame=0;frame<s.frames;frame++) {
+      const t = s.start + frame*s.rate/24, run = (t-13.051)*55
+      jet.position.set(73.55+run*.9874,20.05+Math.max(0,run)*.044,-4-run*.1583)
+      shoe.position.set(1.837,-.293,0)
+      camera.near=s.near
+      const focus = aim(camera,s,t,place)
+      assert.ok(focus>camera.near)
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      const hit = place('shoe',[0,0,0]).project(camera)
+      assert.ok(Math.abs(hit.x)<.95 && Math.abs(hit.y)<.95 && Math.abs(hit.z)<1, s.id+' '+frame)
+      const eye = model.worldToLocal(place(s.space,key(s.eye,t)))
+      assert.ok(Math.abs(eye.y-20.13)<1e-7)
     }
   }
 })

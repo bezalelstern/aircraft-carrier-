@@ -13,7 +13,7 @@ export const angle = (mm, aspect = ASPECT) => (Math.atan(18 / mm / aspect) * 360
 export function sequence(film) {
   let at = 0
   const shots = film.shots.map((s) => {
-    const row = { iris: 0.04, fill: 0.35, sun: 1.6, shake: 0.4, haze: [0.0006, 0.009, 3.5, 160], glow: [1.5, 0.82, 0.36], grade: {}, ...s, from: at, end: s.start + s.frames / film.fps }
+    const row = { iris: 0.04, fill: 0.35, sun: 1.6, shake: 0.4, haze: [0.0006, 0.009, 3.5, 160], glow: [1.5, 0.82, 0.36], grade: {}, ...s, from: at, end: s.start + s.frames * (s.rate ?? 1) / film.fps }
     at += row.frames
     return row
   })
@@ -22,6 +22,10 @@ export function sequence(film) {
 export const original = sequence(film), cameras = sequence(angles), firstLight = sequence(light)
 // The long edit keeps mechanical buzz but removes the handheld motion.
 export const recovery = sequence(home)
+export const wireStudy = sequence({
+  title: 'Wire close-ups', fps: home.fps,
+  shots: home.shots.filter(s => s.id.startsWith('wire_')),
+})
 export const fullFilm = sequence({
   title: 'First Light • Full film', fps: light.fps,
   shots: [...light.shots.map(s => ({ ...s, id: 'full_' + s.id, shake: 0 })), ...home.shots],
@@ -45,6 +49,16 @@ export function key(row, t) {
 // Y up, Z starboard). "crew:<key>": from a person's feet, along the ship's axes.
 export function places({ model, root, people }) {
   return (space, a) => {
+    // Follow the rigged shoe after strut compression. The rail translates
+    // with it but stays at the resting pendant height in ship coordinates.
+    if (space === 'shoe' || space === 'rail') {
+      const jet = root(), hook = jet.getObjectByName('F18F_Hook')
+      const p = hook ? hook.localToWorld(new T.Vector3(-1.837, .293, 0))
+        : jet.localToWorld(new T.Vector3(-6.1, .12, 0))
+      model.worldToLocal(p)
+      if (space === 'rail') p.y = 20.13
+      return model.localToWorld(p.set(p.x + a[0], p.y + a[1], p.z + a[2]))
+    }
     if (space === 'jet') { const r = root(); r.updateWorldMatrix(true, false); return r.localToWorld(new T.Vector3(...a)) }
     if (space?.startsWith('crew:')) {
       const p = people().find((q) => q.key === space.slice(5))

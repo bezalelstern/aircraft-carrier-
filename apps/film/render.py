@@ -14,7 +14,7 @@ reels=args.add_mutually_exclusive_group()
 reels.add_argument('--angles',action='store_true')
 reels.add_argument('--first-light',action='store_true',help='Render the First Light edit in Golden Hour')
 reels.add_argument('--recovery',action='store_true',help='Deck life through final reveal')
-reels.add_argument('--full-film',action='store_true',help='Launch plus recovery, 112 seconds')
+reels.add_argument('--full-film',action='store_true',help='Launch plus recovery, 116.5 seconds')
 a=args.parse_args()
 reel='first-light' if a.first_light else 'angles' if a.angles else 'original'
 source={'first-light':'FirstLight.json','angles':'Angles.json','original':'Shots.json'}[reel]

@@ -559,6 +559,7 @@ registerExperience(async (api) => {
         : 0.14,
     advance(dt, paused) {
       app.walk.clock(dt)
+      dt *= app.film.clockRate()
       app.film.advance(dt, paused)
       if (app.live.on) {
         // The deck may run fast, but the sea keeps a natural pace.
