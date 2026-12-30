@@ -1,5 +1,7 @@
 # Performance: measurements and plan
 
+**Round I56 (30 December 2026)** is described in [Docs/optimization/Optimization-Report.md](../../Docs/optimization/Optimization-Report.md): drawing order, sea and ship pixels, kept shadows of everything parked. It covers items 1, 2 and 6 of the list below in part. Its times are not measured yet. The numbers below are from before it.
+
 Counts of draw calls, triangles and memory come from software WebGL, where they are exact. Times come from one computer with an integrated Intel UHD card. **No phone and no separate graphics card has been measured.** `tests/budget.py` counts the living deck on every pull request and compares it with `tests/budget.json`.
 
 ## Times on an Intel UHD card

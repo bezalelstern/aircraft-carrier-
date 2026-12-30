@@ -31,6 +31,8 @@ Merge one at a time and update the next branch from main after each merge.
 
 ## Performance
 
+Branch `perf/cheaper-pixels` (I56, contains #53 and #51, not merged): 55 to 65% fewer solid pixels worked on in deck and close views, about half the draw calls on the living deck, the same pictures (at most 0.18% of the pixels differ). **Not timed on the PC yet.** Instructions and decisions: [Docs/optimization/Optimization-Report.md](Docs/optimization/Optimization-Report.md).
+
 Benchmark on Bezalel's PC (integrated Intel graphics, Medium, 1920x1080), I44 against PR #53: living deck 14.8 to 16.9 fps, launch 15.1 to 16.8, landing 12.3 to 12.8, film 11.7 to 11.8. One run each.
 
 What costs the frame (experiments of 27 Dec, about 55 to 58 ms): the sea 17 to 21 ms, ship and aircraft materials 15 to 20 ms, shadows 3 to 8 ms. Pixels, not draw calls, are the limit. KTX2 textures mostly save memory. Nothing has been measured on a phone yet.
