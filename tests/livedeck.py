@@ -124,6 +124,8 @@ with sync_playwright() as play:
         # minutes with software graphics.
         page.evaluate('self.loadingScreen.skipped = true')
         page.wait_for_function("!document.querySelector('#arrival')")
+        # A slow stretch of the loading must not leave anything of the rehearsal behind
+        assert page.evaluate('prepared.objects > 100 && prepared.pictures > 50'), 'nothing was prepared'
         assert page.inner_text('#live') == 'Stop the living deck' or size['width'] < 700
         assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
         page.close()

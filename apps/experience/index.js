@@ -586,7 +586,13 @@ registerExperience(async (api) => {
       // Cinematic mode draws into its own picture
       app.film.before(scene)
     },
-    finish(time, storm) {
+    // While the loading screen is up: the aircraft that fly besides the F/A-18F, and the sounds if they are wanted.
+    async prepare() {
+      for (const type of Object.keys(NUMBER)) if (!flyers[type]) crafts(type).away()
+      await self.loadingScreen?.sounds?.(audio)
+    },
+    golden: (draw) => app.film.rehearse(draw),
+    finish(time, storm, rehearsal) {
       // The lens switch only affects the final pass. Rain in the world stays independent.
       if (app.film.active() && !api.mesh()) app.film.finish(time)
       else grade(
@@ -595,6 +601,7 @@ registerExperience(async (api) => {
         app.lensRain ? THREE.MathUtils.smoothstep(storm, 0.28, 1) : 0,
         jet.burner.haze(cam),
       )
+      if (rehearsal) return
       intro?.painted()
       if (app.capture) {
         app.capture = false
