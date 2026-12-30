@@ -6,6 +6,7 @@ import {spray} from "./spray.js"
 import {experiments} from "./experiments.js"
 import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
+import {frontFirst} from './front.js'
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
 import {stores,shuttleWear} from './stores.js'
@@ -191,6 +192,7 @@ function loop(ms){
  }
  requestAnimationFrame(loop)
 }
+frontFirst(renderer,scene)
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
 const {solar:sunThroughCloud,lunar:moonThroughCloud}=cloudSampler(sea.uniforms.detail.value)
 let shadows,extension,flight,parts,fittings=[]

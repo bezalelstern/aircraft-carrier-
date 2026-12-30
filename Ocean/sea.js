@@ -19,6 +19,7 @@ import {Reflector} from "three/addons/objects/Reflector.js"
 import {details} from "./details.js"
 import {gpuSpectrum} from './gpu.js'
 import {spectrum} from "./spectrum.js"
+import {SEA} from './front.js'
 import * as T from 'three'
 export function ocean(scene,ship,renderer,params){
  // Stretch grid spacing with distance from the waterline.
@@ -241,17 +242,23 @@ export function ocean(scene,ship,renderer,params){
  // where hull is reflected. The water takes its sky from the panorama.
  const mirrorPass=sea.onBeforeRender,clear=new T.Color()
  let skip=1,turn=0,plainMirror=[],noMirror=false
- sea.onBeforeRender=(gl,world,eye,...rest)=>{
-  if(noMirror||turn++%skip)return
+ sea.onBeforeRender=(gl,world,eye,geometry,...rest)=>{
+  // The sea is drawn after the ship, see front.js. Its mirror picture comes first of all, so that
+  // the big picture is not left in the middle: a mark without a pixel calls this, not the sea itself.
+  if(geometry===sea.geometry||noMirror||turn++%skip)return
   const hidden=plainMirror.filter(o=>o.visible);for(const o of hidden)o.visible=false
   const back=world.background,alpha=gl.getClearAlpha();gl.getClearColor(clear)
   const away=world.children.filter(o=>o.userData.sky&&o.visible)
   world.background=null;gl.setClearColor(0,0);for(const o of away)o.visible=false
-  mirrorPass.call(sea,gl,world,eye,...rest)
+  mirrorPass.call(sea,gl,world,eye,geometry,...rest)
   world.background=back;gl.setClearColor(clear,alpha);for(const o of away)o.visible=true
   for(const o of hidden)o.visible=true
  }
- sea.rotation.x=-Math.PI/2;sea.frustumCulled=false
+ sea.rotation.x=-Math.PI/2;sea.frustumCulled=false;sea.renderOrder=SEA
+ const mark=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(9),3)),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}))
+ mark.name='SeaMirror';mark.isShade=true;mark.frustumCulled=false;mark.renderOrder=-100
+ mark.onBeforeRender=(...a)=>sea.onBeforeRender(...a)
+ sea.add(mark)
  scene.add(sea)
  let distance=0,lastSeek=-1,lastStorm=-1,lastSpeed=-1
  const advance=(t,dt,speed,seek,storm)=>{
@@ -278,5 +285,5 @@ export function ocean(scene,ship,renderer,params){
  }
  // The benchmark leaves the ship's reflection out, to see what it costs.
  const mirrorOff=off=>{noMirror=off;if(off){const target=gl=>{const before=gl.getRenderTarget(),color=gl.getClearColor(new T.Color()),a=gl.getClearAlpha();gl.setRenderTarget(sea.getRenderTarget());gl.setClearColor(0,0);gl.clear();gl.setRenderTarget(before);gl.setClearColor(color,a)};return target}}
- return Object.assign(advance,{uniforms,gpu,refine,mirrorOff,water:sea,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
+ return Object.assign(advance,{uniforms,gpu,refine,mirrorOff,water:sea,mark,surface:(x,z)=>uniforms.storm.value*height(x+distance,z,uniforms.time.value)})
 }
