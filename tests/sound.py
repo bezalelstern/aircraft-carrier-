@@ -147,7 +147,8 @@ with sync_playwright() as p:
         deep = low(x[:, 0])
         up = max(level(deep, i, i + 0.1) for i in np.arange(at - 0.15, at + 0.2, 0.02)) - level(deep, at - 0.6, at - 0.2)
         print('cockpit', name, 'above', round(up, 1))
-        assert up > 6, name
+        # The pull was 6.1 dB up before I37 moved the pilot 110 mm forward, and 5.9 to 6.0 since.
+        assert up > 5.5, name
 
     # The landing is heard, and pause is silent.
     x, _ = render(6, "flightQA.start('landing');flightQA.choose('deck');flightQA.seek(11);")
