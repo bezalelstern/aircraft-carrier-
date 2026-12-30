@@ -8,6 +8,7 @@ import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {frontFirst} from './front.js'
 import {shadowReads} from './shadowreads.js'
+import {mark,listen} from './passes.js'
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
 import {stores,shuttleWear} from './stores.js'
@@ -166,6 +167,7 @@ function frame(ms){
  try{
  if(mesh.on)mesh.render(cam)
  else{
+  mark('other')
   flight?.before(scene)
   // The close camera can resolve small gaps. Tighten the filter and
   // reduce the receiver offset without resizing or redrawing the map.
@@ -174,10 +176,12 @@ function frame(ms){
   sun.shadow.radius*=1-.29*detail
   shadows?.before(clock.direction)
   const restore=flight?.prepareInstances?.()
+  mark('sunmap')
   try{renderer.render(scene,cam);tally=renderer.info.render.triangles}
   finally{restore?.();shadows?.after()}
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
+ mark('lens')
  flight?.finish(t,mesh.on?0:storm)
  }catch(e){if(!watcher)throw e;renderer.setRenderTarget(null);watcher.fail(e)}
  grade.tick(ms)
@@ -267,6 +271,7 @@ function update(t,dt,elapsed,jump=false){
  sun.shadow.radius*=1+sunClear*(.58+1.6*(1-transmission))+.54*n*(1-moon)
  for(const type of AIRCRAFT){const {parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
+ mark('floodmaps')
  lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,landing:lamps.landing(),dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
 let arrange
 async function start(){
@@ -308,7 +313,7 @@ async function start(){
   // The deck hides the water beside the hull: walk mode turns the spray off there.
   shelter:on=>{sheltered=on},
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:tall()*sharp.ratio}),
-  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},release(ratio){held=null;sharp.free(ratio);size()},ratio:()=>sharp.ratio,watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
+  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},release(ratio){held=null;sharp.free(ratio);size()},ratio:()=>sharp.ratio,watch(w){watcher=w;listen(w&&(name=>w.part(name)))},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
  shipAir(ship,assets.airWeight,assets.solar,assets.skyCover)
  // A saved choice also sets the lens, once the flight deck viewer has started.

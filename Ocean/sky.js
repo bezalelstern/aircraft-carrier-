@@ -7,6 +7,7 @@ import {bolt} from "./weather.js"
 import {clouds} from "./clouds.js"
 import * as T from 'three'
 import {details} from './details.js'
+import {mark} from './passes.js'
 export function sky(scene){
  const uniforms={...assets,flash:{value:0},storm:{value:0},time:{value:0},cloud:{value:details()}}
  const dome=new T.Mesh(new T.SphereGeometry(14500,48,24),new T.ShaderMaterial({
@@ -185,6 +186,7 @@ export function sky(scene){
   }`
  }))
  dome.frustumCulled=false;dome.renderOrder=100
+ dome.onBeforeRender=()=>mark('sky');dome.onAfterRender=()=>mark('glass')
  dome.userData.sky=true;scene.add(dome)
  return (t,k,f)=>{uniforms.flash.value=f;uniforms.time.value=t;uniforms.storm.value=k}
 }

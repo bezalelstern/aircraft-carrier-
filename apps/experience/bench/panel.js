@@ -3,7 +3,7 @@
 import versions from '../../../config/versions.json'
 import { $, make, button } from '../panels/ui.js'
 import { reset, plan, limitPlan, noaaPlan } from './scenarios.js'
-import { summary, software, drift } from './stats.js'
+import { summary, software, drift, medians } from './stats.js'
 
 const SIZE = [1920, 1080],
   // The lens that goes with each quality. Medium is the viewer as it opens on a computer.
@@ -26,29 +26,45 @@ function probe(renderer) {
   const gl = renderer.getContext(),
     ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'),
     pending = []
-  let samples = null, last = null, from = 0, query = null, waiting = null
+  let samples = null, last = null, from = 0, parts = null, waiting = null
   const collect = () => {
-    while (pending.length && gl.getQueryParameter(pending[0].q, gl.QUERY_RESULT_AVAILABLE)) {
-      const { q, into } = pending.shift()
-      if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) into.gpu.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6)
-      gl.deleteQuery(q)
+    while (pending.length && gl.getQueryParameter(pending[0].parts.at(-1).q, gl.QUERY_RESULT_AVAILABLE)) {
+      const { parts, into } = pending.shift(), spent = {}
+      let all = 0
+      const valid = !gl.getParameter(ext.GPU_DISJOINT_EXT)
+      for (const { name, q } of parts) {
+        const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6
+        spent[name] = (spent[name] ?? 0) + ms
+        all += ms
+        gl.deleteQuery(q)
+      }
+      if (valid) into.gpu.push(all), into.passes.push(spent)
     }
+  }
+  // Only one timer runs at a time. A new part of the picture ends the one before.
+  const part = (name) => {
+    if (!parts) return
+    if (parts.length) gl.endQuery(ext.TIME_ELAPSED_EXT)
+    const q = gl.createQuery()
+    gl.beginQuery(ext.TIME_ELAPSED_EXT, q)
+    parts.push({ name, q })
   }
   return {
     timer: !!ext,
+    part,
     begin() {
       renderer.info.reset()
       from = performance.now()
       if (ext && samples) {
-        query = gl.createQuery()
-        gl.beginQuery(ext.TIME_ELAPSED_EXT, query)
+        parts = []
+        part('waves')
       }
     },
     end(ms) {
-      if (query) {
+      if (parts) {
         gl.endQuery(ext.TIME_ELAPSED_EXT)
-        pending.push({ q: query, into: samples })
-        query = null
+        pending.push({ parts, into: samples })
+        parts = null
       }
       if (samples) {
         samples.cpu.push(performance.now() - from)
@@ -62,15 +78,15 @@ function probe(renderer) {
       waiting?.(dt / 1000)
     },
     fail(error) {
-      if (query) {
+      if (parts) {
         gl.endQuery(ext.TIME_ELAPSED_EXT)
-        gl.deleteQuery(query)
-        query = null
+        for (const { q } of parts) gl.deleteQuery(q)
+        parts = null
       }
       waiting?.(0, error)
     },
     record() {
-      return (samples = { intervals: [], cpu: [], gpu: [], calls: [], triangles: [] })
+      return (samples = { intervals: [], cpu: [], gpu: [], passes: [], calls: [], triangles: [] })
     },
     rest() {
       samples = null
@@ -185,6 +201,8 @@ export function benchPanel(app) {
           results.push({
             id: s.id, name: s.name, quality: s.quality, off: s.off, lens: app.quality, again: !!s.again, valid: !hidden,
             ...summary(samples, s.kind),
+            // Milliseconds of the graphics card for each part of the picture, the middle value.
+            passes: medians(samples.passes),
             textures: m.textures, geometries: m.geometries, programs: renderer.info.programs?.length ?? null,
             heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
           })

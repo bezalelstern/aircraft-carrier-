@@ -41,3 +41,10 @@ export const software = (name) => /swiftshader|llvmpipe|softpipe|software|basic 
 
 // The first scenario runs again at the end. A larger gap says the computer was busy or got warm.
 export const drift = (first, again) => (first && again ? round((again.ms.median / first.ms.median - 1) * 100) : null)
+
+// The middle value of each name in a list of {name: number}. A part that a picture lacks counts as 0.
+export function medians(rows) {
+  const names = [...new Set(rows.flatMap((r) => Object.keys(r)))]
+  if (!names.length) return null
+  return Object.fromEntries(names.map((n) => [n, round(percentile(rows.map((r) => r[n] ?? 0), 0.5), 2)]))
+}

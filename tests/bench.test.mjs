@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { percentile, summary, software, drift } from '../apps/experience/bench/stats.js'
+import { percentile, summary, software, drift, medians } from '../apps/experience/bench/stats.js'
 
 const samples = (intervals) => ({ intervals, cpu: [4, 6], gpu: [], calls: [300, 300], triangles: [2e6, 2e6] })
 
@@ -27,4 +27,9 @@ test('software drawing and drift are seen', () => {
   assert.ok(!software('ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)'))
   assert.equal(drift({ ms: { median: 20 } }, { ms: { median: 23 } }), 15)
   assert.equal(drift(undefined, undefined), null)
+})
+
+test('each part of the picture has its middle time', () => {
+  assert.equal(medians([]), null)
+  assert.deepEqual(medians([{ sea: 10, ship: 4 }, { sea: 12, ship: 5, lens: 1 }, { sea: 30, ship: 6 }]), { sea: 12, ship: 5, lens: 0 })
 })

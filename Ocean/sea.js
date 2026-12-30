@@ -20,6 +20,7 @@ import {details} from "./details.js"
 import {gpuSpectrum} from './gpu.js'
 import {spectrum} from "./spectrum.js"
 import {SEA} from './front.js'
+import {mark as timed} from './passes.js'
 import * as T from 'three'
 export function ocean(scene,ship,renderer,params){
  // Stretch grid spacing with distance from the waterline.
@@ -250,7 +251,9 @@ export function ocean(scene,ship,renderer,params){
  sea.onBeforeRender=(gl,world,eye,geometry,...rest)=>{
   // The sea is drawn after the ship, see front.js. Its mirror picture comes first of all, so that
   // the big picture is not left in the middle: a mark without a pixel calls this, not the sea itself.
-  if(geometry===sea.geometry||noMirror||turn++%skip)return
+  if(geometry===sea.geometry){timed('sea');return}
+  if(noMirror||turn++%skip)return timed('ship')
+  timed('mirror')
   const hidden=plainMirror.filter(o=>o.visible);for(const o of hidden)o.visible=false
   const back=world.background,alpha=gl.getClearAlpha();gl.getClearColor(clear)
   const away=world.children.filter(o=>o.userData.sky&&o.visible)
@@ -258,6 +261,7 @@ export function ocean(scene,ship,renderer,params){
   mirrorPass.call(sea,gl,world,eye,geometry,...rest)
   world.background=back;gl.setClearColor(clear,alpha);for(const o of away)o.visible=true
   for(const o of hidden)o.visible=true
+  timed('ship')
  }
  sea.rotation.x=-Math.PI/2;sea.frustumCulled=false;sea.renderOrder=SEA
  const mark=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(9),3)),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}))
