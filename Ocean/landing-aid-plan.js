@@ -31,12 +31,14 @@ export function ballFrom([x,y,z]){
  return Math.abs(v)>1||Math.abs(turn-LINE)>SIDE?null:v
 }
 // The same in GLSL. levelEye: the camera as the lens has it, without roll, pitch and heave of the ship.
-// World height zero is the still water line.
+// World height zero is the still water line. From 120 m on the path stays put over the sea. Closer
+// in, the light can only come from where the lens is, so there the heave counts.
 // ballSeen, x: height in the lens, y: how much of the beam reaches this eye.
 export const GLSL=`vec3 levelEye(mat4 ship,vec3 eye){
  vec3 lens=vec3(${X.toFixed(3)},${MID.toFixed(3)},${Z.toFixed(3)}),to=eye-(ship*vec4(lens,1.)).xyz;
  vec2 ahead=normalize((ship*vec4(1.,0.,0.,0.)).xz);
- return vec3(lens.x+dot(to.xz,ahead),eye.y,lens.z+dot(to.xz,vec2(-ahead.y,ahead.x)));
+ float still=smoothstep(20.,120.,length(to.xz));
+ return vec3(lens.x+dot(to.xz,ahead),mix(lens.y+to.y,eye.y,still),lens.z+dot(to.xz,vec2(-ahead.y,ahead.x)));
 }
 vec2 ballSeen(vec3 eye){
  vec2 flat_=vec2(${X.toFixed(3)}-eye.x,eye.z+${(-Z).toFixed(3)});

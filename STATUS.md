@@ -1,6 +1,6 @@
 # Status
 
-Last updated 30 December 2026, with PR #47, PR #50 and PR #57 merged. Check it against `git log`, the open pull requests and the dashboard before relying on it, and update it when a round lands.
+Last updated 31 December 2026, with PR #47, PR #50 and PR #57 merged. Check it against `git log`, the open pull requests and the dashboard before relying on it, and update it when a round lands.
 
 ## Now on main
 
@@ -14,7 +14,7 @@ Last updated 30 December 2026, with PR #47, PR #50 and PR #57 merged. Check it a
 | Deck layout | D21 |
 | Sea | S52 |
 
-Next free IDs from `node tools/rounds.mjs`: F06, S53, I59. PR #33 claims I30 on its branch, PR #58 I53, the First Light branches I52 (taken on main, needs a new number), I55 and I57. Check claims on open branches before taking an I number.
+Next free IDs: F06, S53, I66. The First Light and film branches claim I59 to I64, `feature/deck-lights` I65. PR #33 claims I30 on its branch, PR #58 I53, the First Light branches I52 (taken on main, needs a new number), I55 and I57. Check claims on open branches before taking an I number.
 
 Recently merged: launch officer stance (#57), daylight and sunsets (#50), front cockpit (#47), snapshot repository (#55), I35 weapons, carts and holdback bar (#48), loading screen (#49), I36 crew transitions (#46), film download (#44), I31 cockpit (#43), F05 and I33 hangar (#42).
 
@@ -22,6 +22,7 @@ Recently merged: launch officer stance (#57), daylight and sunsets (#50), front 
 
 | PR | What | State on 30 Dec |
 | --- | --- | --- |
+| `feature/deck-lights` | I65: every ship lamp has a body, a place on the ship and light on the deck; a landing aid with twelve cells whose ball follows the eye | Waits for Bezalel's yes. Parent I58. Touches Ocean/floods.js and shiplights.js, as `main-i56` does |
 | #53 `fix/review-performance` | Fixes from the deep review: cheaper pictures, the frame loop survives an error, a cost budget; CI only for PRs and main | Ready. Local tests passed (23 browser, 140 Node, software graphics). Bezalel decided local tests are enough before 1 Jan. Merge waits for his yes. Now conflicts with main. On the Intel card it was about 5% faster in the launch and about 5% slower at night (three clean runs each). Find the cause first |
 | #51 `feature/preload` | Prepare shaders and textures behind the loading screen; sound allowed on the loading screen carries into the viewer | Conflicts with main. On the Intel card the first MH-60 take-off stalled 0.1 s instead of 0.8 to 0.95 s, and golden hour 0.13 to 0.18 s instead of 0.8 to 1.0 s. Browser tests not finished |
 | #45 `feature/film-file` | The Film screen's download delivers the rendered film | Ready, no conflict. Full tests not run |

@@ -38,7 +38,7 @@ with sync_playwright() as p:
     pg.screenshot(path=str(dist / 'lights-deck.jpg'))
 
     # Every lamp of the deck has a body. One on a lift goes down with it, and its glow too.
-    assert js('lampQA.bodies') == dict(flush=14, aft=57, edge=66, can=18, bar=12)
+    assert js('lampQA.bodies') == dict(flush=14, aft=57, edge=66, can=19, bar=13)
     ride = lambda: js("""()=>{const m=flightQA.app.model,f=m.getObjectByName('LampFittings'),g=m.getObjectByName('ShipLights').geometry.attributes.position;
       const e=f.children.filter(o=>o.count===66)[0].instanceMatrix.array;return [e[46*16+13],g.getY(46),e[13],g.getY(0)]}""")
     up = ride()
@@ -133,9 +133,10 @@ with sync_playwright() as p:
     for t in (3, 7, 9.5):
         js('t=>flightQA.seek(t)', t); draw(t)
         # The lens shows the pilot what the flight model says, within one cell of 0.14 degrees.
-        # The beam is held still over the sea, so world height counts. See Ocean/landing-aid-plan.js.
+        # Far out the beam is held still over the sea, so world height counts. See Ocean/landing-aid-plan.js.
         seen, said = js("""()=>{const {model,cam}=flightQA.app,l=model.localToWorld(cam.position.clone().set(158.5,19.295,-41.8)),p=cam.position;
-          return [Math.atan2(p.y-19.295,Math.hypot(p.x-l.x,p.z-l.z))*180/Math.PI-3.5,flightQA.state().ball]}""")
+          const far=Math.hypot(p.x-l.x,p.z-l.z),k=Math.min(1,Math.max(0,(far-20)/100)),still=k*k*(3-2*k);
+          return [Math.atan2((p.y-l.y)*(1-still)+(p.y-19.295)*still,far)*180/Math.PI-3.5,flightQA.state().ball]}""")
         print('ball', t, round(seen, 3), round(said, 3))
         assert abs(seen - said) < .14, (t, seen, said)
         pg.screenshot(path=str(dist / f'lights-pilot-{t}.jpg')); print('pilot', t, flush=True)
