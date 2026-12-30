@@ -16,6 +16,8 @@ export function sharpness(density,apply,start=Math.min(density,1.5)){
   },
   // The benchmark draws at one ratio, whatever the screen and the speed.
   pin(r){pinned=true;set(r)},
+  // Back to the screen after a pinned run.
+  free(r){pinned=false;set(r)},
   frame(ms){
    if(pinned)return
    // Skip the frames after a change, and pauses such as a hidden tab.

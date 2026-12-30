@@ -9,7 +9,7 @@ const D = await deck(),
   hangar = D.createHangar(map),
   DOWN = 20 // horn and ride
 
-// Ship round F04: free width, ends, and the clear width of an opening.
+// Ship round F05: free width, ends, and the clear width of an opening.
 const WALL = 13.7,
   ENDS = [40, 222],
   POST = 9.35
@@ -18,7 +18,7 @@ function look(rides, from, to) {
     say = (what, t) => wrong.has(what) || wrong.set(what, Math.round(t * 10) / 10),
     was = new Map()
   for (let t = from; t < to; t += 0.25) {
-    const { jets, tugs, bars } = hangar.scene(rides, t),
+    const { jets, tugs } = hangar.scene(rides, t),
       solid = []
     for (const l of map.lifts) {
       const u = (l.min[0] + l.max[0]) / 2,
@@ -27,11 +27,11 @@ function look(rides, from, to) {
     }
     const things = [
       ...jets.map((p) => ({ id: p.id, p, boxes: D.fine(p) })),
-      ...tugs.map((p) => ({ id: 'tractor ' + p.id, p, tug: p.id, boxes: [D.box(p.x, p.z, p.heading, -1.9, D.TUG.front, D.TUG.half)] })),
+      ...tugs.map((p) => ({ id: 'tractor ' + p.id, p, load: p.load, boxes: [D.box(p.x, p.z, p.heading, -1.9, D.TUG.front, D.TUG.half)] })),
     ]
     assert.equal(new Set(things.map((q) => q.id)).size, things.length, 'one of each')
     things.forEach((q, i) => {
-      for (const o of [...solid, ...things.slice(i + 1)]) if (D.meet(q.boxes, o.boxes)) say(`${q.id} touches ${o.id}`, t)
+      for (const o of [...solid, ...things.slice(i + 1)]) if (o.load !== q.id && D.meet(q.boxes, o.boxes)) say(`${q.id} touches ${o.id}`, t)
       // Inside the walls, or in an opening, or on a platform.
       for (const b of q.boxes)
         for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -47,7 +47,12 @@ function look(rides, from, to) {
       }
       was.set(q.id, q.p)
     })
-    for (const b of bars) if (Math.abs(Math.hypot(b.from.x - b.to.x, b.from.z - b.to.z) - 6) > 0.02) say('a bar is too long', t)
+    // A tractor that tows holds the nose wheels: 2.2 m behind its middle, 5.8 m or so ahead of the main wheels.
+    for (const p of jets.filter((q) => q.state === 'towed' || q.state === 'pushed')) {
+      const q = tugs.find((o) => o.load === p.id),
+        gap = Math.hypot(q.x - Math.cos(q.heading) * 2.2 - p.x, q.z + Math.sin(q.heading) * 2.2 - p.z)
+      if (Math.abs(gap - 5.8) > 0.02) say('a nose wheel is loose', t)
+    }
   }
   return [...wrong]
 }

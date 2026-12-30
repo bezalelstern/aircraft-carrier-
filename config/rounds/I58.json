@@ -1,7 +1,7 @@
 {
   "id": "I58",
-  "parent": "I57",
-  "branch": "feature/reference-cut-i58",
-  "title": "First Light reference cut and blocking",
+  "parent": "I51",
+  "branch": "feature/shooter-stance",
+  "title": "Shooter knee and boot support during launch",
   "date": "2026-12-30"
 }

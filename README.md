@@ -2,11 +2,11 @@
 
 **Integrated viewer** · [Flight Deck](apps/experience/README.md) · [Version registry](config/versions.json) · [Review frame](Timelapse/Frames/I09.jpg)
 
-[Open the F04 Blender model](Models/Ford-F04.blend) · [Web viewer](Web/Ford-F04-Viewer.html) · [F04 hangar report](Docs/Ford-F04.md) · [F03 island wear report](Docs/Ford-F03.md) · [F02 weapons and sensors report](Docs/Ford-F02.md) · [F01 hull and stern report](Docs/Ford-F01.md) · [E04 recovery gear report](Docs/Ford-E04.md) · [E02 launch gear report](Docs/Ford-E02.md) · [Q01 tow tractors report](Docs/Ford-Q01.md) · [E01 lifts report](Docs/Ford-E01.md) · [D15 to D18 report](Docs/Ford-D18.md) · [Wear report](Docs/Ford-D14.md) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
+[Open the F05 Blender model](Models/Ford-F05.blend) · [Web viewer](Web/Ford-F05-Viewer.html) · [F05 hangar look report](Docs/Ford-F05.md) · [F04 hangar report](Docs/Ford-F04.md) · [F03 island wear report](Docs/Ford-F03.md) · [F02 weapons and sensors report](Docs/Ford-F02.md) · [F01 hull and stern report](Docs/Ford-F01.md) · [E04 recovery gear report](Docs/Ford-E04.md) · [E02 launch gear report](Docs/Ford-E02.md) · [Q01 tow tractors report](Docs/Ford-Q01.md) · [E01 lifts report](Docs/Ford-E01.md) · [D15 to D18 report](Docs/Ford-D18.md) · [Wear report](Docs/Ford-D14.md) · [Materials report](Docs/Ford-D13.md) · [D08 report](Docs/Ford-D08.md) · [D07 report](Docs/Ford-D07.md) · [C08 audit](Docs/Audit-C08.md) · [Construction film pipeline](Timelapse/README.md) · [Comparison images](Previews/D07) · [Original reference index](Ford/START.html)
 
 **Aircraft and simulation:** [arrested landing on E04](Landing/README.md) · [aircraft on deck, two layouts](Aircraft/Layout/README.md) · [F/A-18F Super Hornet](Aircraft/F18F/README.md) · [E-2D Hawkeye and MH-60 Seahawk](Aircraft/AirWing/README.md) · [lights and afterburner viewer](Aircraft/F18F/Docs/Lights-and-Afterburner.md) · [flight deck simulation](Simulation/README.md) · [plan for three aircraft versions](Aircraft/F18F/Docs/Versions.md)
 
-**Sea:** [ocean simulation with the current ship](Ocean/README.md) · [run it, round S52](Timelapse/Snapshots/S52.html) · [Hawkeye wing fold](Aircraft/AirWing/E2D-Wing-Fold.html)
+**Sea:** [ocean simulation with the current ship](Ocean/README.md) · run round S52 with `python3 Timelapse/Scripts/assets.py fetch S52`, then open Timelapse/Snapshots/S52.html · [Hawkeye wing fold](Aircraft/AirWing/E2D-Wing-Fold.html)
 
 ![Photographs, model D14 and model D18](Previews/D18/Ford-D18-Compare-Stern-Port.jpg)
 

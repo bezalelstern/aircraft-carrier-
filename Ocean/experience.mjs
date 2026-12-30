@@ -1,4 +1,4 @@
-import { loadingScreen } from '../apps/film/loading.mjs'
+import { loadingScreen, MUSIC } from '../apps/film/loading.mjs'
 import { build } from 'esbuild'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -42,7 +42,7 @@ const { outputFiles } = await build({
 // The handler of the living deck decides in the background, see apps/deck/livepage.js.
 const worker = await build({ absWorkingDir: process.cwd(), entryPoints: ['../apps/deck/worker.js'], bundle: true, minify: true, write: false, format: 'iife', nodePaths: [path.resolve('node_modules')] })
 const page = read('index.html')
-  .replace(/<div id=load>[^<]*<\/div>/, status => status + loadingScreen())
+  .replace(/<div id=load>[^<]*<\/div>/, (status) => status + loadingScreen())
   .replace('Ford • Sea Trials', 'Ford • Flight Deck')
   .replace('LICENSES', () => read('LICENSES.txt'))
   .replace(
@@ -54,6 +54,7 @@ const page = read('index.html')
   )
 fs.mkdirSync('dist', { recursive: true })
 fs.writeFileSync('dist/Ford-Experience.html', page)
+fs.copyFileSync('../apps/film/loading/' + MUSIC, 'dist/' + MUSIC)
 fs.writeFileSync(
   'dist/experience.json',
   JSON.stringify(

@@ -1,5 +1,7 @@
 /Archives/Ford-UE5.zip
 /References/ref.pdf
+# Local copies of snapshot files. They live in the snapshot repository: Timelapse/README.md
+/Timelapse/Snapshots/
 
 # Local tools and caches
 __pycache__/

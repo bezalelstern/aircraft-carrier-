@@ -12,6 +12,8 @@ export const ASPECT = 2.39
 // Vertical angle of a lens in degrees. Millimetres are for a 36 mm wide picture.
 export const angle = (mm, aspect = ASPECT) => (Math.atan(18 / mm / aspect) * 360) / Math.PI
 
+// Light, haze and lens of every shot that sets nothing else. "Same as the film" on a free camera uses it too.
+export const standard = { iris: 0.04, fill: 0.35, sun: 1.6, shake: 0.4, haze: [0.0006, 0.009, 3.5, 160], glow: [1.5, 0.82, 0.36], grade: {} }
 export function sequence(film) {
   let at = 0
   const shots = film.shots.map((s) => {

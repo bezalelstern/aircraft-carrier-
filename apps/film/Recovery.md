@@ -1,6 +1,6 @@
 # First Light • Deck life and recovery
 
-I55 extends I52. It needs the camera system from I30 and the launch cut from I52. Neither existing timeline is replaced. Source assets and credits are unchanged. The full edit keeps the launch camera paths with the five original mechanical buzz settings and no handheld noise.
+I55 extends I61. It needs the camera system from I30 and the launch cut from I61. Neither existing timeline is replaced. Source assets and credits are unchanged. The full edit keeps the launch camera paths with the five original mechanical buzz settings and no handheld noise.
 
 ## Playback
 
@@ -40,7 +40,7 @@ python apps/film/render.py movie --full-film --size 1920x804 --samples 16
 python apps/film/cut.py movie First-Light.mp4
 ```
 
-Expect 1,512 frames for the extension or 2,796 for the full edit. Confirm a complete render before cutting. The standalone review uses the I51 sunset viewer with the same camera list. The branch uses the older I52 asset baseline. Check crew placement in that build before committing to a final render.
+Expect 1,512 frames for the extension or 2,796 for the full edit. Confirm a complete render before cutting. The standalone review uses the I51 sunset viewer with the same camera list. The branch now uses the integrated I58 asset baseline. Check crew placement in that build before committing to a final render.
 
 ## Production priorities
 

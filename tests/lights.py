@@ -26,7 +26,13 @@ with sync_playwright() as p:
     js("shot('Deck',5)")
     assert max(level().values()) == 0, 'lights are on by day'
 
-    js('lightQA(2,0)'); js("shot('Deck',5)")
+    # At night without a landing: the landing area is closed and dark, and so are parked aircraft.
+    landing = {'landing_center', 'landing_edge', 'landing_ramp', 'drop_line', 'lens_datum', 'lens_ball'}
+    js('lightQA(2,0)'); js("shot('Deck',5)"); js('flightQA.step(.05)'); draw()
+    now = level()
+    assert all((v == 0) == (k in landing or k == 'lens_waveoff') for k, v in now.items()), now
+    pg.screenshot(path=str(dist / 'lights-closed.jpg'))
+    js("[...document.querySelectorAll('[data-model=ship] .seg button')].find(b=>b.textContent==='On').click()"); draw()
     lit = level(); r0, b0 = bright()
     assert all(v > .9 for k, v in lit.items() if k != 'lens_waveoff') and lit['lens_waveoff'] == 0, lit
     pg.screenshot(path=str(dist / 'lights-deck.jpg'))
@@ -54,7 +60,7 @@ with sync_playwright() as p:
     mode('ship', 'Off')
     assert max(level().values()) == 0 and text('ship') == 'Off'
     assert lamps()['F18F']['level'] == 1, 'the ship switches the aircraft off'
-    mode('ship', 'Auto')
+    mode('ship', 'On')
     for model in ('F18F', 'E2D', 'MH60R', 'MH60S'):
         mode(model, 'Off')
         now = lamps()
@@ -77,6 +83,39 @@ with sync_playwright() as p:
     whole('Auto')
     assert all(s['level'] == 0 for s in lamps().values()) and max(level().values()) == 0
     js('lightQA(2,0)'); draw()
+
+    # Lit from the salute to the wire. The approach light flashes only with the hook up.
+    state = lambda: js('flightQA.state()')
+    js("flightQA.start('launch')")
+    at = {}
+    for t in (3, 8):
+        js('t=>flightQA.seek(t)', t); js('flightQA.step(.05)'); at[t] = state()['shows']
+    assert at == {3: False, 8: True}, at
+    assert level()['landing_center'] == 0
+    for name in ('F/A-18F', 'E-2D'):
+        js("n=>[...document.querySelectorAll('#plane button')].find(b=>b.textContent===n).click()", name); js("document.querySelector('#landing').click()")
+        td = js('flightQA.td()')
+        js('t=>flightQA.seek(t)', td - 4); js('flightQA.step(.2)'); draw()
+        s = state()
+        assert s['signal'] and s['shows'] and level()['landing_center'] > .9, (name, s['signal'])
+        js('t=>flightQA.seek(t)', td + 9); js('flightQA.step(.5)'); draw()
+        s = state()
+        assert not s['signal'] and not s['shows'], name
+        # Waved off: six seconds later the hook goes up and the light flashes.
+        js('t=>flightQA.seek(t)', td - 5); js("document.querySelector('#waveOff').click()")
+        seen = []
+        for k in range(28):
+            js('t=>flightQA.seek(t)', td + 4 + k * .15); js('flightQA.step(.15)'); seen.append(bool(state()['signal']))
+        print(name, 'after the wave-off', seen)
+        assert True in seen and False in seen, seen
+    # The white strobe burns in the daytime approach, not at night.
+    js("n=>[...document.querySelectorAll('#plane button')].find(b=>b.textContent===n).click()", 'F/A-18F')
+    for hour, wanted in ((0, True), (2, False)):
+        js('h=>lightQA(h,0)', hour); draw(); js("document.querySelector('#landing').click()")
+        flashes = []
+        for k in range(12):
+            js('t=>flightQA.seek(t)', 3 + k * .1); js('flightQA.step(.05)'); flashes.append(state()['identified'])
+        assert (True in flashes) == wanted, (hour, flashes)
 
     # A night landing. The controlled aircraft joins late and must be lit too.
     js("flightQA.start('landing');flightQA.choose('pilot')")

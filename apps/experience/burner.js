@@ -123,7 +123,7 @@ z=mvPosition.z;}`,
     const f = lit * (0.93 + 0.07 * Math.sin(time * 61) + 0.05 * Math.sin(time * 97 + 1))
     metal.Liner.emissiveIntensity = f * mix(0.85, 0.55, night)
     metal.Flameholder.emissiveIntensity = f * mix(3.4, 2.4, night)
-    metal.Turbine.emissiveIntensity = (dry * 0.05 + f * 1.2) * mix(1, 0.8, night)
+    metal.Turbine.emissiveIntensity = dry * mix(0.008, 0.04, night) + f * 1.2 * mix(1, 0.8, night)
     lamp.color.copy(warm).lerp(cold, night * 0.75)
     lamp.intensity = f * mix(16, 30, night)
     halo.visible = lit > 0.004
@@ -174,6 +174,8 @@ z=mvPosition.z;}`,
       m.material.depthTest = !inside
     }
   }
+  // The flame finds its distance by pixel, so it has to know a picture of another size than the window.
+  const sized = (w, h) => plumes.forEach((m) => m.material.uniforms.res.value.set(w, h))
   // For the lens: where hot air bends the view. Null when nothing runs.
   const a = V(),
     b = V()
@@ -197,7 +199,7 @@ z=mvPosition.z;}`,
       amount: clamp(0.3 + 0.45 * dry + 0.5 * lit, 0, 1.2) * (1 - 0.6 * dark),
     }
   }
-  return { set, before, haze, state: () => ({ lit, plumes: plumes.filter((m) => m.visible).length }) }
+  return { set, before, sized, haze, state: () => ({ lit, plumes: plumes.filter((m) => m.visible).length }) }
 }
 
 function soft() {

@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { DECK as deckLayer } from '../../Ocean/carrier.js'
 import { assets } from '../../Ocean/assets.js'
+import { contactLight } from '../../Ocean/deck-shadow.js'
 import { createCrew } from '../../Crew/Web/crew.js'
 import { partners, exchange, wheelContact } from '../../Crew/Web/team.js'
 import { react } from '../../Crew/Web/reaction.js'
@@ -55,7 +56,7 @@ function deckSurface(model) {
 
 export async function createDeckCrew({ model, supported, flight, machinery, tractors, links, lifts, deck }) {
   const files = await crewFiles(parseModel),
-    crew = createCrew({ ...files, motion: motion.buffer.slice(motion.byteOffset, motion.byteOffset + motion.byteLength) }, 80),
+    crew = createCrew({ ...files, motion: motion.buffer.slice(motion.byteOffset, motion.byteOffset + motion.byteLength) }, 80, contactLight),
     group = crew.group
   const DECK = deckSurface(model)
   group.position.y = DECK
@@ -557,7 +558,9 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     group.updateWorldMatrix(true, false)
     crew.update(was, cam, pixels, undefined, coverage)
     light.copy(assets.solar.value).applyQuaternion(group.getWorldQuaternion(Q).invert())
-    crew.cast(renderer, cam, light, light.y > 0.02 ? lerp(0.62, 0.5, dusk) * (1 - 0.85 * storm) * (1 - 0.45 * night) : 0)
+    // Match the shadow to the light that reaches the aircraft at this sea state.
+    const opacity = lerp(0.62 + 0.06 * (1 - storm), 0.5, dusk) * (1 - 0.85 * assets.skyCover.value) * (1 - 0.45 * night)
+    crew.cast(renderer, cam, light, light.y > 0.02 ? opacity : 0)
   }
   // At the waist the director and the holdback man have one catapult each.
   const find = (id) => {
@@ -585,6 +588,22 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     },
     // For the sounds of people at work.
     places: () => people.map((p) => p.body.at),
+    // Read the same foot clock as gait.js. No joint solve or pose change.
+    soundRows(ear) {
+      const rows = []
+      if (!wanted) return rows
+      for (const { key, body: b } of people) {
+        const { x, z } = b.at, dist = Math.hypot(ear.x - x, ear.y - DECK, ear.z - z)
+        if (dist > 33) continue
+        const walking = b.steps && (b.over === 'walk' || b.over === 'jog')
+        const clip = b.mix > .5 ? b.clipB : b.clip
+        rows.push({ id: key, x, y: DECK, z, dist, time: b.overTime, jog: b.over === 'jog',
+          curve: walking && dist <= 12 ? crew.rig.curve(b.over) : null,
+          heading: b.heading, wide: b.wide,
+          working: !!walking || (!!clip && !CALM.includes(clip)) })
+      }
+      return rows
+    },
     // For the tests.
     state: () => ({
       side,

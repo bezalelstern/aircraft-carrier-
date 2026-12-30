@@ -28,3 +28,9 @@ python3 apps/film/cut.py /tmp/traffic /tmp/traffic.mp4
 ```
 
 For isolated review add `--shots liftPair,liftSide,twinJBD,taxiGap,taxiTail,taxiLow,holdIn,holdOut,directorRun,holdBoots` to the render command. The original `--reference-cut` still produces 2,691 frames. The extended version produces 3,504. Source assets and credits are unchanged.
+
+## Waist launch check
+
+Shot 32 (frames 1484–1579) keeps the original fixed 27 mm lens. Aircraft 207 on catapult 3 and 211 on catapult 4 hold the launch solver's 7-second tension pose, including the launch bars and shuttle travel. Their checks start 0.43 seconds apart. The director and port checker attend 207, the officer and starboard checker attend 211. Let the shields naturally mask the aircraft. Neither aircraft fires in this insert. Leaving the shot hides both doubles and releases the crew and machinery overrides.
+
+After integrating main through I58, the camera claims originally called I52 and I58 are I61 and I62 respectively. Historical branch names are unchanged.

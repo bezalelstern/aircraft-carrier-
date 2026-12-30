@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {contactMaterial} from './deck-shadow.js'
 import {DECK} from './carrier.js'
 import color from '../Aircraft/Tires/Web/Tire-Color.webp'
 import normal from '../Aircraft/Tires/Web/Tire-Normal.webp'
@@ -16,6 +17,8 @@ const pair=(x,h,side,...size)=>[[x,h,-side,...size],[x,h,side,...size]]
 export const WHEELS={
  F18F:[...pair(0,.3455,1.605,.4064,.292),...pair(5.815,.252,.21,.2794,.168)],
  E2D:[...pair(-.012,.43,2.938,.457,.256),...pair(7.134,.299,.246,.306,.172)],
+ // A weapons cart, see Stores/Source/build.py
+ Cart:[...pair(-.78,.202,.4,.21,.112),...pair(.78,.202,.4,.21,.112)],
  MH60R:[...pair(0,.336,1.33,.336,.254),...pair(-4.829,.2,.165,.202,.132)],
  MH60S:[...pair(0,.335,1.335,.336,.254),[-8.82,.225,0,.227,.152]]
 }
@@ -86,7 +89,7 @@ export function shade(){
  }
  return blot
 }
-export const shadeMaterial=()=>new T.MeshBasicMaterial({map:shade().map,color:0x04050a,transparent:true,opacity:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
+export const shadeMaterial=()=>contactMaterial(new T.MeshBasicMaterial({map:shade().map,color:0x04050a,transparent:true,opacity:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}))
 export const footprint=([,,,r,w])=>[r*2.5,w*2.1]
 // The same for parked aircraft, all in one draw.
 export function shades(count){

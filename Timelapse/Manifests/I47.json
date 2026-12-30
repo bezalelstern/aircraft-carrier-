@@ -1,0 +1,24 @@
+{
+  "id": "I47",
+  "parent": "I46",
+  "track": "integration",
+  "date": "2026-12-30T00:14:11.454843+00:00",
+  "summary": "Three optional sunsets: Natural Gold, Golden Haze, After the Storm",
+  "camera": "Deck",
+  "source": "Snapshots/I47.html",
+  "image": "Frames/I47.jpg",
+  "frame_sha256": "14b736dfdf86574b9f8c5fbe189d0c97a73fa7da11a4d43e72a0be01b420834e",
+  "experience": "I47",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53410693,
+  "sha256": "d2786d71925ca5af8c2e4044336fca46b36137fe50405c0bf606f185494b9b4c"
+}

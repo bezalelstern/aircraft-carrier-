@@ -1,14 +1,19 @@
-import { arrival } from '../film/arrival.mjs'
+import { approach, identifies } from './lightrules.js'
 import { SINK } from '../../Ocean/tires.js'
 import * as THREE from 'three'
 import { registerExperience } from '../../Ocean/main.js'
 import placement from '../../Aircraft/Layout/Placement.json'
+import { cockpitCulling } from '../../Ocean/cockpit-culling.mjs'
+import { cockpit } from './cockpit.js'
 import { createJet } from './jet.js'
 import { createGround } from './ground.js'
 import { createAudio } from './audio.js'
 import { createMachinery } from './machinery.js'
+import { createSteam } from './steam.js'
+import { DECK } from '../../Ocean/layers.js'
 import { createFlight } from './flight.js'
 import { createTractors } from './tractors.js'
+import { createArms } from './arms.js'
 import { box, createObstacles, measure, overlap } from './obstacles.js'
 import { createTow } from './tow.js'
 import { createAirwing } from './airwing.js'
@@ -32,11 +37,13 @@ import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
 import { filmPanel } from './panels/film.js'
 import { livePanel } from './panels/live.js'
+import { arrival } from '../film/arrival.mjs'
 import { benchPanel } from './bench/panel.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 const D = Math.PI / 180
 const { clamp } = THREE.MathUtils
+const WIND = 12.9 // m/s over the deck, 25 knots, as in the launch
 
 registerExperience(async (api) => {
   // What the panels share. Each panel takes what it needs and adds its own functions, in
@@ -57,6 +64,7 @@ registerExperience(async (api) => {
     play,
     fleet,
     squad,
+    weapons,
     lights,
     gear,
     env,
@@ -74,7 +82,21 @@ registerExperience(async (api) => {
     },
     audio = createAudio($('audio')),
     airwing = await createAirwing({ model, squad, glow: jet.glow, beam: jet.beam })
+  // The weapons under the wings follow the number of the aircraft that a rigged one stands for.
+  // The copies for the living deck take the parts over from this first one.
+  const armed = (craft) => {
+    const load = weapons.hang(craft.root, '202'),
+      number = craft.number
+    craft.number = (modex) => { number(modex); load.set(modex) }
+    return craft
+  }
+  armed(jet)
+  const { double } = jet
+  jet.double = () => armed(double())
   const onDeck = createGround(model)
+  const front = cockpit(jet.root)
+  const inFrontSeat = () => jet.root.visible && !!flight.mode() && !flight.guest() &&
+    !app.film.on && app.view !== 'orbit' && app.director.active === 'pilot'
   app.dirtyRiders = true
   const machinery = createMachinery(model, move, (id) => {
     if (id.startsWith('lift_')) app.dirtyRiders = true
@@ -82,6 +104,8 @@ registerExperience(async (api) => {
     app.paintDeck(id)
     app.paintMasts?.(id)
   })
+  // Steam as on a Nimitz-class ship. The real Ford has none.
+  const steam = (app.steam = createSteam({ model, machinery, layer: DECK }))
   // The E-2D and MH-60 that fly. Each type is made once and hidden between flights.
   const NUMBER = { E2D: '600', MH60R: '701', MH60S: '613' },
     flyers = {}
@@ -102,6 +126,12 @@ registerExperience(async (api) => {
     env,
     supported: onDeck,
   })
+
+  // The holdback bars lie where the nose gear of an F/A-18F stops.
+  weapons.rig([1, 2, 3, 4].map((n) => {
+    const { p, a } = flight.catapults[n]
+    return { x: p.x + Math.cos(a) * 5.71, z: p.z - Math.sin(a) * 5.71, a }
+  }))
 
   // arrange() raises deflector 2 for flight operations; keep the panel in step.
   function layout(name, flying) {
@@ -251,7 +281,7 @@ registerExperience(async (api) => {
   }
 
   Object.assign(app, {
-    lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, env, jet, flameNight, audio,
+    lamps, model, cam, c, cameraView, shadows, getDeck, play, fleet, squad, weapons, env, jet, flameNight, audio,
     machinery, flight, layout, lifts, height, links, manual, moved, overrides, obstructions,
     padClear, stripClear, same, last, focus, follow, api, crafts, flyers,
   })
@@ -285,6 +315,8 @@ registerExperience(async (api) => {
   links.obstacles = createObstacles({
     fixed,
     machinery,
+    carts: () => weapons.carts,
+    tanks: weapons.tanks.map((c) => ({ name: c.id, x: c.x, z: -c.y, heading: c.heading * D })),
     tractors: () => tractors.list,
     // Aircraft on deck, in ship coordinates.
     rows: () => {
@@ -358,6 +390,10 @@ registerExperience(async (api) => {
   towPanel(app)
   lightsPanel(app)
   livePanel(app)
+  const culling = cockpitCulling([
+    fleet.group, squad.group, people.group, model.getObjectByName('Equipment'), ...app.live.hangarBatches,
+  ])
+  app.cockpitStats = culling.stats
   dockPanel(app)
   soundPanel(app)
 
@@ -371,14 +407,26 @@ registerExperience(async (api) => {
   paintAll()
   listTow()
   paintTug()
-  app.tick = (...args) => { tick(...args); app.walk?.update(args[0]) }
+  // Who carries what, and where the carts wait
+  const arms = createArms({ weapons, fleet, model, rows: links.obstacles.parked, around: (spot, id) => links.obstacles.around({ part: 'low', spot }).filter((o) => o.label !== 'weapons cart ' + id) }),
+    plan = () => (app.live?.on && app.live.ready ? app.live.plan() : null)
+  app.arm = () => arms.tick(cam, plan(), true)
+  app.arm()
+  app.tick = (dt, paused, ...rest) => {
+    tick(dt, paused, ...rest)
+    weapons.hold(dt)
+    arms.tick(cam, plan())
+    // Steam keeps the pace of the picture: slow motion slows it, a fast deck up to twice.
+    const pace = app.live.on ? Math.min(app.rate, 2) : flight.mode() || story.on ? app.rate : 1
+    steam.step(paused || (flight.mode() && app.ended) ? 0 : dt * pace, WIND, env(), flight.mode() === 'launch' ? flight.catapult() : 0)
+    app.walk?.update(dt)
+  }
   filmPanel(app)
   app.walk = createDeckWalk(app, { supported })
   qaPanel(app)
   benchPanel(app)
   // The deck lives from the first moment. The browser tests ask for it by themselves.
   if (!/[?&](qa|bench|live=0)/.test(location.search) || /[?&]live=1/.test(location.search)) app.startLive()
-
   const intro = arrival(app)
 
   // dt is already scaled by the replay speed here, as the sea is.
@@ -401,10 +449,12 @@ registerExperience(async (api) => {
       sky = env(),
       flying = flight.mode()
     const set = lamps.aircraft('F18F')
-    jet.light(set.on, s.v.wing_fold < 0.5, sky, cam.fov, app.clock, s.engines > 0 || set.every, set.groups)
+    jet.light(lamps.hidden('F18F') && !flight.shows() ? 0 : set.on, s.v.wing_fold < 0.5, sky, cam.fov, app.clock, s.engines > 0 || set.every, set.groups)
     jet.taxi(set.taxi && story.rolling(), dt, sky, cam)
-    const slow = flying === 'circuit' && s.v.gear < 0.01 && (flight.shown().vair > 72 ? 'fast' : 'onspeed')
-    jet.indexer(set.approach && (slow || (flying ? flight.indexer() : null)), dt, sky, cam)
+    const down = flying === 'circuit' && s.v.gear < 0.01,
+      slow = down && approach(flight.shown().vair > 72 ? 0 : 8.1, 8.1, flight.shown().hook, app.clock)
+    jet.indexer(set.approach && (down ? slow : flying ? flight.indexer() : null), dt, sky, cam)
+    jet.identify(set.approach && (down ? identifies(true, 0, set.on > 0.05, app.clock) : !!flying && flight.identifies(set.on > 0.05)), dt, sky, cam)
     flight.aid.update()
     paintStory()
     crowd(dt)
@@ -422,6 +472,8 @@ registerExperience(async (api) => {
     }
     hearDeck(dt, paused || !!s.fault)
   }
+  // The approach light under manual control flashes too, until the hook slider is down.
+  const blink = () => !!manual.spot && approach(0, 0, manual.values.hook || 0, app.clock) === null
   function tick(dt, paused, advanced = false) {
     if (app.live.on) return app.stepLive(dt, paused)
     if (story.on) return tellStory(dt, paused)
@@ -466,28 +518,30 @@ registerExperience(async (api) => {
       }
       hearParked(paused)
     }
-    // The taxi light is on while the wheels roll on deck, and a moment longer.
-    const rolls = flight.mode()
-      ? flight.rolling()
-      : !!manual.spot && (manual.taxi || (job.state === 'hooked' && job.still < 1.5))
+    // The taxi light is off on deck. It burns by its own switch, or when the Lights tab says On.
+    const rolls = flight.mode() ? flight.rolling() : !!manual.spot && job.state === 'hooked' && job.still < 1.5,
+      dark = (type) => lamps.hidden(type) && !flight.shows()
     const sky = env(),
       real = paused && !dt ? 0 : dt
     const set = lamps.aircraft('F18F'),
       other = flight.guest() && lamps.aircraft(flight.guest().type)
     if (flight.mode())
-      // In flight the lights follow the evening, as on the parked aircraft.
+      // In the dark they burn from the salute to the trap.
       flight.guest()
-        ? flight.guest().light(other.on, sky, cam.fov, flight.time(), flight.running() || other.every, other.groups)
-        : jet.light(set.on, flight.spread(), sky, cam.fov, flight.time(), true, set.groups)
-    jet.taxi(set.taxi && jet.root.visible && rolls, real, sky, cam)
+        ? flight.guest().light(dark(flight.guest().type) ? 0 : other.on, sky, cam.fov, flight.time(), flight.running() || other.every, other.groups)
+        : jet.light(dark('F18F') ? 0 : set.on, flight.spread(), sky, cam.fov, flight.time(), true, set.groups)
+    jet.taxi(jet.root.visible && ((!flight.mode() && !!manual.spot && manual.taxi) || (set.taxi && rolls)), real, sky, cam)
     // One beam serves all: the aircraft that flies, or the one whose panel is open.
     flight.guest()?.taxi(other.taxi && (rolls || flight.landingLight()), real, sky, cam)
     for (const h of app.parked.list()) {
       const own = lamps.aircraft(h.type)
-      h.craft.light(h.lights ? 1 : own.on, sky, cam.fov, app.clock, h.lights || h.spool > 0.05 || own.every, own.groups)
+      h.craft.light(h.lights ? 1 : own.parked, sky, cam.fov, app.clock, h.lights || h.spool > 0.05 || own.every, own.groups)
       if (h.open) h.craft.taxi(h.taxi, real, sky, cam)
     }
-    jet.indexer(jet.root.visible && (flight.mode() ? set.approach && flight.indexer() : manual.indexer), real, sky, cam)
+    const seen = flight.mode() ? !flight.guest() && set.approach && flight.indexer() : !blink() && manual.indexer
+    jet.indexer(jet.root.visible && seen, real, sky, cam)
+    jet.identify(jet.root.visible && !!flight.mode() && !flight.guest() && set.approach && flight.identifies(set.on > 0.05), real, sky, cam)
+    flight.guest()?.indexer(other.approach && flight.indexer(), real, sky, cam)
     flight.aid.update()
     if (!flight.mode()) {
       if (!paused) app.clock += manual.spot ? 0 : dt
@@ -519,20 +573,26 @@ registerExperience(async (api) => {
       choose('orbit')
     },
     // The camera is final now, and the picture not drawn yet.
-    padding: () => intro?.active ? .08 : app.film.padding(),
+    prepareInstances() {
+      if (!app.film.on && !app.walk.active && app.view !== 'orbit' && director.active === 'pilot')
+        return culling.prepare(cam)
+      culling.stats.tested = culling.stats.skipped = 0
+    },
+    padding: () => self.loadingScreen && !self.loadingScreen.over ? .08 : app.film.padding(),
     before: (scene, coverage) => {
+      app.film.crop()
       people.draw(api.renderer, cam, env().pixels, env(), coverage)
       jet.burner.before(api.renderer, scene, cam)
       // Cinematic mode draws into its own picture
       app.film.before(scene)
     },
     finish(time, storm) {
-      // Drops on the lens start with the rain, not with the gentle swell.
+      // The lens switch only affects the final pass. Rain in the world stays independent.
       if (app.film.active() && !api.mesh()) app.film.finish(time)
       else grade(
         app.quality,
         time,
-        THREE.MathUtils.smoothstep(storm, 0.28, 1),
+        app.lensRain ? THREE.MathUtils.smoothstep(storm, 0.28, 1) : 0,
         jet.burner.haze(cam),
       )
       intro?.painted()
@@ -554,6 +614,7 @@ registerExperience(async (api) => {
     locked: () => app.walk.active || app.film.on || (flight.mode() || story.on || app.live.on) && app.view !== 'orbit',
     near: () =>
       app.walk.active ? 0.06 : app.film.on ? app.film.near() :
+      inFrontSeat() ? 0.085 :
       ['pilot', 'gear', 'nose', 'belly'].includes(director.active)
         ? 0.025
         : 0.14,
@@ -602,6 +663,7 @@ registerExperience(async (api) => {
       app.tick(dt, paused, advanced)
       intro?.pose()
       if (jet.root.visible) jet.seatView(cam)
+      front(inFrontSeat(), flight, env)
     },
   }
 })

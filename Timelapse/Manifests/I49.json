@@ -1,0 +1,24 @@
+{
+  "id": "I49",
+  "parent": "I48",
+  "track": "integration",
+  "date": "2026-12-30T00:14:21.189730+00:00",
+  "summary": "Evening clouds filter the low sun, shadows and sea glitter",
+  "camera": "Deck",
+  "source": "Snapshots/I49.html",
+  "image": "Frames/I49.jpg",
+  "frame_sha256": "2d5863ecf3ec79344c1d933a9afd193180eb86424833bc62f5e4a4838c6240b6",
+  "experience": "I49",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53412391,
+  "sha256": "a4df122942fae9e8941758911934456240acf7e703307a096df8b3bc5763a996"
+}

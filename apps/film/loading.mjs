@@ -1,71 +1,132 @@
-// Inline before the viewer bundle so the first picture can paint while
-// Three.js and the embedded assets are still loading. No network requests.
+// The loading screen of the flight deck: pictures that fade into each other while the ship loads.
+// It stands in the page before the bundle, so the first picture shows at once. The pictures move
+// by CSS alone and go on while the page is busy building the scene.
 import { readFileSync } from 'node:fs'
-const files = ['waterline','aerial','reveal','pilots','Hawkeye','tracking','telephoto','gear-crew','Officer','Seahawk','silhouette','exhaust-detail','rail','jet-profile','cockpit']
-const cycleSeconds = 36
-const shotSeconds = cycleSeconds / files.length
-const fadeSeconds = .55
+
+// name, and where the subject is on an upright phone, in percent from the left
+export const SHOTS = [
+  ['waterline', 62], ['aerial', 38], ['reveal', 78], ['pilots', 52], ['Hawkeye', 48],
+  ['tracking', 50], ['telephoto', 46], ['gear-crew', 50], ['Officer', 50], ['Seahawk', 38],
+  ['silhouette', 52], ['exhaust-detail', 62], ['rail', 50], ['jet-profile', 58], ['cockpit', 50],
+]
+export const MUSIC = 'Loading-Music.mp3'
+const CYCLE = 36, SHOT = CYCLE / SHOTS.length, FADE = 0.7
+const file = (n) => readFileSync(new URL('./loading/' + n, import.meta.url))
+const pc = (s) => ((100 * s) / CYCLE).toFixed(3) + '%'
+
 export function loadingScreen() {
-  const score = readFileSync(new URL('./loading/Ford-First-Light.mp3',import.meta.url)).toString('base64')
-  const pct = seconds => 100 * seconds / cycleSeconds
-  const pictures = files.map((name,i) => {
-    const url = new URL('./loading/'+name+'.webp',import.meta.url)
-    return `<img alt="" style="animation-delay:${(shotSeconds*i-fadeSeconds).toFixed(2)}s" src="data:image/webp;base64,${readFileSync(url).toString('base64')}">`
-  })
+  const blur = JSON.parse(file('backdrops.json')) // tiny blurred copies, behind the picture on a phone
+  const shots = SHOTS.map(([n, x], i) => `<div class="shot" style="--d:${(SHOT * i - FADE).toFixed(2)}s;background-image:url(data:image/jpeg;base64,${blur[n]})"><img alt="" class="${i % 2 ? 'in' : 'out'}" style="object-position:${x}% 50%" src="data:image/webp;base64,${file(n + '.webp').toString('base64')}"></div>`)
   return `<style>
 #arrival{display:none}
-.arriving body> :not(canvas):not(#arrival):not(script):not(style){visibility:hidden!important}
-.arriving #arrival{display:block;position:fixed;inset:0;z-index:2147483646;color:#fff;font:500 13px system-ui;touch-action:none}
-#arrival .stills{position:absolute;inset:0;overflow:hidden;background:#101820;transition:opacity .85s}
-#arrival .stills img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:arrivalShot ${cycleSeconds}s linear infinite}
-#arrival .stills:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 47%,#060e17ee)}
-#arrival .caption{position:absolute;bottom:calc(9% + env(safe-area-inset-bottom));left:6%;letter-spacing:.22em;transition:opacity .5s}
-#arrival .caption strong{display:block;font-size:clamp(24px,4vw,54px);font-weight:550;letter-spacing:.035em;margin:.18em 0 .6em}
-#arrival .caption small{display:flex;align-items:center;gap:12px;font-size:10px;color:#ffdaa2}
-#arrival .caption small:before{content:'';width:42px;height:2px;background:currentColor;animation:arrivalPulse 1.5s ease-in-out infinite alternate}
-#arrival button{position:absolute;top:calc(5% + env(safe-area-inset-top));right:max(5%,env(safe-area-inset-right));color:white;background:#09111999;border:1px solid #ffffff66;border-radius:22px;font:inherit;padding:11px 18px;cursor:pointer}
-#arrival #arrivalMusic{left:max(5%,env(safe-area-inset-left));right:auto}
-#arrival.reveal .stills,#arrival.reveal .caption{opacity:0}
-@keyframes arrivalPulse{to{opacity:.28;transform:scaleX(.55)}}
-@keyframes arrivalShot{0%{opacity:0;transform:scale(1)}${pct(fadeSeconds)}%,${pct(shotSeconds)}%{opacity:1}${pct(shotSeconds+fadeSeconds)}%,100%{opacity:0;transform:scale(1.075)}}
-@media(max-aspect-ratio:1/1){#arrival .stills img{object-fit:contain}#arrival .stills:after{background:linear-gradient(transparent 60%,#060e17)}}
-@media(prefers-reduced-motion:reduce){#arrival .stills img,#arrival .caption small:before{animation:none}#arrival .stills img:first-child{opacity:1}}
+.arriving #arrival{display:block;position:fixed;inset:0;z-index:2147483646;overflow:hidden;color:#fff;font:500 16px/1.3 system-ui,sans-serif}
+.arriving body>:not(canvas):not(#arrival){visibility:hidden!important}
+#arrival .still{position:absolute;inset:0;background:#1a120a;transition:opacity .9s}
+#arrival.reveal .still{opacity:0;pointer-events:none}
+#arrival.reveal #arrivalMusic{display:none}#arrival:not(.reveal) #arrivalSkip{display:none}
+#arrival .shot{position:absolute;inset:0;overflow:hidden;background:#1a120a center/cover;opacity:0;will-change:opacity;animation:arShot ${CYCLE}s linear var(--d) infinite}
+#arrival img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform;animation:arOut ${CYCLE}s linear var(--d) infinite}
+#arrival img.in{animation-name:arIn}
+@keyframes arShot{0%{opacity:0}${pc(FADE)},${pc(SHOT + FADE)}{opacity:1}${pc(SHOT + 2 * FADE)},100%{opacity:0}}
+@keyframes arOut{0%{transform:scale(1.02)}${pc(SHOT + 2 * FADE)},100%{transform:scale(1.1)}}
+@keyframes arIn{0%{transform:scale(1.1) translateX(1.5%)}${pc(SHOT + 2 * FADE)},100%{transform:scale(1.04) translateX(-1%)}}
+#arrival .shade{position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(20,12,5,.9))}
+#arrival .name{position:absolute;left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom))}
+#arrival .name strong{display:block;margin:2px 0 16px;font-size:clamp(28px,4.4vw,56px);line-height:1.05;font-weight:600}
+#arrival .line{height:3px;max-width:520px;background:rgba(255,255,255,.28)}
+#arrival .line i{display:block;height:100%;background:#ffd9a0;transform:scaleX(0);transform-origin:0 0;transition:transform 1.2s ease-out}
+#arrival button{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.45);border-radius:22px;background:rgba(20,12,5,.55);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+#arrival [hidden]{display:none}
+@media(max-aspect-ratio:1/1){#arrival img{inset:17% 0 auto;height:auto;aspect-ratio:1/1}#arrival .shade{background:linear-gradient(transparent 50%,rgba(20,12,5,.88) 80%)}}
+@media(prefers-reduced-motion:reduce){#arrival img{animation:none}}
 </style>
-<div id="arrival"><div class="stills">${pictures.join('')}</div>
-<div class="caption">CVN 78<strong>USS Gerald R. Ford</strong><small role="status">LOADING FLIGHT DECK</small></div>
-<button id="arrivalSkip" type="button">Skip intro</button>
-<button id="arrivalMusic" type="button" aria-pressed="false">Music off</button>
-<audio loop preload="none" src="data:audio/mpeg;base64,${score}"></audio></div>
-<script>(() => {
- const q=new URLSearchParams(location.search), box=document.getElementById('arrival')
- if(['qa','bench','view'].some(k=>q.has(k))||q.get('intro')==='0'||q.get('live')==='0'){box.remove();return}
- const root=document.documentElement, status=document.getElementById('load')
- root.classList.add('arriving')
- box.dataset.start=performance.now()
- const song=box.querySelector('audio'), music=document.getElementById('arrivalMusic')
- const skip=document.getElementById('arrivalSkip')
- function sync(){
-   music.textContent=song.paused?'Music off':'Music on'
-   music.setAttribute('aria-pressed',String(!song.paused))
- }
- song.onplay=song.onpause=sync
- function play(){song.play().catch(sync)}
- music.onclick=()=>song.paused?play():song.pause()
- function stop(){
-   song.pause()
-   music.hidden=true
-   observer.disconnect()
- }
- const observer=new MutationObserver(()=>{
-   if(!box.isConnected || box.classList.contains('reveal')) stop()
- })
- observer.observe(box,{attributes:true,attributeFilter:['class']})
- observer.observe(box.parentNode,{childList:true})
- skip.onclick=()=>{box.dataset.skip='yes';skip.hidden=true;stop()}
- play()
- const fail=()=>{if(box.isConnected){root.classList.remove('arriving');box.remove()}}
- new MutationObserver(fail).observe(status,{childList:true,characterData:true,subtree:true})
- window.addEventListener('error',fail,{once:true})
- window.addEventListener('unhandledrejection',fail,{once:true})
-})()</script>`
+<div id="arrival"><div class="still">${shots.join('')}<div class="shade"></div>
+<div class="name">CVN 78<strong>USS Gerald R. Ford</strong><div class="line" role="progressbar" aria-label="Loading the flight deck" hidden><i></i></div></div></div>
+<button type="button" id="arrivalMusic" aria-pressed="false">Play music</button><button type="button" id="arrivalSkip">Skip</button></div>
+<script>(${client.toString()})(${JSON.stringify(MUSIC)})</script>`
+}
+
+// Runs in the page.
+function client(MUSIC) {
+  const box = document.getElementById('arrival'), status = document.getElementById('load'), q = new URLSearchParams(location.search)
+  // Tests, benchmarks and links to one view start without pictures
+  if (['qa', 'bench', 'view', 'size'].some((k) => q.has(k)) || q.get('live') === '0' || q.get('intro') === '0') return box.remove()
+  const root = document.documentElement, line = box.querySelector('.line'), button = document.getElementById('arrivalMusic')
+  root.classList.add('arriving')
+  // The split page reports each file it has: see tools/split-page.mjs
+  self.pageLoaded = (part) => {
+    line.hidden = false
+    line.setAttribute('aria-valuenow', Math.round(part * 100))
+    line.firstChild.style.transform = 'scaleX(' + part + ')'
+  }
+
+  let ctx, gain, source, wanted = false, over = false
+  const label = () => { button.textContent = wanted ? 'Stop music' : 'Play music'; button.setAttribute('aria-pressed', wanted) }
+  async function music() {
+    wanted = !wanted
+    label()
+    try {
+      if (!ctx) {
+        // Heard on an iPhone with the ring switch off, as the sounds of the deck
+        if (navigator.audioSession) navigator.audioSession.type = 'playback'
+        ctx = new AudioContext()
+        gain = ctx.createGain()
+        gain.gain.value = 0.7
+        gain.connect(ctx.destination)
+        ctx.resume()
+        const r = await fetch(MUSIC, { priority: 'high' })
+        if (!r.ok) throw new Error(r.status)
+        const sound = await ctx.decodeAudioData(await r.arrayBuffer())
+        if (over) return
+        source = ctx.createBufferSource()
+        source.buffer = sound
+        source.loop = true
+        source.connect(gain)
+        source.start()
+      } else await (wanted ? ctx.resume() : ctx.suspend())
+    } catch { button.hidden = true }
+  }
+  button.onclick = music
+
+  // Day, sunset or night by chance, never the same twice in a row on one device
+  const LIGHTS = ['day', 'sunset', 'night']
+  function lot() {
+    let last
+    try { last = localStorage.getItem('ford-light') } catch {}
+    const rest = LIGHTS.filter((l) => l !== last), light = rest[Math.floor(Math.random() * rest.length)]
+    try { localStorage.setItem('ford-light', light) } catch {}
+    return light
+  }
+
+  // The viewer claims the screen for the way down to the deck: see arrival.mjs
+  let claimed = false
+  const screen = (self.loadingScreen = {
+    light: LIGHTS.includes(q.get('time')) ? q.get('time') : lot(),
+    over: false,
+    skipped: false,
+    claim() { claimed = true },
+    reveal() {
+      self.pageLoaded(1)
+      box.classList.add('reveal')
+      // Hidden pictures cost nothing on the way down
+      setTimeout(() => box.querySelector('.still').remove(), 1000)
+    },
+    end() {
+      if (over) return
+      over = screen.over = true
+      watch.disconnect()
+      if (ctx) {
+        gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5)
+        setTimeout(() => ctx.close(), 2500)
+      }
+      root.classList.remove('arriving')
+      box.remove()
+    },
+  })
+  document.getElementById('arrivalSkip').onclick = () => (screen.skipped = true)
+  // The viewer takes the status line away when the ship is ready, and writes an error into it
+  const watch = new MutationObserver(() => { if (status.isConnected ? status.textContent !== text : !claimed) screen.end() })
+  const text = status.textContent
+  watch.observe(document.body, { childList: true })
+  watch.observe(status, { childList: true, characterData: true, subtree: true })
 }

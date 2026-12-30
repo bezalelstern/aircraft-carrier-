@@ -130,6 +130,42 @@
       "shields": [
         0.12,
         0.39
+      ],
+      "waist": [
+        {
+          "cat": 3,
+          "number": "207",
+          "delay": 0.05,
+          "posts": [
+            [
+              "launch director",
+              130,
+              -11.3
+            ],
+            [
+              "launch checker port",
+              123,
+              -10.9
+            ]
+          ]
+        },
+        {
+          "cat": 4,
+          "number": "211",
+          "delay": 0.48,
+          "posts": [
+            [
+              "launch officer",
+              114,
+              -23.5
+            ],
+            [
+              "launch checker starboard",
+              107,
+              -23.4
+            ]
+          ]
+        }
       ]
     },
     {

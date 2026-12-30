@@ -5,7 +5,63 @@ export function deckStage(app) {
   let saved = null
   const shields = ['deflector_3', 'deflector_4']
   let before = null
+  // Keep one pair per player. Each jet has its own rig and paint.
+  let pair, marks, shuttles
+  function waist(cue, t) {
+    if (!cue) {
+      if (marks) {
+        for (const jet of pair) jet.root.visible = false
+        for (const { point, x, z, at } of marks)
+          if (point.x === x && point.z === z) point.copy(at)
+        for (const [key, value] of shuttles) app.machinery.set(key, value)
+        marks = null
+        app.shadows.redraw()
+      }
+      return
+    }
+    pair ??= cue.map(({ number }) => {
+      const jet = app.jet.double()
+      jet.number(number)
+      return jet
+    })
+    const crew = app.people.state().people, points = app.people.places()
+    if (!marks) {
+      marks = []
+      shuttles = cue.map(({ cat }) => {
+        const key = 'shuttle_' + cat
+        return [key, app.machinery.parts[key].value]
+      })
+    }
+    // Freeze the regular pre-launch tension pose. Only the flight surfaces move.
+    const run = app.flight.solve('launch')
+    const seat = (key) => app.flight.sample(run, key, 7)
+    const controls = app.flight.controls(run, 7, true)
+    const x = seat('x'), off = seat('y')
+    cue.forEach(({ cat, delay, posts }, i) => {
+      const { p, a } = app.flight.catapults[cat]
+      const jet = pair[i]
+      jet.root.visible = true
+      app.machinery.set(shuttles[i][0], seat('shut'))
+      jet.root.position.set(p.x + x * Math.cos(a) - off * Math.sin(a),
+        p.y + 20.02 + seat('z'), p.z - x * Math.sin(a) - off * Math.cos(a))
+      jet.root.rotation.set(0, a + seat('yaw'), seat('th'))
+      const sweep = (offset) => {
+        const u = Math.min(1, Math.max(0, (t - delay - offset) / 2.65))
+        return Math.sin(2 * Math.PI * u) * Math.sin(Math.PI * u)
+      }
+      jet.pose({ ...controls, pitch: controls.pitch + .48 * sweep(0), roll: .76 * sweep(.22), rudder: .94 * sweep(.41) })
+      for (const [role, x, z] of posts) {
+        const point = points[crew.findIndex(person => person.key === role)]
+        if (!point) continue
+        if (!marks.some(m => m.point === point)) marks.push({ point, x, z, at: point.clone() })
+        point.x = x
+        point.z = z
+      }
+    })
+    app.shadows.redraw()
+  }
   return (shot, t) => {
+    waist(shot?.waist, t - (shot?.start ?? 0))
     if (shot?.shields) {
       before ??= shields.map(key => app.machinery.parts[key].value)
       shields.forEach((key, i) => {

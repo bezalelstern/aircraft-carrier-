@@ -1,0 +1,24 @@
+{
+  "id": "I58",
+  "parent": "I51",
+  "track": "integration",
+  "date": "2026-12-30T14:21:40.968038+00:00",
+  "summary": "Launch officer: planted boots, knee and boot turn together, sleeve keeps its shape",
+  "camera": "Launch officer",
+  "source": "Snapshots/I58.html",
+  "image": "Frames/I58.jpg",
+  "frame_sha256": "4a928c4d8a724d8f8c9951ff0ca7228c4f097492321c0306146d278290337e17",
+  "experience": "I58",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53447121,
+  "sha256": "41d23122e135e829a33bc005839541227f13b853e384d2375076212802487fd8"
+}

@@ -284,7 +284,7 @@ test('Two deflectors rise in one take, seek backwards and restore independent an
   const { deckStage } = await import('../apps/film/deckStage.mjs')
   const parts = { deflector_3: { value: 14, duration: 3.2, max: 50 }, deflector_4: { value: 2, duration: 3.2, max: 50 } }
   const stage = deckStage({ machinery: { parts, set(id, angle) { parts[id].value = angle } } })
-  const shot = mod.exports.deckTraffic.shots[31]
+  const shot = { ...mod.exports.deckTraffic.shots[31], waist: null }
   const values = () => Object.values(parts).map(p => p.value)
   assert.equal(shot.id, 'twinJBD')
   stage(shot, shot.end - 1/24)
@@ -296,4 +296,42 @@ test('Two deflectors rise in one take, seek backwards and restore independent an
   assert.deepEqual(values(), [0,0])
   stage(null)
   assert.deepEqual(values(), [14,2])
+})
+
+test('Waist doubles hold the launch pose, stagger their checks and clear on cut', async () => {
+  const { deckStage } = await import('../apps/film/deckStage.mjs')
+  const shot = { ...mod.exports.deckTraffic.shots[31], shields: null }
+  const jets = [], parts = { shuttle_3: { value: 3 }, shuttle_4: { value: 6 } }
+  const people = shot.waist.flatMap(c => c.posts.map(([key]) => ({ key })))
+  const points = people.map(() => ({ x: 0, z: 0, clone() { return { ...this } }, copy(v) { Object.assign(this, v) } }))
+  const vector = () => ({ set(...xyz) { this.xyz = xyz } })
+  const stage = deckStage({
+    jet: { double() {
+      const jet = { root: { position: vector(), rotation: vector() }, number(n) { this.id = n }, pose(p) { this.p = p } }
+      jets.push(jet)
+      return jet
+    } },
+    machinery: { parts, set(k, v) { parts[k].value = v } },
+    flight: {
+      catapults: { 3: { p: { x: 127, y: 0, z: -20 }, a: 0 }, 4: { p: { x: 109, y: 0, z: -32 }, a: 0 } },
+      solve: () => ({ x: -.02, th: -.01 }),
+      sample: (run, key) => run[key] ?? 0,
+      controls: () => ({ launch_bar: 1, nose_compress: 1, pitch: -.6 })
+    },
+    people: { state: () => ({ people }), places: () => points }, shadows: { redraw() {} }
+  })
+  stage(shot, shot.start + 1)
+  assert.deepEqual(jets.map(j => j.id), ['207', '211'])
+  assert.ok(jets.every(j => j.p.launch_bar === 1 && j.p.nose_compress === 1))
+  assert.deepEqual(jets.map(j => j.root.position.xyz[0]), [126.98,108.98])
+  assert.notEqual(jets[0].p.rudder, jets[1].p.rudder)
+  assert.ok(points.length === 4 && points.every(p => p.x > 0))
+  assert.deepEqual(Object.values(parts).map(p => p.value), [0,0])
+  stage(shot, shot.start)
+  assert.ok(jets.every(j => j.p.rudder === 0))
+  stage(null)
+  assert.equal(jets.length, 2)
+  assert.ok(jets.every(j => !j.root.visible))
+  assert.ok(points.every(p => !p.x && !p.z))
+  assert.deepEqual(Object.values(parts).map(p => p.value), [3,6])
 })

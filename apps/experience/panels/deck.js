@@ -1,6 +1,6 @@
 // Lifts, deflectors, catapults, barricade, wires and landing aid.
 import * as THREE from 'three'
-import { $, make, button } from './ui.js'
+import { $, make, mark, button } from './ui.js'
 
 const V = (...args) => new THREE.Vector3(...args)
 
@@ -61,6 +61,28 @@ export function deckPanel(app) {
   $('liftsUp').onclick = () => {
     for (const { part } of lifts) machinery.go(part.id, 0)
   }
+  const loads = [['Mixed', 'mixed'], ['All armed', 'all'], ['None', 'none']].map(([text, mode]) =>
+    button(text, () => {
+      app.weapons.mode = mode
+      mark(loads, loads.find((b) => b.textContent === text))
+    }),
+  )
+  $('loads').append(...loads)
+  mark(loads, loads[0])
+  // The Ford launches with electric motors. The steam is there for the look of it.
+  const steams = [['Off', 0], ['Light', 0.45], ['Full', 1]].map(([name, v]) =>
+      button(name, () => {
+        app.steam.amount = v
+        paintSteam()
+      }),
+    ),
+    paintSteam = () => steams.forEach((b, i) => b.setAttribute('aria-pressed', app.steam.amount === [0, 0.45, 1][i]))
+  $('cats').append(
+    make('h2', {}, 'Steam'),
+    make('div', { className: 'seg', role: 'group', ariaLabel: 'Steam from the catapults' }, ...steams),
+    make('p', { className: 'muted' }, 'As on a Nimitz-class ship. The real Ford has electric catapults without steam.'),
+  )
+  paintSteam()
   for (const n of [1, 2, 3, 4]) {
     const deflector = machinery.parts['deflector_' + n],
       shuttle = machinery.parts['shuttle_' + n],

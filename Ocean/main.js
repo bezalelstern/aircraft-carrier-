@@ -1,4 +1,5 @@
 import {createCoverage} from './coverage.js'
+import {shipAir} from './marine-air.js'
 import {assets,ready} from './assets.js'
 import {panel,breeze} from "./panel.js"
 import {rain,lightning} from "./weather.js"
@@ -8,16 +9,22 @@ import {sky} from "./sky.js"
 import {ocean} from "./sea.js"
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
+import {stores,shuttleWear} from './stores.js'
 import {wing} from './wing.js'
+import {daylightCover,daySun,dayFill} from './daylight-profile.js'
 import {daylight} from './daylight.js'
 import {setSun,light,sunWeight} from '../apps/film/golden.mjs'
+import {cloudSampler} from './moonlight.js'
+import {aircraftLight} from './aircraft-finish.js'
 import {sunclock} from './sunclock.js'
+import {contactLight,deckDetail} from './deck-shadow.js'
 import {suncast} from './suncast.js'
 import {shipLights} from './shiplights.js'
 import {lightset,AIRCRAFT} from './lightset.js'
 import {meshView} from './meshview.js'
 import {wetness} from './wet.js'
 import {deckGrit} from './grit.js'
+import {deflectorWear} from './deflectorwear.js'
 import {sharpness} from './sharpness.js'
 import {quality,models,scenes} from './quality.js'
 import {cameras} from "./cameras.js"
@@ -46,24 +53,44 @@ scene.add(sun,sun.target)
 const relight=daylight(scene,renderer)
 const mesh=meshView(renderer,scene)
 let lit=null
-let soak=()=>{},fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
+let soak=()=>{},weapons,fleet,squad,deck=layouts[params.get('deck')]?params.get('deck'):'flight'
 scene.fog=new T.FogExp2(0x85959f,0)
 const ship=new T.Group()
 scene.add(ship)
 let storm={calm:0,storm:1}[params.get('weather')]??breeze
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches
-const first={day:0,night:2}[params.get('time')]??1
+// The loading screen draws lots for the light of this visit
+const first={day:0,night:2}[params.get('time')||self.loadingScreen?.light]??1
 const clock=sunclock(first,still)
+const sunsetMenu=document.getElementById('sunsetStyle')
+const sunsets=new Map([
+ ['original',null],
+ ['natural',{id:1,sun:new T.Color(0xffc37e),power:4.55,fill:1.72,fog:new T.Color(0xada697),density:.00050}],
+ ['haze',{id:2,sun:new T.Color(0xffae54),power:5.25,fill:1.45,fog:new T.Color(0xf3b463),density:.00245}],
+ ['after',{id:3,sun:new T.Color(0xffbd72),power:3.1,fill:2.86,fog:new T.Color(0x637685),density:.00091}]
+])
+let sunsetName=sunsets.has(params.get('sunset'))?params.get('sunset'):'original'
 const golden={enabled:false,degrees:3.5,ev:0,
  set(on){
   if(on && !this.enabled){this.previous=clock.target;lighting(1,true)}
   if(!on && this.enabled)lighting(this.previous,true)
   this.enabled=on
+  syncSunset()
   shadows?.redraw()
  }
 }
+function syncSunset(){
+ sunsetMenu.value=clock.target===1&&!golden.enabled&&!golden.filmLight?.()?sunsetName:''
+}
+sunsetMenu.onchange=()=>{
+ if(!sunsets.has(sunsetMenu.value))return
+ sunsetName=sunsetMenu.value
+ // Use the regular time button to leave film matching or Golden Hour.
+ document.getElementById('sunset').click()
+}
 function lighting(value,snap=false){
  clock.set(value,snap)
+ syncSunset()
  ;['day','sunset','night'].forEach((id,i)=>document.getElementById(id).setAttribute('aria-pressed',value===i))
 }
 lighting(first,true)
@@ -96,7 +123,7 @@ function modelDetail(camera,pixels,padding){
  const coverage=padding==null?null:volume.update(camera,padding)
  const far=camera.position.length()>models[grade.state.models].fittings
  for(const o of fittings)o.visible=!far||!!coverage?.fittings(o)
- fleet?.update(camera,pixels,coverage);squad?.update(camera,pixels,coverage)
+ fleet?.update(camera,pixels,coverage);squad?.update(camera,pixels,coverage);weapons?.update(camera,pixels)
  return coverage
 }
 function frame(ms){
@@ -119,8 +146,15 @@ function frame(ms){
  if(mesh.on)mesh.render(cam)
  else{
   flight?.before(scene,coverage)
+  // The close camera can resolve small gaps. Tighten the filter and
+  // reduce the receiver offset without resizing or redrawing the map.
+  const detail=contactLight.value*deckDetail(cam.position,sun.shadow.mapSize.x)
+  sun.shadow.normalBias=.095-.041*detail
+  sun.shadow.radius*=1-.29*detail
   shadows?.before(clock.direction)
-  renderer.render(scene,cam);tally=renderer.info.render.triangles
+  const restore=flight?.prepareInstances?.()
+  try{renderer.render(scene,cam);tally=renderer.info.render.triangles}
+  finally{restore?.()}
   shadows?.after()
  }
  // The mesh view leaves out the weather, so no rain drops on its lens either.
@@ -131,6 +165,7 @@ function frame(ms){
  if(!params.has('qa'))requestAnimationFrame(frame)
 }
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
+const {solar:sunThroughCloud,lunar:moonThroughCloud}=cloudSampler(sea.uniforms.detail.value)
 let shadows,extension,flight,parts,fittings=[]
 const grade=quality({params,store,info:()=>({fps:params.has('qa')?0:fps,triangles:tally}),apply(kind,name,user){
  if(kind==='models'){for(const f of [fleet,squad])f?.detail(models[name].near);return}
@@ -148,33 +183,68 @@ const white=new T.Color(0xfff4df),amber=new T.Color(0xff8f45),pale=new T.Color(0
 function update(t,dt,elapsed,jump=false){
  storm=weather.advance(dt)
  const hour=clock.advance(elapsed),d=Math.min(1,hour),n=Math.max(0,hour-1),veil=T.MathUtils.smoothstep(storm,.08,.96)
+ const sunset=d>0&&n<1&&!golden.enabled&&!golden.filmLight?.()?sunsets.get(sunsetName):null
+ const style=sunset?.id??0
+ assets.sunsetStyle.value=style
+ const evening=d*(1-n)
  const warmth=golden.enabled?sunWeight(storm):0
+ if(style===3)clock.direction.setY(clock.direction.y-.046*evening).normalize()
  if(golden.enabled)setSun(clock.direction,golden.degrees)
  assets.dusk.value=d;assets.night.value=n;assets.solar.value.copy(clock.direction)
  const flash=weather.light?lightning(t,storm):0
  drops(t,storm,speed);spritz(t,speed,sharp.ratio,sparkle,tall(),sheltered);air(t,storm,flash)
  sea.uniforms.flash.value=flash
- relight(storm,d,n,warmth,golden.enabled?golden.degrees:0);soak(storm,paused?0:dt,params.has('qa'))
- sun.intensity=T.MathUtils.lerp(3.3-2.9*storm,4.9*(1-veil)+.45*veil,d)+1.5*flash
- scene.environmentIntensity=T.MathUtils.lerp(1.5+.15*storm,1.95-.2*veil,d)+.35*flash
- sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(storm,veil,d)).lerp(moonlight,n)
- sun.intensity=T.MathUtils.lerp(sun.intensity,.75-.55*veil+1.5*flash,n)
+ const cover=daylightCover(storm)
+ assets.skyCover.value=T.MathUtils.lerp(cover,storm,d)
+ assets.airWeight.value=(1-d)*(1-T.MathUtils.smoothstep(cover,.22,.80))
+ const clearDay=(1-d)*(1-T.MathUtils.smoothstep(cover,.16,.90))
+ const moon=n>0?moonThroughCloud(clock.direction,t,storm):0
+ sea.uniforms.moonStrength.value=moon
+ aircraftLight.day.value=clearDay
+ aircraftLight.night.value=n
+ aircraftLight.moon.value.set(clock.direction.x,clock.direction.y,clock.direction.z,moon)
+ // Even in diffuse light the wheels still shield the deck beneath them.
+ const sunClear=sunset ? evening*(1-veil) : 0
+ assets.eveningStrength.value=sunClear
+ aircraftLight.evening.value=sunClear
+ contactLight.value=.52+.48*clearDay+.27*n+.36*sunClear
+ const transmission=sunset ? sunThroughCloud(clock.direction,t,style===3) : 1
+ assets.solarThrough.value=1-sunClear*(1-transmission)
+ const rim=sunClear*(style===2 ? .82 : .57)
+ relight(storm,d,n,warmth+rim,golden.enabled?golden.degrees:0,style)
+ soak(storm,paused?0:dt,params.has('qa'),style===3 ? .58*evening : 0)
+ sun.intensity=T.MathUtils.lerp(daySun(cover),4.9*(1-veil)+.45*veil,d)+1.5*flash
+ scene.environmentIntensity=T.MathUtils.lerp(dayFill(cover),1.95-.2*veil,d)+.35*flash
+ sun.color.copy(white).lerp(amber,d).lerp(pale,T.MathUtils.lerp(cover,veil,d)).lerp(moonlight,n)
+ sun.intensity=T.MathUtils.lerp(sun.intensity,.20+.55*moon+1.5*flash,n)
  scene.environmentIntensity=T.MathUtils.lerp(scene.environmentIntensity,2.2+.35*flash,n)
  scene.fog.color.copy(haze).lerp(mist,d).lerp(murk,d*veil)
  scene.fog.color.lerp(dark,n)
- scene.fog.density=storm*.00090+d*(1-storm)*.00037*(1-.6*n)
+ scene.fog.density=(storm*.00090+d*(1-storm)*.00037*(1-.6*n))*Math.sqrt(1-assets.airWeight.value)
+ if(sunset){
+  const clear=sunClear
+  sun.color.lerp(sunset.sun,clear)
+  sun.intensity+=(sunset.power-4.9)*clear
+  sun.intensity*=assets.solarThrough.value*(1+.14*clear)
+  scene.environmentIntensity+=(sunset.fill-1.95)*clear
+  scene.fog.color.lerp(sunset.fog,clear)
+  scene.fog.density+=(sunset.density-.00037)*clear*(1-storm)
+ }
  const auto=Math.max(T.MathUtils.smoothstep(d,.35,.9),T.MathUtils.smoothstep(storm,.45,.75)),scale=tall()*sharp.ratio/(2*Math.tan(cam.fov*Math.PI/360))
  lamps.step(auto,params.has('qa')?1:1-Math.exp(-elapsed/.45))
  light(scene,sun,warmth)
- for(const type of AIRCRAFT){const {on,parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(type==='F18F'?on:parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
+ sun.shadow.radius*=1+sunClear*(.58+1.6*(1-transmission))+.54*n*(1-moon)
+ for(const type of AIRCRAFT){const {parked,groups,every}=lamps.aircraft(type);(type==='F18F'?fleet?.lights:squad?.lights[type])?.update(parked,Math.max(d,.75*storm),t,scale,storm,groups,every)}
  sea(t,paused?0:dt,speed,jump||params.has("qa"),storm)
- lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
+ lit?.({on:lamps.state.ship.level,circuits:lamps.state.ship.circuits,landing:lamps.landing(),dark:Math.max(n,.32*d,.3*storm),night:n,time:t,pixels:scale,storm})}
 let arrange
 async function start(){
  const model=await carrier(renderer)
  const sharpest=Math.min(8,renderer.capabilities.getMaxAnisotropy())
 ;[fleet,squad]=await Promise.all([jets(sharpest),wing(sharpest)])
- model.add(fleet.group,squad.group)
+ weapons=await stores(sea.uniforms.detail)
+ fleet.onload(weapons.park)
+ model.add(fleet.group,squad.group,weapons.group)
  const move=mover(model)
  arrange=(name,flying=false)=>{
   deck=name;fleet.show(name,flying);squad.show(name)
@@ -191,6 +261,8 @@ async function start(){
  arrange(deck)
  // Close detail of the deck. It is left out on Light.
  grit=deckGrit(model,renderer,sea.uniforms);grit.on=scenes[grade.state.scene].grit
+ shuttleWear(model,sea.uniforms.detail)
+ const worn=deflectorWear(model) // the back of the raised blast deflectors
  soak=wetness(model,sea.uniforms);soak(storm,0,true)
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
  lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
@@ -199,18 +271,20 @@ async function start(){
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
-  fleet,squad,stand,modelDetail,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
+  fleet,squad,weapons,stand,modelDetail,lights:lit,lamps,store,drawn:()=>drawn,cameraTaken:()=>flight?.free(),
   gear:model.getObjectByName('Equipment').tractors,
   // The deck hides the water beside the hull: walk mode turns the spray off there.
   shelter:on=>{sheltered=on},
-  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,pixels:tall()*sharp.ratio}),
-  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
+  env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:tall()*sharp.ratio}),
+  bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},release(ratio){held=null;sharp.free(ratio);size()},ratio:()=>sharp.ratio,watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
+ shipAir(ship,assets.airWeight,assets.solar,assets.skyCover)
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')
  document.querySelector('#load').remove()
  if(params.has('qa'))window.lightQA=(x,dt=0)=>{lighting(x,dt===0);clock.advance(dt);return clock.value}
+ if(params.has('qa'))window.wornQA=on=>worn.on=on
  if(params.has('qa'))window.gritQA=on=>on===undefined?grit.on:grit.on=on
  if(params.has('qa'))window.place=p=>{cam.position.set(p[0],p[1],p[2]);c.target.set(p[3],p[4],p[5]);c.update()}
  if(params.has("qa"))window.lampQA=lit;window.shot=(v,time)=>{if(v)view(v);t=time;frame(0);return {storm,dusk:clock.value,mesh:mesh.on,gpu:sea.gpu,jets:fleet.state(),wing:squad.state(),...renderer.info.render,pose:[ship.position.y,ship.rotation.x,ship.rotation.z],heap:performance.memory?.usedJSHeapSize}}
@@ -224,7 +298,7 @@ function compare(stage){
  sea.uniforms.contactMode.value=Number(stage>31)
  for(const key of ['old','maps','new'])$('#'+key).setAttribute('aria-pressed',key===(stage===26?'old':stage===31?'maps':'new'))
 }
-$('#home').onclick=()=>{flight?.stop();look(false);lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
+$('#home').onclick=()=>{flight?.stop();look(false);sunsetName='original';lighting(1);$('#swell').click();$('#camera').value='Golden';flight?.free();view('Golden')}
 $('#more').onclick=()=>{const open=$('#extras').hidden;$('#extras').hidden=!open;$('#more').setAttribute('aria-expanded',open);$('#more').textContent=open?'Less −':'More +'}
 // Short controls of the sea viewer. The flight deck viewer has a panel with every circuit.
 const cycle=(id,values,text,set)=>{let i=0;$(id).onclick=()=>{i=(i+1)%values.length;set(values[i]);$(id).textContent=text[i];$(id).setAttribute('aria-pressed',i>0)}}

@@ -78,7 +78,9 @@ export function qaPanel(app) {
         },
         taxi: jet.lit(),
         burner: jet.burner.state(),
-        signal: jet.signal(),
+        signal: jet.signal() || flight.guest()?.signal(),
+        identified: jet.identified(),
+        shows: flight.shows(),
         aid: flight.aid.state(),
         ball: flight.ball(),
         hawkeyes: squad

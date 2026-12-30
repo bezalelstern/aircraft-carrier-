@@ -69,6 +69,10 @@ with sync_playwright() as play:
       const first = L.flights()[0], lit = (s) => { L.go(first.fire + s); app.tick(0.001, false); return L.shows().filter((id) => /^2/.test(id)) }
       lightQA(2, 0); shot(null, 1); app.tick(0.01, false)
       check(!lit(-20).length, 'lights on deck at night: ' + lit(-20)); check(lit(-2).join() === first.jet, 'no lights for the launch: ' + lit(-2))
+      // The landing area is lit around the landings only, and an aircraft goes dark in the wire.
+      const home = L.flights().find((f) => !f.cat), open = (s) => { L.go(s); app.tick(0.001, false); shot(null, 1); return lampQA.levels().landing_center > 0.9 }
+      check(!open(first.fire - 20) && open(home.at + 5), 'landing area lights')
+      L.go(home.at + 25); app.tick(0.001, false); check(!L.shows().includes(home.jet), 'lit after the landing')
       lightQA(0, 0); shot(null, 1); app.tick(0.01, false)
       check(lit(-20).length > 10, 'the rule holds by day, too')
       lightQA(1, 0)
@@ -116,6 +120,10 @@ with sync_playwright() as play:
     for size in (dict(width=960, height=540), dict(width=390, height=780)):
         page = open_page(size, '')
         page.wait_for_function("!document.querySelector('#load') && document.querySelector('#stamp').textContent.startsWith('T')")
+        # The loading screen hides the controls. A visitor can skip its way down, which takes
+        # minutes with software graphics.
+        page.evaluate('self.loadingScreen.skipped = true')
+        page.wait_for_function("!document.querySelector('#arrival')")
         assert page.inner_text('#live') == 'Stop the living deck' or size['width'] < 700
         assert page.evaluate('document.documentElement.scrollWidth') <= size['width']
         page.close()

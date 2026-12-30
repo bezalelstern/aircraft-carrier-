@@ -83,7 +83,20 @@ export function viewPanel(app) {
   }
   $('pilot').onclick = () => choose('pilot')
   $('quality').value = app.quality
-  $('quality').onchange = (e) => (app.quality = e.target.value)
+  const rain = $('lensRain')
+  // The mobile tier skips the full-screen lens pass.
+  const syncLens = () => {
+    rain.disabled = app.quality === 'mobile'
+    rain.title = rain.disabled ? 'Select High or Cinema to enable rain on the lens' : ''
+    app.lensRain = rain.value === 'on'
+  }
+  rain.value = 'off'
+  rain.onchange = syncLens
+  $('quality').onchange = (e) => {
+    app.quality = e.target.value
+    syncLens()
+  }
+  syncLens()
   $('photo').onclick = $('still').onclick = () => (app.capture = true)
   let saved
   $('saveLens').onclick = () => {
@@ -92,6 +105,7 @@ export function viewPanel(app) {
       pos: cam.position.toArray(),
       target: c.target.toArray(),
       fov: cam.fov,
+      moon: c.maxPolarAngle > Math.PI / 2,
     }
     try {
       localStorage.setItem('ford-view-v3', JSON.stringify(saved))
@@ -110,7 +124,7 @@ export function viewPanel(app) {
     else {
       app.watch = null
       choose('orbit')
-      cameraView('Hero')
+      cameraView(saved.moon ? 'Moon' : 'Hero')
       cam.position.fromArray(saved.pos)
       c.target.fromArray(saved.target)
       cam.fov = saved.fov

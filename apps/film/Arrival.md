@@ -1,5 +1,7 @@
 # Flight deck loading sequence
 
+This describes the original camera study. The integrated player uses the loading sequence and music from main.
+
 The integrated viewer embeds fifteen WebP stills before the game bundle. No video decoder, audio permission, server or CDN is required. The sequence follows the I30 camera study with the wing camera and daytime briefing omitted. The officer and both aircraft use sunset light. Deck-level stills show an E-2D Hawkeye on final approach and an MH-60R Seahawk lifting off. Both captures use W05 aircraft geometry and rigs with simulated rotor blur. Only their compressed images are bundled for loading, with no change to flight logic. The playable camera list remains intact. Hawkeye and Seahawk are derived from 1440×810 Golden Hour captures from I33. The other stills retain the original project credits. Retain the existing model and texture credits in Ocean/LICENSES.txt.
 
 - The signal wands, telephoto, Hawkeye, officer, Seahawk and silhouette stills are AI-retouched derivatives of the original project renders. The crew poses and attire were refined, the nose artifact was removed, and the Hawkeye, officer and Seahawk lighting was graded for the sequence’s golden-yellow atmospheric glow. The approved officer still uses a softer, hazier treatment consistent with the surrounding simulator renders. These are loading stills only and do not alter the 3D models.

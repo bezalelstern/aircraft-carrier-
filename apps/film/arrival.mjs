@@ -21,58 +21,48 @@ export function approach(time, aspect) {
   return {eye, target, fov, stabilize: 1 - k*k*(3-2*k)}
 }
 
-// Start after a complete frame, including shader compilation. Count only
-// visible animation time and bound long stalls so they cannot skip the arc.
+// After the pictures of the loading screen the camera stands above the ship and comes down to
+// the deck. The clock counts visible time only, and a stall cannot skip a part of the way.
+const HOLD = 1.55 // the pictures fade for 0.9 s, then the whole ship is seen for a moment
 export function arrival(app) {
-  const cover = document.getElementById('arrival')
-  if (!cover || !document.documentElement.classList.contains('arriving')) return
-  const skip = document.getElementById('arrivalSkip')
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const began = performance.now()
+  const screen = self.loadingScreen
+  if (!screen || screen.over) return
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)'), began = performance.now()
   let first, last, elapsed = 0, done = false
   const eye = app.cam.position.clone(), target = eye.clone()
+  screen.claim()
   app.choose('orbit')
   app.c.enabled = false
+  function keys(e) {
+    if (e.key === 'Escape') screen.skipped = true
+    // The keys of the viewer wait until the camera is down
+    if (!e.ctrlKey && !e.metaKey && !['Tab', 'Enter', ' '].includes(e.key)) e.stopImmediatePropagation()
+  }
+  addEventListener('keydown', keys, true)
   function release() {
     done = true
     app.c.enabled = true
     document.getElementById('camera').value = 'Deck'
-    document.documentElement.classList.remove('arriving')
-    cover.remove()
-    window.removeEventListener('keydown', keys, true)
+    removeEventListener('keydown', keys, true)
+    screen.end()
   }
-  function keys(e) {
-    if (e.target?.id === 'arrivalMusic' && (e.key === 'Enter' || e.key === ' ')) {
-      e.stopImmediatePropagation()
-      return
-    }
-    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skip.click()
-    if (!e.ctrlKey && !e.metaKey && e.key !== 'Tab') {
-      e.stopImmediatePropagation()
-      e.preventDefault()
-    }
-  }
-  window.addEventListener('keydown', keys, true)
   return {
-    get active() { return !done },
+    // Every frame, once the ship has moved
     pose() {
       if (done) return
       const now = performance.now()
-      if (first != null && !document.hidden) elapsed += Math.min(.1, (now-last)/1000)
+      if (first != null && !document.hidden) elapsed += Math.min(0.1, (now - last) / 1000)
       last = now
-      const cut = reduced.matches || cover.dataset.skip === 'yes'
-      const time = cut ? flightSeconds : Math.max(0,elapsed-1.55)
-      const p = approach(time,app.cam.aspect)
-      app.api.stand(eye.fromArray(p.eye),target.fromArray(p.target),p.fov,p.stabilize)
-      if (time >= flightSeconds) release()
+      const time = reduced.matches || screen.skipped ? flightSeconds : Math.max(0, elapsed - HOLD),
+        p = approach(time, app.cam.aspect)
+      app.api.stand(eye.fromArray(p.eye), target.fromArray(p.target), p.fov, p.stabilize)
+      if (first != null && time >= flightSeconds) release()
     },
+    // After a complete picture. The pictures stay until the living deck has its first plan, for 8 s at most.
     painted() {
-      if (done || first != null || (app.live.on && !app.live.ready && performance.now()-began<8000)) return
-      const now = performance.now()
-      if (now-Number(cover.dataset.start)<2100) return
-      first = last = now
-      cover.classList.add('reveal')
-      skip.textContent = 'Skip descent'
+      if (done || first != null || (app.live.on && !app.live.ready && performance.now() - began < 8000)) return
+      first = last = performance.now()
+      screen.reveal()
     },
   }
 }

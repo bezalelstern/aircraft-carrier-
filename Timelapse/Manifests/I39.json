@@ -1,0 +1,24 @@
+{
+  "id": "I39",
+  "parent": "I38",
+  "track": "integration",
+  "date": "2026-12-28T22:39:48.419176+00:00",
+  "summary": "Give the daytime sky a clearer horizon and brighter cumulus over moderate swell",
+  "camera": "Deck",
+  "source": "Snapshots/I39.html",
+  "image": "Frames/I39.jpg",
+  "frame_sha256": "ad8b235b755d1ba48cf168d96c0baa6334c2e216841480712abc30570429b10c",
+  "experience": "I39",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 51896103,
+  "sha256": "cdc8fb8006b71199a1497d49a346fec3a50fd3db44592fad671ef62f72073cb0"
+}
