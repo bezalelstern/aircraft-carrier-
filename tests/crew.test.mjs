@@ -71,9 +71,11 @@ test('C01 launch contact, helmet clearance and recovery on both sides', async ()
   actor.bindSoles({ attributes: { position, joint, share, gear } })
 
   // Measure the finished skin independently of the support solver's cache.
-  const feet = [[], []], gloves = []
+  const feet = [[], []], trousers = [[], []], gloves = []
   for (let v = 0; v < position.count; v++) {
     const b = joint.getX(v)
+    // Sample the trousers around each knee in the bind pose.
+    if (position.getY(v) > .29 && position.getY(v) < .62) trousers[Number(position.getX(v) < 0)].push(v)
     if (position.getY(v) < .169 && gear.getX(v) <= .5) feet[Number(position.getX(v) < 0)].push(v)
     if ((b >= actor.id.hand_l && b <= actor.id.thumb_03_l) || (b >= actor.id.hand_r && b <= actor.id.thumb_03_r)) gloves.push(v)
   }
@@ -91,13 +93,58 @@ test('C01 launch contact, helmet clearance and recovery on both sides', async ()
   }
   const point = name => actor.joint(actor.id[name])
   for (const clip of ['launch', 'launchR']) {
-    let contact = Infinity, last
+    const [lead, rear] = clip === 'launch' ? ['l', 'r'] : ['r', 'l']
+    let contact = Infinity, last, lastKnee, frontMark, rearMark
+    const lastHips = []
     for (let frame = 0; frame <= 460; frame++) {
       const time = frame / 60
       actor.solve(0, { clip, time })
       const [a, b] = feet.map(lowest)
       assert.ok(Math.abs(Math.min(a, b)) < .0002, clip + ' lost support at ' + time)
       if (time >= 3 && time <= 5.4) assert.ok(Math.max(a, b) < .0002, clip + ' rear toe lifted')
+      // At an evenly weighted sleeve seam the two rotation blocks retain
+      // cos(angle / 2) of the width perpendicular to their relative axis.
+      if (time >= 2.36 && time <= 4.02) {
+        const arm = actor.id['upperarm_' + rear] * 12
+        const forearm = actor.id['lowerarm_' + rear] * 12
+        let trace = 0
+        for (let j = 0; j < 12; j++) {
+          if (j % 4 !== 3) trace += actor.out[arm + j] * actor.out[forearm + j]
+        }
+        assert.ok((1 + trace) / 4 > .70 ** 2, clip + ' pinched sleeve at ' + time)
+      }
+      const knee = point('calf_' + rear)
+      if (lastKnee && time >= 1.85 && time <= 6.8) {
+        assert.ok(far(knee, lastKnee) < .035, clip + ' rear knee jump at ' + time)
+      }
+      lastKnee = knee
+      // The rear boot has to turn with the knee above it, or the shin looks twisted.
+      // The boot's sideways axis stays level, so its heading holds with the heel up.
+      if (time >= 5.4 && time <= 6.5) {
+        const hip = point('thigh_' + rear), foot = point('foot_' + rear), i = actor.id['foot_' + rear] * 12
+        const d = foot.map((v, j) => v - hip[j]), along = d.reduce((u, v, j) => u + v * (knee[j] - hip[j]), 0) / d.reduce((u, v) => u + v * v, 0)
+        const out = knee.map((v, j) => v - hip[j] - along * d[j])
+        const twist = Math.atan2(out[0], out[2]) - Math.atan2(-actor.out[i + 8], actor.out[i])
+        assert.ok(Math.abs(Math.atan2(Math.sin(twist), Math.cos(twist))) < .75, clip + ' rear shin twisted at ' + time + ': ' + twist)
+      }
+      const hips = point('pelvis')
+      if (lastHips.length > 1 && time >= 6) {
+        const [u, v] = lastHips.slice(-2)
+        assert.ok(Math.hypot(...hips.map((x, j) => x - 2 * v[j] + u[j])) < .002, clip + ' hips jump at ' + time)
+      }
+      lastHips.push(hips)
+      if (time >= 2.46 && time <= 6.05) {
+        const front = point('foot_' + lead)
+        frontMark ??= front
+        assert.ok(Math.hypot(frontMark[0] - front[0], frontMark[2] - front[2]) < .001, clip + ' lead boot slid at ' + time)
+      }
+      if (time >= 3 && time <= 5.4) {
+        const back = point('foot_' + rear)
+        rearMark ??= back
+        assert.ok(Math.hypot(rearMark[0] - back[0], rearMark[2] - back[2]) < .001, clip + ' rear boot slid at ' + time)
+        const clearance = lowest(trousers[rear === 'r' ? 1 : 0])
+        assert.ok(clearance >= 0 && clearance < .008, clip + ' rear knee clearance at ' + time)
+      }
       const h = lowest(gloves)
       assert.ok(h >= 0, clip + ' glove below deck')
       if (time >= 3 && time <= 3.35) contact = Math.min(h, contact)
