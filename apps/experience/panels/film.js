@@ -3,7 +3,7 @@
 import { goldenShot } from '../../film/golden.mjs'
 import { $, make, button, mark, slider } from './ui.js'
 import { filmLens } from '../../film/lens.js'
-import { original, cameras, firstLight, aim, key, places, ASPECT, fps } from '../../film/shots.js'
+import { original, cameras, firstLight, recovery, fullFilm, aim, key, places, ASPECT, fps } from '../../film/shots.js'
 
 const clock = (f) => (f / fps).toFixed(1)
 
@@ -29,6 +29,14 @@ export function filmPanel(app) {
   function go(n, second = shots[n].start) {
     cutting = true
     film.shot = n; fresh = true
+    // Also runs on a strip click, a backwards cut and the wrap from recovery to launch.
+    if (flight.mode() !== shots[n].mode) {
+      app.start(shots[n].mode)
+      app.choose('orbit')
+      c.enabled = false
+      lamps.mode('all', 'off')
+      app.speed(1)
+    }
     app.ended = false
     app.seek(second)
     cutting = false
@@ -97,6 +105,13 @@ export function filmPanel(app) {
   film.sees = () => film.on
 
   // ---- start and end
+  function sea(mix, speed, lightning) {
+    for (const [key, value] of [['mix', mix], ['speed', speed]]) {
+      $(key).value = value
+      $(key).dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    if ($('light').getAttribute('aria-pressed') !== lightning) $('light').click()
+  }
   function play(n = 0, reel = original) {
     if (film.on) return go(n)
     if (app.walk?.active) app.walk.leave(true)
@@ -104,6 +119,11 @@ export function filmPanel(app) {
     const time = ['day', 'sunset', 'night'].findIndex((id) => $(id).getAttribute('aria-pressed') === 'true')
     before = { golden: golden.enabled, live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.count() }
     if (app.live.on || app.story.on || flight.mode()) app.stop()
+    if (reel === recovery || reel === fullFilm) {
+      before.water = [$('mix').value, $('speed').value, $('light').getAttribute('aria-pressed')]
+      if (golden.enabled) setGolden(false)
+      sea(0, 22, 'true')
+    }
     if (!golden.enabled) $('sunset').click()
     if (reel === firstLight && !golden.enabled) setGolden(true)
     flight.settings.catapult = shots[0].catapult ?? 2
@@ -132,9 +152,11 @@ export function filmPanel(app) {
     app.stop()
     document.querySelector(`#crewCount [data-n="${before.crew}"]`)?.click()
     if (shots === firstLight.shots && !before.golden) setGolden(false)
+    if (before.water) sea(...before.water)
     selectReel(original)
     cam.updateProjectionMatrix()
     if (before.time !== 1 && before.time >= 0) $(['day', 'sunset', 'night'][before.time]).click()
+    if (before.water && before.golden && !golden.enabled) setGolden(true)
     if (before.live) app.startLive()
     app.speed(before.rate)
     if (!active()) lens.drop()
@@ -156,6 +178,8 @@ export function filmPanel(app) {
   }
   $('filmPlay').onclick = $('filmRail').onclick = () => play()
   $('firstLightPlay').onclick = () => play(0, firstLight)
+  $('recoveryPlay').onclick = () => play(0, recovery)
+  $('fullPlay').onclick = () => play(0, fullFilm)
   $('cineEnd').onclick = end
   $('cinePause').onclick = () => $('pause').click()
   const strip = $('cineShots')
