@@ -199,7 +199,7 @@ function loop(ms){
  }
  requestAnimationFrame(loop)
 }
-frontFirst(renderer,scene)
+const front=frontFirst(renderer,scene)
 const drops=rain(scene,cam),sea=ocean(scene,ship,renderer,params),air=sky(scene),spritz=spray(scene,sea.uniforms)
 const {solar:sunThroughCloud,lunar:moonThroughCloud}=cloudSampler(sea.uniforms.detail.value)
 let shadows,extension,flight,parts,fittings=[]
@@ -291,7 +291,7 @@ async function start(){
   for(const b of document.querySelectorAll('[data-deck]'))b.setAttribute('aria-pressed',b.dataset.deck===name)
  }
  model.position.x=-168
- ship.add(model)
+ ship.add(model);front(model)
  const fixed=resting(model.getObjectByName('CVN78_Ford'))
  shadows=suncast(renderer,sun,ship,sea.uniforms,fixed,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
  fittings=['TieDowns','SafetyNets','Walkways'].map(n=>model.getObjectByName(n)).filter(Boolean)

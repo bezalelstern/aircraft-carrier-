@@ -7,7 +7,7 @@ import {contactMaterial,tractorShade} from './deck-shadow.js'
 import gear from './equipment.glb'
 import {driver,prepareSeats} from './seated.js'
 import {DECK} from './layers.js'
-import {SEA} from './front.js'
+import {SEA,cover} from './front.js'
 export {DECK}
 const deckOnly=/^(FlightDeck|Catapults|ArrestingGear|BlastDeflectors|TieDowns|JBD_|Shuttle_)/
 // Decode textures through <img>. The default loader fetches blob addresses,
@@ -45,6 +45,7 @@ export async function carrier(renderer){
   const name=[o.name,o.parent.name].find(n=>deckOnly.test(n))
   o.castShadow=!/^TieDowns/.test(name||'')
   if(name)o.layers.set(DECK)
+  cover(o,/^(FlightDeck|Hull|Sponsons|DeckEdge)/.test(o.name)?o.name:o.parent.name)
   // The sea hides nearly all of the bottom. Drawn after it, only what a wave trough bares costs anything.
   if(/^Underwater/.test(o.parent.name))o.renderOrder=SEA+1
  })
