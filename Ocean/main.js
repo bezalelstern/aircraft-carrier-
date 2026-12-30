@@ -9,6 +9,7 @@ import {ocean} from "./sea.js"
 import {frontFirst} from './front.js'
 import {shadowReads} from './shadowreads.js'
 import {mark,listen} from './passes.js'
+import {casting} from './caster.js'
 import {carrier,mover,DECK} from './carrier.js'
 import {jets,layouts} from './jets.js'
 import {stores,shuttleWear} from './stores.js'
@@ -51,7 +52,7 @@ const size=()=>{const [w,h]=held||[innerWidth,innerHeight];cam.aspect=w/h;cam.up
 size()
 scene.background=new T.Color(0x9cc9eb)
 const sun=new T.DirectionalLight(0xfff4df,2.1)
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;casting(renderer)
 let grit // the close detail of the deck, see grit.js
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.095
 scene.add(sun,sun.target)

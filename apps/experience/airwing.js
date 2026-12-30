@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { parseModel, DECK } from '../../Ocean/carrier.js'
 import { lamps } from '../../Ocean/lamps.js'
+import { castTogether } from '../../Ocean/caster.js'
 import { pressed, SINK } from '../../Ocean/tires.js'
 import { wheelShades } from './contact.js'
 import e2dFile from 'moving-hawkeye'
@@ -191,7 +192,7 @@ export async function createAirwing({ model, squad, glow, beam }) {
       o.receiveShadow = true
       o.renderOrder = o.material.transparent ? 2 : 0
     })
-    return (sources[type] = s)
+    return (sources[type] = castTogether(s))
   }
   for (const type in TYPES) await source(type)
 

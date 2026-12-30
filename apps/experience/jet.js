@@ -5,6 +5,7 @@ import { glazing, hardware } from '../../Ocean/aircraft-finish.js'
 import { parseModel, DECK } from '../../Ocean/carrier.js'
 import { twin } from '../../Ocean/twin.js'
 import { hollow, dim } from '../../Ocean/hollow.js'
+import { castTogether } from '../../Ocean/caster.js'
 import { createBurner } from './burner.js'
 import { lamps } from '../../Ocean/lamps.js'
 import { pressed } from '../../Ocean/tires.js'
@@ -80,6 +81,8 @@ export async function createJet(model, badge, blockers, dress = () => {}) {
       o.castShadow = false
     }
   })
+
+  castTogether(jet)
 
   const { view: seatView, signal } = board(root)
 

@@ -1,3 +1,4 @@
+import {castOnly} from './caster.js'
 import {glazing,hardware} from './aircraft-finish.js'
 import * as T from 'three'
 import {parseModel,DECK} from './carrier.js'
@@ -15,7 +16,7 @@ export async function wing(anisotropy){
  // One set of lamps for each type, so that each can be switched by itself.
  const lights=Object.fromEntries(['E2D','MH60R','MH60S'].map(k=>[k,lamps()]))
  for(const l of Object.values(lights)){l.group.traverse(o=>o.layers.set(DECK));group.add(l.group)}
- const shade=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),done=new Set()
+ const shade=castOnly(),done=new Set()
  scene.traverse(o=>{
   if(!o.isMesh)return
   // Multi-material parts load as Group > Mesh, so test the parent too.

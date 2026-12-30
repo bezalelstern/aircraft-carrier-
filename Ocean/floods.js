@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {copyTarget} from './still.js'
+import {whileCasting} from './caster.js'
 // Light that the ship's lamps throw on the ship, her aircraft and tractors.
 // It is worked out in ship coordinates, so it stays put while she moves. Every
 // lit material gets the same few beams through its own shading model. Two depth
@@ -201,10 +202,10 @@ export function floods({renderer,scene,ship,model,table,COLOR,parts,before,after
   const fresh=now!==version||!eyes[0].base,masks=new Map(),own=new Set(parts.meshes)
   // No camera looks at a layer mask of zero.
   const mute=o=>{masks.set(o,o.layers.mask);o.layers.disableAll()},free=()=>{for(const [o,m] of masks)o.layers.mask=m;masks.clear()}
-  const pass=into=>{for(const e of eyes){
+  const pass=into=>whileCasting(()=>{for(const e of eyes){
    depth.uniforms.eye.value.setFromMatrixPosition(e.cam.matrixWorld);depth.uniformsNeedUpdate=true
    renderer.setRenderTarget(into(e));renderer.render(scene,e.cam)
-  }}
+  }})
   try{
    for(const e of eyes){e.cam.matrix.multiplyMatrices(model.matrixWorld,e.local);e.cam.updateMatrixWorld(true)}
    if(fresh){

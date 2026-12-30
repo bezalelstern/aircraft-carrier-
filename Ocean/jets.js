@@ -10,6 +10,7 @@ import {lamps} from './lamps.js'
 import {tire,shades,SINK} from './tires.js'
 import {twin} from './twin.js'
 import {hollow,dim} from './hollow.js'
+import {castOnly} from './caster.js'
 // Parked aircraft. Far ones share one light mesh, near ones a detailed one.
 // The choice follows pixels per metre on screen, with a gap against flicker.
 const GAP=27/32,STRIP=32/1024,D=Math.PI/180,SKINS=['map','normalMap','roughnessMap','metalnessMap','aoMap']
@@ -100,7 +101,7 @@ export async function jets(anisotropy){
   if(m.transparent)mesh.renderOrder=2
   if(name==='Light'){
    // Casts for every aircraft, whichever version is on screen.
-   shadow=new T.InstancedMesh(o.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),MOST)
+   shadow=new T.InstancedMesh(o.geometry,castOnly(),MOST)
    shadow.userData.base=mesh.userData.base;shadow.castShadow=true;shadow.frustumCulled=false;shadow.visible=false;shadow.layers.set(DECK);shadow.isShade=true;group.add(shadow)
   }
  })
