@@ -5,8 +5,8 @@ import { deckY } from './contact.js'
 // E-2D share it. Everything follows from the time since touchdown, so that seeking back
 // and forth shows the same picture.
 const COUNT = 300,
-  BURN = 0.55, // seconds until a wheel turns as fast as the deck passes by
-  LIFE = 2.6
+  BURN = 0.38, // maximum emission window after contact
+  LIFE = 2.15
 const rand = (i) => {
   const x = Math.sin(i * 127.1 + 11.7) * 43758.5453
   return x - Math.floor(x)
@@ -80,6 +80,8 @@ export function tireSmoke(effects) {
     cloud.visible = since > 0 && since < LIFE + BURN + 1.5
     if (!cloud.visible) return
     const { wet, night, dusk = 0, flash = 0 } = weather
+    const impact = T.MathUtils.smoothstep(speed, 5, 52)
+    if (!impact || wet >= 1) { cloud.visible = false; return }
     material.uniforms.tint.value.setRGB(0.80, 0.83, 0.86).multiplyScalar((1 - 0.9 * night) * (1 - 0.35 * dusk) + 0.25 * flash)
     let any = false
     for (let i = 0; i < COUNT; i++) {
@@ -87,7 +89,7 @@ export function tireSmoke(effects) {
         n = Math.floor(i / wheels.length) / Math.floor(COUNT / wheels.length),
         r = (k) => rand(i * 9 + k),
         // Most of it comes in the first moments, while the rubber still slides.
-        born = w.at + BURN * n ** 1.6,
+        born = w.at + BURN * w.size * n ** 1.54,
         age = since - born,
         life = LIFE * (0.45 + 0.55 * r(1))
       if (age <= 0 || age >= life) {
@@ -96,16 +98,21 @@ export function tireSmoke(effects) {
       }
       any = true
       const k = age / life,
-        slip = 1 - 0.75 * n,
-        // The tire throws it aft, and the wake of the aircraft drags it along for a moment.
-        drag = 0.16 * speed * (1 - Math.exp(-age / 0.25)) * 0.25,
-        x = track(born) + w.x + drag - wind * age * (0.75 + 0.3 * r(2)) - 0.5 * r(3),
-        side = (r(4) - 0.5) * (0.35 + 1.6 * Math.sqrt(age)) * w.size,
-        size = w.size * (0.45 + 0.5 * r(5) + 2.5 * Math.sqrt(age) * (0.7 + 0.5 * r(6))),
-        up = 0.1 + 0.22 * size + age * (0.35 + 0.75 * r(7)),
+        // A short dense contact patch, then two banks of smoke rolled
+        // outwards by the wake. Integrate the wind from rest, per puff.
+        slip = Math.exp(-3.1 * n ** 1.54),
+        wake = 1 - Math.exp(-age / .18),
+        phase = 8 * age + 9 * n + (w.y < 0 ? 1.7 : 0),
+        drift = wind * (age - .14 * (1 - Math.exp(-age / .14))),
+        x = track(born) + w.x - drift * (.84 + .28*r(2)) - wake*(.3 + .012*speed*r(3)),
+        side = (r(4)-.5) * (.16 + 1.16*Math.sqrt(age)) * w.size +
+          Math.sign(w.y)*wake*(.35*age + .22*Math.sin(phase)),
+        size = w.size * (.32 + .29*r(5) + 1.9*Math.sqrt(age)*(.68 + .6*r(6))),
+        up = .045 + .21*size + age*(.29 + .62*r(7)) + wake*.11*Math.cos(phase),
         p = place(x, w.y + side)
       center.setXYZ(i, p.x, deckY + up, p.z)
-      const alpha = 0.62 * slip * Math.min(1, age / 0.05) * (1 - k) ** 1.5 * (1 - 0.85 * wet) / (0.75 + 0.28 * size)
+      const alpha = .49 * impact * slip * Math.min(1, age/.034) *
+        (1-k)**1.8 * (1-wet)**1.4 * w.size / (.86 + .36*size*size)
       shape.setXYZW(i, size, alpha, 6.28 * r(8) + (r(4) - 0.5) * age, i % 4)
     }
     cloud.visible = any
