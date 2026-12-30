@@ -289,7 +289,7 @@ export function ocean(scene,ship,renderer,params){
  const refine=({mirror:[w,h],every,simple,grid:[nx,ny]})=>{
   sea.getRenderTarget().setSize(w,h);skip=every;turn=0;plainMirror=[]
   sea.geometry=grids[nx]??=water(nx,ny)
-  const big=/^(Hull|Island|Sponsons)/
+  const big=simple==='most'?/^(Hull|Island|Sponsons|DeckEdge|SternFittings|BowAndSternFrames|WeaponMounts|FlightDeck|Transom|SideOpenings|Lift_)/:/^(Hull|Island|Sponsons)/
   if(simple)ship.traverse(o=>{if(o.isMesh&&!big.test(o.name)&&!big.test(o.parent.name))plainMirror.push(o)})
  }
  // The benchmark leaves the ship's reflection out, to see what it costs.

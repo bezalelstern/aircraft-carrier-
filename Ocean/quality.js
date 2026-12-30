@@ -9,11 +9,12 @@ export const models={
 }
 export const scenes={
  // mirror: reflection size. every: draw it once in so many frames.
- // simple: reflect only the hull, the island and the platforms. grid: water mesh.
+ // simple: reflect only the hull, the island and the platforms. most: these with the stern, the deck edge
+ // and the weapon mounts, which is all of the ship that shows in the water. grid: water mesh.
  // grit: the close detail of the flight deck.
  // sharp: lowest and highest pixels per screen pixel. Equal means fixed.
  light:{mirror:[320,180],every:3,simple:true,grid:[330,184],shadow:1024,grit:false,sharp:[.5,1],spray:.6,lens:'mobile'},
- medium:{mirror:[640,360],every:1,simple:false,grid:[500,280],shadow:2048,grit:true,sharp:[.7,2],spray:1,lens:'high'},
+ medium:{mirror:[640,360],every:1,simple:'most',grid:[500,280],shadow:2048,grit:true,sharp:[.7,2],spray:1,lens:'high'},
  high:{mirror:[1280,720],every:1,simple:false,grid:[500,280],shadow:4096,grit:true,sharp:[2,2],spray:1,lens:'cinema'}
 }
 const names=['light','medium','high'],title={light:'Light',medium:'Medium',high:'High'}
@@ -48,7 +49,7 @@ export function quality({params,store,apply,info}){
  return {
   state,choose,
   // Call after the models have loaded.
-  begin(){for(const k of ['models','scene'])if(state[k]!=='medium')apply(k,state[k],false)},
+  begin(){for(const k of ['models','scene'])if(state[k]!=='medium'||k==='scene')apply(k,state[k],false)},
   // The line under the buttons, about twice a second and only while it is open.
   // Test mode draws at time 0 and gets it every frame.
   tick(ms){
