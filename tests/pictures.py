@@ -55,6 +55,8 @@ VIEW = """([view, light, weather]) => {
   // The first pictures only bring the sea and the aircraft into place. They are drawn very small.
   const R = app.api.renderer, ratio = R.getPixelRatio()
   R.setPixelRatio(0.06)
+  // The ship takes her pose first, so that a camera aboard does not depend on the view before.
+  shot(null, 19.85)
   shot(own ? 'Deck' : view, 19.9)
   own?.()
   shot(null, 19.95)
