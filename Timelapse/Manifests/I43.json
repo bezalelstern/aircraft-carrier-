@@ -1,0 +1,24 @@
+{
+  "id": "I43",
+  "parent": "I42",
+  "track": "integration",
+  "date": "2026-12-29T00:12:05.013588+00:00",
+  "summary": "Refine daylight canopy reflections, panel wear and deck crew fabrics on the I35 aircraft",
+  "camera": "Deck",
+  "source": "Snapshots/I43.html",
+  "image": "Frames/I43.jpg",
+  "frame_sha256": "daa3e5665825414294b440c1ad69bf85deb75a6a42a5f59bb9ad504e6a771b92",
+  "experience": "I43",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53396278,
+  "sha256": "d4fe8efe785e2618b5dea19de08ec84a1cbfcc3c8f4c05da8b6c7fff983d637f"
+}

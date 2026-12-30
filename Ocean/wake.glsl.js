@@ -69,6 +69,9 @@ export const wake=`
    // Two propeller races on each side stay white longest, the edge folds over.
    float race=bell((abs(across)-7.5)/4.2);
    float rim=bell((edge-1.7)/(1.7+.006*range))*smoothstep(8.,45.,range);
+   // Break up the fresh sheet along each race, thinning the older foam.
+   web*=1.+daylight*(.34*swirl-.15*(1.-middle));
+   fresh*=1.+daylight*(.30*race+.37*eddy-.15);
    foam+=live*inside*(1.45*fresh+middle*(.18+.62*web)*(.75+.4*race)+.40*old*web*web);
    foam+=live*rim*(.50*middle+.24*old)*(.25+.9*web);
    churn+=live*inside*(.70*fresh+.52*middle+.42*old)*(.78+.7*eddy+.4*swirl);

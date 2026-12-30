@@ -1,0 +1,24 @@
+{
+  "id": "I41",
+  "parent": "I40",
+  "track": "integration",
+  "date": "2026-12-28T23:25:40.548658+00:00",
+  "summary": "Carry blue swells to the horizon and filter sunlight over broken foam",
+  "camera": "Deck",
+  "source": "Snapshots/I41.html",
+  "image": "Frames/I41.jpg",
+  "frame_sha256": "da7167468131cf50387fb51f79b4945341c88db18f6997a54ca1a808b78e8f80",
+  "experience": "I41",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 51898984,
+  "sha256": "e4e5e00c6d9989c9f3d24165a1962e11f004f788dfc1e5c7762a48e959152a67"
+}

@@ -586,12 +586,12 @@ registerExperience(async (api) => {
       app.film.before(scene)
     },
     finish(time, storm) {
-      // Drops on the lens start with the rain, not with the gentle swell.
+      // The lens switch only affects the final pass. Rain in the world stays independent.
       if (app.film.active() && !api.mesh()) app.film.finish(time)
       else grade(
         app.quality,
         time,
-        THREE.MathUtils.smoothstep(storm, 0.28, 1),
+        app.lensRain ? THREE.MathUtils.smoothstep(storm, 0.28, 1) : 0,
         jet.burner.haze(cam),
       )
       intro?.painted()

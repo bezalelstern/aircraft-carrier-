@@ -55,6 +55,22 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
     if(beamAim[i].w>-.5)k*=beamAim[i].w<.5?open.x:open.y;
     if(k<.0005)continue;
     beam.color=beamColor[i]*k;beam.direction=normalize(beamTurn*d);
+    #ifdef FORD_AIRCRAFT
+     // Finite floodlights make wider highlights than a mathematical point.
+     // Reuse the cone, circuit level and shadow visibility already in beam.color.
+     if(flightNight>0.){
+      vec3 reflected=reflect(-geometryViewDir,geometryNormal);
+      float axis=clamp(dot(reflected,beam.direction),0.,1.);
+      float face=max(0.,dot(geometryNormal,beam.direction));
+      #ifdef FORD_CANOPY
+       float lobe=exterior*(.085*pow(axis,90.)+.78*pow(axis,680.));
+      #else
+       float gloss=1.-clamp(material.roughness,0.,1.);
+       float lobe=(.025+.10*gloss)*pow(axis,12.+72.*gloss);
+      #endif
+      reflectedLight.directSpecular+=beam.color*(lobe*face*flightNight);
+     }
+    #endif
     RE_Direct(beam,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
    }
   }`
