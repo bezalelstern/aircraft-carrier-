@@ -60,6 +60,10 @@ VIEW = """([view, light, weather]) => {
   shot(own ? 'Deck' : view, 19.9)
   own?.()
   shot(null, 19.95)
+  // Near weapons cast a shadow and far ones do not, so the last map has to belong to this view.
+  app.shadows.redraw()
+  shot(null, 19.96)
+  app.shadows.redraw()
   R.setPixelRatio(ratio)
   shot(null, 20)
   // One pixel of the screen for one of the picture, so that every edge counts.
