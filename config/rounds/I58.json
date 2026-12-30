@@ -1,6 +1,6 @@
 {
-  "id": "I53",
-  "parent": "I37",
+  "id": "I58",
+  "parent": "I51",
   "branch": "feature/shooter-stance",
   "title": "Shooter knee and boot support during launch",
   "date": "2026-12-30"

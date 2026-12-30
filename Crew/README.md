@@ -105,7 +105,7 @@ python3 Crew/Source/refine.py /tmp/Crew-original.bin Crew/Web/Crew-Motion.bin
 
 The [local crew review](Review/crew-24/README.md) covers the visual changes and contact measurements. The clip names, timing, skeleton and packed format stay the same.
 
-### I53 launch stance
+### I58 launch stance
 
 The runtime solver in `Web/rig.js` plants the lead boot before lifting the trailing heel in `launch` and `launchR`. The rear knee follows an arc down to the deck. Its final height accounts for the thickness of the C01 trousers as the torso rises to point. As the officer stands up, the rear boot turns together with the knee above it, so the shin does not twist, and lands before the lead boot steps back. The hold on the footprints fades in and out, so the hips do not jump at either end. The release cue remains at 3.35 seconds in the clip.
 
