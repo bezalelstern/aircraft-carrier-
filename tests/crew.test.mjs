@@ -71,9 +71,11 @@ test('C01 launch contact, helmet clearance and recovery on both sides', async ()
   actor.bindSoles({ attributes: { position, joint, share, gear } })
 
   // Measure the finished skin independently of the support solver's cache.
-  const feet = [[], []], gloves = []
+  const feet = [[], []], trousers = [[], []], gloves = []
   for (let v = 0; v < position.count; v++) {
     const b = joint.getX(v)
+    // Sample the trousers around each knee in the bind pose.
+    if (position.getY(v) > .29 && position.getY(v) < .62) trousers[Number(position.getX(v) < 0)].push(v)
     if (position.getY(v) < .169 && gear.getX(v) <= .5) feet[Number(position.getX(v) < 0)].push(v)
     if ((b >= actor.id.hand_l && b <= actor.id.thumb_03_l) || (b >= actor.id.hand_r && b <= actor.id.thumb_03_r)) gloves.push(v)
   }
@@ -91,13 +93,31 @@ test('C01 launch contact, helmet clearance and recovery on both sides', async ()
   }
   const point = name => actor.joint(actor.id[name])
   for (const clip of ['launch', 'launchR']) {
-    let contact = Infinity, last
+    const [lead, rear] = clip === 'launch' ? ['l', 'r'] : ['r', 'l']
+    let contact = Infinity, last, lastKnee, frontMark, rearMark
     for (let frame = 0; frame <= 460; frame++) {
       const time = frame / 60
       actor.solve(0, { clip, time })
       const [a, b] = feet.map(lowest)
       assert.ok(Math.abs(Math.min(a, b)) < .0002, clip + ' lost support at ' + time)
       if (time >= 3 && time <= 5.4) assert.ok(Math.max(a, b) < .0002, clip + ' rear toe lifted')
+      const knee = point('calf_' + rear)
+      if (lastKnee && time >= 1.85 && time <= 6.8) {
+        assert.ok(far(knee, lastKnee) < .035, clip + ' rear knee jump at ' + time)
+      }
+      lastKnee = knee
+      if (time >= 2.46 && time <= 6.05) {
+        const front = point('foot_' + lead)
+        frontMark ??= front
+        assert.ok(Math.hypot(frontMark[0] - front[0], frontMark[2] - front[2]) < .001, clip + ' lead boot slid at ' + time)
+      }
+      if (time >= 3 && time <= 5.4) {
+        const back = point('foot_' + rear)
+        rearMark ??= back
+        assert.ok(Math.hypot(rearMark[0] - back[0], rearMark[2] - back[2]) < .001, clip + ' rear boot slid at ' + time)
+        const clearance = lowest(trousers[rear === 'r' ? 1 : 0])
+        assert.ok(clearance >= 0 && clearance < .008, clip + ' rear knee clearance at ' + time)
+      }
       const h = lowest(gloves)
       assert.ok(h >= 0, clip + ' glove below deck')
       if (time >= 3 && time <= 3.35) contact = Math.min(h, contact)
