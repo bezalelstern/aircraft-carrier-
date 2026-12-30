@@ -22,6 +22,7 @@ Recently merged: daylight and sunsets (#50), front cockpit (#47), snapshot repos
 
 | PR | What | State on 30 Dec |
 | --- | --- | --- |
+| #58 `feature/launch-order` | I53: launch order (bar down before the stop, salute after full power, control check and burner, catapult at 13.4 s) and a shuttle that brakes over 12.6 m | Draft. Node tests and the deck recordings done locally. Browser tests and the I53 checkpoint not run yet (no Chromium in that environment). Merge waits for his yes |
 | #53 `fix/review-performance` | Fixes from the deep review: cheaper pictures, the frame loop survives an error, a cost budget; CI only for PRs and main | Ready. Local tests passed (23 browser, 140 Node, software graphics). Bezalel decided local tests are enough before 1 Jan. Merge waits for his yes. Now conflicts with main. On the Intel card it was about 5% faster in the launch and about 5% slower at night (three clean runs each). Find the cause first |
 | #51 `feature/preload` | Prepare shaders and textures behind the loading screen; sound allowed on the loading screen carries into the viewer | Conflicts with main. On the Intel card the first MH-60 take-off stalled 0.1 s instead of 0.8 to 0.95 s, and golden hour 0.13 to 0.18 s instead of 0.8 to 1.0 s. Browser tests not finished |
 | #45 `feature/film-file` | The Film screen's download delivers the rendered film | Ready, no conflict. Full tests not run |
