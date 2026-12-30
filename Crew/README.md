@@ -110,3 +110,11 @@ The [local crew review](Review/crew-24/README.md) covers the visual changes and 
 The runtime solver in `Web/rig.js` plants the lead boot before lifting the trailing heel in `launch` and `launchR`. The rear knee follows an arc down to the deck. Its final height accounts for the thickness of the C01 trousers as the torso rises to point. As the officer stands up, the rear boot turns together with the knee above it, so the shin does not twist, and lands before the lead boot steps back. The hold on the footprints fades in and out, so the hips do not jump at either end. The release cue remains at 3.35 seconds in the clip.
 
 Run `node --test tests/crew.test.mjs` from the repository root after changing the stance or mesh. The launch test measures both sides at 60 Hz, including horizontal ankle drift, rear knee movement, trouser clearance and sole and glove contact.
+
+### I59 contact pass
+
+- **Hands:** `rig.js` can hold something. `p.touch` gives a hand a place, a normal and the direction of the fingers. The palm comes down flat and the fingers close last. `p.free` rests the other hand on the thigh. `wheelGrip` in `Web/team.js` times both for the holdback technician at the nose wheel, second by second of the `kneel` clip.
+- **Boots:** the stiff boot of C01 used to slide back by up to 5 cm while its heel came up in a walk. `plantToes` in `rig.js` measures that slide once and takes it out of the step.
+- **Officer:** in `launch` and `launchR` the hips pass over the lead boot on the way down, and the rear knee settles without a stop.
+
+Run `node --test tests/crewcontact.test.mjs` after changing any of these.

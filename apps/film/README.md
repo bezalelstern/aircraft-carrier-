@@ -68,3 +68,13 @@ Needs Python with playwright, numpy and opencv, Chrome (`CHROMIUM`) and ffmpeg. 
 - In the viewer, a blurred edge in front of something sharp shows a thin halo, and motion blur treats people as standing still. The renderer has neither.
 - F/A-18F cockpits use the C01 seated pair. The pilot helmet is hidden at the cockpit eye position. See [Seated crew](../experience/SEATED.md).
 - The film has no sound of its own. In the viewer the deck sounds restart at each cut.
+
+## Crew action through a cut
+
+A shot can direct the action of a person with `cue`. It maps the seconds of the shot's clock to seconds of that person's action, in rows of `[clock, action]`. Two shots that overlap in time then show one action instead of the same reach twice.
+
+```json
+{ "id": "fl_gear", "start": 2, "cue": { "launch holdback": [[2, 3.05], [2.6, 3.23], [3.4, 3.9], [4, 4.45]] } }
+```
+
+For the launch crew the action is the second of their launch routine. A person in `WALKS` of `apps/experience/posts.js` walks that route, and the action is the second of the walk. A new shot of the same person must start where the shot before it ended. `tests/crewcontact.test.mjs` checks shots 06, 07, 27 and 28.
