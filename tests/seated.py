@@ -68,12 +68,41 @@ with sync_playwright() as play:
       q.seek(signal+.18)
       check(String(hands())===String(raised),'rewind')
 
+      const exterior = ['PilotBody','F18F_Windshield','F18F_CanopyGlass'].map(part)
+      const materials = exterior.map(o => o.material)
+      const harness = part('Harness'), harnessVisible = harness.visible
       q.choose('pilot')
       check(count() === normal-1, 'replaced aircraft')
       check(!part('PilotHelmet').visible && part('PilotBody').visible && part('WeaponsOfficer').visible, 'cockpit view')
+      const gear = part('FrontSeatGear')
+      check(gear.visible && !harness.visible && gear.parent === exterior[0], 'front seat harness')
+      check(gear.layers.mask === exterior[0].layers.mask, 'pilot gear layers')
+      check(gear.geometry.attributes.position.count < 10000 * 3, 'pilot gear budget')
+      const inside = exterior.map(o => o.material)
+      check(inside.every((m,i) => m !== materials[i]), 'front seat materials')
+      check(inside[0].map === materials[0].map, 'pilot map copied')
+      check(inside[1] === inside[2] && !inside[1].depthWrite, 'shared glazing')
       const station = part('FrontStation'), hud = part('FlightHUD').material, screens = part('Avionics').material
       check(station.visible && !part('F18F_Cockpit').visible && !part('F18F_HUD').visible, 'double cockpit')
       check(!part('ApproachCue').visible && q.app.cam.near > .07, 'launch framing')
+      // The pilot must see over the harness and under the centre mirror.
+      const eye = station.worldToLocal(q.app.cam.getWorldPosition(q.app.cam.position.clone()))
+      check(Math.abs(eye.x) < 1 && eye.z > 420 && eye.z < 490, 'pilot eye ahead of harness')
+      const topAngle = (mesh, first, sign) => {
+        const points = part(mesh).geometry.attributes.position
+        let bound = -Infinity
+        for (let i=first; i<points.count; i++) {
+          const slope = (points.getY(i) - eye.y) / (eye.z - points.getZ(i))
+          bound = Math.max(bound, sign * slope)
+        }
+        return sign * bound
+      }
+      check(part('BowMirrors').geometry.attributes.position.count === 12, 'three mirrors')
+      check(topAngle('BowMirrors', 8, -1) > topAngle('FlightHUD', 0, 1), 'clear HUD sightline')
+      const shell = part('Fascia').geometry
+      check(shell.attributes.position.count < 60000 * 3, 'cockpit mesh budget')
+      const stencils = part('Stencils').geometry.attributes.uv.array
+      check(stencils.every(x => x >= 0 && x <= 1), 'stencil atlas overflow')
       const frame = () => hud.map.image.toDataURL()
       const approval = frame(), day = screens.color.r
       const version = hud.map.version
@@ -88,14 +117,19 @@ with sync_playwright() as play:
       check(frame() === approval, 'HUD rewind')
       q.choose('side')
       count()
+      check(exterior.every((o,i) => o.material === materials[i]), 'exterior materials not restored')
       check(part('PilotHelmet').visible, 'helmet did not return')
+      check(!gear.visible && harness.visible === harnessVisible, 'stock harness did not return')
       check(!station.visible && part('F18F_Cockpit').visible && part('F18F_HUD').visible, 'external view')
       q.start('landing')
       q.seek(8)
       q.choose('pilot')
       lightQA(2)
       count()
+      check(part('FrontSeatGear') === gear && gear.visible && !harness.visible, 'pilot gear reuse')
       check(part('FrontStation') === station && station.visible && part('ApproachCue').visible, 'landing station')
+      check(exterior.every((o,i) => o.material === inside[i]), 'front materials rebuilt')
+      check(inside[1].uniforms.lightState.value.x === 1, 'glazing stayed bright')
       check(screens.color.r < day && part('Fascia').material.emissive.g > 0, 'night lighting')
       lightQA(0)
       q.start('hawk')

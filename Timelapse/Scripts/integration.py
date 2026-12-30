@@ -1,6 +1,10 @@
-"""Register an integrated viewer without checking its embedded GLBs into Git again."""
+"""Register an integrated viewer without checking its embedded GLBs into Git again.
+
+The built HTML goes to the snapshot repository (Scripts/assets.py), unless --no-publish is given."""
 from pathlib import Path
 import datetime,hashlib,json,re,shutil,sys
+publish='--no-publish' not in sys.argv
+sys.argv=[a for a in sys.argv if a!='--no-publish']
 root=Path(__file__).resolve().parents[1]
 dist=root.parent/'Ocean/dist'
 read=lambda p: json.loads(p.read_text())
@@ -23,3 +27,7 @@ record=dict(id=key,parent=parent,track='integration',date=datetime.datetime.now(
  summary=sys.argv[2],camera=sys.argv[3] if len(sys.argv)>3 else 'Follow',source=f'Snapshots/{key}.html',image=f'Frames/{frame.name}',
  frame_sha256=digest(frame),**build)
 with meta.open('x') as f:json.dump(record,f,indent=2)
+if publish:
+ import assets
+ assets.publish([key],source)
+else:print(f'Not stored yet. Before you commit: python3 Timelapse/Scripts/assets.py publish {key} --file Ocean/dist/Ford-Experience.html')

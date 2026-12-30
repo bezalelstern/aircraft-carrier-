@@ -50,6 +50,8 @@ export function filmPanel(app) {
     timeNow = () => TIMES.findIndex((id) => $(id).getAttribute('aria-pressed') === 'true'),
     modesNow = () => Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode]))
   const same = () => film.look && film.same && !golden.enabled
+  // Keep authored film lighting independent of the free camera's sunset.
+  golden.filmLight = () => film.on || same()
   // Sunset and dark lamps for a free camera, as in the film. keep: the time of day was chosen by hand.
   let rest = null, changing = false
   function setSame(on, keep = false) {

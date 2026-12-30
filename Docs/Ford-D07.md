@@ -2,7 +2,7 @@
 
 **23 December 2026** · Correction rounds built on C08 · Ship state: March 2023
 
-Open [Models/Ford-D07.blend](../Models/Ford-D07.blend) for editing. The findings behind each correction (IDs such as T-01 and H-01) are in the [C08 audit](Audit-C08.md). The full model of every round is in [Timelapse/Snapshots](../Timelapse/Snapshots).
+Open [Models/Ford-D07.blend](../Models/Ford-D07.blend) for editing. The findings behind each correction (IDs such as T-01 and H-01) are in the [C08 audit](Audit-C08.md). The full model of every round is in the snapshot repository. Fetch one with `python3 Timelapse/Scripts/assets.py fetch D07`, see [Timelapse/README.md](../Timelapse/README.md).
 
 ![Island in three photos, C08 and D07](../Previews/D07/CVN78_island_C08_vs_D07.jpg)
 

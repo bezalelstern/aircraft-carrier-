@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['Timelapse/**', '.github/workflows/ford-timelapse.yml']
+    paths: ['Timelapse/**', 'config/snapshots.json', '.github/workflows/ford-timelapse.yml']
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,7 @@ jobs:
           sparse-checkout: |
             /Timelapse/
             !/Timelapse/Snapshots/
+            /config/snapshots.json
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg python3-pil fonts-dejavu-core
       - name: The latest source of each track matches its manifest
         run: |
@@ -28,14 +29,25 @@ jobs:
           sys.path.insert(0, 'Scripts')
           from film import timeline
           latest = {r['track']: r for r in timeline()}
+          import json, os
           for r in latest.values():
               got = subprocess.run(['git', 'cat-file', 'blob', 'HEAD:Timelapse/' + r['source']], capture_output=True)
-              if got.returncode:
-                  print(r['id'], 'source is not in Git')
+              stored = 'Assets/' + r['id'] + '.json'
+              if not got.returncode:
+                  if hashlib.sha256(got.stdout).hexdigest() != r['sha256']: sys.exit(r['id'] + ' differs from its manifest')
+                  print(r['id'], 'matches')
+              elif os.path.exists(stored):
+                  # The bytes are in the snapshot repository. This token cannot read it, so the
+                  # record is compared with the manifest. assets.py verify --fetch checks the bytes.
+                  a = json.load(open(stored))
+                  if a['sha256'] != r['sha256'] or a['path'].split('/')[-1] != r['source'].split('/')[-1]: sys.exit(stored + ' differs from its manifest')
+                  print(r['id'], 'stored in', a['repo'], a['commit'][:7])
+              else:
+                  print(r['id'], 'source is not in Git or the snapshot repository')
                   if r['track'] != 'integration': sys.exit(1)
-              elif hashlib.sha256(got.stdout).hexdigest() != r['sha256']: sys.exit(r['id'] + ' differs from its manifest')
-              else: print(r['id'], 'matches')
           PY
+      - name: Snapshot records match their manifests
+        run: python3 Timelapse/Scripts/assets.py verify
       - run: /usr/bin/python3 Timelapse/Scripts/film.py
       - uses: actions/upload-artifact@v4
         with:

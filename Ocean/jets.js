@@ -1,3 +1,4 @@
+import {fighterPaint,glazing,hardware} from './aircraft-finish.js'
 import * as T from 'three'
 import {parseModel,DECK} from './carrier.js'
 import {parkedCrew} from './seated.js'
@@ -39,6 +40,7 @@ export function numbered(material,atlas,strip,one){
      diffuseColor.rgb=diffuse*textureGrad(numberMap,vModex+cells[i].xy+at*cells[i].zw,skinX*scale,skinY*scale).rgb;
     }
    }`)
+  fighterPaint(shader)
  }
  material.userData.variant='numbered'+strip+(one?'one':'')
 }
@@ -81,8 +83,10 @@ export async function jets(anisotropy){
      diffuseColor.a=clamp(diffuseColor.a+.55*max(shine.r,max(shine.g,shine.b))+.42*rim,0.,.86);
      outgoingLight+=shine*(1.2+rim*2.5);
      #include <opaque_fragment>`)}
+    glazing(m)
    }
    else if(key==='light')numbered(m,atlas,STRIP);else if(/Paint/.test(m.name))numbered(m,atlas,0)
+   else if(/Plain/.test(m.name))hardware(m,true)
    for(const k of SKINS)if(m[k]){m[k].anisotropy=anisotropy;if(/Paint/.test(m.name))skins[m[k].name]=m[k]}
   }
   twin(o.geometry,o.matrixWorld)

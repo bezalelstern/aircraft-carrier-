@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import ship from './carrier.glb'
+import {contactMaterial,tractorShade} from './deck-shadow.js'
 import gear from './equipment.glb'
 import {driver,prepareSeats} from './seated.js'
 import {DECK} from './layers.js'
@@ -132,9 +133,16 @@ function plain(o){
 // to close the gap between tires and deck.
 function contact(list){
  const n=64,data=new Uint8Array(n*n*4),edge=v=>T.MathUtils.smoothstep(1-Math.abs(v*2-1),0,.36)
- for(let i=0;i<n*n;i++)data[i*4+3]=200*edge((i%n+.5)/n)*edge(((i/n|0)+.5)/n)
+ // Pack both shadow profiles in one sample. The red channel is unused
+ // by a black contact patch. Q01 is 3.53 by 1.86 m before the soft margin.
+ for(let i=0;i<n*n;i++){
+  const u=(i%n+.5)/n,v=((i/n|0)+.5)/n
+  data[i*4+3]=200*edge(u)*edge(v)
+  data[i*4]=255*tractorShade((u-.5)*3.53*1.12,(v-.5)*1.86*1.3)
+ }
  const map=new T.DataTexture(data,n,n);map.magFilter=T.LinearFilter;map.needsUpdate=true
  const patch=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),list.length)
+ contactMaterial(patch.material,true)
  const box=new T.Box3(),back=new T.Matrix4(),size=new T.Vector3(),mid=new T.Vector3()
  list.forEach((t,i)=>{
   box.makeEmpty();back.copy(t.matrixWorld).invert()

@@ -11,6 +11,7 @@ export function dockPanel(app) {
   $('pauseSlot').replaceWith($('pause'))
   into('cameraSlot', $('camera'))
   into('sceneTime', $('day'), $('sunset'), $('night'))
+  $('sceneTime').after($('sunsetRow'))
   into('sceneSea', $('calm'), $('swell'), $('gale'))
   into('sceneStorm', make('small', { textContent: 'Roughness' }), $('mix'), $('pc'))
   into('sceneDeck', ...buttons('Aircraft on deck'))

@@ -29,6 +29,9 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 #weather small{width:62px;flex:none;font:600 10px system-ui;letter-spacing:.13em;color:#b5d8ed}
 #weather span{font:600 12px monospace;color:#ddf7ff;text-align:right;width:35px}
 #weather #quality-rows{display:block;padding:8px;background:#ffffff0d;border-radius:10px}#weather #quality-rows[hidden]{display:none}#quality-info{margin:7px 0 0;font:500 11px system-ui;color:#b5d8ed}#weather #quality-open::after{content:' ▾'}#weather #quality-open[aria-expanded=true]::after{content:' ▴'}
+#weather #sunsetRow{display:flex;align-items:center;gap:6px;margin:8px 0}
+#weather #sunsetRow span{width:62px;text-align:left}
+#weather #sunsetStyle{flex:1}
 #mix{flex:1;min-width:50px}
 #credit{margin:9px 0 0;font:500 11px system-ui;color:#b5d8ed}
 @media(max-width:370px){nav select{width:74px}nav input{width:12vw}#toggle{right:6px}}
@@ -36,6 +39,13 @@ b{letter-spacing:.12em;color:#95e7f4}output{display:inline-block;width:40px;text
 </style>
 <section id="weather" aria-label="Scene">
 <div role="group" aria-label="Time of day"><small>LIGHT</small><button id="day">Day</button><button id="sunset">Sunset</button><button id="night">Night</button><button id="home" title="Restore the sunset view and swell">↺ Home</button></div>
+<label id="sunsetRow" class="field"><span>Sunset</span><select id="sunsetStyle" aria-label="Sunset style">
+ <option value="" disabled>Choose sunset</option>
+ <option value="original" selected>Original</option>
+ <option value="natural">Natural Gold</option>
+ <option value="haze">Golden Haze</option>
+ <option value="after">After the Storm</option>
+</select></label>
 <div role="group" aria-label="Sea state"><small>SEA</small><button id="calm">Calm</button><button id="swell">Swell</button><button id="gale">Storm</button></div>
 <div role="group" aria-label="Aircraft on deck"><small>AIRCRAFT</small><button data-deck="none">None</button><button data-deck="parked">Parked</button><button data-deck="flight">Flight ops</button></div>
 <div role="group" aria-label="View"><small>VIEW</small><button id="solid" aria-pressed="true">Solid</button><button id="mesh" aria-pressed="false">Mesh</button><button id="through" aria-pressed="false">See-through</button></div>

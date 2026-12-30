@@ -1,6 +1,7 @@
 // The rigged F/A-18F: pose tables, engines and exterior lights. One instance
 // serves both the flight sequences and the manual controls.
 import * as THREE from 'three'
+import { glazing, hardware } from '../../Ocean/aircraft-finish.js'
 import { parseModel, DECK } from '../../Ocean/carrier.js'
 import { twin } from '../../Ocean/twin.js'
 import { hollow, dim } from '../../Ocean/hollow.js'
@@ -43,6 +44,7 @@ export async function createJet(model, badge, blockers, dress = () => {}) {
     node = {},
     own = node,
     { material: rubber, press } = pressed()
+  const finished = new Set()
   let nozzle, paint
   dress(jet)
   jet.updateMatrixWorld(true)
@@ -66,6 +68,11 @@ export async function createJet(model, badge, blockers, dress = () => {}) {
     if (o.material.name === 'Tire') o.material = rubber
     const m = o.material
     if (m.name === 'airframe') paint = m
+    if (!finished.has(m)) {
+      finished.add(m)
+      if (m.name === 'Glass') glazing(m)
+      if (m.name === 'F18_GearPaint') hardware(m, true)
+    }
     if (m.name === 'Glass' || m.name === 'HUD') {
       m.transparent = true
       m.opacity = 0.26

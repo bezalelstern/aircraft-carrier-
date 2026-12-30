@@ -1,3 +1,4 @@
+import {marineAir} from './marine-air.js'
 import {duskGLSL,glitterGLSL} from './dusk.js'
 import {loads,launchHistory} from './impact.js'
 import {sectionUniforms} from './sections.js'
@@ -35,7 +36,7 @@ export function ocean(scene,ship,renderer,params){
  const gpu=params.get('quality')!=='lite' && renderer.extensions.has('EXT_color_buffer_float')
  const fft=gpu?gpuSpectrum(renderer):spectrum(),trail=history()
  const impacts=loads(),past=launchHistory()
- const uniforms={kelvinMap:{value:kelvin()},launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
+ const uniforms={moonStrength:{value:0},kelvinMap:{value:kelvin()},launchMap:{value:past.tex},loadsMap:{value:impacts.tex},...sectionUniforms(),...assets,gpu:{value:gpu?1:0},chop:{value:fft.chop||fft.tex},flash:{value:0},storm:{value:0},trailMap:{value:trail.tex},cells:{value:bubbles()},detail:{value:details()},wave:{value:fft.tex},time:{value:0},travel:{value:0},knots:{value:0}}
  const memory=gpu?breaking(renderer,uniforms,innerWidth<700?256:384):null
  uniforms.froth={value:fft.tex}
  Object.assign(uniforms,{castMap:{value:null},castMatrix:{value:new T.Matrix4()},castOn:{value:0},castSpread:{value:new T.Vector2(.0052,.0038)},castBias:{value:.0008}})
@@ -69,7 +70,8 @@ export function ocean(scene,ship,renderer,params){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
  const fragmentShader=`
- ${duskGLSL}${panorama}
+ ${duskGLSL}${panorama}${marineAir}
+ uniform float airWeight,moonStrength;
  uniform vec4 newMaps; uniform sampler2D rippleMap,laceMap;
  uniform float flash;uniform sampler2D tDiffuse,cells,froth; varying vec4 mirror;
  varying vec3 p;
@@ -97,7 +99,13 @@ export function ocean(scene,ship,renderer,params){
   slope+=mix(oldDetail,ripples,newMaps.x*(.24+.76*closeDetail));
   // Fade far slopes only at a grazing view, where they alias. From above, keep them.
   float steep=smoothstep(.16,.62,abs(cameraPosition.y-p.y)/distanceEye);
+  // Retain broad slopes offshore, while letting subpixel ripples fall away.
+  float daylight=(1.-dusk)*(1.-smoothstep(.22,.90,skyCover));
+  float eveningSea=sunsetStyle>0.?dusk*(1.-night)*sunVisible(storm):0.;
+  float waveDetail=daylight+.84*eveningSea;
   float slopeFade=1.-.87*smoothstep(115.,730.,distanceEye)*(1.-.8*steep);
+  slopeFade+=waveDetail*.47*smoothstep(165.,830.,distanceEye)*(1.-steep)
+             *(1.-smoothstep(950.,2300.,distanceEye));
   // A stretched grid at sea can turn swell into triangular streaks.
   // Resolve the slope in world space offshore and filter near the horizon.
   float offshore=length(p.xz);
@@ -105,9 +113,12 @@ export function ocean(scene,ship,renderer,params){
   vec2 longSlope=swellData.yz;
   if(refine>0. && offshore<1250. && storm>0.){
    vec2 full=swell(p.xz+vec2(travel,0.)).yz;
-   longSlope=mix(longSlope,full*(1.-smoothstep(300.,1120.,offshore)*(1.-.7*steep)),refine);
+   longSlope=mix(longSlope,full*(1.-smoothstep(300.+waveDetail*330.,1120.+waveDetail*130.,offshore)*(1.-.7*steep)),refine);
   }
   slope=slope*(.87+.52*storm)*slopeFade+longSlope;
+  // Subpixel wave contrast falls away in the marine layer. Retain
+  // steep views of the wake, even when the eye is well above the deck.
+  slope*=1.-.58*airWeight*(1.-steep)*smoothstep(650.,2900.,distanceEye);
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
   vec2 secondary=mat2(.798,.603,-.603,.798)*q;
   slope+=texture2D(wave,secondary/129.+.0019*time).bg*.46*slopeFade*offshoreWeight;
@@ -174,8 +185,26 @@ export function ocean(scene,ship,renderer,params){
    float angle=abs(V.y);
    float depthFade=mix(smoothstep(mix(1200.,2600.,contactMode),mix(6000.,15000.,contactMode),visibility),smoothstep(420.,2200.,visibility),mix(storm,smoothstep(.1,.9,storm),contactMode));
    farFade=max(depthFade,smoothstep(180.,540.,visibility)*(1.-smoothstep(.0,mix(.024,mix(.0045,.024,smoothstep(.15,.7,storm)),contactMode),angle)));
-   farFade=max(farFade,.66*storm*smoothstep(265.,740.,length(p.xz)));
+   // The old local haze plateau was visible as a grey band behind the ship.
+   // Spread it down the sightline without opening a seam at grazing angles.
+   float bank=mix(storm*smoothstep(265.,740.,length(p.xz)),skyCover*smoothstep(470.,1450.,visibility),daylight);
+   farFade=max(farFade,.66*bank);
    if(farFade>.0)fogTint=horizonAir(-V,fogTint,storm);
+  }
+  if(airWeight>0.){
+   float forwardLight=marineForward(-V,solar);
+   float column=marineColumn(cameraPosition.y,p.y);
+   float pathFade=marineOpacity(visibility,column,forwardLight,skyCover);
+   // Merge the finite sea grid with the dome before its far edge.
+   float grazing=(1.-smoothstep(.0,.009,abs(V.y)))*smoothstep(500.,1950.,visibility);
+   float rim=max(grazing,smoothstep(2300.,10400.,visibility));
+   float mergeAir=mix(pathFade,1.,rim);
+   vec3 target=mix(marineTint(forwardLight,skyCover),
+                   marineHorizon(fogTint,forwardLight,skyCover),rim);
+   // At oblique angles both paths cross the same layer. Do not stack
+   // the fair-weather attenuation on top of the original storm haze.
+   farFade=mix(farFade,mergeAir,airWeight);
+   fogTint=mix(fogTint,target,airWeight);
   }
   if(dusk>0. && farFade>.0){
    vec3 haze=eveningAir(fogTint,vec3(-V.x,.0,-V.z),storm,0.);
@@ -187,8 +216,11 @@ export function ocean(scene,ship,renderer,params){
   fogTint*=mix(vec3(1.),vec3(.68,.71,.86),edgeHaze*clearDusk);
   col=mix(col,fogTint+horizonFlash(-V,time,flash),farFade);
   if(night>0.){
-   float toMoon=max(0.,dot(R,solar));
-   vec3 late=moonlit(col)+vec3(.50,.62,.86)*(.42*pow(toMoon,420.)+.035*pow(toMoon,45.))*(1.-cover(storm))*(1.-shadeRaw);
+   // Keep the path broken across individual wave faces. Use the
+   // cloud above the moon, even if the camera looks away from it.
+   float toMoon=clamp(dot(R,solar),0.,1.);
+   float glints=.55*pow(toMoon,550.)+.046*pow(toMoon,65.);
+   vec3 late=moonlit(col)+vec3(.55,.71,1.)*glints*moonStrength*(1.-shadeRaw);
    // Lamps of the ship, drawn out into streaks by the waves.
    vec3 lamps=vec3(0.);
    vec2 base=mirror.xy/mirror.w+vec2(N.x*.05,0.);

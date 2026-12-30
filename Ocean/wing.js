@@ -1,3 +1,4 @@
+import {glazing,hardware} from './aircraft-finish.js'
 import * as T from 'three'
 import {parseModel,DECK} from './carrier.js'
 import file from './airwing.glb'
@@ -19,7 +20,12 @@ export async function wing(anisotropy){
   if(!o.isMesh)return
   // Multi-material parts load as Group > Mesh, so test the parent too.
   const name=[o.name,o.parent.name].find(n=>/_(near|light)$|_number_/.test(n)),m=o.material.name==='Tire'?tire(anisotropy):o.material
-  if(!done.has(m)){done.add(m);if(m.transparent){m.depthWrite=false;m.userData.dry=true};for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy}
+  if(!done.has(m)){
+   done.add(m)
+   if(m.transparent){m.depthWrite=false;m.userData.dry=true;glazing(m)}
+   else if(/^(E2D_Airframe|E2D_Dome_Tail_Gear|MH60[RS])$/.test(m.name))hardware(m,false)
+   for(const k of ['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=anisotropy
+  }
   if(name.includes('_number_')){
    const mesh=new T.Mesh(o.geometry,m);mesh.visible=false;mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
    numbers[name.replace('_number','')]=mesh;group.add(mesh);return
