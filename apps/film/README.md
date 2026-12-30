@@ -15,7 +15,10 @@ For the optional low sun, per-shot exposure, haze and flare controls, see [Cinem
 
 - **Play the film:** one launch in eight shots, 15 seconds, in a loop. Picture 2.39 to 1. It sets sunset, switches the lamps off, and puts everything back at the end.
 - **Film look:** focus, motion blur, haze and glow on every other camera. The gold color comes with the evening. Focus follows the flying aircraft while it is in the picture.
-- **Film look, Same as the film:** that camera also gets the sunset, light, color, dark lamps and 2.39 to 1 picture of the film. Up to 50 m from what the camera turns around it uses the haze and lens of the close shots, from 200 m those of the last shot. The camera stays yours: no shake and no cuts. **Any light** puts time and lamps back. Choosing a time of day by hand ends it too.
+- **Film look, Same as the film:** that camera also gets the light, color, dark lamps and 2.39 to 1 picture of the film, in the sunset chosen in the Sunset menu. Original is the sunset of the film itself. Natural Gold, Golden Haze and After the Storm keep a share of their own color (`evenings` in `shots.js`), and the menu can be changed while the look is on. Cinematic Golden Hour has its own look and ends this one. Up to 50 m from what the camera turns around it uses the haze and lens of the close shots, from 200 m those of the last shot. The camera stays yours: no shake and no cuts. **Any light** puts time and lamps back. Choosing a time of day by hand ends it too.
+
+![Original, Natural Gold, Golden Haze and After the Storm in the look of the film](../../Previews/I64/Film-Look-Four-Sunsets.jpg)
+
 - Keys in the film: space pauses, left and right change the shot, Escape ends. The controls fade after 2.6 seconds.
 - Lens quality (Scene, Picture and sound) sets the work: Mobile, High or Cinema.
 

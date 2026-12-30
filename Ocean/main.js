@@ -65,7 +65,7 @@ const sunsetMenu=document.getElementById('sunsetStyle')
 const sunsets=new Map([
  ['original',null],
  ['natural',{id:1,sun:new T.Color(0xffc37e),power:4.55,fill:1.72,fog:new T.Color(0xada697),density:.00050}],
- ['haze',{id:2,sun:new T.Color(0xffae54),power:5.25,fill:1.45,fog:new T.Color(0xf3b463),density:.00245}],
+ ['haze',{id:2,sun:new T.Color(0xffae54),power:5.25,fill:1.45,fog:new T.Color(0xf3b463),density:.00095}],
  ['after',{id:3,sun:new T.Color(0xffbd72),power:3.1,fill:2.86,fog:new T.Color(0x637685),density:.00091}]
 ])
 let sunsetName=sunsets.has(params.get('sunset'))?params.get('sunset'):'original'
@@ -78,13 +78,17 @@ const golden={enabled:false,degrees:3.5,ev:0,
   shadows?.redraw()
  }
 }
+// golden.filmLight: the film itself plays, always in the original sunset. golden.matched: the film
+// look of a free camera, which goes with every sunset of the menu.
 function syncSunset(){
  sunsetMenu.value=clock.target===1&&!golden.enabled&&!golden.filmLight?.()?sunsetName:''
 }
 sunsetMenu.onchange=()=>{
  if(!sunsets.has(sunsetMenu.value))return
  sunsetName=sunsetMenu.value
- // Use the regular time button to leave film matching or Golden Hour.
+ // The film look stays and takes the color of the new sunset.
+ if(golden.matched?.())return syncSunset()
+ // Use the regular time button to leave another hour or Golden Hour.
  document.getElementById('sunset').click()
 }
 function lighting(value,snap=false){
@@ -198,6 +202,7 @@ function update(t,dt,elapsed,jump=false){
  // Even in diffuse light the wheels still shield the deck beneath them.
  const sunClear=sunset ? evening*(1-veil) : 0
  assets.eveningStrength.value=sunClear
+ assets.hazeTurn.value=style===2?sunClear:0
  aircraftLight.evening.value=sunClear
  contactLight.value=.52+.48*clearDay+.27*n+.36*sunClear
  const transmission=sunset ? sunThroughCloud(clock.direction,t,style===3) : 1
@@ -259,7 +264,7 @@ async function start(){
  const shade=v=>()=>{fleet.shadow.visible=squad.shadow.visible=v}
  lit=shipLights({renderer,scene,ship,model,before:shade(true),after:shade(false)})
  const again=shadows.redraw;shadows.redraw=()=>{again();lit.redraw()}
- if(extension)flight=await extension({golden,renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
+ if(extension)flight=await extension({golden,sunset:()=>sunsetName,renderer,model,cam,c,move,arrange,view,shadows,deck:()=>deck,
   pause(value){paused=value;document.getElementById('pause').textContent=paused?'Play':'Pause'},
   play(){paused=false;document.getElementById('pause').textContent='Pause'},
   time:()=>t,paused:()=>paused,mesh:()=>mesh.on,
@@ -270,7 +275,7 @@ async function start(){
   env:()=>({dusk:Math.min(1,clock.value),night:Math.max(0,clock.value-1),storm,wet:soak.level(),flash:sea.uniforms.flash.value,lightning:weather.light,pixels:tall()*sharp.ratio}),
   bench:{noaa,hold(w,h,ratio){held=[w,h];sharp.pin(ratio);size()},release(ratio){held=null;sharp.free(ratio);size()},ratio:()=>sharp.ratio,watch(w){watcher=w},quality:name=>grade.choose('both',name,false),
    without:part=>(parts??=experiments({renderer,scene,ship,sun,sea,shadows,fleet,squad}))[part]?.()}})
- shipAir(ship,assets.airWeight,assets.solar,assets.skyCover)
+ shipAir(ship,assets.airWeight,assets.solar,assets.skyCover,assets.hazeTurn)
  // A saved choice also sets the lens, once the flight deck viewer has started.
  if(grade.state.scene!=='medium')lens(scenes[grade.state.scene].lens)
  view(params.get('view')||'Golden')

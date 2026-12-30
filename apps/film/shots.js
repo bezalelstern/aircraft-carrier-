@@ -9,6 +9,15 @@ export const angle = (mm, aspect = ASPECT) => (Math.atan(18 / mm / aspect) * 360
 
 // Light, haze and lens of every shot that sets nothing else. "Same as the film" on a free camera uses it too.
 export const standard = { iris: 0.04, fill: 0.35, sun: 1.6, shake: 0.4, haze: [0.0006, 0.009, 3.5, 160], glow: [1.5, 0.82, 0.36], grade: {} }
+// What "Same as the film" changes for each sunset of the menu. The full gold of the film would make
+// them all the same brown, so each keeps a share of its own color. The original is the film's own.
+// glow: color of the haze. gold and keep: see glsl.js.
+export const evenings = {
+  original: {},
+  natural: { fill: 0.42, glow: [1.4, 0.95, 0.56], grade: { gold: 0.42, keep: 0.55, contrast: 1.38 } },
+  haze: { fill: 0.4, glow: [1.5, 0.94, 0.4], grade: { gold: 0.72, keep: 0.5, exposure: 0.88 } },
+  after: { fill: 0.5, glow: [0.95, 0.84, 0.72], grade: { gold: 0.18, keep: 0.6, contrast: 1.36, exposure: 1.08 } },
+}
 let at = 0
 export const shots = film.shots.map((s) => {
   const row = { ...standard, ...s, from: at, end: s.start + s.frames / film.fps }
