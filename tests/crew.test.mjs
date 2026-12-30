@@ -95,6 +95,7 @@ test('C01 launch contact, helmet clearance and recovery on both sides', async ()
   for (const clip of ['launch', 'launchR']) {
     const [lead, rear] = clip === 'launch' ? ['l', 'r'] : ['r', 'l']
     let contact = Infinity, last, lastKnee, frontMark, rearMark
+    const lastHips = []
     for (let frame = 0; frame <= 460; frame++) {
       const time = frame / 60
       actor.solve(0, { clip, time })
@@ -117,6 +118,21 @@ test('C01 launch contact, helmet clearance and recovery on both sides', async ()
         assert.ok(far(knee, lastKnee) < .035, clip + ' rear knee jump at ' + time)
       }
       lastKnee = knee
+      // The rear boot has to turn with the knee above it, or the shin looks twisted.
+      // The boot's sideways axis stays level, so its heading holds with the heel up.
+      if (time >= 5.4 && time <= 6.5) {
+        const hip = point('thigh_' + rear), foot = point('foot_' + rear), i = actor.id['foot_' + rear] * 12
+        const d = foot.map((v, j) => v - hip[j]), along = d.reduce((u, v, j) => u + v * (knee[j] - hip[j]), 0) / d.reduce((u, v) => u + v * v, 0)
+        const out = knee.map((v, j) => v - hip[j] - along * d[j])
+        const twist = Math.atan2(out[0], out[2]) - Math.atan2(-actor.out[i + 8], actor.out[i])
+        assert.ok(Math.abs(Math.atan2(Math.sin(twist), Math.cos(twist))) < .75, clip + ' rear shin twisted at ' + time + ': ' + twist)
+      }
+      const hips = point('pelvis')
+      if (lastHips.length > 1 && time >= 6) {
+        const [u, v] = lastHips.slice(-2)
+        assert.ok(Math.hypot(...hips.map((x, j) => x - 2 * v[j] + u[j])) < .002, clip + ' hips jump at ' + time)
+      }
+      lastHips.push(hips)
       if (time >= 2.46 && time <= 6.05) {
         const front = point('foot_' + lead)
         frontMark ??= front
