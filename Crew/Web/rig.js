@@ -751,7 +751,7 @@ export function createRig(info, buffer, max_ = 64) {
   function plantToes(name, { stride, T, legs }) {
     if (name !== 'walk' || !soles[0].length) return
     const M = 128, feet = [foot(), foot()], person = { clip: name, steps: feet }
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 2; pass++) {
       const seen = legs.map(() => []), at = (l, j) => { const c = j / M + 1 - l.lift; return c - floor(c) }
       for (let j = 0; j < M; j++) {
         legs.forEach((l, i) => {
