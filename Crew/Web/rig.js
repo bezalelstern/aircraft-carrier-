@@ -382,7 +382,9 @@ export function createRig(info, buffer, max_ = 64) {
   const AT = .07, THICK = .033
   // Turn of the three joints of a finger towards the palm, from the knuckle out, and how far
   // the thumb comes up to lie beside it, in radians.
-  const GRIPS = { flat: { fingers: [-.04, -.12, -.24], thumb: .52 }, round: { fingers: [-.10, .02, .62], thumb: .50 } }
+  const GRIPS = { flat: { fingers: [-.04, -.12, -.24], thumb: .52 }, round: { fingers: [-.10, .02, .62], thumb: .50 },
+    // Under a hose, and over the ear cup of a helmet.
+    hose: { fingers: [.55, 1.55, 2.35], thumb: .75 }, cup: { fingers: [.10, .38, .62], thumb: .60 } }
   const unit = v => { const l = hypot(...v); return v.map(x => x / l) }
   const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]]
   const palms = ['l', 'r'].map((s, i) => {
@@ -400,6 +402,19 @@ export function createRig(info, buffer, max_ = 64) {
     else if (a > b && a > c) { const s = sqrt(1 + a - b - c) * 2; o[0] = s/4; o[1] = (m(0,1) + m(1,0))/s; o[2] = (m(0,2) + m(2,0))/s; o[3] = (m(2,1) - m(1,2))/s }
     else if (b > c) { const s = sqrt(1 + b - a - c) * 2; o[0] = (m(0,1) + m(1,0))/s; o[1] = s/4; o[2] = (m(1,2) + m(2,1))/s; o[3] = (m(0,2) - m(2,0))/s }
     else { const s = sqrt(1 + c - a - b) * 2; o[0] = (m(0,2) + m(2,0))/s; o[1] = (m(1,2) + m(2,1))/s; o[2] = s/4; o[3] = (m(1,0) - m(0,1))/s }
+  }
+  // The forearm rolls with the palm. All of the turn at the wrist would wring the cuff.
+  function rollCuff(g, amount) {
+    const w = 4*g.foot
+    const e = 4*g.calf, k = 3*g.foot, l = g.l2, x = off[k]/l, y = off[k+1]/l, z = off[k+2]/l
+    const ax = -D[e], ay = -D[e+1], az = -D[e+2], aw = D[e+3], bx = D[w], by = D[w+1], bz = D[w+2], bw = D[w+3]
+    const qx = aw*bx + ax*bw + ay*bz - az*by, qy = aw*by - ax*bz + ay*bw + az*bx, qz = aw*bz + ax*by - ay*bx + az*bw, qw = aw*bw - ax*bx - ay*by - az*bz
+    const half = .6 * amount * Math.atan2((x*qx + y*qy + z*qz) * (qw < 0 ? -1 : 1), abs(qw))
+    extra[0] = x*sin(half)
+    extra[1] = y*sin(half)
+    extra[2] = z*sin(half)
+    extra[3] = cos(half)
+    mul(D, e, D, e, extra, 0)
   }
   const aimed = new Float32Array(4), middle = new Float32Array(3), bent = new Float32Array(4), still = new Float32Array(3)
   /**
@@ -424,16 +439,7 @@ export function createRig(info, buffer, max_ = 64) {
     wrist.open = h.go
     solveLimb(g, wrist)
     wrist.pole = null
-    // The forearm rolls with the palm. All of the turn at the wrist would wring the cuff.
-    const e = 4*g.calf, k = 3*g.foot, l = g.l2, x = off[k]/l, y = off[k+1]/l, z = off[k+2]/l
-    const ax = -D[e], ay = -D[e+1], az = -D[e+2], aw = D[e+3], bx = D[w], by = D[w+1], bz = D[w+2], bw = D[w+3]
-    const qx = aw*bx + ax*bw + ay*bz - az*by, qy = aw*by - ax*bz + ay*bw + az*bx, qz = aw*bz + ax*by - ay*bx + az*bw, qw = aw*bw - ax*bx - ay*by - az*bz
-    const half = .6 * h.turn * Math.atan2((x*qx + y*qy + z*qz) * (qw < 0 ? -1 : 1), abs(qw))
-    extra[0] = x*sin(half)
-    extra[1] = y*sin(half)
-    extra[2] = z*sin(half)
-    extra[3] = cos(half)
-    mul(D, e, D, e, extra, 0)
+    rollCuff(g, h.turn)
     for (let b = g.foot + 1; b <= g.end; b++) place(A, b)
     // Fingers bend about the line through the knuckles, seen from the hand.
     const open = GRIPS.flat, grip = GRIPS[h.grip ?? 'flat'], u = h.close || 0
@@ -448,6 +454,35 @@ export function createRig(info, buffer, max_ = 64) {
       slerp(bent, D.subarray(b*4, b*4 + 4), bent, h.flat)
       D.set(bent, b*4)
     }
+  }
+  // A closed hand around a bar, as it holds a signal baton. bar: the middle of the grip. axis: the
+  // way the bar points on the side of the thumb. normal: out of the palm. The other fields as above.
+  const bars = ['l', 'r'].map((k, i) => {
+    const [centre, up] = info.grip[k], a = unit(up), n = palms[i].frame[2], d = a[0]*n[0] + a[1]*n[1] + a[2]*n[2], m = unit(n.map((x, j) => x - d*a[j]))
+    return { frame: [a, m, cross(a, m)], middle: centre.map((x, j) => x - rest[id['hand_' + k] * 3 + j]) }
+  })
+  function clasp(h) {
+    const right = h.hand === 'r' ? 1 : 0, g = arms[right], own = bars[right], f = 3*g.foot, w = 4*g.foot
+    const a = unit(h.axis), d = h.normal[0]*a[0] + h.normal[1]*a[1] + h.normal[2]*a[2], m = unit(h.normal.map((x, j) => x - d*a[j]))
+    between(own.frame, [a, m, cross(a, m)], aimed)
+    slerp(wrist.q, D.subarray(w, w + 4), aimed, h.turn)
+    reach(middle, 0, still, 0, wrist.q, 0, own.middle, 0)
+    for (const [j, k] of ['x', 'y', 'z'].entries()) wrist[k] = H[f+j] + (h.bar[j] - middle[j] - H[f+j]) * h.go
+    wrist.clearance = 0
+    wrist.pole = h.pole
+    wrist.open = h.go
+    solveLimb(g, wrist)
+    wrist.pole = null
+    rollCuff(g, h.turn)
+    // The fingers come from the baton grip, the thumb lies against them.
+    const from = A.q.slice(w + 4, 4*(g.end + 1))
+    for (let b = g.foot + 1; b <= g.end; b++) {
+      slerp(bent, A.q.subarray(b*4, b*4 + 4), gripPose.q.subarray(b*4, b*4 + 4), h.close)
+      A.q.set(bent, b*4)
+      place(A, b)
+      if (h.close > .5 && b >= g.end - 1) curlThumb(b, g.foot, right ? -1 : 1, b === g.end)
+    }
+    A.q.set(from, w + 4)
   }
   // The free hand of somebody on one knee rests on that thigh, elbow out.
   const THIGH = { along: .50, front: .088 }
@@ -718,6 +753,23 @@ export function createRig(info, buffer, max_ = 64) {
     if (blend) settleSleeve(p.clipB, p.timeB, base * blend)
     write(n)
     ground(n,p,shift,kneeMix,blend)
+    // Hands on things that do not move with him come last, after the boots have found the deck.
+    if (p.hands) {
+      for (const h of p.hands) {
+        if (h.from?.go > 0) (h.from.bar ? clasp : hold)(h.from)
+        if (h.bar) clasp(h)
+        else hold(h.on ? worn(h) : h)
+      }
+      write(n)
+    }
+  }
+  // A place on the body itself, given in the rest pose: the ear cup or a pouch.
+  function worn(h) {
+    const b = id[h.on], at = [0, 0, 0], normal = [0, 0, 0], fingers = [0, 0, 0]
+    reach(at, 0, H, b * 3, D, b * 4, h.at.map((x, k) => x - rest[b * 3 + k]), 0)
+    reach(normal, 0, still, 0, D, b * 4, h.normal, 0)
+    reach(fingers, 0, still, 0, D, b * 4, h.fingers, 0)
+    return { ...h, at, normal, fingers }
   }
   // Rows of the matrix that takes a point of the rest pose to its place.
   function write(n) {
@@ -838,5 +890,11 @@ export function createRig(info, buffer, max_ = 64) {
       i = floor(x)
     return table[i][k] + (table[i + 1][k] - table[i][k]) * (x - i)
   }
-  return { bindSoles, solve, feet, curve, read: read3, slerp, out, bones: N, foot, id, joint: (b) => [H[b * 3], H[b * 3 + 1], H[b * 3 + 2]], ease, PI }
+  /** For the tests: the point under the middle of a palm of person n, 'l' or 'r', after solve.
+   *  bar: the middle of the closed hand instead. */
+  function palmAt(n, side, bar) {
+    const b = id['hand_' + side], o = (n * N + b) * 12, p = (bar ? bars : palms)[side === 'r' ? 1 : 0].middle.map((x, k) => x + rest[b * 3 + k])
+    return [0, 4, 8].map((k) => out[o + k] * p[0] + out[o + k + 1] * p[1] + out[o + k + 2] * p[2] + out[o + k + 3])
+  }
+  return { bindSoles, solve, palmAt, feet, curve, read: read3, slerp, out, bones: N, foot, id, joint: (b) => [H[b * 3], H[b * 3 + 1], H[b * 3 + 2]], ease, PI }
 }

@@ -65,6 +65,38 @@ export const TEAMS = {
 export const WALKS = {
   'aircraft 3': { from: [142.5, 25.5], to: [143, 15.7], turn: .88, look: { at: 3.05, long: 1.15, yaw: -.62, pitch: .12 } },
 }
+
+// Scenes for two or more people, see scenes.js. A shot names one in its cue like a person, and all
+// of them share the seconds of the scene. Places at an aircraft: metres ahead of its origin, up,
+// and to its right. At a tractor: ahead and to its right, from where it is parked.
+export const SCENES = {
+  // Shot 26. He guides the coupling the last centimetres, his partner carries the hose behind the bend.
+  hose: { kind: 'hosing', spot: 'H2', cast: { worker: 'fuel 1', partner: 'fuel 0' }, socket: [6.9, 1.46, .425],
+    worker: { at: [6.98, 0, 1.0], face: [-.16, -1] },
+    partner: { at: [5.72, 0, 1.52], face: [1, .02], left: [6.16, 1.03, 1.30], right: [6.17, .99, 1.70] },
+    deck: [[6.36, 2.12], [6.95, 2.52], [7.05, 3.35], [6.3, 4.1], [5.7, 6.4]], bow: [1, 0, .15], length: 7.4 },
+  // Shots 29 and 30, one timeline of three seconds. The bar is on the hook from the start.
+  tow: { kind: 'towing', tractor: 'Tractor_T2', bar: 6, cast: { guide: 'tow 2', watch: 'tow 1' },
+    go: 1.60, long: 1.28, soft: .46, speed: 1.3,
+    guide: { from: [3.15, -1.95], to: [4.15, -1.95], walk: [1.62, 2.72], come: { at: .74, up: .42, from: .35, rate: 1.15 }, stop: { at: 2.24, up: .34, from: 1.0 } },
+    watch: { at: [-6.4, -1.5] } },
+  // Shot 24. One hand on the panel, the light in the other one runs along a seam.
+  seam: { kind: 'inspecting', spot: 'D8', cast: { worker: 'aircraft 10', partner: 'aircraft 11' }, panel: [6.55, 1.52, .445], seam: [7.02, 7.42, 1.60], lamp: [7.05, 1.40, .86], power: .5,
+    worker: { at: [6.80, 0, .97], face: [.10, -1] }, partner: { at: [5.0, 0, 1.75], face: [1, -.55] } },
+  // Shot 25. Already bent, a look along the underside, the hand comes down, then he straightens up.
+  wing: { kind: 'ducking', spot: 'D8', cast: { worker: 'weapons 2' }, worker: { at: [3.17, 0, -3.72], face: [-1, 0] },
+    edge: [2.46, 1.19, -3.76], fingers: [-1, 0, 0], sweep: [[.6, 1.75, -3.0], [-1.2, 2.0, -3.9]], after: [-6, 1.5, -5.2] },
+  // Shot 31. One presses the headset and listens, the next one keeps his eyes on the deck.
+  radio: { kind: 'listening', cast: { listener: 'crash 1' }, at: [90.06, 26.98], heading: -2.39,
+    places: { 'crash 3': [90.06, 28.58, -2.6, 'arms'] , 'crash 2': [88.2, 28.7, 1.9, 'wait'] },
+    others: { 'crash 3': [[60, 1.2, 0], [84, 1.2, -14]], 'crash 2': [[90.06, 1.6, 28.58]] } },
+  // Shot 32. He checks the edge, looks at his partner, who nods, and both wait. The lift stays parked.
+  edge: { kind: 'guarding', cast: { watch: 'lifts 1', partner: 'lifts 0' }, watch: { at: [182.6, 20.05], heading: .25 }, partner: { at: [186.4, 20.15], heading: -.35 },
+    edge: [[181.4, 0, 21.3], [185.4, 0, 21.3]] },
+  // Shot 33. A ratchet on the nose wheel, the other hand on the tire, then the pouch.
+  wheel: { kind: 'turning', spot: 'C1', cast: { worker: 'aircraft 7' }, side: 1, axle: [5.815, .252], track: .19, radius: .28, hub: .33, swing: [2.15, 2.85],
+    worker: { at: [5.74, 0, .86], face: [.05, -1] } },
+}
 export function cued(rows, t) {
   let i = 0
   while (i + 2 < rows.length && t > rows[i + 1][0]) i++

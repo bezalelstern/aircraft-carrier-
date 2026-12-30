@@ -350,7 +350,7 @@ registerExperience(async (api) => {
     new Option('Select a tractor…', ''),
     ...tractors.list.map((t) => new Option('Tractor ' + t.name, t.id)),
   )
-  const people = await createDeckCrew({ model, supported: onDeck, flight, machinery, tractors, links, lifts, deck: getDeck })
+  const people = await createDeckCrew({ model, supported: onDeck, flight, machinery, tractors, links, lifts, deck: getDeck, beam: jet.beam })
   links.people = people
 
   Object.assign(app, { tractors, tow, story, people, onDeck, fixed })

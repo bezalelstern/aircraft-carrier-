@@ -13,6 +13,7 @@ import { box, outline } from './obstacles.js'
 import { createFollowers } from './follow.js'
 import { TUG } from './shapes.js'
 import { AROUND, AWAY, CALM, LAUNCH, TEAMS, WALKS, cued } from './posts.js'
+import { createScenes } from './scenes.js'
 import { parseModel } from '../../Ocean/carrier.js'
 import { crewFiles, seatedTime } from '../../Ocean/seated.js'
 import motion from '../../Crew/Web/Crew-Motion.bin'
@@ -53,7 +54,7 @@ function deckSurface(model) {
   return samples.length ? samples[Math.floor(samples.length/2)] : 20.02
 }
 
-export async function createDeckCrew({ model, supported, flight, machinery, tractors, links, lifts, deck }) {
+export async function createDeckCrew({ model, supported, flight, machinery, tractors, links, lifts, deck, beam }) {
   const files = await crewFiles(parseModel),
     crew = createCrew({ ...files, motion: motion.buffer.slice(motion.byteOffset, motion.byteOffset + motion.byteLength) }, 80),
     group = crew.group
@@ -69,6 +70,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     o.isPerson = o.name !== 'Crew_Shade' && o.name !== 'Crew_Wands'
   })
 
+  const scenes = createScenes({ model, rig: crew.rig, links, tractors, beam, DECK })
   let pairs = []
   let wanted = 60,
     signature = '',
@@ -488,7 +490,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     seatedTime.value = clock
     wandsUp = lit
     group.visible = wanted > 0
-    if (!wanted) return
+    if (!wanted) return void scenes.settle(null)
     const mark = [wanted, cat, deck(), !!plans, (flight.mode() === 'helo' || flight.mode() === 'touch') && flight.settings.helo.type, links.obstacles.parked().map((r) => (r.spot === links.tow?.load()?.spot ? r.spot : `${r.spot}${r.x.toFixed(1)},${r.z.toFixed(1)},${r.dy.toFixed(0)}`)).join()].join('|')
     if (live) {
       if (dirty || live.people() !== tracks) enlist(live.people())
@@ -501,6 +503,10 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       signature = mark
       settle(plans)
     }
+    // A scene of the film: who takes part, and what each of them does at this second.
+    const directed = live ? null : roles
+    scenes.settle(directed)
+    const acts = scenes.play(directed, (rows) => cued(rows, second), people)
     const busy = !live && movers(),
       signal = (clip, s) => (s < 0 && ['tension', 'launch'].includes(clip) ? clip + 'R' : wandsUp && info.clips[clip + 'W'] ? clip + 'W' : clip)
     let axle = null
@@ -517,16 +523,21 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     const release = live || script == null ? null : script - launchTiming().t0
     for (const p of people) {
       const b = p.body
-      let told = !live && !!roles?.[p.key] && !!WALKS[p.key]
+      const act = acts?.get(p.key)
+      let told = !!act || (!live && !!roles?.[p.key] && !!WALKS[p.key])
+      b.hands = null
+      if (b.lent) b.gear = b.own
+      b.lent = !!act
       b.wands = p.jersey === 'yellow' && !!lit
       if (live) {
         if (p.track.legs.length > p.legs || p.track.acts.length > p.acts) crowd.grow(p, p.track)
         crowd.pose(p, live.t, signal)
-      } else if (p.role && script != null) launchPose(p, roles?.[p.key] ? cued(roles[p.key], script) : script, clock)
+      } else if (act) told = act(b)
+      else if (p.role && script != null) launchPose(p, roles?.[p.key] ? cued(roles[p.key], script) : script, clock)
       else if (told) told = crossing(p, cued(roles[p.key], second), clock)
       else if (p.errand) errand(p, clock)
       else rest(p, clock)
-      if (!live && (busy || p.push.walk > 0.01 || p.push.x || p.push.z || p.push.vx || p.push.vz)) dodge(p, dt)
+      if (!live && !act && (busy || p.push.walk > 0.01 || p.push.x || p.push.z || p.push.vx || p.push.vz)) dodge(p, dt)
       // Heads: a glance around, or at the aircraft that everyone is waiting for.
       // free: how much the motion leaves to the head. It follows the blend, so the head never jumps.
       const s = clock * 0.23 + b.phase,
@@ -579,6 +590,13 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
         b.lean += -.20 * grip.lift + .09 * grip.load
         b.pitch += .07 * grip.load
       }
+      if (act) {
+        b.lean += told.lean
+        b.hands = told.hands
+        // He carries what the scene needs.
+        b.own = b.gear
+        b.gear |= told.gear ?? 0
+      }
     }
     if (live) neighbours()
     for(const [a,b,phase] of pairs) exchange(a.body,b.body,clock,phase)
@@ -589,6 +607,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
   // The camera is final now, and the picture not drawn yet.
   function draw(renderer, cam, pixels, { dusk, night, storm }, coverage) {
     if (!wanted) return
+    scenes.light()
     group.updateWorldMatrix(true, false)
     crew.update(was, cam, pixels, undefined, coverage)
     light.copy(assets.solar.value).applyQuaternion(group.getWorldQuaternion(Q).invert())
@@ -620,6 +639,9 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     },
     // For the sounds of people at work.
     places: () => people.map((p) => p.body.at),
+    scenes,
+    rig: crew.rig,
+    bodies: crew.people,
     // For the tests.
     state: () => ({
       side,

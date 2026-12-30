@@ -215,3 +215,40 @@ function plan(rig, { from, to, gait = 'walk', size, before, after, via, path, hu
     },
   }
 }
+
+/**
+ * A few steps to the side or backwards without turning, for somebody whose arms are busy. A boot
+ * goes up before it goes along, and both stand flat in between. from, to: { x, z }, one heading.
+ * before, after: { clip, time } of the standing motions. first: 0 left, 1 right. Same t as above.
+ */
+export function planSteps(rig, { from, to, heading, seconds, size, before, after, first = 1, count = 3 }) {
+  const s = sin(heading), w = cos(heading), long = seconds / count, LIFT = .075
+  const root = (t) => { const u = smooth((t / seconds - .06) / .9); return { x: from.x + (to.x - from.x) * u, z: from.z + (to.z - from.z) * u } }
+  const print = (r, f) => ({ x: r.x + size.wide * (w * f.x + s * f.z), z: r.z + size.wide * (w * f.z - s * f.x), y: f.y, q: f.q })
+  const copy = (list) => list.map((f) => ({ ...f, q: Float32Array.from(f.q) }))
+  const start = copy(rig.feet(before.clip, before.time)), end = copy(rig.feet(after.clip, after.time))
+  const now = start.map((f) => print(from, f)), rows = [[], []]
+  for (let j = 0; j < count; j++) {
+    const i = (first + j) % 2, k = min(1, (j + 1) / (count - 1)), r = { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k }
+    const next = print(r, end[i])
+    rows[i].push({ at: j * long, from: now[i], to: next })
+    now[i] = next
+  }
+  const feet = [rig.foot(), rig.foot()]
+  return {
+    T: seconds, root,
+    /** Both feet at t, in the space of the person at root(t). */
+    stand(t) {
+      const r = root(t)
+      return feet.map((o, i) => {
+        const row = rows[i].findLast((q) => q.at <= t) ?? { ...rows[i][0], at: Infinity }, u = min(1, max(0, (t - row.at) / (long * .96)))
+        const go = smooth((u - .2) / .62), px = row.from.x + (row.to.x - row.from.x) * go - r.x, pz = row.from.z + (row.to.z - row.from.z) * go - r.z
+        o.x = (w * px - s * pz) / size.wide
+        o.z = (s * px + w * pz) / size.wide
+        o.y = row.from.y + (row.to.y - row.from.y) * go + LIFT * smooth(u / .3) * smooth((1 - u) / .3)
+        rig.slerp(o.q, row.from.q, row.to.q, go)
+        return o
+      })
+    },
+  }
+}
