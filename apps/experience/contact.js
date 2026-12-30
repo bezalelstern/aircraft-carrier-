@@ -38,8 +38,11 @@ export function wheelShades(model, type, nodes) {
     mesh.rotation.y = heading
     // Close to the deck it is small and dark, higher up wide and faint.
     const up = Math.max(0, w.gap)
-    mesh.material.opacity = 0.82 * (1 - T.MathUtils.smoothstep(up, 0, 1.2)) / (1 + 2.5 * up)
-    mesh.scale.set(w.l * (1 + up), 1, w.b * (1 + up))
+    // Strength and area follow actual compression. Keep the contact
+    // core narrow and let its penumbra spread as the wheel lifts.
+    const load = T.MathUtils.clamp((w.full - w.radius) / Math.max(.001, w.full - w.stands), 0, 1)
+    mesh.material.opacity = (.72 + .20 * load) * (1 - T.MathUtils.smoothstep(up, 0, 1.2)) / (1 + 2.5 * up)
+    mesh.scale.set(w.l * (.83 + .27*load + up), 1, w.b * (.92 + .13*load + up))
   }
   // An aircraft that stands, on the flight deck or on a lift.
   function stand(heading, level = deckY) {
