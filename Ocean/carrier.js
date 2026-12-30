@@ -17,7 +17,7 @@ export const parseModel=async data=>slim((await new GLTFLoader().register(viaIma
 // These pictures are almost one color. A picture takes width x height x 5.3 bytes on the graphics
 // card however small its file is, so they are used at this part of their size. The error, measured
 // on the pictures made large again, is at most 1.1 of 255 (root mean square). See OPTIMIZATION.md.
-export const SLIM={Paint_Normal:4,Paint_ORM:4,HullPlate_Normal:2,E2D_Airframe_Normal:2,MH60R_Normal:8,MH60S_Normal:8,MH60R_ORM:2,MH60S_ORM:2}
+export const SLIM={Paint_Normal:4,Paint_ORM:4,HullPlate_Normal:2,E2D_Airframe_Normal:2,MH60R_Normal:8,MH60S_Normal:8,MH60R_ORM:2,MH60S_ORM:2,Wear_Island:2,Paint_BaseColor:2,HullPlate_ORM:2,E2D_Dome_Tail_Gear_Normal:2}
 function slim(scene){
  const done=new Set()
  scene.traverse(o=>{for(const m of o.isMesh?[o.material].flat():[])for(const t of Object.values(m)){
