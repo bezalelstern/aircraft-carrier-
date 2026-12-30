@@ -104,3 +104,9 @@ python3 Crew/Source/refine.py /tmp/Crew-original.bin Crew/Web/Crew-Motion.bin
 ```
 
 The [local crew review](Review/crew-24/README.md) covers the visual changes and contact measurements. The clip names, timing, skeleton and packed format stay the same.
+
+### I53 launch stance
+
+The runtime solver in `Web/rig.js` plants the lead boot before lifting the trailing heel in `launch` and `launchR`. The rear knee follows an arc down to the deck. Its final height accounts for the thickness of the C01 trousers as the torso rises to point. The lead boot stays planted until the rear boot returns. The release cue remains at 3.35 seconds in the clip.
+
+Run `node --test tests/crew.test.mjs` from the repository root after changing the stance or mesh. The launch test measures both sides at 60 Hz, including horizontal ankle drift, rear knee movement, trouser clearance and sole and glove contact.

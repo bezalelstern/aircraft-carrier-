@@ -223,14 +223,22 @@ export function createRig(info, buffer, max_ = 64) {
       const radius = sqrt(max(0, g.l1*g.l1 - along*along))
       const horizontal = hypot(dx,dz)
       if (radius * horizontal > 1e-5) {
-        const down = max(-1,(H[h+1] + along*dy - .095)/(radius*horizontal))
+        // The trouser folds under each knee flatten as the officer points.
+        // Match C01's skinned surface in the low and upright parts of the hold.
+        const upright = ease((abs(kneel) - .985) / .015) * ease((H[id.pelvis * 3 + 1] - .315) / .085)
+        const pad = kneel > 0 ? .076 - .016 * upright : .0835 - .009 * upright
+        const down = max(-1, (H[h+1] + along*dy - pad) / (radius*horizontal))
         // Interpolate angles in that plane to avoid the knee snapping
         // through the deck as the officer stands up again.
         const sign = Math.sign(kneel)
         const from = Math.atan2(-sign * (kx*dz - kz*dx), -ky)
         const to = down < .91 ? Math.acos(down) : Math.acos(.91)*max(0, 1-(down-.91)/.355)**2
 
-        const angle = from + ease(abs(kneel) / .72) * (to - from)
+        // Guide the knee around the ankle before loading it. Aiming for
+        // the lowest reachable point too early drags the knee along the deck.
+        const arc = from + abs(kneel) * (1.17 - from)
+        const settle = ease((abs(kneel) - .86) / .14)
+        const angle = arc + settle * (to - arc)
         const radial = cos(angle), lateral = sign * sin(angle)
         kx = (dx*dy*radial - dz*lateral) / horizontal
         ky = -horizontal*radial
@@ -286,29 +294,39 @@ export function createRig(info, buffer, max_ = 64) {
     return side * ease((time - 3.46) / .45) * ease((5.76 - time) / .37)
   }
   const stance = [foot(),foot()]
-  // A shorter step onto the lead foot and a pivot onto the trailing knee.
-  // Blend in while the boot moves, hold each footprint during the signal.
+  // C01 launch. Place the outside boot before the other heel rolls up.
+  // Use fixed marks in the officer's local space, independent of playback
+  // direction. The upper body still follows the authored signal.
+  const marks = {}
   function lunge(clip, t, targets) {
     if (clip !== 'launch' && clip !== 'launchR') return 0
     const side = clip === 'launch' ? 1 : -1
-    const step = ease((t-1.96)/.83)*ease((6.75-t)/1.33)
-    const pivot = ease((t-2.19)/.64)*ease((6.3-t)/.75)
-    const knee = ease((t-2.14)/.65)*ease((6.36-t)/.69)
-    if (!step) return 0
+    const weight = ease((t - 1.65) / .22) * ease((7.24 - t) / .32)
+    if (!weight) return 0
     if (!targets) targets = feet(clip, t, stance)
-    const lead = targets[side > 0 ? 0 : 1], rear = targets[side > 0 ? 1 : 0]
-    // Turn the lead knee out with the step, leaving a lane for the
-    // descending arm between the knees. The ankle stays on its mark.
-    lead.yaw = side * 2.67 * knee
-    const toeOut = side * .49 * step
-    extra[0] = extra[2] = 0
-    extra[1] = sin(toeOut)
-    extra[3] = cos(toeOut)
-    mul(lead.q, 0, extra, 0, lead.q, 0)
-    rear.yaw = 0
-    lead.x -= side * .212 * step
-    rear.x += side * .207 * pivot
-    rear.z -= .145 * pivot
+    const start = marks[clip] ??= feet(clip, 1.76)
+    const step = ease((t - 1.87) / .59) * ease((6.92 - t) / .87)
+    const pivot = ease((t - 2.46) / .45) * ease((6.05 - t) / .62)
+    const knee = ease((t - 2.02) / .98) * ease((6.54 - t) / 1.15)
+    for (let i = 0; i < 2; i++) {
+      const lead = i === (side > 0 ? 0 : 1)
+      const boot = targets[i], home = start[i], u = lead ? step : pivot
+      const lift = (lead ? .085 : .04) * 4 * u * (1 - u)
+      const x = side * (lead ? .655 : -.072), z = lead ? .19 : -.265
+      boot.x += weight * (home.x + (x - home.x) * u - boot.x)
+      boot.z += weight * (home.z + (z - home.z) * u - boot.z)
+      boot.y += weight * (home.y + (lead ? 0 : .112) * u + lift - boot.y)
+      boot.lift = lift
+      boot.yaw = lead ? side * 2.67 * knee : 0
+      // Quaternion half angles. Turn the foot, then lift the heel about its local X axis.
+      const yaw = side * (lead ? .45 : .68), pitch = lead ? 0 : .61
+      extra[0] = cos(yaw) * sin(pitch)
+      extra[1] = sin(yaw) * cos(pitch)
+      extra[2] = -sin(yaw) * sin(pitch)
+      extra[3] = cos(yaw) * cos(pitch)
+      slerp(extra, home.q, extra, u)
+      slerp(boot.q, boot.q, extra, weight)
+    }
     return side * (1 + knee)
   }
   // The same two-bone geometry works for a shoulder, elbow and wrist.
@@ -403,6 +421,7 @@ export function createRig(info, buffer, max_ = 64) {
       // A planned change of stance already contains a smooth foot lift.
       // Keep it independent of thresholds for free-standing boot support.
       let correction = floor < 0 ? -floor : -min(.13, floor) * planted
+      if (shift && !blend) correction = stance[i].lift - floor
       if (planned) correction += planned * (want[i].lift - floor - correction)
       if(abs(correction)>.00012) adjust=true
       t.y+=correction
@@ -419,7 +438,7 @@ export function createRig(info, buffer, max_ = 64) {
     write(n)
     // A rolled boot shares skin weights with the shin. Remove any
     // remaining vertical error after the calf turns or the feet trade support.
-    if (!running && (kneeMix || planned)) {
+    if (!running && (kneeMix || planned || shift)) {
       const left = low(soles[0], offset), right = low(soles[1], offset)
       const residual = min(left, right)
       if (abs(residual) > .0001) {
@@ -436,7 +455,7 @@ export function createRig(info, buffer, max_ = 64) {
       if (!p.steps) {
         feet(p.clip, p.time, fa)
         feet(p.clipB, p.timeB, fb)
-        // Apply launch offsets before blending. Switching to a clip at
+        // Set launch footprints before blending. Switching to a clip at
         // the end of a dissolve must give the same feet as its last sample.
         const from = lunge(p.clip, p.time, fa)
         const to = lunge(p.clipB, p.timeB, fb)
