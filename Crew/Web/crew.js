@@ -72,8 +72,9 @@ vec3 billow(vec3 p, vec3 n, mat4 m, float edge) {
   else { loose = .040 * smoothstep(.17, .33, p.y) * smoothstep(.90, .60, p.y); from = vec3(p.x - sign(p.x) * mix(.191, .105, shin), 0., p.z - .015); }
   if (loose < .0001) return vec3(0.);
   vec3 way = normalize(mat3(m) * from + 1e-5);
-  float lee = smoothstep(-.1, .8, dot(way, to)), t = time * (9. + 3. * min(force, 2.)) + look.y * 40.;
-  // Waves run with the wind along the cloth.
+  float lee = smoothstep(-.1, .8, dot(way, to)), t = time * 12. + look.y * 40.;
+  // Waves run with the wind along the cloth. A stronger wind makes them larger and not faster: a pace
+  // that follows the gusts would race after an hour on deck.
   float wave = .60 + (.22 + .08 * g.z) * sin(t - dot(p, vec3(9., 15., 9.))) + .12 * sin(t * 2.3 - p.y * 31. + p.x * 13.);
   return (way + .35 * to) * loose * lee * (1. - exp(-force)) * wave; }
 // A strap turns about its sewn end. Its tip is turned the most, and a ripple runs down it.
@@ -81,7 +82,7 @@ vec3 strap(vec3 p, mat4 m, out vec3 at) {
   bool left = gear.y < 8.5; float s = left ? 1. : -1.;
   at = vec3(STRAP_AT); at.x *= s; vec3 o = vec3(STRAP_OUT); o.x *= s; vec3 a = vec3(-o.z * s, 0., o.x * s);
   vec4 h = texelFetch(air, ivec2(1, int(look.x)), 0), g = gust(); vec2 turn = left ? h.xy : h.zw;
-  vec3 v = p - at; float u = length(v) / STRAP_LONG, force = min(length(g.xy), 2.4), t = time * (13. + 5. * force) + look.y * 40. + s;
+  vec3 v = p - at; float u = length(v) / STRAP_LONG, force = min(length(g.xy), 2.4), t = time * 18. + look.y * 40. + s;
   turn.x += u * (.05 + .09 * force) * g.z * sin(t - 5. * u);
   turn.y += u * (.09 * force) * g.z * (.6 + .6 * sin(t * .83 - 6. * u + 1.));
   float l = length(turn); vec3 r = v;
