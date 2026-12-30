@@ -90,5 +90,5 @@ export function shipLights({renderer,scene,ship,model,parts,before,after}){
   set('lens_waveoff',state.waveoff&&(state.flash??time%.7<.36)?1.4:0)
   beams.update({amber:on*amber*(.18+.82*dark),blue:on*blue*(.18+.82*dark),rest:on,red:on*c.navigation,aid,datum:+!state.waveoff,low:state.low,waveoff:uniforms.level.value[names.indexOf('lens_waveoff')],hangar:hangarLight(dark,night)})
  }
- return Object.assign(update,{state,redraw:beams.redraw,groups:names,count:list.length,levels:()=>Object.fromEntries(names.map((n,i)=>[n,uniforms.level.value[i]]))})
+ return Object.assign(update,{state,redraw:beams.redraw,adopt:()=>beams.adopt(model),groups:names,count:list.length,levels:()=>Object.fromEntries(names.map((n,i)=>[n,uniforms.level.value[i]]))})
 }

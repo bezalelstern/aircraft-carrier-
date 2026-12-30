@@ -558,7 +558,24 @@ export function cockpit(root) {
   const stock = ['Cockpit', 'CanopyMirrors', 'HUD'].map((name) => root.getObjectByName('F18F_' + name))
 
   let detail, restore
-  return (inside, flight, sky) => {
+  // Behind the loading screen: build the station and draw it once, so that the first look inside does
+  // not stop the picture. adopt() brings the floodlights into the new materials before they are compiled.
+  const rehearse = (adopt, draw) => {
+    if (detail) return
+    detail = panel(root)
+    adopt()
+    detail.station.visible = true
+    detail.suit(true)
+    detail.glazing.show(true)
+    try {
+      draw()
+    } finally {
+      detail.station.visible = false
+      detail.suit(false)
+      detail.glazing.show(false)
+    }
+  }
+  return Object.assign((inside, flight, sky) => {
     if (inside) {
       detail ??= panel(root)
       if (!restore) {
@@ -576,5 +593,5 @@ export function cockpit(root) {
       detail.glazing.show(false)
       restore = null
     }
-  }
+  }, { rehearse })
 }

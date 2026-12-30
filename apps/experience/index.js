@@ -592,6 +592,20 @@ registerExperience(async (api) => {
       await self.loadingScreen?.sounds?.(audio)
     },
     golden: (draw) => app.film.rehearse(draw),
+    // The front seat, which is only built when somebody sits down in it.
+    seat(draw) {
+      const back = []
+      const set = (o, k, v) => (back.push([o, k, o[k]]), (o[k] = v))
+      set(jet.root, 'visible', true)
+      try {
+        front.rehearse(() => {
+          api.lights.adopt()
+          jet.root.traverse((o) => set(o, 'frustumCulled', false))
+        }, draw)
+      } finally {
+        for (const [o, k, v] of back.reverse()) o[k] = v
+      }
+    },
     finish(time, storm, rehearsal) {
       // The lens switch only affects the final pass. Rain in the world stays independent.
       if (app.film.active() && !api.mesh()) app.film.finish(time)

@@ -325,6 +325,7 @@ async function start(){
  if(screen&&!screen.over||params.has('prepare')){
   await flight?.prepare?.()
   update(t,0,0,true)
+  lit.adopt()
   scene.updateMatrixWorld(true)
   const draw=(rain=0)=>{
    shadows.redraw();flight?.before(scene);shadows.before(clock.direction)
@@ -335,9 +336,10 @@ async function start(){
    renderer.setScissorTest(false)
   }
   // The other times of day light other lamps, and the golden hour has a lens of its own
+  const seat=()=>flight?.seat?.(()=>{scene.updateMatrixWorld(true);draw()})
   const hour=value=>()=>{clock.set(value,true);update(t,0,10,true);draw(1)}
   self.prepared=await prepare({renderer,scene,cam,begin(){flight?.before(scene)},draw,report:screen?.prepared,
-   more:[...(golden.enabled?[]:[hour(0),hour(1),hour(2),()=>{clock.set(first,true);flight?.golden?.(()=>{update(t,0,10,true);draw()})}])]})
+   more:[seat,...(golden.enabled?[]:[hour(0),hour(1),hour(2),()=>{clock.set(first,true);flight?.golden?.(()=>{update(t,0,10,true);draw()})}])]})
   if(!golden.enabled){clock.set(first,true);update(t,0,10,true)}
   shadows.redraw()
  }

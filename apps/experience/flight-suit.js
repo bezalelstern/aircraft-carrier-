@@ -153,6 +153,9 @@ export function flightSuit(root) {
   const original = body.material
   const suit = original.clone()
   suit.name = 'Front seat flight suit'
+  // The floodlights are in it already, through the material of the body below. A second time breaks
+  // the shader: the pilot's body disappeared and the picture stood still about a second after entering.
+  suit.userData.adopted = true
   suit.customProgramCacheKey = () => original.customProgramCacheKey() + '-front-suit'
   suit.onBeforeCompile = (shader, renderer) => {
     original.onBeforeCompile(shader, renderer)
