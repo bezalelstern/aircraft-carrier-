@@ -359,6 +359,8 @@ export function createStory(host) {
         s.entered = true
         s.asked.push('enter_catapult')
       }
+      // The launch bar goes down in the last 2 m and drops over the shuttle at the stop.
+      if (s.run.path.length - s.run.table.at(s.t) < 2) settle(dt, { launch_bar: 1 }, 1)
       if (!along()) return
       s.speed = 0
       catState('occupied')

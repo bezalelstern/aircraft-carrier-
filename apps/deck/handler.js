@@ -373,8 +373,10 @@ export function createHandler(map, { aircraft = 8, waves: wanted = [aircraft], p
     const fire = from + 20,
       seconds = run.x.length / 60
     jet.add(open, unfold, (t) => ({ ...stand, fold: 1 - ease(t / unfold), state: 'spreading' }))
-    jet.add(jet.end(), fire - 6 - jet.end(), () => ({ ...stand, state: 'catapult' }))
-    jet.add(fire - 6, 6, () => ({ ...stand, state: 'power' }))
+    // Full power comes 3.6 s after the stop on the shuttle.
+    const power = Math.max(6, lead - 3.6)
+    jet.add(jet.end(), fire - power - jet.end(), () => ({ ...stand, state: 'catapult' }))
+    jet.add(fire - power, power, () => ({ ...stand, state: 'power' }))
     jet.add(fire, seconds - lead, (t) => ({ ...cat.at(from0 + sample(run, 'x', t + lead)), y: sample(run, 'z', t + lead), fold: 0, state: 'launch' }))
     const v = sample(run, 'x', seconds - 0.1) - sample(run, 'x', seconds - 1.1),
       end = jet.last()

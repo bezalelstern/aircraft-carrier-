@@ -2,6 +2,7 @@
 // steps per second like Simulation/Web/sim.js. Independent of three.js.
 // x is metres forward along the start line, y metres to port, z metres above the deck,
 // for the aircraft origin between the main wheels. Angles in radians. (est.) marks estimates.
+import { brakeShuttle } from '../../Simulation/Web/sim.js'
 const G = 9.81,
   RHO = 1.225,
   KT = 0.514444,
@@ -38,17 +39,22 @@ export function hawkeye({ mass = 23500, wind = 25 * KT, deckEnd = 113.5, dt = 0.
     Vend = Math.sqrt((2 * mass * G) / (RHO * S * 1.2)),
     vd = Vend - wind,
     a = (vd * vd) / (2 * stroke),
-    T0 = 9.5,
+    // Full power from 3.6, control check from 6.0, salute at 8.8, launch at 12.8.
+    T0 = 12.8,
     thrust = (V) => Math.min(E2D.static, E2D.power / Math.max(V, 1)),
     sum = { mass, wind, endDeck: vd, endAir: Vend, accel: a / G, stroke, t0: T0 }
   // The origin of time for the propellers: they already run when the clip starts.
-  let x = 0, v = 0, z = 0, w = 0, th = 0, al = 0, rel = null, off = null, peak = 0, minZ = 9, g = 0
+  let x = 0, v = 0, z = 0, w = 0, th = 0, al = 0, rel = null, relX = 0, relV = 0, off = null, peak = 0, minZ = 9, g = 0
   for (let i = 0, t = 0; t < T0 + 28; i++, t += dt) {
     const run = t >= T0,
       thr = ease((t - 3.6) / 2.2)
     let ax = 0, az = 0
     if (run) {
-      if (!rel && x >= stroke) sum.rel = rel = t
+      if (!rel && x >= stroke) {
+        sum.rel = rel = t
+        relX = x
+        relV = v
+      }
       if (!off && x >= deckEnd - 1) {
         sum.off = off = t
         sum.offX = x
@@ -81,19 +87,19 @@ export function hawkeye({ mass = 23500, wind = 25 * KT, deckEnd = 113.5, dt = 0.
       if (off && t < off + 5) minZ = Math.min(minZ, z)
     }
     if (t * FPS >= (rec.o.x?.length || 0)) {
-      const q = t - 6.4,
+      const q = t - 6.0,
         wipe = (k, d = 0.55) => (q > k * d && q < (k + 1) * d ? Math.sin(((q - k * d) / d) * Math.PI) : 0),
         air = off ? t - off : -1
       rec.push({
         x, z, th, vair: v + wind, vdeck: v, g: run ? g : 0, al,
         gear: clamp((air - 2.2) / 8, 0, 1),
-        bar: rel ? 1 - ease((t - rel) / 0.6) : ease((t - 2) / 1),
+        bar: rel ? 1 - ease((t - rel) / 0.6) : 1,
         flaps: 0.66 * (1 - ease((air - 13) / 9)),
         roll: wipe(0) - wipe(1),
         rudder: wipe(2) - wipe(3),
         thr, spool: 1, fold: 0, hook: 0, ab: 0, mc: 0, nc: 0,
         jbd: 0,
-        shut: Math.min(rel ? stroke + 3.2 * (1 - Math.exp(-(t - rel) * 22)) : x, stroke + 3.2),
+        shut: rel ? brakeShuttle(relX, relV, t - rel) : x,
         turns: 0,
       })
     }

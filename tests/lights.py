@@ -88,9 +88,9 @@ with sync_playwright() as p:
     state = lambda: js('flightQA.state()')
     js("flightQA.start('launch')")
     at = {}
-    for t in (3, 8):
+    for t in (3, 8, 10):
         js('t=>flightQA.seek(t)', t); js('flightQA.step(.05)'); at[t] = state()['shows']
-    assert at == {3: False, 8: True}, at
+    assert at == {3: False, 8: False, 10: True}, at
     assert level()['landing_center'] == 0
     for name in ('F/A-18F', 'E-2D'):
         js("n=>[...document.querySelectorAll('#plane button')].find(b=>b.textContent===n).click()", name); js("document.querySelector('#landing').click()")
@@ -123,7 +123,7 @@ with sync_playwright() as p:
         js('t=>flightQA.seek(t)', t); draw(t)
         pg.screenshot(path=str(dist / f'lights-pilot-{t}.jpg')); print('pilot', t, flush=True)
     js("flightQA.start('launch')")
-    js('flightQA.seek(6)'); draw(6)
+    js('flightQA.seek(10)'); draw(10)
     pg.screenshot(path=str(dist / 'lights-launch.jpg'))
     assert not errors, errors
     b.close()

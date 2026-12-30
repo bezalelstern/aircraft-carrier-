@@ -24,7 +24,7 @@ Full plan, 24 December 2026: https://claude.ai/artifact/JmPpm76d23PrNgnGPexHn3
 **In I10**
 
 - 60 people: a launch crew of 12 and teams at the aircraft, weapons, fuel, tractors, landing area, crash equipment and lifts. Some walk to another place and back. They step aside for tractors and towed aircraft.
-- The launch starts 6.5 s earlier. The jet rolls the last 9 m to the catapult behind the signals of the aircraft director: come ahead, stop, tension. The holdback man works at the nose gear, the catapult officer touches the deck, the catapult fires at 9.5 s. The same in the deck story.
+- The launch starts 6.5 s earlier. The jet rolls the last 9 m to the catapult behind the signals of the aircraft director: come ahead, stop, tension. The holdback man works at the nose gear, the catapult officer touches the deck, the catapult fires at 9.5 s (13.4 s since I53). The same in the deck story.
 - Three new cameras (25 in total): Behind the yellow shirt, Yellow shirt, Launch officer. Scene tab: 60, 25 or none.
 - `tests/crew.py` checks free places, all four catapults, the distance to the wing, rewinding, the deck story and stepping aside.
 

@@ -111,7 +111,7 @@ function pose(p){
 const val=(k,s=t)=>{const a=run[k],x=clamp(s*60,0,a.length-1.001),i=Math.floor(x);return mix(a[i],a[i+1],x-i)}
 const jetAt=s=>at(mode,val('x',s),0,val('z',s))
 
-const SAY=mode=>({0:'Blast deflector up, shuttle engaged',1:'Full afterburner, control check',2:'Catapult stroke: 91 m in '+run.sum.time?.toFixed(1)+' s',3:val('gear')>0&&val('gear')<1?'Airborne, landing gear up':'Airborne, climbing',4:'Approach: 3.5° glideslope, hook down',5:`Wire ${run.sum.wire+1} caught, stopping`,6:'Stopped, wire pulls the aircraft back',7:'Hook up, wings folding',8:'No wire caught: full power, go around',9:'Bolter: airborne again'})[run.ev[Math.min(run.ev.length-1,Math.round(t*60))]]
+const SAY=mode=>({0:'Blast deflector up, shuttle engaged',1:'Full power, control check, afterburner',2:'Catapult stroke: 91 m in '+run.sum.time?.toFixed(1)+' s',3:val('gear')>0&&val('gear')<1?'Airborne, landing gear up':'Airborne, climbing',4:'Approach: 3.5° glideslope, hook down',5:`Wire ${run.sum.wire+1} caught, stopping`,6:'Stopped, wire pulls the aircraft back',7:'Hook up, wings folding',8:'No wire caught: full power, go around',9:'Bolter: airborne again'})[run.ev[Math.min(run.ev.length-1,Math.round(t*60))]]
 
 function shot(){                                           // position, target, vertical field of view
  const j=jetAt(t).add(V(0,2,0)),a=TRACK[mode].a,s=val('x'),R=(f,l,u)=>V(j.x+f*Math.cos(a)-l*Math.sin(a),j.y-2+u,j.z-f*Math.sin(a)-l*Math.cos(a)),S=run.sum
