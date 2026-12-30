@@ -58,6 +58,81 @@
       "platform": 5.95
     },
     {
+      "id": "liftSide",
+      "name": "Port lift in profile",
+      "mode": "launch",
+      "space": "deck",
+      "look": "deck",
+      "start": 0,
+      "frames": 144,
+      "eye": [
+        78,
+        21.61,
+        -17.8
+      ],
+      "to": [
+        [
+          0,
+          [
+            61,
+            20.85,
+            -30
+          ]
+        ],
+        [
+          5.4,
+          [
+            61,
+            22,
+            -30
+          ]
+        ]
+      ],
+      "mm": 21,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      },
+      "platform": 5.55,
+      "platformFrom": 0.57
+    },
+    {
+      "id": "twinJBD",
+      "name": "Two blast deflectors",
+      "mode": "launch",
+      "space": "deck",
+      "look": "deck",
+      "start": 0,
+      "frames": 96,
+      "eye": [
+        78,
+        20.45,
+        -10
+      ],
+      "to": [
+        103,
+        21.8,
+        -25
+      ],
+      "mm": 27,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      },
+      "shields": [
+        0.12,
+        0.39
+      ]
+    },
+    {
       "id": "taxiGap",
       "name": "Between the noses",
       "mode": "launch",

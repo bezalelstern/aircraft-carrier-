@@ -1,21 +1,23 @@
 # Deck Cycle • Traffic
 
-The 2:16 cut adds 573 frames after rc29. It keeps the 83-shot edit and its source timing available separately. Choose **Scene → Cinematic → Start at lift** to review the inserts or **Deck Cycle · 2:16** to start at the beginning. Use the flight deck layout, 60 crew, catapult 2 and default flight parameters.
+The 2:26 cut adds 813 frames after rc29. It keeps the 83-shot edit and its source timing available separately. Choose **Scene → Cinematic → Start at lift** to review the inserts or **Deck Cycle · 2:26** to start at the beginning. Use the flight deck layout, 60 crew, catapult 2 and default flight parameters.
 
 | Frame at 24 fps | Camera | Staging |
 |---:|---|---|
 | 1184 | liftPair | Look down over the port aft edge, then move back 6.1 m and tilt up as C1 and C2 rise together. Hold at deck level before cutting. |
-| 1340 | taxiGap | Hold near the D6 row as the taxiing jet crosses behind it. |
-| 1418 | taxiTail | Shift forward to the D7 row to see the cockpit pass through the gap. |
-| 1490 | taxiLow | Drop to 67 cm and follow the final braking movement. |
-| 1544 | holdIn | Follow the holdback worker approaching the nose wheel and kneeling. |
-| 1589 | holdOut | Reverse the view as the worker runs clear. |
-| 1655 | directorRun | Pan with the director leaving the track and bracing. |
-| 1709 | holdBoots | Repeat the clearing run at 27 cm above the deck for a footfall insert. |
+| 1340 | liftSide | Replay the final 4.16 m of the C1/C2 rise in profile from the forward end of the platform. Hold the camera at crew eye height. |
+| 1484 | twinJBD | Frame both waist catapult deflectors from a low angle. Number 3 starts at 0.12 s and number 4 at 0.39 s. Each takes 3.2 s to reach 50 degrees. |
+| 1580 | taxiGap | Hold near the D6 row as the taxiing jet crosses behind it. |
+| 1658 | taxiTail | Shift forward to the D7 row to see the cockpit pass through the gap. |
+| 1730 | taxiLow | Drop to 67 cm and follow the final braking movement. |
+| 1784 | holdIn | Follow the holdback worker approaching the nose wheel and kneeling. |
+| 1829 | holdOut | Reverse the view as the worker runs clear. |
+| 1895 | directorRun | Pan with the director leaving the track and bracing. |
+| 1949 | holdBoots | Repeat the clearing run at 27 cm above the deck for a footfall insert. |
 
 The three taxi angles overlap one F/A-18F taxi to the shuttle. The parked rows provide real foreground geometry. The crew shots follow two moving characters by their existing role keys. The edit reuses the launch choreography and keeps camera shake off.
 
-The lift follows a smooth 5.95 s cinematic rise of 10.52 m. The stage samples the existing machinery from flight time and updates the parked aircraft height on each sample. Seeking away or ending playback restores the previous lift height. A different parking layout can leave the lift empty.
+The lift follows a smooth 5.95 s rise (the side replay stretches the final section over 5.55 s) of 10.52 m. The stage samples the existing machinery from flight time and updates the parked aircraft height on each sample. Seeking away or ending playback restores the previous lift height and deflector angles. A different parking layout can leave the lift empty.
 
 After building the viewer, use a dedicated output folder.
 
@@ -25,4 +27,4 @@ python3 apps/film/render.py /tmp/traffic --deck-traffic --size 1280x536 --sample
 python3 apps/film/cut.py /tmp/traffic /tmp/traffic.mp4
 ```
 
-For isolated review add `--shots liftPair,taxiGap,taxiTail,taxiLow,holdIn,holdOut,directorRun,holdBoots` to the render command. The original `--reference-cut` still produces 2,691 frames. The extended version produces 3,264. Source assets and credits are unchanged.
+For isolated review add `--shots liftPair,liftSide,twinJBD,taxiGap,taxiTail,taxiLow,holdIn,holdOut,directorRun,holdBoots` to the render command. The original `--reference-cut` still produces 2,691 frames. The extended version produces 3,504. Source assets and credits are unchanged.

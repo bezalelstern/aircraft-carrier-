@@ -247,10 +247,10 @@ test('Deck traffic is an additive cut with a reversible, seekable two-aircraft l
   const { deckTraffic, referenceCut } = mod.exports
   const { deckStage } = await import('../apps/film/deckStage.mjs')
   const shots = deckTraffic.shots
-  assert.equal(deckTraffic.length, 136 * 24)
-  assert.equal(new Set(shots.map(s => s.id)).size, 91)
-  assert.deepEqual([...shots.slice(0,29), ...shots.slice(37)].map(s => s.id), referenceCut.shots.map(s => s.id))
-  for (const s of shots.slice(29,37)) {
+  assert.equal(deckTraffic.length, 146 * 24)
+  assert.equal(new Set(shots.map(s => s.id)).size, 93)
+  assert.deepEqual([...shots.slice(0,29), ...shots.slice(39)].map(s => s.id), referenceCut.shots.map(s => s.id))
+  for (const s of shots.slice(29,39)) {
     assert.equal(s.space, 'deck')
     assert.equal(s.shake, 0)
     for (const t of [s.start, s.end]) {
@@ -269,9 +269,31 @@ test('Deck traffic is an additive cut with a reversible, seekable two-aircraft l
     stage(s, s.start + k * s.platform)
     assert.ok(Math.abs(riders + lift.max * (1 - k)) < 1e-6)
   }
-  stage(shots[30], -6)
+  stage(shots[30], 0)
+  assert.ok(lift.value > 4 && lift.value < 4.3)
+  stage(shots[30], shots[30].end)
+  assert.equal(lift.value, 0)
+  stage(shots[32], -6)
   assert.equal(lift.value, 2)
   stage(s, s.start)
   stage(null)
   assert.equal(lift.value, 2)
+})
+
+test('Two deflectors rise in one take, seek backwards and restore independent angles', async () => {
+  const { deckStage } = await import('../apps/film/deckStage.mjs')
+  const parts = { deflector_3: { value: 14, duration: 3.2, max: 50 }, deflector_4: { value: 2, duration: 3.2, max: 50 } }
+  const stage = deckStage({ machinery: { parts, set(id, angle) { parts[id].value = angle } } })
+  const shot = mod.exports.deckTraffic.shots[31]
+  const values = () => Object.values(parts).map(p => p.value)
+  assert.equal(shot.id, 'twinJBD')
+  stage(shot, shot.end - 1/24)
+  assert.deepEqual(values(), [50,50])
+  stage(shot, shot.start + 1.8)
+  const [left, right] = values()
+  assert.ok(left > right && right > 0 && left < 50)
+  stage(shot, shot.start)
+  assert.deepEqual(values(), [0,0])
+  stage(null)
+  assert.deepEqual(values(), [14,2])
 })
