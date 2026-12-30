@@ -170,7 +170,7 @@ test('a jump to a second shows the same picture as playing to it', () => {
 })
 
 test('shots name scenes that exist, and shots 29 and 30 are one action of 72 frames', () => {
-  const known = (k) => SCENES[k] || WALKS[k] || k.startsWith('launch ')
+  const known = (k) => SCENES[k] || WALKS[k] || k === 'watch' || k.startsWith('launch ')
   for (const s of shots) for (const k in s.cue ?? {}) assert.ok(known(k), s.id + ' ' + k)
   assert.deepEqual(film.map((s) => s.id), ['plane', 'stores', 'fuel', 'tugs', 'blue', 'rescue', 'lift', 'kneel'])
   for (const s of film) assert.equal(s.frames, 36)
