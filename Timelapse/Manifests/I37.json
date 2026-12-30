@@ -1,0 +1,24 @@
+{
+  "id": "I37",
+  "parent": "I44",
+  "track": "integration",
+  "date": "2026-12-30T00:10:26.834975+00:00",
+  "summary": "Front cockpit: clear sightline, side consoles, throttle and flight suit",
+  "camera": "Cockpit",
+  "source": "Snapshots/I37.html",
+  "image": "Frames/I37.jpg",
+  "frame_sha256": "c7679fe8578765eba98dd9b39add403d695d731637db4aae9ea41ff8e2921bac",
+  "experience": "I37",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53414520,
+  "sha256": "8848b3bc35883dbaa8b0d70fedac787fe008a5d61296c46b391ef14ac53e721f"
+}
