@@ -3,15 +3,18 @@
 // gear.x retains the optional equipment bit, gear.y selects a finish (1 = atlas).
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { STRAPS, DROP, WIDTH, sewn } from './secondary.js'
 
-export function fitKit(base, id) {
+// straps: the loose webbing of secondary.js. Seated people go without: nothing moves theirs.
+export function fitKit(base, id, straps = false) {
   const pieces = [base]
+  // bone: one joint, or { joints, weights } to follow the cloth at a seam.
   function attach(g, bone, finish, gear = 0) {
     const n = g.attributes.position.count
     const joints = new Float32Array(n * 4), weights = new Float32Array(n * 4), tag = new Float32Array(n * 2)
     for (let i = 0; i < n; i++) {
-      joints[i * 4] = bone
-      weights[i * 4] = 1
+      joints.set(bone.joints ?? [bone, 0, 0, 0], i * 4)
+      weights.set(bone.weights ?? [1, 0, 0, 0], i * 4)
       tag[i * 2] = gear
       tag[i * 2 + 1] = finish
     }
@@ -60,5 +63,19 @@ export function fitKit(base, id) {
   for(let i=0;i<6;i++)
     attach(new T.BoxGeometry(.037,.003,.005).translate(.137,1.242+i*.006,.193),id.spine_03,3,3)
   attach(new T.CylinderGeometry(.009,.009,.017,10).translate(.135,1.299,.168),id.spine_03,3,3)
+  // Tails of the side adjusters. Finish 8 is on the left hip, 9 on the right. The shader turns them
+  // about the sewn end. Flat ribbons, seen from both sides.
+  if (straps) STRAPS.forEach((s, k) => {
+    const g = new T.PlaneGeometry(1, 1, 1, DROP.length - 1), p = g.attributes.position, n = g.attributes.normal, sew = sewn(base.attributes, s.at), turned = k ? 1 : -1
+    for (let i = 0; i < p.count; i++) {
+      const [down, away] = DROP[i >> 1], u = (i % 2 ? .5 : -.5) * turned * WIDTH
+      p.setXYZ(i, ...[0, 1, 2].map(j => s.at[j] + away * s.out[j] + u * s.along[j] - (j === 1 ? down : 0)))
+      n.setXYZ(i, ...s.out)
+    }
+    attach(g, sew, 8 + k)
+    // The seam that holds the tail, folded over the edge.
+    const seam = new T.BoxGeometry(WIDTH + .006, .022, .007).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...s.out)))
+    attach(seam.translate(...s.at), sew, 8 + k)
+  })
   return mergeGeometries(pieces)
 }

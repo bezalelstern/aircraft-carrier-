@@ -1,5 +1,5 @@
 """Render any film reel as pictures. Build the viewer first: node Ocean/experience.mjs
-python3 apps/film/render.py OUT [--angles | --first-light | --recovery | --full-film] [--shots a,b] [--size 1280x536] [--samples N] [--still SHOT:FRAME] [--every K]
+python3 apps/film/render.py OUT [--angles | --first-light | --recovery | --full-film] [--shots a,b] [--size 1280x536] [--samples N] [--still SHOT:FRAME] [--every K] [--secondary off]
 A finished picture is kept and skipped next time, unless its shot, size, number of samples or the viewer changed."""
 import argparse,base64,hashlib,json,os,subprocess,sys,time
 from pathlib import Path
@@ -7,6 +7,7 @@ import numpy as np,cv2
 from playwright.sync_api import sync_playwright
 HERE=Path(__file__).resolve().parent;REPO=HERE.parents[1];sys.path.insert(0,str(HERE));from grade import grade
 args=argparse.ArgumentParser();args.add_argument('out');args.add_argument('--shots');args.add_argument('--samples',type=int);args.add_argument('--size',default='1280x536');args.add_argument('--still',action='append');args.add_argument('--every',type=int,default=1)
+args.add_argument('--secondary', default='on', help='Secondary motion of the crew: on, off, or the layers to keep, such as wind,straps')
 args.add_argument('--golden-hour', action='store_true', help='Use the Cinematic Golden Hour lighting and grade')
 args.add_argument('--elevation', type=float, default=3.5)
 args.add_argument('--ev', type=float, default=0.)
@@ -43,6 +44,7 @@ if a.shots:
     if missing:args.error('unknown shot for selected reel: '+', '.join(sorted(missing)))
 M.update(reel=reel,title=LIST['title'],fps=LIST['fps'],size=[W,H],versions=json.loads((REPO/'config/versions.json').read_text()),commit=git('rev-parse','HEAD'),changed=bool(git('status','--porcelain','apps','Ocean','Crew')),viewer=build,shots=LIST['shots'])
 lighting=dict(preset='golden',degrees=a.elevation,ev=a.ev) if a.golden_hour else dict(preset='sunset')
+if a.secondary != 'on': lighting['secondary']=a.secondary
 if extended: lighting.update(preset='film',roughness=0,knots=22,lightning=True)
 if M['frames'] and M.get('lighting',dict(preset='sunset')) != lighting:
     args.error('Choose a different output directory for each lighting setup')
@@ -64,7 +66,7 @@ with sync_playwright() as play:
         b=play.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/google-chrome'),args=['--no-sandbox','--disable-dev-shm-usage',*(os.getenv('FILM_GPU') and ['--headless=new','--enable-gpu','--ignore-gpu-blocklist'] or ['--enable-unsafe-swiftshader','--use-angle=swiftshader'])])
         p=b.new_page(viewport={'width':min(W,1280),'height':min(H,720)});p.set_default_timeout(900000)
         p.on('pageerror',lambda e:print('ERROR',str(e)[:400]));p.on('console',lambda m:print('ERROR',m.text[:600]) if m.type=='error' and 'ERR_' not in m.text else None)
-        p.add_init_script(SEED);p.goto(page.as_uri()+'?qa&live=0&deck=flight&time=sunset');p.wait_for_function('!!window.flightQA')
+        p.add_init_script(SEED);p.goto(page.as_uri()+'?qa&live=0&deck=flight&time=sunset&secondary='+a.secondary);p.wait_for_function('!!window.flightQA')
         M['graphics']=p.evaluate("(()=>{window.film=flightQA.film();const g=flightQA.app.api.renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''})()")
         if extended:
             p.evaluate('''() => {

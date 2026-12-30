@@ -122,7 +122,7 @@ export function filmPanel(app) {
     const time = ['day', 'sunset', 'night'].findIndex((id) => $(id).getAttribute('aria-pressed') === 'true')
     before = { golden: golden.enabled, live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.count() }
     if (app.live.on || app.story.on || flight.mode()) app.stop()
-    if (reel === wireStudy || reel === recovery || reel === fullFilm) {
+    if (reel === wireStudy || reel === recovery || reel === fullFilm || reel.calm) {
       before.water = [$('mix').value, $('speed').value, $('light').getAttribute('aria-pressed')]
       if (golden.enabled) setGolden(false)
       sea(0, 22, 'true')
@@ -172,7 +172,9 @@ export function filmPanel(app) {
     if (!active()) lens.drop()
     paint()
   }
-  Object.assign(film, { play, end, go, setLook: look, lens, shots })
+  // One shot of the full film over and over, with its own sea and light.
+  const loop = (id) => { const s = fullFilm.shots.find((q) => q.id === id); return { title: s.name, shots: [{ ...s, from: 0 }], length: s.frames, calm: true } }
+  Object.assign(film, { play, end, go, loop, setLook: look, lens, shots })
 
   // ---- controls
   $('filmLook').onclick = () => {

@@ -16,6 +16,8 @@ Build the viewer with `node Crew/build.mjs` (after `npm ci` in `Ocean`). It writ
 | `Web/Crew-C01-web.glb` | Three detail levels: 18,694, 4,599 and 640 triangles. 53 bones. The second texture channel numbers the equipment |
 | `Web/Crew-C01-*.webp` | Colour, relief, surface and tint maps |
 | `Web/Crew-Motion.bin`, `.json` | Turn of every bone against its parent at 30 frames per second, 1.5 MB |
+| `Web/secondary.js` | Wind, jet exhaust and loose straps, as plain functions of time and place |
+| `Web/Crew-Straps.bin` | How the straps trail and clear the clothes in every frame of the motions, 98 KB, from `Source/straps.mjs` |
 | `Viewer/` | The test page |
 | `Source/` | The whole build, in the order below |
 
@@ -126,3 +128,16 @@ Run `node --test tests/crewcontact.test.mjs` after changing any of these.
 - **Short steps:** `planSteps` in `Web/gait.js` moves a standing person a step or two to the side while the body faces something else. A boot lifts before it moves and does not slide.
 
 Run `node --test tests/crewteam.test.mjs` after changing any of these.
+
+### I63 secondary motion
+
+The clothes of the near and middle level answer a wind that everybody shares, the exhaust of the jet, and their own movement. Nothing is simulated from frame to frame, so a jump gives the same picture as playing.
+
+- **Wind:** `breeze` in `Web/secondary.js` gives the wind at a place and a second: one direction for the deck, gusts that run aft and reach people in turn, and small differences between people. Set it as `p.air = { x, z, shake }`, in the axes of the group. In the shader (`billow` in `Web/crew.js`) cloth away from the wind fills outwards, never into the body. The loose edge of the vest and the trousers move about 3 cm in the wind over the deck and 5 cm in the exhaust, the sleeves about 1 cm. What lies under the vest, the helmet, goggles, ear cups, gloves and boots do not move. The flutter of before stays as it was.
+- **Jet:** `wash` works from the place, direction and power of the jet. Behind a raised deflector 12% of the direct stream is left, and beside it some comes off the edge. The body only leans against it (up to 4 degrees) while somebody stands. Who braces keeps the lean of `reaction.js`, so nobody dips twice.
+- **Straps:** two webbing tails on the edge of the vest, 21 cm, 44 triangles together, near level only and in the same draw call. The seam has the skin weights of the cloth under it. `Source/straps.mjs` bakes a damped pendulum along every clip, and the smallest angle that keeps the strap out of the clothes for five ways to point.
+- **Getting up:** the crew that braces gets up between 1.3 and 3.1 s after the release, from the deflector forward, instead of all within 0.1 s. The chest comes a little past upright and settles.
+
+`createDeckCrew().secondary('off')`, `'on'` or a list such as `'wind,straps'` switches the layers `wind`, `jet`, `straps` and `recovery`. The viewer takes the same as `?secondary=off`, `apps/film/render.py` as `--secondary off`. Off draws the pictures of before I63.
+
+After a change of the motion or the mesh run `node Crew/Source/straps.mjs` (5 seconds). Run `node --test tests/crewwind.test.mjs` after changing any of these.

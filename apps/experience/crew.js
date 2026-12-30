@@ -8,6 +8,7 @@ import { assets } from '../../Ocean/assets.js'
 import { createCrew } from '../../Crew/Web/crew.js'
 import { partners, exchange, wheelGrip } from '../../Crew/Web/team.js'
 import { react } from '../../Crew/Web/reaction.js'
+import { breeze, wash } from '../../Crew/Web/secondary.js'
 import { planWalk } from '../../Crew/Web/gait.js'
 import { box, outline } from './obstacles.js'
 import { createFollowers } from './follow.js'
@@ -18,11 +19,13 @@ import { parseModel } from '../../Ocean/carrier.js'
 import { crewFiles, seatedTime } from '../../Ocean/seated.js'
 import motion from '../../Crew/Web/Crew-Motion.bin'
 import info from '../../Crew/Web/Crew-Motion.json'
+import straps from '../../Crew/Web/Crew-Straps.bin'
 const { clamp, lerp, smoothstep } = THREE.MathUtils,
   D = Math.PI / 180,
   R = 0.45, // room that a person takes
   WALK = info.clips.walk.speed,
   BLEND = (clip) => (CALM.includes(clip) ? 1 : 0.55) // seconds from one motion to the next
+const whole = (a) => a.buffer.slice(a.byteOffset, a.byteOffset + a.byteLength)
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 // A repeatable random number from a text.
 const chance = (key) => {
@@ -56,7 +59,7 @@ function deckSurface(model) {
 
 export async function createDeckCrew({ model, supported, flight, machinery, tractors, links, lifts, deck, beam }) {
   const files = await crewFiles(parseModel),
-    crew = createCrew({ ...files, motion: motion.buffer.slice(motion.byteOffset, motion.byteOffset + motion.byteLength) }, 80),
+    crew = createCrew({ ...files, motion: whole(motion), straps: whole(straps) }, 80),
     group = crew.group
   const DECK = deckSurface(model)
   group.position.y = DECK
@@ -70,6 +73,8 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     o.isPerson = o.name !== 'Crew_Shade' && o.name !== 'Crew_Wands'
   })
 
+  // The layers of secondary motion. Each can be left out, to compare and to measure it.
+  const layers = { wind: true, jet: true, straps: true, recovery: true }
   const scenes = createScenes({ model, rig: crew.rig, links, tractors, beam, DECK })
   let pairs = []
   let wanted = 60,
@@ -295,9 +300,9 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     const c = flight.catapults[cat],
       r = p.role,
       sum = launchTiming(),
-      key = `${cat} ${side} ${sum.t0} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`
+      key = `${cat} ${side} ${sum.t0} ${p.x.toFixed(2)} ${p.z.toFixed(2)} ${layers.recovery}`
     if (p.plot?.key === key) return p.plot
-    const rows = r.script(sum).filter((x, i, a) => i === 0 || x[0] > a[i - 1][0]),
+    const rows = r.script(layers.recovery ? sum : { ...sum, together: true }).filter((x, i, a) => i === 0 || x[0] > a[i - 1][0]),
       facing = (q) => (r.face === 0 ? faceTo({ x: 0, z: 0 }, dir(c, 0, -side)) : faceTo(q, place(c, r.id === 'holdback' ? 6.1 : 4.5, 0)))
     let at = { x: p.x, z: p.z }
     const list = rows.map((row, i) => {
@@ -328,8 +333,9 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     return far(n) <= far(f) ? [n, f, pair[0].full] : [f, n, pair[0].full]
   }
   const clear = (b) => {
+    b.risen = null
     b.clipB = b.over = b.steps = null
-    b.mix = b.overMix = 0
+    b.mix = b.overMix = b.spin = 0
   }
   // Yellow shirts signal with lit wands in the dark, or when the panel says so.
   let wandsUp = false
@@ -354,6 +360,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     b.heading = q.heading
     b.clip = mirror(rows[i][1])
     b.time = clipTime(p, rows[i], s - rows[i][0], clock)
+    if (layers.recovery && i && rows[i - 1][1] === 'brace') b.risen = s - rows[i][0]
     if (i && k < 1 && !list[i - 1].plan) {
       b.clipB = b.clip
       b.timeB = b.time
@@ -477,6 +484,30 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     }
   }
 
+  // The jet that is flown, as the people on deck feel it, and the deflectors that stand up.
+  const stream = { nozzle: new THREE.Vector3(), aft: new THREE.Vector3(), power: 0, shields: [] }, chest = new THREE.Vector3(), blow = { x: 0, z: 0, shake: 0 }
+  function exhaust(root) {
+    const subject = root && flight.subject()
+    stream.power = layers.jet && subject?.thrust ? subject.thrust() : 0
+    if (!stream.power) return
+    stream.nozzle.set(-7.5, 1.9, 0).applyQuaternion(root.quaternion).add(root.position)
+    stream.aft.set(-1, 0, 0).applyQuaternion(root.quaternion)
+    stream.shields = [1, 2, 3, 4].flatMap((n) => {
+      const up = clamp((machinery.parts['deflector_' + n]?.value ?? 0) / 50, 0, 1), b = links.obstacles.plates?.[n - 1]
+      return up > .04 && b ? [{ x: b.x, z: b.z, c: b.c, s: b.s, a: b.a, b: b.b, up }] : []
+    })
+  }
+  // The wind at one person: the one that all share, and what the jet adds to it.
+  function feel(b, clock, storm) {
+    const o = (b.air ??= { x: 0, z: 0, shake: 0 })
+    if (layers.wind) breeze(clock, b.at.x, b.at.z, b.phase, storm, o)
+    else o.x = o.z = 0
+    wash(stream.nozzle, stream.aft, stream.power, stream.shields, chest.set(b.at.x, DECK + 1.2, b.at.z), blow)
+    o.x += blow.x
+    o.z += blow.z
+    o.shake = layers.wind || layers.jet ? 1 + blow.shake : 0
+  }
+
   // ---------------------------------------------------------------- every frame
   const eye = new THREE.Vector3(),
     cockpit = new THREE.Vector3(), gearPoint = new THREE.Vector3(), wheel = new THREE.Vector3(),
@@ -520,6 +551,7 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       else gearPoint.set(6.1,.26,0)
       gearPoint.applyQuaternion(watch.quaternion).add(jetAt)
     }
+    exhaust(watch)
     const release = live || script == null ? null : script - launchTiming().t0
     for (const p of people) {
       const b = p.body
@@ -584,7 +616,13 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
       b.yaw = yaw
       b.pitch = pitch
       const brace = mixed(c => c === 'brace' ? 1 : 0)
+      feel(b, clock, storm)
       react(b, clock, !p.role ? null : live ? (brace ? fires(p, live) : null) : release, told ? 0 : calm, brace, watching)
+      // Somebody who stands leans into the exhaust. Who braces is already low, and does not dip twice.
+      if (!told && (blow.x || blow.z)) {
+        const face = blow.x * Math.sin(b.heading) + blow.z * Math.cos(b.heading), stands = mixed(c => CALM.includes(c) || c === 'thumb' ? 1 : 0)
+        b.lean += clamp(-.035 * face, -.05, .07) * stands * (1 - brace)
+      }
       // The chest sinks a little as the wheel takes his weight, and the helmet dips to the glove.
       if (grip) {
         b.lean += -.20 * grip.lift + .09 * grip.load
@@ -640,6 +678,16 @@ export async function createDeckCrew({ model, supported, flight, machinery, trac
     // For the sounds of people at work.
     places: () => people.map((p) => p.body.at),
     scenes,
+    // Which layers of secondary motion are on. Pass a list of names, 'on' or 'off' to change it.
+    secondary(want) {
+      if (want != null) {
+        const list = want === 'on' ? Object.keys(layers) : want === 'off' ? [] : String(want).split(',')
+        for (const k in layers) layers[k] = list.includes(k)
+        crew.straps.value = +layers.straps
+      }
+      return Object.keys(layers).filter((k) => layers[k])
+    },
+    air: () => ({ stream, people: people.map((p, i) => ({ key: p.key, feels: p.body.air, straps: [...crew.air.subarray(i * 8 + 4, i * 8 + 8)] })) }),
     rig: crew.rig,
     bodies: crew.people,
     // For the tests.

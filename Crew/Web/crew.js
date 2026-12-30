@@ -4,6 +4,7 @@
 import * as T from 'three'
 import { fitKit } from './kit.js'
 import { createRig } from './rig.js'
+import { createStraps, hem, sewn, STRAPS, LENGTH } from './secondary.js'
 
 export const JERSEY = { yellow: 0xe0a800, green: 0x1e7a3c, blue: 0x1c3f9e, red: 0xb3161b, purple: 0x5a2a86, brown: 0x5d3a20, white: 0xd9d9d2, black: 0x1a1a1c }
 const SKIN = [0xc49c88, 0x9f7a66, 0xd2ab98, 0x74523f, 0x50372c, 0xb08a76]
@@ -31,7 +32,7 @@ const HEAD = /* glsl */ `
 attribute vec4 look; attribute vec4 wear; attribute vec4 kind;
 attribute vec4 joint; attribute vec4 share; attribute vec2 gear;
 bool hidden() { return gear.x > .5 && mod(floor(look.w / exp2(floor(gear.x + .5) - 1.) + .01), 2.) < .5; }
-uniform highp sampler2D motion; uniform float time, wind;
+uniform highp sampler2D motion, air; uniform float time, wind, straps;
 varying vec4 vWear, vKind; varying vec3 vRest; varying float vDirt, vFinish;
 // Build: broader or narrower shoulders, more or less around the waist
 vec3 build(vec3 p) { float a = abs(p.x), s = sign(p.x), t = (1. - smoothstep(.32,.435,a)) * (1. - smoothstep(1.42,1.5,p.y)) * max(smoothstep(1., 1.3, p.y), smoothstep(.2, .26, a));
@@ -57,9 +58,46 @@ vec3 flutter(vec3 p, vec3 n) { float leg = smoothstep(.17, .32, p.y) * smoothste
   // Keep the rigid accessories and boots out of the wind displacement.
   if (gear.y > 1.5 || gear.x > 1.5) return vec3(0.);
   return n * k * .004 * (sin(t + p.y * 23. + p.x * 31.) + .6 * sin(t * 1.7 + p.y * 41. - p.z * 37.)); }
-`
+// The wind that this person feels, in their own axes: x to their left, y ahead, z how much it shakes.
+vec4 gust() { return texelFetch(air, ivec2(0, int(look.x)), 0); }
+// Cloth away from the wind fills and moves out from the body, never into it. The loose edge of the
+// vest moves most, the trousers less, the sleeves least, and what lies under the vest not at all.
+vec3 billow(vec3 p, vec3 n, mat4 m, float edge) {
+  vec4 g = gust(); float force = length(g.xy); if (force < .001) return vec3(0.);
+  vec3 to = vec3(g.x, 0., g.y) / force, from; float loose;
+  float shin = clamp((p.y - .07) / .835, 0., 1.), side = abs(p.x);
+  if (edge > 0.) { loose = .042 * edge; from = vec3(p.x, 0., p.z - .02); }
+  else if (gear.y > 1.05 || side > .27 || p.y > 1.02) {
+    loose = .012 * smoothstep(.22, .3, side) * smoothstep(.47, .40, side) * step(1., p.y) * step(gear.y, 1.05); from = n; }
+  else { loose = .040 * smoothstep(.17, .33, p.y) * smoothstep(.90, .60, p.y); from = vec3(p.x - sign(p.x) * mix(.191, .105, shin), 0., p.z - .015); }
+  if (loose < .0001) return vec3(0.);
+  vec3 way = normalize(mat3(m) * from + 1e-5);
+  float lee = smoothstep(-.1, .8, dot(way, to)), t = time * 12. + look.y * 40.;
+  // Waves run with the wind along the cloth. A stronger wind makes them larger and not faster: a pace
+  // that follows the gusts would race after an hour on deck.
+  float wave = .60 + (.22 + .08 * g.z) * sin(t - dot(p, vec3(9., 15., 9.))) + .12 * sin(t * 2.3 - p.y * 31. + p.x * 13.);
+  return (way + .35 * to) * loose * lee * (1. - exp(-force)) * wave; }
+// A strap turns about its sewn end. Its tip is turned the most, and a ripple runs down it.
+vec3 strap(vec3 p, mat4 m, out vec3 at) {
+  bool left = gear.y < 8.5; float s = left ? 1. : -1.;
+  at = vec3(STRAP_AT); at.x *= s; vec3 o = vec3(STRAP_OUT); o.x *= s; vec3 a = vec3(-o.z * s, 0., o.x * s);
+  vec4 h = texelFetch(air, ivec2(1, int(look.x)), 0), g = gust(); vec2 turn = left ? h.xy : h.zw;
+  vec3 v = p - at; float u = length(v) / STRAP_LONG, force = min(length(g.xy), 2.4), t = time * 18. + look.y * 40. + s;
+  turn.x += u * (.05 + .09 * force) * g.z * sin(t - 5. * u);
+  turn.y += u * (.09 * force) * g.z * (.6 + .6 * sin(t * .83 - 6. * u + 1.));
+  float l = length(turn); vec3 r = v;
+  if (l > .0001) { vec3 x = (-turn.x * s * o + turn.y * s * a) / l; float w = l * (.3 + .7 * u), c = cos(w); r = v * c + cross(x, v) * sin(w) + x * dot(x, v) * (1. - c); }
+  return r + at; }
+// Where a point of the clothes is, in the space of the person.
+vec3 dress(vec3 p, vec3 n, mat4 m) {
+  if (gear.y > 7.5) { if (straps < .5) return vec3(0., -.5, 0.); vec3 at; vec3 q = strap(p, m, at);
+    return (m * vec4(q + build(at) - at, 1.)).xyz + billow(at, n, m, STRAP_HEM); }
+  float edge = gear.y < 1.5 ? max(0., gear.y - 1.) / .4 : 0.;
+  vec3 q = (m * vec4(build(p) + flutter(p, n), 1.)).xyz;
+  return gear.y > 1.5 || gear.x > 1.5 ? q : q + billow(p, mat3(m) * n, m, edge); }
+`.replace('STRAP_AT', STRAPS[0].at.map(x => x.toFixed(5)).join()).replace('STRAP_OUT', STRAPS[0].out.map(x => x.toFixed(5)).join()).replace('STRAP_LONG', LENGTH.toFixed(4)).replace('STRAP_HEM', hem(STRAPS[0].at[1]).toFixed(4))
 const NORMAL = /* glsl */ `mat4 poseM = pose(); vec3 objectNormal = mat3(poseM) * normal; vWear = wear; vKind = kind; vRest = position; vDirt = look.z; vFinish = gear.y;`
-const POSITION = /* glsl */ `vec3 transformed = (poseM * vec4(build(position) + flutter(position, normal), 1.)).xyz; if (hidden()) transformed = vec3(0., -.5, 0.);`
+const POSITION = /* glsl */ `vec3 transformed = dress(position, normal, poseM); if (hidden()) transformed = vec3(0., -.5, 0.);`
 
 const surfaces = new WeakMap()
 function loadSurface(files) {
@@ -123,7 +161,11 @@ export function crewPaint(files, uniforms) {
         roughnessFactor = vFinish < 2.5 ? .85 : .42;
         surf.r = .91;
       }
-      if (vFinish > 5.5) {
+      if (vFinish > 7.5) {
+        // Black webbing with a woven edge.
+        diffuseColor.rgb = vec3(.030,.031,.033) * (.86 + .22*sin(rest.y*2100.));
+        roughnessFactor = .78;
+      } else if (vFinish > 5.5) {
         vec3 leather = has(2.) ? vec3(.024,.022,.020) : vec3(.235,.162,.095);
         diffuseColor.rgb = vFinish > 6.5 ? leather*.44 : leather;
         roughnessFactor = .73;
@@ -144,7 +186,7 @@ export function crewPaint(files, uniforms) {
       float leather=max(glove,boot);
       diffuseColor.rgb *= 1.+leather*(grain.b*.49+.14);
       roughnessFactor = mix(roughnessFactor,.67+grain.r*.15,leather);
-      if(vFinish > 5.5){
+      if(vFinish > 5.5 && vFinish < 7.5){
         float stitch=abs(fract(rest.z*188.)-.5);
         diffuseColor.rgb*=1.+.32*grain.b+.18*(1.-smoothstep(.04,.22,stitch));
       }
@@ -221,19 +263,36 @@ export function crewPaint(files, uniforms) {
   return paint
 }
 
-export function crewGeometry(model, k, id) {
+// How loose the edge of the vest is, for the wind in the shader, as a fraction above the finish 1.
+// The vest is one piece of its own in the two finer levels.
+function loosen({ attributes: { position: p, gear }, index }) {
+  const up = Int32Array.from({ length: p.count }, (_, i) => i), first = new Map(), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+  for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(x => Math.round(x * 2e4)).join(); if (first.has(k)) up[i] = first.get(k); else first.set(k, i) }
+  for (let i = 0; i < index.count; i += 3) for (const j of [1, 2]) up[root(index.getX(i + j))] = root(index.getX(i))
+  const parts = new Map()
+  for (let i = 0; i < p.count; i++) { const r = root(i), q = parts.get(r) ?? parts.set(r, { list: [], low: 9, high: 0, wide: 0 }).get(r), y = p.getY(i); q.list.push(i); q.low = Math.min(q.low, y); q.high = Math.max(q.high, y); q.wide = Math.max(q.wide, Math.abs(p.getX(i))) }
+  const vest = [...parts.values()].filter(q => gear.getX(q.list[0]) < .5 && q.low > .88 && q.low < .94 && q.high > 1.44 && q.wide > .18 && q.wide < .22)
+  if (vest.length !== 1) return
+  for (const i of vest[0].list) gear.setY(i, 1 + .4 * hem(p.getY(i)))
+}
+
+export function crewGeometry(model, k, id, straps = false) {
   let mesh; model.traverse(o => { if (o.isMesh && o.name.startsWith('Crew_' + k)) mesh = o })
   let g = mesh.geometry.clone()
-  g.setAttribute('joint', new T.Float32BufferAttribute(Float32Array.from(g.attributes.skinIndex.array), 4)); g.setAttribute('share', g.attributes.skinWeight); g.setAttribute('gear', g.attributes.uv1); for (const k of ['skinIndex', 'skinWeight', 'uv1']) g.deleteAttribute(k)
-  if (k === 'Near') g = fitKit(g, id)
+  g.setAttribute('joint', new T.Float32BufferAttribute(Float32Array.from(g.attributes.skinIndex.array), 4)); g.setAttribute('share', g.attributes.skinWeight); g.setAttribute('gear', g.attributes.uv1.clone()); for (const k of ['skinIndex', 'skinWeight', 'uv1']) g.deleteAttribute(k)
+  if (k !== 'Far') loosen(g)
+  if (k === 'Near') g = fitKit(g, id, straps)
   return g
 }
 
-/** files: { model: glTF object, motion: ArrayBuffer, info: motion JSON, color, normal, surface, tint: images } */
+/** files: { model: glTF object, motion: ArrayBuffer, info: motion JSON, color, normal, surface, tint: images }
+ *  straps: ArrayBuffer of Crew-Straps.bin, or nothing for people without them. */
 export function createCrew(files, max = 64) {
   const { info } = files, rig = createRig(info, files.motion, max), uniforms = { time: { value: 0 }, wind: { value: .5 }, glow: { value: 0 } }
   const motion = new T.DataTexture(rig.out, rig.bones * 3, max, T.RGBAFormat, T.FloatType); motion.needsUpdate = true
-  const shared = { motion: { value: motion }, ...uniforms }
+  // Two texels for a person: the wind they feel, and how far their straps are turned.
+  const air = new Float32Array(max * 8), breath = new T.DataTexture(air, 2, max, T.RGBAFormat, T.FloatType); breath.needsUpdate = true
+  const shared = { motion: { value: motion }, air: { value: breath }, straps: { value: files.straps ? 1 : 0 }, ...uniforms }
   const paint = crewPaint(files, shared)
   const material = paint(true), plain = paint(false)       // the far level has one colour per triangle and no relief
   const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide })
@@ -243,12 +302,13 @@ export function createCrew(files, max = 64) {
   }
   const group = new T.Group(); group.name = 'Crew'
   const levels = ['Near', 'Mid', 'Far'].map(k => {
-    const g = crewGeometry(files.model, k, rig.id)
+    const g = crewGeometry(files.model, k, rig.id, true)
     const a = n => { const b = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b }
     const m = new T.InstancedMesh(g, k === 'Far' ? plain : material, max); m.name = 'Crew_' + k; m.frustumCulled = false; m.count = 0; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depth; m.instanceMatrix.setUsage(T.DynamicDrawUsage)
     Object.assign(m.userData, { look: a('look'), wear: a('wear'), kind: a('kind'), tris: g.index.count / 3 }); group.add(m); return m
   })
   rig.bindSoles(levels[0].geometry)
+  const hang = files.straps && createStraps(info, files.straps, STRAPS.map(s => sewn(levels[0].geometry.attributes, s.at)))
   const wand = (() => {
     const parts = ['l', 'r'].map(k => { const [at, up] = info.grip[k], g = new T.CapsuleGeometry(.021, .30, 4, 10).translate(0, .19, 0), h = new T.CylinderGeometry(.017, .017, .13, 10).translate(0, -.01, 0), out = []
       const collar = new T.CylinderGeometry(.023,.022,.018,16).translate(0,.052,0)
@@ -304,13 +364,18 @@ export function createCrew(files, max = 64) {
       const size = 1.8 * k / Math.max(.4, eye.distanceTo(p.at)), n = force ?? (size > 260 || coverage?.includes(group, p.at, 2, 1) ? 0 : size > 95 ? 1 : 2), l = levels[n], i = l.count++, u = l.userData; p.level = n; p.slot = i
       l.setMatrixAt(i, M.compose(p.at, Q.setFromAxisAngle(UP, p.heading), S.set(p.wide, p.tall, p.wide)))
       rig.solve(row, p)
+      // Nothing of this can be seen on the far level.
+      const o = row * 8, w = n < 2 && p.air
+      air[o] = air[o + 1] = air[o + 2] = 0
+      if (w) { const c = Math.cos(p.heading), s = Math.sin(p.heading); air[o] = w.x * c - w.z * s; air[o + 1] = w.x * s + w.z * c; air[o + 2] = w.shake }
+      if (hang && !n && shared.straps.value) hang(rig, row, p, air[o], air[o + 1], air, o + 4)
       u.look.setXYZW(i, row, p.r(6), p.dirt, p.gear); u.wear.setXYZW(i, ...p.colors); u.kind.setXYZW(i, p.kind[0], p.kind[1], p.kind[2], p.kind[3])
     })
-    motion.needsUpdate = true
+    motion.needsUpdate = breath.needsUpdate = true
     for (const p of people) if (p.wands) { const l = levels[p.level], i = p.slot, j = wand.count++; l.getMatrixAt(i, M); wand.setMatrixAt(j, M); for (const a of ['look']) wand.userData[a].array.set(l.userData[a].array.subarray(i * 4, i * 4 + 4), j * 4) }
     for (const p of people) { const l = levels[p.level], i = p.slot, j = shade.count++; l.getMatrixAt(i, M); shade.setMatrixAt(j, M); for (const a of ['look', 'kind']) shade.userData[a].array.set(l.userData[a].array.subarray(i * 4, i * 4 + 4), j * 4) }
     shade.instanceMatrix.needsUpdate = true; for (const a of ['look', 'kind']) shade.userData[a].needsUpdate = true
     for (const l of [...levels, wand]) { l.visible = l.count > 0; if (!l.count) continue; l.instanceMatrix.needsUpdate = true; for (const a of ['look', 'wear', 'kind']) l.userData[a].needsUpdate = true }
   }
-  return { group, people, add, clear: () => (people.length = 0), update, levels, info, rig, wind: uniforms.wind, glow: uniforms.glow, cast, wand, shade, material }
+  return { group, people, add, clear: () => (people.length = 0), update, levels, info, rig, wind: uniforms.wind, straps: shared.straps, air, glow: uniforms.glow, cast, wand, shade, material }
 }

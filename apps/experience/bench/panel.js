@@ -2,7 +2,7 @@
 // normal drawing loop, times them and shows a report. See apps/experience/BENCHMARK.md.
 import versions from '../../../config/versions.json'
 import { $, make, button } from '../panels/ui.js'
-import { reset, plan, limitPlan, noaaPlan } from './scenarios.js'
+import { reset, plan, limitPlan, noaaPlan, secondaryPlan } from './scenarios.js'
 import { summary, software, drift } from './stats.js'
 
 const SIZE = [1920, 1080],
@@ -109,7 +109,7 @@ export function benchPanel(app) {
       least = +(params.get('frames') ?? 3),
       only = params.get('only')?.split(','),
       quality = params.get('levels')?.split(','),
-      runs = (mode === 'limit' ? limitPlan() : mode === 'noaa' ? noaaPlan() : plan()).filter((r) => (!only || only.includes(r.id)) && (!quality || quality.includes(r.quality))),
+      runs = (mode === 'limit' ? limitPlan() : mode === 'noaa' ? noaaPlan() : mode === 'secondary' ? secondaryPlan() : plan()).filter((r) => (!only || only.includes(r.id)) && (!quality || quality.includes(r.quality))),
       random = Math.random,
       // A smaller picture for the tests on computers without a graphics card. The report says so.
       size = params.get('size')?.split('x').map(Number) || SIZE
@@ -171,6 +171,7 @@ export function benchPanel(app) {
             if (change.lens) app.quality = $('quality').value = change.lens
             if (change.crew === 0) click0()
             if (change.lamps) app.lamps.mode('all', change.lamps)
+            if (change.secondary) app.people.secondary(change.secondary)
             if (change.paused) app.api.pause(true)
             for (const part of change.parts ?? []) undo.push(bench.without(part))
             await play(warm)
@@ -291,7 +292,7 @@ export function benchPanel(app) {
   $('benchLimit').onclick = () => run('limit')
   // With ?bench the run starts by itself, once the page has finished loading.
   if (params.has('bench')) {
-    const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run(params.get('bench') === 'limit' ? 'limit' : undefined))
+    const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run(['limit', 'secondary'].find((m) => m === params.get('bench'))))
     setTimeout(start)
   } else if (bench.noaa) {
     const start = () => (document.querySelector('#load') ? setTimeout(start, 100) : run('noaa'))

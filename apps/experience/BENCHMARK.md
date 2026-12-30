@@ -18,6 +18,10 @@ Nine scenarios on medium, the whole ship, flight deck and launch also on light a
 
 The report offers **Test without antialiasing**: the page reloads and runs the three scenes as they are. Compare its GPU time with the first report.
 
+## Secondary motion of the crew
+
+`?bench=secondary` plays shots 04, 11, 13 and 36 of First Light, each alone and over and over: with all of the secondary motion, without the wind, without the jet, without the straps, with none, and with all again. About four minutes. **GPU saved** and the difference in **JS ms** against the first run of the same shot are the cost of that layer. The last run of a shot shows the noise. `only=shot04` runs one shot.
+
 Not yet covered by a test.
 
 Address options for tests: `warm=` and `secs=` seconds, `only=ship,film`, `size=640x360`, `levels=medium`, `frames=1`.

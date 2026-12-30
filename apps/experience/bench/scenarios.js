@@ -137,3 +137,13 @@ export function limitPlan(only = experiments) {
 }
 // The page was loaded without antialiasing: the same three scenes as they are.
 export const noaaPlan = () => limitPlan([{ id: 'noaa', name: 'no antialiasing' }])
+
+// What each layer of secondary motion of the crew costs, in the same four shots of First Light: ?bench=secondary.
+// Everything on, one layer left out at a time, all left out, and everything on again.
+const LAYERS = ['wind', 'jet', 'straps', 'recovery']
+export const secondaryPlan = () => [['full_fl_tracking', '04'], ['full_fl_fire', '11'], ['full_fl_silhouette', '13'], ['paddles', '36']].flatMap(([id, n]) => [
+  { id: 'base', name: 'secondary motion on', secondary: 'on' },
+  ...LAYERS.slice(0, 3).map((k) => ({ id: 'no-' + k, name: 'without ' + k, secondary: LAYERS.filter((q) => q !== k).join() })),
+  { id: 'off', name: 'secondary motion off', secondary: 'off' },
+  { id: 'again', name: 'secondary motion on (again)', secondary: 'on' },
+].map((w) => ({ id: 'shot' + n, kind: 'film', quality: 'medium', seconds: 6, off: w.id, change: w, name: `Shot ${n}: ${w.name}`, setup: (app) => app.film.play(0, app.film.loop(id)) })))

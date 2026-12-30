@@ -13,6 +13,11 @@ export function react(body, clock, release, calm, brace, watching) {
   body.yaw += .39 * glance
   body.pitch += .065 * Math.abs(glance)
   body.lean = .008 * calm * Math.sin(clock * (1.37 + .025 * phase) + phase)
+  // Getting up after the blast: the chest comes a little past upright and settles, each at their own pace.
+  if (body.risen != null) {
+    const u = body.risen * (.82 + .36 * ((phase * 3.7) % 1))
+    body.lean -= .045 * pulse(u - .45, .5, .08, .9)
+  }
   if (release == null || !brace) return
   // Anticipate the launch, dip with the passing jet, recover at different rates.
   const t = release - phase * .012
