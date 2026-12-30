@@ -15,13 +15,28 @@ export function whileCasting(draw){
 }
 export function casting(renderer){
  const map=renderer.shadowMap,render=map.render
- map.render=function(...a){return whileCasting(()=>render.apply(this,a))}
+ map.render=function(...a){
+  const drawn=map.enabled&&(map.autoUpdate||map.needsUpdate)
+  whileCasting(()=>render.apply(this,a))
+  // three.js sends the places of instances to the card once for each picture number, and a shadow map
+  // counts as the next picture. The picture that really comes next would then keep these places, although
+  // the filter of cockpit-culling.mjs has sorted them again: parked tractors were missing. Count on.
+  if(drawn)renderer.info.render.frame++
+ }
 }
-// Merges the casting meshes of each part under root. Leaves out what bends or blends.
-export function castTogether(root){
+// The parts of a rigged aircraft that turn, slide, spin, or are shown and hidden by themselves.
+export function moves(rig){
+ const own=new Set(Object.keys(rig.spin||{}))
+ for(const p of Object.values(rig.props||{}))for(const n in p.nodes||{})own.add(n)
+ return name=>own.has(name)||/Wheel|Rotor|Prop|Hub|Blade|Dome|Number|Nozzle|Pylons|^Load_|Cockpit|CanopyMirrors|CanopyGlass|Windshield|HUD|Harness|Pilot/.test(name)
+}
+// Merges the casting meshes that hang on the same part of root and never move against it. alone(name)
+// says which do. What bends or blends stays out as well.
+export function castTogether(root,alone=()=>false){
  const parts=new Map()
  root.traverse(o=>{
-  if(!o.isMesh||!o.castShadow||!o.visible||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||Array.isArray(o.material)||o.morphTargetInfluences||o.customDepthMaterial)return
+  if(!o.isMesh||!o.castShadow||!o.visible||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||Array.isArray(o.material)||o.morphTargetInfluences||o.customDepthMaterial||alone(o.name))return
+  o.updateMatrix()
   const key=o.parent.uuid+o.material.side
   parts.set(key,[...parts.get(key)||[],o])
  })
@@ -34,7 +49,6 @@ export function castTogether(root){
   n=m=0
   for(const o of list){
    const p=o.geometry.attributes.position,i=o.geometry.index
-   o.updateMatrix()
    for(let k=0;k<p.count;k++)v.fromBufferAttribute(p,k).applyMatrix4(o.matrix).toArray(at,(n+k)*3)
    for(let k=0,l=i?i.count:p.count;k<l;k++)index[m++]=n+(i?i.getX(k):k)
    n+=p.count;o.castShadow=false;o.userData.proxied=true
