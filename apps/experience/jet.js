@@ -164,7 +164,9 @@ export async function createJet(model, badge, blockers) {
   const burner = createBurner({ model, root, body: jet, nozzle: rig.nozzle, blockers })
   // Port and starboard engine: ab 0..1, throttle idle 0 to military power 1, kick is
   // the flash of the light-off. Nozzle: closed at military power, open otherwise.
+  let push = 0 // of both engines: 1 at military power, 1.5 with the burner
   function engines(list, time, night) {
+    push = list.reduce((s, e) => s + .05 + .95 * e.throttle ** 2 + .5 * e.ab, 0) / list.length
     const open = (e) =>
         e.ab > 0.004 ? mix(-0.25, 1, Math.sqrt(e.ab)) : 1 - 2 * e.throttle,
       v = (open(list[0]) + open(list[1])) / 2
@@ -285,5 +287,5 @@ export async function createJet(model, badge, blockers) {
 
   const wheels = ['F18_MLG_L_Wheel', 'F18_MLG_R_Wheel', 'F18_NLG_Wheel_L', 'F18_NLG_Wheel_R'].map((n) => node[n])
   if (wheels.some((w) => !w)) throw Error('Missing wheel binding on the active jet')
-  return { seatView, get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
+  return { seatView, thrust: () => push, get values() { return values }, root, double, wheels, press, beam, glow: halo(), pose, engines, burner, light, taxi, indexer, lit: () => taxiLamp.burning, signal: () => Object.keys(approach).find((k) => approach[k].burning > 0.5) || null, number, axle, count: Object.keys(node).length }
 }

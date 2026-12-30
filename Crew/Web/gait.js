@@ -109,6 +109,8 @@ function plan(rig, { from, to, gait = 'walk', size, before, after, via, path, hu
   const feet = [{ ...rig.foot(), yaw: 0 }, { ...rig.foot(), yaw: 0 }],
     qa = new Float32Array(4),
     own = [rig.foot(), rig.foot()],
+    late = {},
+    later = {},
     SETTLE = 0.4
   /** Feet in the space of the person, for rig.solve. r: place of the body at t. */
   function stand(t, r) {
@@ -188,7 +190,7 @@ function plan(rig, { from, to, gait = 'walk', size, before, after, via, path, hu
         p.clip = t <= 0 ? before.clip : after.clip
         p.time = t <= 0 ? standA : standB
         p.clipB = p.over = p.steps = null
-        p.mix = 0
+        p.mix = p.spin = 0
         return false
       }
       p.clip = before.clip
@@ -200,6 +202,8 @@ function plan(rig, { from, to, gait = 'walk', size, before, after, via, path, hu
       p.overTime = this.clock(t)
       p.overMix = this.share(t)
       p.steps = stand(t, r)
+      // How fast they turned a moment ago, for what trails behind them.
+      p.spin = (root(max(0, t - .06), late).heading - root(max(0, t - .18), later).heading) / .12
       // Out of the standing motion and into the next one without a jump.
       const k = max(1 - smooth(t / SETTLE), 1 - smooth((T - t) / SETTLE))
       if (k > 0) {

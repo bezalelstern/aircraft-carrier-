@@ -28,15 +28,17 @@ export const LAUNCH = [
     [-99, 'shift', { loop: 1 }], [0, 'jog', { to: [6.1, -.91] }], [1.9, 'kneel', { from: 1.4, rate: 1.45 }], [3.9, 'jog', { to: [10.5, -9.8] }], [7.2, 'brace', { loop: 1 }], [s.t0 + 2, 'wait2', { loop: 1 }] ] },
   { id: 'checker port', jersey: 'white', label: 'SAFETY', u: -3.5, v: 9.4, rest: 'hips', script: (s) => [[-99, 'wait2', { loop: 1 }], [5.4, 'thumb'], [s.t0 + 0.6, 'wait2', { loop: 1 }]] },
   { id: 'checker starboard', jersey: 'white', label: 'SAFETY', u: -3, v: -9.4, rest: 'wait2', script: (s) => [[-99, 'wait', { loop: 1 }], [5.8, 'thumb'], [s.t0 + 0.4, 'wait', { loop: 1 }]] },
-  { id: 'observer', jersey: 'white', label: 'SAFETY', u: 21, v: -9.8, rest: 'arms', script: (s) => crouch(s, 'arms', 5.6) },
-  { id: 'weapons 1', jersey: 'red', label: 'ORDNANCE', u: 3, v: -9.6, rest: 'talk', script: (s) => crouch(s, 'hips', 4.9) },
-  { id: 'weapons 2', jersey: 'red', label: 'ORDNANCE', u: 0.8, v: -10.9, rest: 'wait', script: (s) => crouch(s, 'wait', 5.2) },
-  { id: 'catapult 1', jersey: 'green', label: 'CATAPULT', u: 2.5, v: 11, rest: 'talk', script: (s) => crouch(s, 'shift', 5.0) },
-  { id: 'catapult 2', jersey: 'green', label: 'GEAR', u: -13, v: 11.4, rest: 'wait', script: (s) => crouch(s, 'wait2', 4.6) },
-  { id: 'chocks', jersey: 'blue', label: '3', u: 13.5, v: -11.2, rest: 'shift', script: (s) => crouch(s, 'wait', 5.3) },
-  { id: 'captain', jersey: 'brown', label: 'LINE', u: 7.5, v: -11.8, rest: 'arms', script: (s) => crouch(s, 'arms', 5.5) },
+  { id: 'observer', jersey: 'white', label: 'SAFETY', u: 21, v: -9.8, rest: 'arms', script: (s) => crouch(s, 'arms', 5.6, 3.1) },
+  { id: 'weapons 1', jersey: 'red', label: 'ORDNANCE', u: 3, v: -9.6, rest: 'talk', script: (s) => crouch(s, 'hips', 4.9, 2.2) },
+  { id: 'weapons 2', jersey: 'red', label: 'ORDNANCE', u: 0.8, v: -10.9, rest: 'wait', script: (s) => crouch(s, 'wait', 5.2, 1.6) },
+  { id: 'catapult 1', jersey: 'green', label: 'CATAPULT', u: 2.5, v: 11, rest: 'talk', script: (s) => crouch(s, 'shift', 5.0, 1.9) },
+  { id: 'catapult 2', jersey: 'green', label: 'GEAR', u: -13, v: 11.4, rest: 'wait', script: (s) => crouch(s, 'wait2', 4.6, 1.3) },
+  { id: 'chocks', jersey: 'blue', label: '3', u: 13.5, v: -11.2, rest: 'shift', script: (s) => crouch(s, 'wait', 5.3, 2.75) },
+  { id: 'captain', jersey: 'brown', label: 'LINE', u: 7.5, v: -11.8, rest: 'arms', script: (s) => crouch(s, 'arms', 5.5, 2.45) },
 ]
-const crouch = (s, calm, from) => [[-99, calm, { loop: 1 }], [from, 'brace', { loop: 1 }], [s.t0 + 1.9 + from * 0.1, calm, { loop: 1 }]]
+// They get up one after the other, as the exhaust leaves them: first those beside the deflector, last
+// those ahead. up: seconds after the release. together: all within a tenth of a second, as before I63.
+const crouch = (s, calm, from, up) => [[-99, calm, { loop: 1 }], [from, 'brace', { loop: 1 }], [s.t0 + (s.together ? 1.9 + from * 0.1 : up), calm, { loop: 1 }]]
 
 // ------------------------------------------------------------------ everybody else
 // Places around a parked F/A-18F: metres ahead of its origin and to its left.

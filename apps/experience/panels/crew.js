@@ -51,5 +51,9 @@ export function crewPanel(app) {
     if (p) follow(() => people.spot('director').at.clone().setY(innerWidth < innerHeight ? 19.2 : 21.2), -p.heading + 125 * D, 9)
   }
 
+  // ?secondary=off, or the layers to keep, such as ?secondary=wind,straps. For comparisons.
+  const layers = new URLSearchParams(location.search).get('secondary')
+  if (layers) people.secondary(layers)
+
   Object.assign(app, { crowd })
 }

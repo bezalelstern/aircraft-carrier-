@@ -121,7 +121,7 @@ export function createFollowers({ rig, catapults, clips }) {
     const i = p.i,
       s = list[i]
     b.clipB = b.over = b.steps = null
-    b.mix = b.overMix = 0
+    b.mix = b.overMix = b.spin = 0
     p.moving = false
     if (s.walk) {
       const w = s.walk,
