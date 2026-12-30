@@ -3,6 +3,7 @@
 // computes the landing: a pilot in gusts, the hook, the wire and the landing officer.
 // The air wing has its own modes: hawk and helo take off (takeoff.js), trap and touch land
 // (touchdown.js).
+import { landingRoll, noseTime, dropHeight, seatWire } from './impact.mjs'
 import { SALUTE } from './approval.js'
 import { wire } from '../../Landing/Web/wire.js'
 import * as THREE from 'three'
@@ -76,13 +77,15 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   const effects = new THREE.Group()
   model.add(effects)
   // Evaluate from absolute playback time so rewind never carries a previous pull.
+  const hookShoe = jet.root.getObjectByName('F18F_Hook')
   function updateWires(S) {
     for (const [i, w] of wires.entries()) {
       if (!S || S.hit == null || i !== S.wire || t < S.hit) w.set()
       else {
         const k = t - S.hit
+        const seat = pose => seatWire(pose, w, mode === 'landing' ? hookShoe : null, model, t - S.let)
         if (t < S.let)
-          w.set({
+          w.set(seat({
             run: val('run'),
             side: val('hy') - YC,
             up: val('hz'),
@@ -90,19 +93,19 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
             phase: val('since'),
             k,
             tension: val('tension'),
-          })
+          }))
         else {
           // The hook has let go: the engine winds the slack wire back.
           const q = t - S.let,
             left = 1 - smoothstep(q, 0, w.m.back)
-          w.set({
+          w.set(seat({
             run: S.left * left,
             side: S.leftY * left,
-            up: mix(S.up, 0.05, smoothstep(q, 0, 0.35)) + 0.08 * smoothstep(q, w.m.back - 1, w.m.back),
+            up: dropHeight(S.up, q) + 0.08 * smoothstep(q, w.m.back - 1, w.m.back),
             tension: 1.2e4,
             loose: Math.exp(-q / 2.2) * (1 - smoothstep(q, 14, 19)),
             t: q,
-          })
+          }))
         }
       }
       machinery.parts[w.m.id].value = w.run
@@ -395,7 +398,6 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   // What the wheels leave behind when they land: smoke, rubber streaks and spray of a wet
   // deck. The same for the F/A-18F and the E-2D, with the wheels of each.
   // side: main wheels to each side of the center line. nose: nose wheels ahead of them.
-  const pressedAt = new WeakMap()
   function touchdown(S, free, wheels, side, nose) {
     if (!S || !(t > S.td)) {
       streaks(null)
@@ -411,13 +413,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     if (!(t > S.td)) return
     streaks(at(mode, x0, y0, 0), a + val('yaw', S.td), Math.max(0, val('x') - x0), weather.wet, side)
     // The nose comes down a little later, or not at all.
-    if (!pressedAt.has(run)) {
-      let i = Math.ceil(S.td * 60)
-      while (i < run.nc.length && !(run.nc[i] > 0.02)) i++
-      pressedAt.set(run, i < run.nc.length ? i / 60 - S.td : Infinity)
-    }
     const main = [-1, 1].map((k) => ({ x: 0, y: k * side, at: 0, size: 1 })),
-      late = pressedAt.get(run)
+      late = noseTime(run) - S.td
     smoke(t - S.td, {
       // Of every five puffs one belongs to the nose wheels.
       wheels: [...main, ...main, { x: nose, y: 0, at: late, size: 0.6 }],
@@ -442,9 +439,6 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     const root = jet.root
     root.position.copy(at(mode, x, val('y'), val('z')))
     root.rotation.set(L ? 0 : val('roll'), TRACK[mode].a + val('yaw'), val('th'))
-    const roll_m = L
-      ? Math.min(x, S.offX ?? x)
-      : Math.max(0, x - val('x', S.td))
     jet.pose({
       gear: val('gear'),
       main_compress: val('mc'),
@@ -456,7 +450,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       roll: val(L ? 'roll' : 'ail'),
       rudder: val('rudder'),
       wing_fold: val('fold'),
-      roll_m,
+      ...(L ? { roll_m: Math.min(x, S.offX ?? x) } : landingRoll(run, t, x, val)),
     }, L ? t - S.t0 + SALUTE : -Infinity)
     // The ship is offset from the ocean origin and moves with the waves.
     // Fade out deck motion as the aircraft leaves the immediate vicinity.
