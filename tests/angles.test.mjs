@@ -193,3 +193,52 @@ test('wire study follows the moving shoe at 13 cm without changing the other cut
     }
   }
 })
+
+test('Deck Cycle follows 30 fps edit points without cumulative drift or changes to First Light', () => {
+  const { referenceCut: reel, fullFilm, firstLight, recovery, key } = mod.exports
+  const bases = new Map([...firstLight.shots, ...recovery.shots].map(s => [s.id, s]))
+  assert.equal(fullFilm.shots.length, 58)
+  assert.equal(reel.shots.length, 83)
+  assert.equal(reel.fps, 24)
+  const ids = new Set(fullFilm.shots.map(s => s.id))
+  const camera = new T.PerspectiveCamera(36, ASPECT, .25, 22000)
+  const model = new T.Group(), root = new T.Group()
+  model.add(root)
+  root.position.set(221, 20.02, -4.3)
+  const team = ['launch director', 'launch officer', 'launch holdback', 'launch checker port',
+    'launch checker starboard', 'aircraft 10', 'aircraft 3', 'weapons 2', 'weapons 3',
+    'landing 1', 'landing 3', 'tow 4'].map(key => ({ key, x: 229, z: -13 }))
+  const place = places({ model, root: () => root, people: () => team })
+  let src = 0, frame = 0
+  for (const s of reel.shots) {
+    const { in30, out30, base, match } = s.cue
+    assert.equal(s.shake, 0)
+    assert.ok(!ids.has(s.id))
+    ids.add(s.id)
+    assert.equal(in30, src)
+    assert.equal(s.from, frame)
+    assert.ok(s.rate > 0 && s.frames > 0)
+    assert.equal(s.from + s.frames, Math.round(out30 * 24 / 30))
+    if (match !== 'new') assert.ok(bases.has(base))
+    if (match === 'reuse') {
+      const b = bases.get(base)
+      assert.equal(s.space, b.space)
+      for (const field of ['eye', 'to', 'mm']) {
+        const values = v => Array.isArray(v[0]) ? v.map(row => row[1]) : v
+        assert.deepEqual(values(s[field]), values(b[field]))
+      }
+    }
+    if (s.space.startsWith('crew:')) assert.ok(team.some(p => 'crew:' + p.key === s.space), s.id)
+    for (let k = 0; k < s.frames; k++) {
+      const t = s.start + k * s.rate / reel.fps
+      const f = aim(camera, s, t, place)
+      assert.ok(Number.isFinite(f) && f > (s.near ?? .25) && key(s.mm, t) > 0, s.id)
+      assert.ok(camera.quaternion.toArray().every(Number.isFinite))
+      frame++
+    }
+    src = out30
+  }
+  assert.equal(src, 3364)
+  assert.equal(frame, 2691)
+  assert.equal(reel.length, frame)
+})

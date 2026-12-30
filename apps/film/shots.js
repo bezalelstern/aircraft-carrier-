@@ -5,6 +5,7 @@ import film from './Shots.json'
 import angles from './Angles.json'
 import light from './FirstLight.json'
 import home from './Recovery.json'
+import reference from './Reference.json'
 
 export const ASPECT = 2.39
 // Vertical angle of a lens in degrees. Millimetres are for a 36 mm wide picture.
@@ -22,6 +23,7 @@ export function sequence(film) {
 export const original = sequence(film), cameras = sequence(angles), firstLight = sequence(light)
 // The long edit keeps mechanical buzz but removes the handheld motion.
 export const recovery = sequence(home)
+export const referenceCut = sequence(reference)
 export const wireStudy = sequence({
   title: 'Wire close-ups', fps: home.fps,
   shots: home.shots.filter(s => s.id.startsWith('wire_')),

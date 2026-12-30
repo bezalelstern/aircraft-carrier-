@@ -3,7 +3,7 @@
 import { goldenShot } from '../../film/golden.mjs'
 import { $, make, button, mark, slider } from './ui.js'
 import { filmLens } from '../../film/lens.js'
-import { original, cameras, firstLight, recovery, fullFilm, wireStudy, aim, key, places, ASPECT, fps } from '../../film/shots.js'
+import { original, cameras, firstLight, recovery, fullFilm, wireStudy, referenceCut, aim, key, places, ASPECT, fps } from '../../film/shots.js'
 
 const clock = (f) => (f / fps).toFixed(1)
 
@@ -120,7 +120,7 @@ export function filmPanel(app) {
     const time = ['day', 'sunset', 'night'].findIndex((id) => $(id).getAttribute('aria-pressed') === 'true')
     before = { golden: golden.enabled, live: app.live.on, time, look: film.look, rate: app.rate, catapult: flight.settings.catapult, modes: Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode])), crew: app.people.count() }
     if (app.live.on || app.story.on || flight.mode()) app.stop()
-    if (reel === wireStudy || reel === recovery || reel === fullFilm) {
+    if (reel === referenceCut || reel === wireStudy || reel === recovery || reel === fullFilm) {
       before.water = [$('mix').value, $('speed').value, $('light').getAttribute('aria-pressed')]
       if (golden.enabled) setGolden(false)
       sea(0, 22, 'true')
@@ -182,6 +182,7 @@ export function filmPanel(app) {
   $('recoveryPlay').onclick = () => play(0, recovery)
   $('fullPlay').onclick = () => play(0, fullFilm)
   $('wirePlay').onclick = () => play(0, wireStudy)
+  $('referencePlay').onclick = () => play(0, referenceCut)
   $('cineEnd').onclick = end
   $('cinePause').onclick = () => $('pause').click()
   const strip = $('cineShots')

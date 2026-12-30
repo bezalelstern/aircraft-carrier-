@@ -17,7 +17,7 @@ export function airOf(u, { shot, cam, place, sun, time, t, hot, key }) {
   // A short burst of condensation, timed to the reference launch.
   // Both the full edit and the standalone launch use flight time here.
   if (hot) u.jetZ.value.fromArray(hot.depth || [0, 0])
-  const lift = shot.mode === 'launch' && /fl_(wing|edge|wake)$/.test(shot.id)
+  const lift = shot.mode === 'launch' && /fl_(wing|edge|wake)$/.test(shot.cue?.base ?? shot.id)
   u.mist.value = lift ? .21 * Math.max(0, Math.min(1, (t-12.3)/.38, (14.9-t)/1.1)) : 0
   if (u.mist.value > 0) {
     u.tipA.value.copy(place('jet', [-3.6, 2.32, -6.22]))
