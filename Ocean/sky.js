@@ -47,7 +47,10 @@ export function sky(scene){
   void main(){
    vec3 d=normalize(ray);
    float h=max(0.,d.y);
-   vec3 col=mix(vec3(.66,.81,.95),vec3(.045,.245,.63),1.-exp(-h*4.4));
+   vec3 col=vec3(0.);
+   // The full night replaces all of the day and the evening below.
+   if(night<1.){
+   col=mix(vec3(.66,.81,.95),vec3(.045,.245,.63),1.-exp(-h*4.4));
    float s=max(dot(d,solar),0.);
    col+=vec3(1.,.87,.68)*(.45*pow(s,13.)+.9*pow(s,220.)+smoothstep(.99985,.99995,s));
    vec2 u=d.xz/(h+.031)*.079+vec2(time*.00075,.17);
@@ -131,6 +134,7 @@ export function sky(scene){
      vec3 hot=max(col-.68,0.);
      col=min(col,.68)+hot/(1.+hot*3.1);
     }else col+=glow*(1.-.6*veil)*(glare+face*disc);
+   }
    }
    if(night>0.){
     float weather=cover(storm);
