@@ -85,7 +85,7 @@ export function prepareSeats(parse) {
 }
 
 // A rigid transform from the bind joint to its new position.
-function pose(role, lift = 0, thumb = 0) {
+function pose(role, lift = 0, thumb = 0, yaw = 0, nod = 0) {
   const driving = role === 'driver',
     back = role === 'rear'
   const transforms = [],
@@ -98,7 +98,7 @@ function pose(role, lift = 0, thumb = 0) {
   }
   place(id.pelvis, root, lean)
   const neck = torso(rest[id.neck_01])
-  const head = Q().setFromAxisAngle(Y, back ? 0.24 : 0)
+  const head = Q().setFromEuler(new T.Euler(nod, (back ? 0.24 : 0) + yaw, 0, 'YXZ'))
   place(id.head, rest[id.head].clone().sub(rest[id.neck_01]).applyQuaternion(head).add(neck), head)
 
   // Preserve limb length at the elbow. The elbow pole keeps the joint outside
@@ -127,7 +127,7 @@ function pose(role, lift = 0, thumb = 0) {
       fore = bone('lowerarm'),
       hand = bone('hand')
     const shoulder = torso(rest[arm])
-    const raised = !driving && left ? lift : 0
+    const raised = left ? lift : 0
     const grip = driving
       ? V(sign * 0.185, 0.358, 0.35)
       : left
@@ -253,7 +253,7 @@ function bind(source, role, part = 'all') {
     // Only vertices influenced by the left arm or glove can change.
     for (let k = 0; k < 4; k++) {
       const b = joint.getComponent(i, k)
-      if (share.getComponent(i, k) > 0 && b >= id.upperarm_l && b < id.clavicle_r) {
+      if (share.getComponent(i, k) > 0 && ((b >= id.upperarm_l && b < id.clavicle_r) || (role === 'driver' && b === id.head))) {
         moving.push(j)
         break
       }
@@ -272,8 +272,8 @@ function bind(source, role, part = 'all') {
     }
     pos.toArray(bindPosition, j * 3)
   }
-  function update(lift = 0, thumb = 0, subset = moving) {
-    const bones = pose(role, lift, thumb)
+  function update(lift = 0, thumb = 0, subset = moving, yaw = 0, nod = 0) {
+    const bones = pose(role, lift, thumb, yaw, nod)
     for (const j of subset) {
       const i = verts[j]
       mix.elements.fill(0)
@@ -369,6 +369,23 @@ export function driver() {
   const mesh = new T.Mesh(models.driverBody, models.driver)
   mesh.name = 'TractorDriver'
   return mesh
+}
+
+// The driver of one tractor that takes part in a scene of the film: he turns his head, nods and
+// lifts the left hand with the thumb up. All other tractors keep the shared body. Returns what
+// gives this tractor the shared body back.
+let acting = null, last = ''
+export function driverPose(tractor, { yaw = 0, nod = 0, lift = 0, thumb = 0 }) {
+  const mesh = tractor?.children.find((o) => o.name === 'TractorDriver')
+  if (!mesh) return null
+  acting ??= bind(models.high, 'driver')
+  const key = [yaw, nod, lift, thumb].map((x) => x.toFixed(4)).join()
+  if (key !== last) acting.update(lift, thumb, undefined, yaw, nod)
+  last = key
+  const shared = models.driverBody
+  mesh.geometry = acting.geometry
+  mesh.frustumCulled = false
+  return () => { mesh.geometry = shared }
 }
 
 export function parkedCrew(count, distant) {

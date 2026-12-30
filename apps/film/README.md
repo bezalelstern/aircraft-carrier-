@@ -78,3 +78,22 @@ A shot can direct the action of a person with `cue`. It maps the seconds of the 
 ```
 
 For the launch crew the action is the second of their launch routine. A person in `WALKS` of `apps/experience/posts.js` walks that route, and the action is the second of the walk. A new shot of the same person must start where the shot before it ended. `tests/crewcontact.test.mjs` checks shots 06, 07, 27 and 28.
+
+A key can also name a scene in `SCENES` of the same file: one or two people at a task, with the things in their hands and the vehicle that answers them. The action is the second of the scene.
+
+```json
+{ "id": "tugs", "start": 5, "cue": { "tow": [[5, 0], [6.5, 1.5]] } },
+{ "id": "blue", "start": 5.8, "cue": { "tow": [[5.8, 1.5], [7.3, 3]] } }
+```
+
+| Scene | Shot | Who leads and who answers |
+| --- | --- | --- |
+| `seam` | 24 | One inspector runs a light along a seam, stops and looks at the partner, who looks back. |
+| `wing` | 25 | An ordnance worker looks along the underside of the wing with a hand on its edge, lets go, straightens and looks at the next aircraft. |
+| `hose` | 26 | One fuel worker seats the coupling. The partner carries the weight of the hose behind and looks back. |
+| `tow` | 29, 30 | The guide signals, the driver of T2 answers, the tractor rolls and stops on the crossed arms. |
+| `radio` | 31 | A crash worker presses the ear cup and listens. The next one keeps watching the deck. |
+| `edge` | 32 | The lift guard checks the edge and looks at the partner, who nods. |
+| `wheel` | 33 | A mechanic turns a wrench twice on the hub of the nose wheel, lets go and reaches for the pouch. |
+
+`apps/experience/scenes.js` plays them and `apps/experience/props.js` draws the hose, coupling, light and wrench. The people are the ones already posted at those places, so nobody appears twice. Tractor T2 is the parked one, moved while the scene plays and sent back to its place by the first shot without it. Seeking to any second gives the same picture as playing to it. `tests/crewteam.test.mjs` checks the hands, hose, tires, boots and cues.

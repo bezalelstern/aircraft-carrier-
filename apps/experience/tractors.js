@@ -261,6 +261,12 @@ export function createTractors({ gear, supported, changed, links }) {
     Object.assign(t, pose, { moved: true })
     place(t)
   }
+  // One tractor back to its parking place, on its chains.
+  function home(t) {
+    if (t === current) return
+    Object.assign(t, { x: t.home.x, z: t.home.z, heading: t.heading0, v: 0, steer: 0, roll: 0, dy: 0, moved: false, route: null })
+    gear.restore(t.id)
+  }
   function step(dt) {
     if (!dt) return false
     let any = false
@@ -284,6 +290,9 @@ export function createTractors({ gear, supported, changed, links }) {
     find,
     drive,
     put,
+    home,
+    // The model of a tractor that has left the parked set.
+    loose: (id) => gear.loose.get(id),
     // Go to the end of a route at once.
     skip(t) {
       const r = t.route

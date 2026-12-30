@@ -14,7 +14,7 @@ Build the experience as described in FirstLight.md. In Scene → Cinematic use *
 | 83–107.5 s | 38–55 | Approach, HUD, landing gear, hook, ramp crossing, touchdown, cable, rollout, release |
 | 107.5–116.5 s | 56–58 | Rise above the landing area and pull out over the sea |
 
-The edit uses flight time separately from screen time. The ship and team cutaways use the landing setup with a distant inbound jet. It is a separate approach, not a continuous return by the launch aircraft. Touchdown and arrest overlap deliberately across cameras. The reference pass touches at about 13.10 simulation seconds, stops at 16.40 and releases at 18.68. Changing wind, load or the flight seed may miss those cuts. The deck cutaways use the crew rigs and staged tractors, not the scheduler for live tow operations.
+The edit uses flight time separately from screen time. The ship and team cutaways use the landing setup with a distant inbound jet. It is a separate approach, not a continuous return by the launch aircraft. Touchdown and arrest overlap deliberately across cameras. The reference pass touches at about 13.10 simulation seconds, stops at 16.40 and releases at 18.68. Changing wind, load or the flight seed may miss those cuts. The deck cutaways use the crew rigs and staged tractors, not the scheduler for live tow operations. Shots 24 to 26 and 29 to 33 play the short scenes described under "Crew action through a cut" in README.md.
 
 ## Wire close-ups
 

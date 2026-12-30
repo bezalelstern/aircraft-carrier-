@@ -118,3 +118,11 @@ Run `node --test tests/crew.test.mjs` from the repository root after changing th
 - **Officer:** in `launch` and `launchR` the hips pass over the lead boot on the way down, and the rear knee settles without a stop.
 
 Run `node --test tests/crewcontact.test.mjs` after changing any of these.
+
+### I60 teamwork
+
+- **Two hands, any order:** `p.hands` is a list of holds, applied after the boots are on the deck. Each one gives the hand, the place, the normal, the fingers and how far it has arrived (`go`). `on: 'head'` or `on: 'pelvis'` ties the place to the body, for the ear cup and the pouch.
+- **Closed hand:** a hold with `bar` wraps the fingers around a handle, using the fist of the marshal's batons. `rig.palmAt` returns where the palm or the bar ended up, for the tests.
+- **Short steps:** `planSteps` in `Web/gait.js` moves a standing person a step or two to the side while the body faces something else. A boot lifts before it moves and does not slide.
+
+Run `node --test tests/crewteam.test.mjs` after changing any of these.
