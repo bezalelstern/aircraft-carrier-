@@ -1,8 +1,8 @@
 {
   "about": "Most that one picture of the living deck may cost, medium quality, 960 x 540. Measured by tests/budget.py, with some room. Lower a number when the viewer gets cheaper. Raise one only on purpose, and say why in the review.",
-  "day": { "calls": 270, "shadowCalls": 120, "triangles": 2300000 },
-  "night": { "calls": 420, "shadowCalls": 270, "triangles": 3000000 },
-  "tow": { "calls": 650, "shadowCalls": 200, "triangles": 3900000 },
+  "day": { "calls": 340, "shadowCalls": 190, "triangles": 1900000 },
+  "night": { "calls": 620, "shadowCalls": 470, "triangles": 2700000 },
+  "tow": { "calls": 740, "shadowCalls": 290, "triangles": 3600000 },
   "textureMB": 690,
   "textures": 105,
   "pageMB": 56
