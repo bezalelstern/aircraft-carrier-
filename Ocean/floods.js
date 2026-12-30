@@ -22,10 +22,10 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   beamMap0:{value:eyes[0].map.texture},beamMap1:{value:eyes[1].map.texture},
   beamView:{value:eyes.map(e=>e.view)},beamEye:{value:eyes.map(e=>e.at)},
   intoModel:{value:new T.Matrix4()},outOfModel:{value:new T.Matrix4()},
-  hangarGlow:{value:new T.Vector3()},roomGlow:{value:0},lampGlow:{value:new T.Vector4()},ballGlow:{value:new T.Vector3()},datumGlow:{value:0}
+  hangarGlow:{value:new T.Vector3()},roomGlow:{value:0},lampGlow:{value:new T.Vector2()}
  }
  const head=`varying vec3 beamSpot;uniform float beamOn;uniform vec4 beamAt[${N}],beamAim[${N}];uniform vec2 beamCone[${N}];uniform vec3 beamColor[${N}],beamEye[2],hangarGlow;uniform float roomGlow;
-  uniform mat4 beamView[2],outOfModel;uniform sampler2D beamMap0,beamMap1;uniform vec4 lampGlow;uniform vec3 ballGlow;uniform float datumGlow;
+  uniform mat4 beamView[2],outOfModel;uniform sampler2D beamMap0,beamMap1;uniform vec2 lampGlow;
   float beamHit(sampler2D map,mat4 look,vec3 eye,vec3 p,float slope){
    vec4 q=look*vec4(p,1.);
    if(q.w<1.6)return 1.;
@@ -126,10 +126,7 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
    diffuseColor.rgb*=1.-.55*track;diffuseColor.rgb*=1.-.7*oil;roughnessFactor=mix(roughnessFactor,.30,oil*.8);
    diffuseColor.rgb+=.05*scrape*(1.-oil);}`,
   Hangar_Light:`totalEmissiveRadiance+=hangarGlow*1.7;`,
-  Lamp_Glass:`totalEmissiveRadiance+=lampGlow.x*vec3(${COLOR.sodium})*6.*within(vec3(82.,40.6,24.),vec3(85.2,41.7,36.))+lampGlow.y*vec3(${COLOR.cyan})*5.*max(within(vec3(85.2,41.9,27.),vec3(86.,42.6,33.2)),max(within(vec3(86.6,38.,21.),vec3(88.,39.,27.2)),within(vec3(77.6,47.6,23.),vec3(78.6,48.5,35.2))));`,
-  Lens_Green:`totalEmissiveRadiance+=datumGlow*vec3(${COLOR.green})*2.2*step(beamSpot.y,19.6);`,
-  Lens_Amber:`totalEmissiveRadiance+=ballGlow*3.;`,
-  Lens_Red:`totalEmissiveRadiance+=lampGlow.w*vec3(${COLOR.red})*3.;`
+  Lamp_Glass:`totalEmissiveRadiance+=lampGlow.x*vec3(${COLOR.sodium})*6.*within(vec3(82.,40.6,24.),vec3(85.2,41.7,36.))+lampGlow.y*vec3(${COLOR.cyan})*5.*max(within(vec3(85.2,41.9,27.),vec3(86.,42.6,33.2)),max(within(vec3(86.6,38.,21.),vec3(88.,39.,27.2)),within(vec3(77.6,47.6,23.),vec3(78.6,48.5,35.2))));`
  }
  for(const k in glow)glow[k]=glow[k].replace(/vec3\(([\d.]+),([\d.]+),([\d.]+)\)/g,(_,...a)=>`vec3(${a.slice(0,3).map(x=>x.includes('.')?x:x+'.')})`)
  const seen=new WeakSet()
@@ -157,7 +154,7 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
       .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>${body}`)
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>${hangar}`)
     }
-    m.customProgramCacheKey=()=>'beams '+m.name.replace(/^(?!Glass|Lamp_Glass|Lens_|Hangar_).*/,'')+' '+(key?key.call(m):edit?edit.toString():'')
+    m.customProgramCacheKey=()=>'beams '+m.name.replace(/^(?!Glass|Lamp_Glass|Hangar_).*/,'')+' '+(key?key.call(m):edit?edit.toString():'')
     m.needsUpdate=true
    }
   })
@@ -194,13 +191,13 @@ export function floods({renderer,scene,ship,model,table,COLOR,before,after}){
   after?.()
  }
  let count=0
- function update({amber,blue,rest,red,aid,datum,low,waveoff,hangar}){
+ function update({amber,blue,rest,red,hangar}){
   const on=Math.max(amber,blue,rest)>.004
   uniforms.beamOn.value=+on;uniforms.hangarGlow.value.fromArray(hangar)
   uniforms.outOfModel.value.copy(model.matrixWorld);uniforms.intoModel.value.copy(model.matrixWorld).invert()
   // Models that joined later, such as an aircraft that is taken over.
   if(count++%20===0)adopt(model)
-  uniforms.lampGlow.value.set(amber,blue,0,waveoff);uniforms.ballGlow.value.fromArray(low?COLOR.red:COLOR.amber).multiplyScalar(aid);uniforms.datumGlow.value=aid*datum;uniforms.roomGlow.value=rest
+  uniforms.lampGlow.value.set(amber,blue);uniforms.roomGlow.value=rest
   if(!on)return
   rows.forEach((r,i)=>uniforms.beamColor.value[i].fromArray(COLOR[r.color]).multiplyScalar(r.power*(r.color==='sodium'?amber:r.color==='cyan'?blue:red)))
   if(wanted)draw()

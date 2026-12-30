@@ -106,12 +106,15 @@
 #storySteps li[aria-current=step]{background:var(--lamp);color:var(--ink)}
 /* The landing aid as the pilot sees it: green datum lights and the ball. */
 #lso{margin-top:8px}
-#meatball{position:relative;flex:0 0 92px;height:36px;border-radius:6px;background:#050b0e}
-#meatball i{position:absolute;top:15px;width:7px;height:7px;border-radius:50%;background:#23ff80;box-shadow:0 0 6px #23ff80}
-#meatball i:nth-child(1){left:9px}#meatball i:nth-child(2){left:22px}#meatball i:nth-child(3){right:22px}#meatball i:nth-child(4){right:9px}
-#meatball b{position:absolute;left:41px;top:13px;width:11px;height:11px;border-radius:50%;background:#ffb02a;box-shadow:0 0 8px #ffb02a}
-#meatball.low b{background:#ff2a10;box-shadow:0 0 8px #ff2a10}
-#meatball.off i{background:#28343c;box-shadow:none}#meatball.off.red{background:#c3140c}
+#meatball{position:relative;flex:0 0 104px;height:44px;border-radius:6px;background:#050b0e}
+#meatball::before{content:"";position:absolute;left:44px;top:3px;width:16px;height:38px;border-radius:2px;background:repeating-linear-gradient(#0000 0 2.4px,#050b0e 2.4px 3.17px),linear-gradient(#3a2606 0 83.4%,#4a0b06 83.4%)}
+#meatball i{position:absolute;top:20px;width:35px;height:4px;background:radial-gradient(circle at 2px 2px,#3dffa0 1.5px,#0000 2.1px) 0 0/7.6px 4px;filter:drop-shadow(0 0 2px #23ff80)}
+#meatball i:nth-child(1){left:5px}#meatball i:nth-child(2){right:4px}
+#meatball b{position:absolute;left:44px;top:20px;width:16px;height:4px;border-radius:1px;background:#ffc05a;box-shadow:0 0 7px #ff9d1c}
+#meatball.low b{background:#ff3a1c;box-shadow:0 0 7px #ff2a10}
+#meatball.off i{background-image:radial-gradient(circle at 2px 2px,#28343c 1.5px,#0000 2.1px);filter:none}
+#meatball::after{content:"";position:absolute;inset:4px 35px;visibility:hidden;background:radial-gradient(circle,#ff4a34 2px,#0000 2.7px) 0 0/6px 7px repeat-y,radial-gradient(circle,#ff4a34 2px,#0000 2.7px) 100% 0/6px 7px repeat-y;filter:drop-shadow(0 0 3px #ff2a10)}
+#meatball.off.red::after{visibility:visible}
 #meatball.gone b{visibility:hidden}
 #pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin-top:10px;touch-action:none;user-select:none;-webkit-user-select:none}
 #ops #drawer #pad button{min-height:48px;font-size:17px;touch-action:none}
@@ -307,7 +310,7 @@ body.benching>canvas{width:100vw!important;height:100vh!important;object-fit:con
  <div class="bar"><button id="play">Pause</button><button id="backFrame" aria-label="Previous frame">|‹</button><button id="nextFrame" aria-label="Next frame">›|</button><button id="again">Replay</button><div class="seg" id="rates" role="group" aria-label="Speed"></div></div>
  <div class="bar"><div class="seg"><button id="director">Auto</button><button id="follow">Chase</button><button id="pilot">Cockpit</button><button id="side">Side</button><button id="orbit">Free</button></div><select id="framing" aria-label="Flight camera"></select><button id="take">Cut A</button><button id="photo">Photo</button></div>
  <small id="now" hidden></small>
- <div class="row" id="lso" hidden><div id="meatball" role="img" aria-label="Landing aid"><i></i><i></i><i></i><i></i><b></b></div><button id="waveOff">Wave off</button><button id="nextPass">Next pass</button></div>
+ <div class="row" id="lso" hidden><div id="meatball" role="img" aria-label="Landing aid"><i></i><i></i><b></b></div><button id="waveOff">Wave off</button><button id="nextPass">Next pass</button></div>
  <p id="result"></p>
 </footer>
 </section>

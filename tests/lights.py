@@ -30,12 +30,23 @@ with sync_playwright() as p:
     landing = {'landing_center', 'landing_edge', 'landing_ramp', 'drop_line', 'lens_datum', 'lens_ball'}
     js('lightQA(2,0)'); js("shot('Deck',5)"); js('flightQA.step(.05)'); draw()
     now = level()
-    assert all((v == 0) == (k in landing or k == 'lens_waveoff') for k, v in now.items()), now
+    assert all((v == 0) == (k in landing or k in ('lens_waveoff', 'lens_cut')) for k, v in now.items()), now
     pg.screenshot(path=str(dist / 'lights-closed.jpg'))
     js("[...document.querySelectorAll('[data-model=ship] .seg button')].find(b=>b.textContent==='On').click()"); draw()
     lit = level(); r0, b0 = bright()
-    assert all(v > .9 for k, v in lit.items() if k != 'lens_waveoff') and lit['lens_waveoff'] == 0, lit
+    assert all(v > .9 for k, v in lit.items() if k not in ('lens_waveoff', 'lens_cut')) and lit['lens_waveoff'] == lit['lens_cut'] == 0, lit
     pg.screenshot(path=str(dist / 'lights-deck.jpg'))
+
+    # Every lamp of the deck has a body. One on a lift goes down with it, and its glow too.
+    assert js('lampQA.bodies') == dict(flush=14, aft=57, edge=66, can=18, bar=12)
+    ride = lambda: js("""()=>{const m=flightQA.app.model,f=m.getObjectByName('LampFittings'),g=m.getObjectByName('ShipLights').geometry.attributes.position;
+      const e=f.children.filter(o=>o.count===66)[0].instanceMatrix.array;return [e[46*16+13],g.getY(46),e[13],g.getY(0)]}""")
+    up = ride()
+    js("flightQA.app.machinery.set('lift_starboard_forward',10)"); draw()
+    fallen = ride()
+    assert abs(up[0] - fallen[0] - 10) < .01 and abs(up[1] - fallen[1] - 10) < .01 and up[2:] == fallen[2:], (up, fallen)
+    js("flightQA.app.machinery.set('lift_starboard_forward',0)"); draw()
+    assert max(abs(a - b) for a, b in zip(up, ride())) < 1e-4
 
     # Each model has a switch of its own, and each circuit too.
     mode = lambda model, m: (js("([k,m])=>[...document.querySelectorAll(`[data-model=${k}] .seg button`)].find(b=>b.textContent===m).click()", [model, m]), draw())
@@ -54,7 +65,7 @@ with sync_playwright() as p:
                          'Landing area': ['landing_center', 'landing_edge', 'landing_ramp', 'drop_line'],
                          'Landing aid': ['lens_datum', 'lens_ball'], 'Foul line and island': ['deck_status', 'island_status']}.items():
         circuit('ship', name)
-        dark = {k for k, v in level().items() if v == 0} - {'lens_waveoff'}
+        dark = {k for k, v in level().items() if v == 0} - {'lens_waveoff', 'lens_cut'}
         assert dark == set(groups), (name, dark)
         circuit('ship', name)
     mode('ship', 'Off')
@@ -121,6 +132,12 @@ with sync_playwright() as p:
     js("flightQA.start('landing');flightQA.choose('pilot')")
     for t in (3, 7, 9.5):
         js('t=>flightQA.seek(t)', t); draw(t)
+        # The lens shows the pilot what the flight model says, within one cell of 0.14 degrees.
+        # The beam is held still over the sea, so world height counts. See Ocean/landing-aid-plan.js.
+        seen, said = js("""()=>{const {model,cam}=flightQA.app,l=model.localToWorld(cam.position.clone().set(158.5,19.295,-41.8)),p=cam.position;
+          return [Math.atan2(p.y-19.295,Math.hypot(p.x-l.x,p.z-l.z))*180/Math.PI-3.5,flightQA.state().ball]}""")
+        print('ball', t, round(seen, 3), round(said, 3))
+        assert abs(seen - said) < .14, (t, seen, said)
         pg.screenshot(path=str(dist / f'lights-pilot-{t}.jpg')); print('pilot', t, flush=True)
     js("flightQA.start('launch')")
     js('flightQA.seek(6)'); draw(6)

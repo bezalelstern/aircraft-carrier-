@@ -1,7 +1,8 @@
 // Drives the lamps of the optical landing aid (IFLOLS) at the port deck edge. The ship
-// lights draw them (Ocean/shiplights.js, groups lens_datum, lens_ball and lens_waveoff).
-// This module moves the ball lamp with the ball, turns it red for a low approach, keeps
-// the aid lit by day while it is in use and flashes the red wave-off lamps.
+// lights draw them (Ocean/shiplights.js and landing-aid.js, groups lens_*).
+// Each eye sees its own ball there. This module says what the pilot sees, keeps the aid lit
+// by day while it is in use, asks for power with the green lamps above the lens while the ball
+// is low, and flashes the red wave-off lamps.
 export function createAid({ lights, ball }) {
   const s = lights.state
   let wave = false,
@@ -14,6 +15,7 @@ export function createAid({ lights, ball }) {
     s.aid = inUse || byHand ? 1 : 0
     s.ball = ball.value
     s.low = ball.value / ball.max < -0.66
+    s.cut = inUse && !wave && s.low
   }
   return {
     // use: a recovery is on. on: the wave-off is given. lit: the red lamps are lit now.
@@ -30,6 +32,6 @@ export function createAid({ lights, ball }) {
     },
     byHand: () => byHand,
     update: apply,
-    state: () => ({ wave: wave || byHand, red: wave ? !!flash : byHand, low: s.low, lit: !!s.aid }),
+    state: () => ({ wave: wave || byHand, red: wave ? !!flash : byHand, low: s.low, cut: s.cut, lit: !!s.aid }),
   }
 }
