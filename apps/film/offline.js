@@ -6,10 +6,10 @@ import * as T from 'three'
 import { goldenShot } from './golden.mjs'
 import { vertexShader, optics } from './glsl.js'
 import { uniforms, airOf, picture } from './lens.js'
-import { shots, cameras, firstLight, aim, key, places, ASPECT, fps } from './shots.js'
+import { shots, cameras, firstLight, fullFilm, aim, key, places, ASPECT, fps } from './shots.js'
 
 export function renderer(app, { start, stop, seek, refresh, root, people }) {
-  const byID = new Map([...shots, ...cameras.shots, ...firstLight.shots].map(s => [s.id, s]))
+  const byID = new Map([...shots, ...cameras.shots, ...firstLight.shots, ...fullFilm.shots].map(s => [s.id, s]))
   const R = app.api.renderer, M = app.model
   let ship = M; while (ship.parent.parent) ship = ship.parent
   const scene = ship.parent, sun = scene.children.find((o) => o.isDirectionalLight), mirror = scene.children.find((o) => o.type === 'Reflector'), mirrored = mirror?.onBeforeRender
