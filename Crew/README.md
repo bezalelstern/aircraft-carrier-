@@ -55,7 +55,7 @@ plan.pose(p, seconds, clipTimeBefore, clipTimeAfter)    // place, direction, mot
 | `tensionR`, `launchR` | Mirrored, for a crew on the other side of the catapult |
 | `thumb`, `salute`, `arms`, `hips` | Key poses, by eye |
 
-The arm positions follow the text of P-1211 ([director signals](https://navyflightmanuals.tpub.com/P-1211/Deck-Personnel-Signals-To-Pilot-51.htm), [catapult procedures](https://navyflightmanuals.tpub.com/P-1211/Catapult-Procedures-55.htm)). Speed and body movement are judged by eye. None was compared with video. `turnL` means the pilot turns left. In `launch` the bow is on the person's left, and the hand touches the deck about 3 s into the clip.
+The arm positions follow the text of P-1211 ([director signals](https://navyflightmanuals.tpub.com/P-1211/Deck-Personnel-Signals-To-Pilot-51.htm), [catapult procedures](https://navyflightmanuals.tpub.com/P-1211/Catapult-Procedures-55.htm)). Speed and body movement are judged by eye. The launch point uses video-derived wrist elevation. `turnL` means the pilot turns left. In `launch` the bow is on the person's left, and the hand touches the deck about 3 s into the clip.
 
 ## Rebuild
 
@@ -76,6 +76,7 @@ python3 motion.py OUT AnimationLibrary_Godot_Standard.gltf CMU_DIR
 - Body, skeleton and skin weights: MakeHuman and MPFB assets, CC0
 - Motions: Quaternius, CC0
 - Captures: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217, BVH conversion by Bruce Hahne
+- Launch point elevation adapted from the supplied MediaPipe capture of [Shooter | NAVY Aircraft Carrier](https://www.youtube.com/watch?v=n19cyFoyow8). See [capture measurements](Review/crew-24/README.md#pass-23--launch-and-recovery).
 - Clothing and helmet shapes were modeled for this project after DVIDS photos 8710278, 9455136 and 8710280. No photo is used as a texture
 
 ## Limits
@@ -92,3 +93,28 @@ python3 motion.py OUT AnimationLibrary_Godot_Standard.gltf CMU_DIR
 
 For the cumulative crew improvements and footage/contact checks, see [Crew pass 21 integration handoff](Review/crew-21/README.md). That document records the exact baseline, concurrent-branch reconciliation, QA commands, viewer and photos. The review pass number is independent of the project's official integration round IDs.
 
+
+## Motion finishing
+
+After `motion.py`, run the offline finishing pass once on the original motion rows with NumPy and SciPy. To reproduce the shipped animation from the repository root use the original C01 motion library at the base commit.
+
+```sh
+git show defe8870afa9e82cea51f136ac5fcffb7cd4639f:Crew/Web/Crew-Motion.bin > /tmp/Crew-original.bin
+python3 Crew/Source/refine.py /tmp/Crew-original.bin Crew/Web/Crew-Motion.bin
+```
+
+The [local crew review](Review/crew-24/README.md) covers the visual changes and contact measurements. The clip names, timing, skeleton and packed format stay the same.
+
+### I53 launch stance
+
+The runtime solver in `Web/rig.js` plants the lead boot before lifting the trailing heel in `launch` and `launchR`. The rear knee follows an arc down to the deck. Its final height accounts for the thickness of the C01 trousers as the torso rises to point. As the officer stands up, the rear boot turns together with the knee above it, so the shin does not twist, and lands before the lead boot steps back. The hold on the footprints fades in and out, so the hips do not jump at either end. The release cue remains at 3.35 seconds in the clip.
+
+Run `node --test tests/crew.test.mjs` from the repository root after changing the stance or mesh. The launch test measures both sides at 60 Hz, including horizontal ankle drift, rear knee movement, trouser clearance and sole and glove contact.
+
+### I59 contact pass
+
+- **Hands:** `rig.js` can hold something. `p.touch` gives a hand a place, a normal and the direction of the fingers. The palm comes down flat and the fingers close last. `p.free` rests the other hand on the thigh. `wheelGrip` in `Web/team.js` times both for the holdback technician at the nose wheel, second by second of the `kneel` clip.
+- **Boots:** the stiff boot of C01 used to slide back by up to 5 cm while its heel came up in a walk. `plantToes` in `rig.js` measures that slide once and takes it out of the step.
+- **Officer:** in `launch` and `launchR` the hips pass over the lead boot on the way down, and the rear knee settles without a stop.
+
+Run `node --test tests/crewcontact.test.mjs` after changing any of these.

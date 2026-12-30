@@ -15,6 +15,8 @@ export function filmPanel(app) {
   let { shots, length, title } = original
   film.clockRate = () => film.on ? (shots[film.shot].rate ?? 1) : 1
   film.near = () => shots[film.shot].near ?? .25
+  // Who is directed by the shot that plays. The offline renderer names its own shot.
+  film.cue = () => film.offline ?? (film.on ? shots[film.shot].cue : null)
   film.padding = () => film.on ? shots[film.shot].padding ?? .08 : undefined
   let before = null, cutting = false, wall = 0, fresh = true, soft = 20
   // Any camera: a mild version, and gold only in the evening

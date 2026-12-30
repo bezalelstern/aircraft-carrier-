@@ -54,5 +54,22 @@ export const TEAMS = {
   lifts: [3, ['blue'], ['E']],
   spare: [3, ['yellow'], ['3', '4', '6']],
 }
+// ------------------------------------------------------------------ directed for the film
+// A shot in apps/film may carry "cue": { key of a person: [[flight second, action second], …] }.
+// Between the rows the action runs evenly, before and after them at its natural pace. The
+// flight, the ship and everybody else keep their own time, so two shots of the same
+// flight seconds can show one action that goes on.
+// For the launch crew the action second is the second of the launch script above. The people
+// here leave their ordinary errands and walk one way: seconds since they set off.
+// look: from this second on the way, for so long, they check the path to that side (radians).
+export const WALKS = {
+  'aircraft 3': { from: [142.5, 25.5], to: [143, 15.7], turn: .88, look: { at: 3.05, long: 1.15, yaw: -.62, pitch: .12 } },
+}
+export function cued(rows, t) {
+  let i = 0
+  while (i + 2 < rows.length && t > rows[i + 1][0]) i++
+  const [a, p] = rows[i], [b, q] = rows[i + 1] ?? [a + 1, p + 1]
+  return t <= a && !i ? p + t - a : t >= b ? q + t - b : p + ((q - p) * (t - a)) / (b - a)
+}
 export const CALM = ['wait', 'wait2', 'shift', 'arms', 'hips', 'talk']
 

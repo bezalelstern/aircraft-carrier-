@@ -29,6 +29,8 @@ export function crewPanel(app) {
       clock: live ? app.clock : on && !story.on ? api.time() : story.on ? app.sea : app.clock,
       dt,
       script: time,
+      cue: live ? null : app.film?.cue(),
+      second: flight.time(),
       watch: on && (flight.mode() || story.rolling()) ? flight.subject().root : null,
       plans: story.on ? story.plans() : null,
       live: live && app.live.ready ? app.live : null,

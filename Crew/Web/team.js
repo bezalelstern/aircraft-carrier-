@@ -43,14 +43,42 @@ export function exchange(a,b,clock,phase=0) {
   face(second,first,.41)
 }
 
-// Axle in deck coordinates to a glove target just outside the paired tires.
-// Reject out-of-reach targets rather than stretching an arm across the deck.
-export function wheelContact(body,axle,deck,weight) {
-  if(!axle||weight<=0) return null
-  const dx=axle.x-body.at.x, dz=axle.z-body.at.z
-  const c=Math.cos(body.heading),s=Math.sin(body.heading)
-  const x=(c*dx-s*dz)/body.wide, z=(s*dx+c*dz-.335)/body.wide
-  const y=(axle.y-deck+.018)/body.tall
-  if(z<.3||z>.8||Math.abs(x)>.45||y<.1||y>.55)return null
-  return {x,y,z,weight:weight*windowAt(body.time,1.52,4.08,.49)}
+// The left glove of the technician on the nose wheel, the right one on the thigh of the knee
+// that is down. Seconds of the clip "kneel", so that the hands follow the body at any pace.
+// The wrist rises over the tire, the palm turns, comes down on the tread, and the fingers
+// close last. On the way out the fingers open, the hand lifts, then it comes back.
+const REACH = { go: [1.42, .32], turn: [1.58, .26], flat: [1.60, .22], down: [1.74, .34], close: [2.00, .26] }
+const LEAVE = { close: [3.28, .22], down: [3.42, .32], turn: [3.90, .40], flat: [3.94, .36], go: [3.98, .46] }
+// He pushes himself up from the thigh, so that hand and the raised chest stay until he rises.
+const FREE = { on: [1.50, .46], off: [4.12, .46] }
+const OVER = [.12, .16] // metres above the tire and out from it on the way
+const phase = (t, k) => ease((t - REACH[k][0]) / REACH[k][1]) * (1 - ease((t - LEAVE[k][0]) / LEAVE[k][1]))
+
+/**
+ * near: the wheel beside the person, far: its twin, both { x, y, z } of the middle in deck
+ * coordinates, radius: of the free tire, t: second of the clip. Returns the two holds for
+ * rig.js, or null where the tire is out of reach: an arm is not stretched across the deck.
+ */
+export function wheelGrip(body, near, far, radius, deck, weight = 1, t = body.time) {
+  if (!near || !far || weight <= 0) return null
+  const c = Math.cos(body.heading), s = Math.sin(body.heading)
+  const local = (x, z) => [c*x - s*z, s*x + c*z]
+  const [x, z] = local(near.x - body.at.x, near.z - body.at.z).map(v => v / body.wide)
+  const y = (near.y - deck + radius) / body.tall
+  if (z < .45 || z > .9 || Math.abs(x) > .45 || y < .3 || y > .75) return null
+  const l = Math.hypot(far.x - near.x, far.z - near.z)
+  const [ax, az] = local((far.x - near.x) / l, (far.z - near.z) / l)
+  // A small check of the wrist while the palm stays down.
+  const check = .10 * Math.sin((t - 2.35) * 6.8) * ease((t - 2.35) / .2) * (1 - ease((t - 3.0) / .27))
+  const k = name => phase(t, name) * weight, up = 1 - phase(t, 'down')
+  const free = ease((t - FREE.on[0]) / FREE.on[1]) * (1 - ease((t - FREE.off[0]) / FREE.off[1])) * weight
+  return {
+    touch: { hand: 'l', grip: 'round', at: [x - ax*(.022 + OVER[1]*up), y + OVER[0]*up, z - az*(.022 + OVER[1]*up)], normal: [0, -1, 0],
+      fingers: [ax - az*check, 0, az + ax*check], go: k('go'), turn: k('turn'), flat: k('flat'), close: phase(t, 'close'), pole: [.92, .30, -.25] },
+    free: { hand: 'r', go: free, turn: free, flat: free, close: 0 },
+    // Weight goes onto the wheel arm once the palm is down, and off it before the hand lifts.
+    // The chest stays up from the reach until he rises.
+    load: k('close'),
+    lift: free,
+  }
 }

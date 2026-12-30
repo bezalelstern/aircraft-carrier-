@@ -34,7 +34,7 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
     sum = new T.WebGLRenderTarget(W, H, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false })
     u.res.value.set(W, H); u.pic.value = raw.texture; u.depth.value = raw.depthTexture; out = new Float32Array(W * H * 4); cam.aspect = W / H
   }
-  const pose = (s, t) => { seek(t); refresh(); M.updateWorldMatrix(true, true); cam.near = s.near ?? .25; focus = aim(cam, s, t, place) }
+  const pose = (s, t) => { app.film.offline = s.cue ?? {}; seek(t); refresh(); M.updateWorldMatrix(true, true); cam.near = s.near ?? .25; focus = aim(cam, s, t, place) }
   const text = (px) => { const b = new Uint8Array(px.buffer); let x = ''; for (let i = 0; i < b.length; i += 32768) x += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(x) }
   return {
     shots, fps,
