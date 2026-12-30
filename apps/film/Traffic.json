@@ -1,0 +1,257 @@
+{
+  "title": "Deck traffic",
+  "fps": 24,
+  "shots": [
+    {
+      "id": "liftPair",
+      "name": "Two up from the hangar",
+      "mode": "launch",
+      "space": "deck",
+      "look": "deck",
+      "start": 0,
+      "frames": 156,
+      "eye": [
+        [
+          0,
+          [
+            62,
+            21.66,
+            -21.7
+          ]
+        ],
+        [
+          5.95,
+          [
+            62,
+            21.56,
+            -15.6
+          ]
+        ]
+      ],
+      "to": [
+        [
+          0,
+          [
+            61,
+            15.6,
+            -31
+          ]
+        ],
+        [
+          5.95,
+          [
+            61,
+            22,
+            -31
+          ]
+        ]
+      ],
+      "mm": 15,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      },
+      "platform": 5.95
+    },
+    {
+      "id": "taxiGap",
+      "name": "Between the noses",
+      "mode": "launch",
+      "space": "deck",
+      "look": "deck",
+      "start": -6.45,
+      "frames": 78,
+      "eye": [
+        212.35,
+        21.44,
+        31
+      ],
+      "to": [
+        217,
+        21.95,
+        -4
+      ],
+      "mm": 46,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      }
+    },
+    {
+      "id": "taxiTail",
+      "name": "Through the parked line",
+      "mode": "launch",
+      "space": "deck",
+      "look": "deck",
+      "start": -4.55,
+      "frames": 72,
+      "eye": [
+        223.65,
+        21.62,
+        35.6
+      ],
+      "to": [
+        221,
+        22.15,
+        -4
+      ],
+      "mm": 57,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      }
+    },
+    {
+      "id": "taxiLow",
+      "name": "Below the folded wings",
+      "mode": "launch",
+      "space": "deck",
+      "look": "jet",
+      "start": -2.25,
+      "frames": 54,
+      "eye": [
+        214,
+        20.69,
+        22.8
+      ],
+      "to": [
+        3,
+        1.6,
+        0
+      ],
+      "mm": 48,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      }
+    },
+    {
+      "id": "holdIn",
+      "name": "Running to the fitting",
+      "mode": "launch",
+      "space": "deck",
+      "look": "crew:launch holdback",
+      "start": 0.1,
+      "frames": 45,
+      "eye": [
+        231,
+        21.36,
+        -1
+      ],
+      "to": [
+        0,
+        1.05,
+        0
+      ],
+      "mm": 37,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      }
+    },
+    {
+      "id": "holdOut",
+      "name": "Clear of the wheels",
+      "mode": "launch",
+      "space": "deck",
+      "look": "crew:launch holdback",
+      "start": 4.75,
+      "frames": 66,
+      "eye": [
+        235,
+        21.2,
+        6
+      ],
+      "to": [
+        0,
+        1.06,
+        0
+      ],
+      "mm": 31,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      }
+    },
+    {
+      "id": "directorRun",
+      "name": "Director crossing",
+      "mode": "launch",
+      "space": "deck",
+      "look": "crew:launch director",
+      "start": 5.95,
+      "frames": 54,
+      "eye": [
+        242,
+        21.45,
+        -16.3
+      ],
+      "to": [
+        0,
+        1,
+        0
+      ],
+      "mm": 33,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      }
+    },
+    {
+      "id": "holdBoots",
+      "name": "Boots on the stripe",
+      "mode": "launch",
+      "space": "deck",
+      "look": "crew:launch holdback",
+      "start": 5.6,
+      "frames": 48,
+      "eye": [
+        227,
+        20.29,
+        4.5
+      ],
+      "to": [
+        0,
+        0.46,
+        0
+      ],
+      "mm": 40,
+      "shake": 0,
+      "iris": 0.014,
+      "padding": 0.16,
+      "near": 0.065,
+      "grade": {
+        "exposure": 1.42,
+        "contrast": 1.22
+      }
+    }
+  ]
+}

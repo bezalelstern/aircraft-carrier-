@@ -1,5 +1,5 @@
 """Render any film reel as pictures. Build the viewer first: node Ocean/experience.mjs
-python3 apps/film/render.py OUT [--angles | --first-light | --recovery | --full-film | --reference-cut] [--shots a,b] [--size 1280x536] [--samples N] [--still SHOT:FRAME] [--every K]
+python3 apps/film/render.py OUT [--angles | --first-light | --recovery | --full-film | --reference-cut | --deck-traffic] [--shots a,b] [--size 1280x536] [--samples N] [--still SHOT:FRAME] [--every K]
 A finished picture is kept and skipped next time, unless its shot, size, number of samples or the viewer changed."""
 import argparse,base64,hashlib,json,os,subprocess,sys,time
 from pathlib import Path
@@ -16,20 +16,25 @@ reels.add_argument('--first-light',action='store_true',help='Render the First Li
 reels.add_argument('--recovery',action='store_true',help='Deck life through final reveal')
 reels.add_argument('--full-film',action='store_true',help='Launch plus recovery, 116.5 seconds')
 reels.add_argument('--reference-cut',action='store_true',help='Deck Cycle, 83 cuts at 24 fps')
+reels.add_argument('--deck-traffic',action='store_true',help='Deck Cycle with lift, taxi and crew inserts')
 a=args.parse_args()
 reel='first-light' if a.first_light else 'angles' if a.angles else 'original'
 source={'first-light':'FirstLight.json','angles':'Angles.json','original':'Shots.json'}[reel]
 if a.first_light: a.golden_hour=True
-extended=a.recovery or a.full_film or a.reference_cut
+extended=a.deck_traffic or a.recovery or a.full_film or a.reference_cut
 if extended:
     if a.golden_hour: args.error('The extended edits use the sunset film grade')
-    source='Reference.json' if a.reference_cut else 'Recovery.json'
+    source='Reference.json' if a.reference_cut or a.deck_traffic else 'Recovery.json'
     reel='reference-cut' if a.reference_cut else 'full-film' if a.full_film else 'recovery'
 if not 2 <= a.elevation <= 6 or not -1 <= a.ev <= 1:
     args.error('Elevation must be 2–6 degrees and EV must be between -1 and 1')
 if not a.golden_hour and (a.elevation != 3.5 or a.ev != 0):
     args.error('Specify --golden-hour when overriding elevation or EV')
 W,H=map(int,a.size.split('x'));LIST=json.loads((HERE/source).read_text())
+if a.deck_traffic:
+    reel='deck-traffic'
+    LIST['shots'][29:29]=json.loads((HERE/'Traffic.json').read_text())['shots']
+    LIST['title']='Deck Cycle • Traffic'
 if a.full_film:
     launch=json.loads((HERE/'FirstLight.json').read_text())['shots']
     LIST['shots']=[dict(s,shake=0,id='full_'+s['id']) for s in launch]+LIST['shots']

@@ -2,14 +2,16 @@
 // A frame is the mean of many pictures: each looks through another point of the lens and shows another
 // moment of the open shutter. That gives focus and motion blur for everything. Light is kept above
 // display white, for the grade. A frame depends on its shot and number only, not on the frames before.
+import { deckStage } from './deckStage.mjs'
 import * as T from 'three'
 import { goldenShot } from './golden.mjs'
 import { vertexShader, optics } from './glsl.js'
 import { uniforms, airOf, picture } from './lens.js'
-import { shots, cameras, firstLight, fullFilm, referenceCut, aim, key, places, ASPECT, fps } from './shots.js'
+import { shots, cameras, firstLight, fullFilm, deckTraffic, aim, key, places, ASPECT, fps } from './shots.js'
 
 export function renderer(app, { start, stop, seek, refresh, root, people }) {
-  const byID = new Map([...shots, ...cameras.shots, ...firstLight.shots, ...fullFilm.shots, ...referenceCut.shots].map(s => [s.id, s]))
+  const stage = deckStage(app)
+  const byID = new Map([...shots, ...cameras.shots, ...firstLight.shots, ...fullFilm.shots, ...deckTraffic.shots].map(s => [s.id, s]))
   const R = app.api.renderer, M = app.model
   let ship = M; while (ship.parent.parent) ship = ship.parent
   const scene = ship.parent, sun = scene.children.find((o) => o.isDirectionalLight), mirror = scene.children.find((o) => o.type === 'Reflector'), mirrored = mirror?.onBeforeRender
@@ -34,7 +36,7 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
     sum = new T.WebGLRenderTarget(W, H, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false })
     u.res.value.set(W, H); u.pic.value = raw.texture; u.depth.value = raw.depthTexture; out = new Float32Array(W * H * 4); cam.aspect = W / H
   }
-  const pose = (s, t) => { seek(t); refresh(); M.updateWorldMatrix(true, true); cam.near = s.near ?? .25; focus = aim(cam, s, t, place) }
+  const pose = (s, t) => { seek(t); stage(s, t); refresh(); M.updateWorldMatrix(true, true); cam.near = s.near ?? .25; focus = aim(cam, s, t, place) }
   const text = (px) => { const b = new Uint8Array(px.buffer); let x = ''; for (let i = 0; i < b.length; i += 32768) x += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(x) }
   return {
     shots, fps,

@@ -242,3 +242,36 @@ test('Deck Cycle follows 30 fps edit points without cumulative drift or changes 
   assert.equal(frame, 2691)
   assert.equal(reel.length, frame)
 })
+
+test('Deck traffic is an additive cut with a reversible, seekable two-aircraft lift', async () => {
+  const { deckTraffic, referenceCut } = mod.exports
+  const { deckStage } = await import('../apps/film/deckStage.mjs')
+  const shots = deckTraffic.shots
+  assert.equal(deckTraffic.length, 136 * 24)
+  assert.equal(new Set(shots.map(s => s.id)).size, 91)
+  assert.deepEqual([...shots.slice(0,29), ...shots.slice(37)].map(s => s.id), referenceCut.shots.map(s => s.id))
+  for (const s of shots.slice(29,37)) {
+    assert.equal(s.space, 'deck')
+    assert.equal(s.shake, 0)
+    for (const t of [s.start, s.end]) {
+      const y = mod.exports.key(s.eye, t)[1]
+      assert.ok(y > 20 && y <= 21.7)
+    }
+  }
+  const lift = { value: 2, max: 10.52 }
+  let riders
+  const stage = deckStage({
+    machinery: { parts: { lift_port_aft: lift }, set(id, y) { assert.equal(id, 'lift_port_aft'); lift.value = y } },
+    tractors: { ride() {} }, overrides() { riders = -lift.value },
+  })
+  const s = shots[29]
+  for (const k of [1, .5, 0, .5, 1]) {
+    stage(s, s.start + k * s.platform)
+    assert.ok(Math.abs(riders + lift.max * (1 - k)) < 1e-6)
+  }
+  stage(shots[30], -6)
+  assert.equal(lift.value, 2)
+  stage(s, s.start)
+  stage(null)
+  assert.equal(lift.value, 2)
+})

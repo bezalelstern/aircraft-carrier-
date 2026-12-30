@@ -5,6 +5,7 @@ import film from './Shots.json'
 import angles from './Angles.json'
 import light from './FirstLight.json'
 import home from './Recovery.json'
+import traffic from './Traffic.json'
 import reference from './Reference.json'
 
 export const ASPECT = 2.39
@@ -24,6 +25,10 @@ export const original = sequence(film), cameras = sequence(angles), firstLight =
 // The long edit keeps mechanical buzz but removes the handheld motion.
 export const recovery = sequence(home)
 export const referenceCut = sequence(reference)
+export const deckTraffic = sequence({
+  title: 'Deck Cycle • Traffic', fps: reference.fps,
+  shots: [...reference.shots.slice(0, 29), ...traffic.shots, ...reference.shots.slice(29)],
+})
 export const wireStudy = sequence({
   title: 'Wire close-ups', fps: home.fps,
   shots: home.shots.filter(s => s.id.startsWith('wire_')),
