@@ -1,0 +1,24 @@
+{
+  "id": "I51",
+  "parent": "I50",
+  "track": "integration",
+  "date": "2026-12-30T00:14:28.338401+00:00",
+  "summary": "Sunset canopy, deck and patchy wet areas, with the I37 cockpit and I44 deflectors",
+  "camera": "Deck",
+  "source": "Snapshots/I51.html",
+  "image": "Frames/I51.jpg",
+  "frame_sha256": "2a242b416d5965baf7373859efed9f38d34812dcdef6d8a7526f559d9c54f69e",
+  "experience": "I51",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53445371,
+  "sha256": "cd79d64942171983a31259ca11cb47754cb0f05d7872ccaa8c11e3c0ddb77d22"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "I48",
+  "parent": "I47",
+  "track": "integration",
+  "date": "2026-12-30T00:14:16.354800+00:00",
+  "summary": "Layered evening clouds that move and cover the sun",
+  "camera": "Deck",
+  "source": "Snapshots/I48.html",
+  "image": "Frames/I48.jpg",
+  "frame_sha256": "80069e10ee3547fd40009b55e2b85fe614495d077a95d772365d05a9241b873f",
+  "experience": "I48",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53412194,
+  "sha256": "5686a4f537feab572e2cad1f677369cda1e5907c2cf5e919486f166f87694270"
+}
