@@ -79,13 +79,17 @@ export function ocean(scene,ship,renderer,params){
  varying vec4 swellData;
  uniform float time,travel,knots;
  uniform float gpu;uniform sampler2D wave,detail,chop;
+ #define WATER_STEPS
  ${offshore}${swellGLSL}${hullGLSL}${bowGLSL}${sternGLSL}${kelvinGLSL}${whitecapGLSL}${shade}${glitterGLSL}
  void main(){
   vec3 col=vec3(.008,.107,.23);
   vec2 q=distort(p.xz,p.xz+vec2(travel,0.));
+  stepX=dFdx(q);stepY=dFdy(q);
+  float dFdxZ=dFdx(p.z),dFdyZ=dFdy(p.z);
   vec4 mid=texture2D(wave,q/(160.+13.*gpu));
   vec4 shortWave=texture2D(chop,q/31.);
-  vec2 slope=mid.gb+mix(texture2D(wave,q.yx/42.+time*.014).bg*.99,shortWave.gb*1.21,gpu);
+  vec2 slope=mid.gb+shortWave.gb*1.21*gpu;
+  if(gpu<1.)slope+=texture2D(wave,q.yx/42.+time*.014).bg*.99*(1.-gpu);
   // Independent wind and crosswind ripples. Retain wave heights and silhouette.
   vec2 oldDetail=(texture2D(detail,q/69.+vec2(.022,.006)*time).rg-.5)*.42;
   oldDetail+=(texture2D(detail,q.yx/24.-vec2(.018,.036)*time).gr-.5)*.29;
@@ -123,18 +127,19 @@ export function ocean(scene,ship,renderer,params){
   float offshoreWeight=smoothstep(50.,300.,abs(p.z)+max(0.,abs(p.x)-150.));
   vec2 secondary=mat2(.798,.603,-.603,.798)*q;
   slope+=texture2D(wave,secondary/129.+.0019*time).bg*.46*slopeFade*offshoreWeight;
-  slope*=1.-.42*slick(p.xz)*steep;
+  float smoothWake=slick(p.xz);
+  slope*=1.-.42*smoothWake*steep;
   slope+=kelvinAt(p.xz).yz;
   float power=smoothstep(0.,28.,knots);
   vec3 breaking=breaker(p.xz,power);
   vec3 face=normalize(cross(dFdx(p),dFdy(p)));
-  slope-=face.xz*min(1.,abs(breaking.x)*2.+smoothstep(157.,170.,-p.x)*track(-p.x-160.)*exp(-max(0.,-p.x-160.)/70.));
+  slope-=face.xz*min(1.,abs(breaking.x)*2.+(p.x< -157.?smoothstep(157.,170.,-p.x)*track(-p.x-160.)*exp(-max(0.,-p.x-160.)/70.):0.));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   vec3 V=normalize(cameraPosition-p),R=reflect(-V,N);
   float shadeRaw=shipShade(p);
   float shadeHere=shadeRaw*(1.-storm);
-  ${optics}
   float gap=contactMode>.5?hullGap(p):sideGap(p.xz);
+  ${optics}
   if(gap < (contactMode>.5? -1.6 : -.65-4.*storm))discard;
   // Slide the foam pattern down a steep crest, or it stretches into stripes.
   vec2 qf=q+contactMode*vec2(.35,1.25*sign(p.z))*breaking.x;
@@ -227,7 +232,7 @@ export function ocean(scene,ship,renderer,params){
    vec2 base=mirror.xy/mirror.w+vec2(N.x*.05,0.);
    for(int i=0;i<7;i++){
     vec2 at=base+vec2(0.,N.z*.16+(float(i)-3.)*.016*(1.+2.*abs(N.z)));
-    if(min(at.x,at.y)>.002&&max(at.x,at.y)<.998)lamps+=max(texture2D(tDiffuse,at).rgb-.16,0.);
+    if(min(at.x,at.y)>.002&&max(at.x,at.y)<.998)lamps+=max(textureLod(tDiffuse,at,0.).rgb-.16,0.);
    }
    late+=min(lamps*.34,vec3(1.2))*(.25+.75*f)*(1.-.6*storm);
    late=mix(late,nightHorizon(storm),farFade);

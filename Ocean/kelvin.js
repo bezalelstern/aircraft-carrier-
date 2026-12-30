@@ -40,8 +40,9 @@ export const kelvinGLSL=`
    vec2 at=k*vec2((i==0?150.:-158.)-x.x,abs(x.y));
    float fade=smoothstep(.6,4.,at.x)*(1.-smoothstep(44.,63.,at.x))*(1.-smoothstep(19.,23.5,at.y));
    if(fade<=0.)continue;
-   sum+=(i==0?1.:-.75)*fade*texture2D(kelvinMap,vec2(at.x/${X}.,at.y/${Z}.)+vec2(.5/${W}.,.5/${H}.)).rgb;
+   sum+=(i==0?1.:-.75)*fade*textureLod(kelvinMap,vec2(at.x/${X}.,at.y/${Z}.)+vec2(.5/${W}.,.5/${H}.),0.).rgb;
   }
+  if(sum==vec3(0.))return sum;
   float tall=.0032*v*v*smoothstep(3.,8.,v);
   // Beside the hull her own long wave is already drawn.
   tall*=1.-exp(-max(0.,sideGap(x))/22.)*smoothstep(-175.,-155.,x.x);

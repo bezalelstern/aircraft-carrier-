@@ -8,6 +8,8 @@ export function widthAt(x){
 }
 // Half the width of the hull at the waterline, 1024 steps from stern to bow.
 export const widths=()=>Uint8Array.from({length:1024},(_,i)=>Math.round(widthAt(-162+317*i/1023)*10))
+// The hull maps have no smaller copies: textureLod(..., 0.) reads the same as texture2D, and the
+// graphics card may skip it inside a condition.
 export const hullGLSL=`
  // Rows 0 to 44: hull sections. Row 45: widths(). See sections.js.
  uniform sampler2D hullSlices;
@@ -15,11 +17,11 @@ export const hullGLSL=`
  uniform float contactMode;
  uniform sampler2D loadsMap;
  vec4 loadAt(vec2 x){
-  return texture2D(loadsMap,vec2((x.x+162.5)/319.,x.y<0.?.25:.75));
+  return textureLod(loadsMap,vec2((x.x+162.5)/319.,x.y<0.?.25:.75),0.);
  }
  float halfBeam(float x,float y){
   vec2 uv=(vec2(x+168.,clamp(y,-10.,12.)+10.)*2.+.5)/vec2(1024.,46.);
-  return texture2D(hullSlices,uv).r*25.5;
+  return textureLod(hullSlices,uv,0.).r*25.5;
  }
  float hullGap(vec3 point){
   vec3 local=(intoShip*vec4(point,1.)).xyz;
@@ -29,7 +31,7 @@ export const hullGLSL=`
   return abs(local.z)-w+endGap*(1.-smoothstep(.0,.25,w));
  }
  float sideGap(vec2 q){
-  float halfWidth=texture2D(hullSlices,vec2((q.x+162.)/317.,45.5/46.)).r*25.5;
+  float halfWidth=textureLod(hullSlices,vec2((q.x+162.)/317.,45.5/46.),0.).r*25.5;
   return max(abs(q.y)-halfWidth,max(q.x-155.,-162.-q.x));
  }
  float bell(float x){return exp(-x*x);}
@@ -42,13 +44,22 @@ export const bowGLSL=`
   float along=smoothstep(-8.,8.,s)*exp(-max(0.,s)/300.)*smoothstep(-185.,-150.,x.x);
   return contactMode*.0040*v*v*smoothstep(4.,9.,v)*cos(k*(s-9.))*along*exp(-max(0.,sideGap(x))/38.);
  }
+ // How far the open water moves from one pixel to the next. A shader that draws pixels sets both.
+ #ifdef WATER_STEPS
+  vec2 stepX,stepY;
+  #define PROBE(at,swap,scale) textureGrad(wave,at,vec2(stepX.x,gap>0.?0.:stepX.y).swap/(scale),vec2(stepY.x,gap>0.?0.:stepY.y).swap/(scale))
+ #else
+  #define PROBE(at,swap,scale) texture2D(wave,at)
+ #endif
  // Height, impact, aerated crest. Sample the incoming swell on each side.
  vec3 breaker(vec2 x,float power){
+  // Beyond this box the crest is under 3 mm high and carries no foam.
+  if(abs(x.y)>65.||x.x>175.||x.x< -185.)return vec3(0.);
   float gap=sideGap(x);
   float s=155.-x.x;
   float side=sign(x.y);
   vec2 probe=vec2(x.x+travel,x.y+side*(2.-max(0.,gap)));
-  vec3 incoming=texture2D(wave,probe/(160.+13.*gpu)).rgb;
+  vec3 incoming=PROBE(probe/(160.+13.*gpu),xy,160.+13.*gpu).rgb;
   float impact=smoothstep(-.16,.24,incoming.x+side*incoming.z*3.3+.075*sin(probe.x*.62+time*1.4+side));
   float run=max(0.,s);
   float stem=smoothstep(-2.,4.,s)*exp(-.022*run);
@@ -62,7 +73,7 @@ export const bowGLSL=`
    vec4 hit=loadAt(x);
    float g=hullGap(vec3(x.x,hit.b,x.y));
    float u=hit.r,n=impact-.5;
-   float spike=clamp(texture2D(wave,probe.yx/37.+.021*time).r*2.4,-.5,.5);
+   float spike=clamp(PROBE(probe.yx/37.+.021*time,yx,37.).r*2.4,-.5,.5);
    // S47. The bow wave leaves the hull. It is small at the stem, breaks hardest
    // between 20 and 120 m aft and runs outboard with smooth water behind it.
    float reach=mix(.6,1.12,power);

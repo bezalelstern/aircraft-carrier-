@@ -11,8 +11,10 @@ export function breaking(renderer,shared,n=512){
   uniform float delta,retain,time,travel,knots;
   uniform sampler2D previous,wave,chop,detail;
   uniform float gpu;
+  #define WATER_STEPS
   ${swellGLSL}${hullGLSL}${bowGLSL}
   void main(){
+   stepX=vec2(560./${n}.,0.);stepY=vec2(0.,432./${n}.);
    vec2 uv=gl_FragCoord.xy/${n}.0;
    vec2 p=(uv-.5)*vec2(560.,432.),q=p+vec2(travel,0.);
    vec4 sea=swell(q),mid=texture2D(wave,q/173.);
