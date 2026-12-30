@@ -292,7 +292,7 @@ async function start(){
  }
  model.position.x=-168
  ship.add(model);front(model)
- const fixed=resting(model.getObjectByName('CVN78_Ford'))
+ const fixed=resting(model.getObjectByName('CVN78_Ford'),[fleet.group,squad.group,weapons.group,model.getObjectByName('Equipment')])
  shadows=suncast(renderer,sun,ship,sea.uniforms,fixed,()=>fleet.shadow.visible=squad.shadow.visible=true,()=>fleet.shadow.visible=squad.shadow.visible=false)
  fittings=['TieDowns','SafetyNets','Walkways'].map(n=>model.getObjectByName(n)).filter(Boolean)
  grade.begin()

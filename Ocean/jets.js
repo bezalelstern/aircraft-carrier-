@@ -94,6 +94,8 @@ export async function jets(anisotropy){
   const mesh=new T.InstancedMesh(sharing(o.geometry),m,MOST)
   mesh.geometry.setAttribute('modex',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2))
   mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone()
+  // The light shape casts for the light and the medium version, for the sun and for the floodlights.
+  mesh.userData.proxied=key!=='catapult'
   sets[key].push(mesh);group.add(mesh)
   if(m.transparent)mesh.renderOrder=2
   if(name==='Light'){

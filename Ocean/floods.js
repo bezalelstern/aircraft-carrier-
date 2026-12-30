@@ -183,14 +183,15 @@ export function floods({renderer,scene,ship,model,table,COLOR,parts,before,after
    p=modelMatrix*p;at=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:`#include <packing>
    varying vec3 at;uniform vec3 eye;uniform float far;void main(){gl_FragColor=packDepthToRGBA(min(.9999,length(at-eye)/far));}`})
- const skip=o=>o.isPoints||o.isLine||o.isSprite||o.isMesh&&(o.isShade||[o.material].flat().some(m=>m.isShaderMaterial||m.transparent||m.blending===T.AdditiveBlending))
+ // proxied: another shape, drawn as well, casts for it.
+ const skip=o=>o.userData.proxied||o.isPoints||o.isLine||o.isSprite||o.isMesh&&(o.isShade&&!o.castShadow||[o.material].flat().some(m=>m.isShaderMaterial||m.transparent||m.blending===T.AdditiveBlending))
  let wanted=true
  const clear=new T.Color()
  function draw(){
   wanted=false
+  ship.updateMatrixWorld(true);before?.()
   // Before anything is hidden below, which would look like a change.
   const now=parts.check()
-  ship.updateMatrixWorld(true);before?.()
   const hidden=[],{background,fog,overrideMaterial}=scene,target=renderer.getRenderTarget(),auto=renderer.autoClear,alpha=renderer.getClearAlpha()
   renderer.getClearColor(clear)
   for(const o of scene.children)if(o!==ship&&o.visible){o.visible=false;hidden.push(o)}

@@ -32,7 +32,7 @@ export async function wing(anisotropy){
   }
   const [,kind,version]=/(.*)_(near|light)$/.exec(name),k=kinds[kind]??={near:[],light:[],shadow:[]}
   const make=(material,list)=>{const mesh=new T.InstancedMesh(o.geometry,material,8);mesh.count=0;mesh.frustumCulled=false;mesh.layers.set(DECK);mesh.userData.base=o.matrixWorld.clone();list.push(mesh);group.add(mesh);if(material.transparent)mesh.renderOrder=2;return mesh}
-  make(m,k[version]).receiveShadow=true
+  const seen=make(m,k[version]);seen.receiveShadow=true;seen.userData.proxied=true
   // Light meshes cast for every aircraft, whichever version is on screen.
   if(version==='light'){const s=make(shade,k.shadow);s.castShadow=s.isShade=true;s.visible=false}
  })

@@ -13,11 +13,14 @@ export function suncast(renderer,sun,ship,sea,parts,beforeDraw,afterDraw){
  let wanted=true,pending=false,base=null,version=-1,resting=[]
  // A stage with the sun and the ship alone, and a camera that sees none of it: only the shadow map is drawn.
  const stage=new T.Scene(),away=new T.PerspectiveCamera(1,1,.1,1),dot=new T.WebGLRenderTarget(1,1)
- stage.matrixWorldAutoUpdate=false;away.position.y=1e5;away.lookAt(0,2e5,1);away.layers.enable(DECK)
+ stage.matrixWorldAutoUpdate=false
+ // Parked aircraft are drawn whatever the camera sees. Plain paint spares the card their real materials.
+ stage.overrideMaterial=new T.MeshBasicMaterial()
+ away.position.y=1e5;away.lookAt(0,2e5,1);away.layers.enable(DECK)
  function keep(){
   const off=[],own=new Set(parts.meshes),target=renderer.getRenderTarget()
   parts.root.traverse(o=>{if(o.castShadow&&!own.has(o)){o.castShadow=false;off.push(o)}})
-  stage.children=[sun,parts.root]
+  stage.children=[sun,parts.root,...parts.parked]
   try{
    renderer.setRenderTarget(dot);renderer.shadowMap.needsUpdate=true;renderer.render(stage,away)
    const map=sun.shadow.map
@@ -46,9 +49,10 @@ export function suncast(renderer,sun,ship,sea,parts,beforeDraw,afterDraw){
    if(wanted||turned){
     wanted=false;pending=true
     if(turned)drawnFor.copy(direction)
+    // From here on everything that casts is visible.
+    ship.updateMatrixWorld(true);beforeDraw()
     const now=parts.check(),fresh=turned||!base||now!==version
     version=now
-    ship.updateMatrixWorld(true)
     sun.position.copy(drawnFor).multiplyScalar(345).applyMatrix4(ship.matrixWorld)
     sun.target.position.setFromMatrixPosition(ship.matrixWorld)
     // Upright as the ship is, so that the kept shadow fits in any pose of hers.
@@ -63,7 +67,7 @@ export function suncast(renderer,sun,ship,sea,parts,beforeDraw,afterDraw){
     const depth=cam.far-cam.near
     sun.shadow.bias=-.066/depth*(1+2.2*(1-direction.y))
     sea.castSpread.value.set(1.35/(cam.right-cam.left),1.35/(cam.top-cam.bottom));sea.castBias.value=.45/depth
-    beforeDraw();renderer.shadowMap.needsUpdate=true
+    renderer.shadowMap.needsUpdate=true
     resting=parts.meshes.filter(o=>o.castShadow);for(const o of resting)o.castShadow=false
     renderer.clear=start
    }else{
