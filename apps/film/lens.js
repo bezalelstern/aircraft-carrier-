@@ -5,6 +5,8 @@ import * as T from 'three'
 import { vertexShader, optics, grading } from './glsl.js'
 
 export const uniforms = () => ({
+  jetZ: { value: new T.Vector2() }, mist: { value: 0 },
+  tipA: { value: new T.Vector3() }, tipB: { value: new T.Vector3() }, trailDir: { value: new T.Vector3() },
   disc: { value: new T.Vector4() },
   pic: { value: null }, depth: { value: null }, res: { value: new T.Vector2() }, near: { value: 1 }, far: { value: 1 }, seed: { value: 0 }, floorY: { value: 0 }, time: { value: 0 },
   toWorld: { value: new T.Matrix4() }, unproject: { value: new T.Matrix4() }, at: { value: new T.Vector3() }, sunDir: { value: new T.Vector3(0, 1, 0) }, glow: { value: new T.Color() }, drift: { value: new T.Vector3() },
@@ -12,6 +14,16 @@ export const uniforms = () => ({
 })
 // Haze, exhaust, sun and hot air of a shot
 export function airOf(u, { shot, cam, place, sun, time, t, hot, key }) {
+  // A short burst of condensation, timed to the reference launch.
+  // Both the full edit and the standalone launch use flight time here.
+  if (hot) u.jetZ.value.fromArray(hot.depth || [0, 0])
+  const lift = shot.mode === 'launch' && /fl_(wing|edge|wake)$/.test(shot.id)
+  u.mist.value = lift ? .21 * Math.max(0, Math.min(1, (t-12.3)/.38, (14.9-t)/1.1)) : 0
+  if (u.mist.value > 0) {
+    u.tipA.value.copy(place('jet', [-3.6, 2.32, -6.22]))
+    u.tipB.value.copy(place('jet', [-3.6, 2.32, 6.22]))
+    u.trailDir.value.copy(place('jet', [-15.6, 2.64, -6.22])).sub(u.tipA.value).normalize()
+  }
   const [thin, low, tall, reach] = shot.haze
   u.haze.value.set(thin, low, tall, reach); u.glow.value.setRGB(...shot.glow); u.time.value = time
   u.at.value.setFromMatrixPosition(cam.matrixWorld); u.toWorld.value.extractRotation(cam.matrixWorld); u.unproject.value.copy(cam.projectionMatrixInverse); u.near.value = cam.near; u.far.value = cam.far
