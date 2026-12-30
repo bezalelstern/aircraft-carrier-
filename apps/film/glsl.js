@@ -30,19 +30,50 @@ export const optics = `
   return (vec3(1.,.57,.24)*(veil+streak)+vec3(.66,.8,1.)*fleck)
     *disc.w*smoothstep(0.,.07,edge)*visible/9.;
  }
+ uniform vec3 tipA,tipB,trailDir;
+ uniform float mist;
+ // Closest approach of the camera ray to a tapered filament in world space.
+ float vapor(vec3 ray,vec3 tip,float visible){
+  vec3 b=at-tip;
+  float k=dot(ray,trailDir),along=clamp(dot(b,trailDir-k*ray)/max(1.e-5,1.-k*k),0.,13.);
+  vec3 c=along*trailDir-b;
+  float hit=dot(c,ray),r=length(c-hit*ray)/(.085+.031*along);
+  if(r>2.5||hit<0.||hit>visible)return 0.;
+  float grain=n(vec3(1.3*c.yz,along*.7-time*9.));
+  return exp(-r*r*1.45)*(.48+.72*grain)*smoothstep(0.,1.1,along)*(1.-smoothstep(2.,13.,along));
+ }
  // Haze, thicker near the deck, drifting with the wind, and exhaust between two places
  vec3 air(vec3 c,float z){
-  if(haze.x+haze.y+puffTo.w<=0.)return c;
+  if(haze.x+haze.y+puffTo.w+mist<=0.)return c;
   vec3 e=eyeRay(),ray=(toWorld*vec4(e,0.)).xyz;float len=min(z/max(.2,-e.z),haze.w),side=pow(max(dot(ray,sunDir),0.),6.),fog=0.,smoke=0.,walk=len/float(STEPS),from=fract(52.9829189*fract(dot(gl_FragCoord.xy+seed*5.588238,vec2(.06711056,.00583715))));
   for(int i=0;i<STEPS;i++){vec3 p=at+ray*walk*(float(i)+from);float low=exp(-max(p.y-floorY,0.)/haze.z);vec3 q=p*.16-drift*.16;float d=n(q)*.6+n(q*2.7+4.)*.3+n(q*6.1)*.1;
    fog+=(haze.x+haze.y*low*smoothstep(.36,.78,d))*walk;
    if(puffTo.w>0.&&puff.w>0.){vec3 ab=puffTo.xyz-puff.xyz;float t=clamp(dot(p-puff.xyz,ab)/dot(ab,ab),0.,1.),g=length(p-puff.xyz-ab*t)/(puff.w*(1.+2.2*t));smoke+=exp(-g*g*2.)*smoothstep(.30,.72,n(p*.55-drift*.9)*.65+n(p*1.7-drift*2.)*.35)*puffTo.w*walk*(1.-.55*t);}}
+  if(mist>0.){
+   float visible=z/max(.05,-e.z);
+   float cloud=vapor(ray,tipA,visible)+vapor(ray,tipB,visible);
+   c=mix(c,vec3(1.,.91,.78)*(.95+side),mist*cloud);
+  }
   return mix(c,glow*(.32+2.4*side),1.-exp(-fog-smoke))+solarFlare();}
  // Air behind the engines bends the picture, as in the lens of the viewer
  float wave(vec2 p){return n(vec3(p,1.7))-.5;}
- vec2 bend(vec2 uv){if(hot.x<=0.)return uv;vec2 k=vec2(res.x/res.y,1.),p=(uv-hotFrom)*k,d=(hotTo-hotFrom)*k;float s=clamp(dot(p,d)/max(dot(d,d),1e-6),0.,1.),w=hot.y*(.55+1.1*s),r=length(p-d*s)/w;
-  // Only behind the nozzle, never ahead of it
-  float a=hot.x*exp(-r*r*1.6)*(1.-.75*s)*smoothstep(-.10,.04,dot(p,d)/max(dot(d,d),1e-6));vec2 q=uv*k/hot.y*2.2-normalize(d+1e-5)*time*13.;return uv+vec2(wave(q),wave(q.yx+7.3))*a*hot.y*.055/k;}
+ uniform vec2 jetZ;
+ vec2 bend(vec2 uv){
+  if(hot.x<=0.)return uv;
+  vec2 k=vec2(res.x/res.y,1.),p=(uv-hotFrom)*k,d=(hotTo-hotFrom)*k;
+  float u=dot(p,d)/max(dot(d,d),1.e-6),s=clamp(u,0.,1.);
+  float w=max(.0001,hot.y)*(.69+1.13*s),r=length(p-d*s)/w;
+  if(r>2.6||u<-.08)return uv;
+  // Perspective-correct plume depth. Keep nearby people and the aircraft
+  // steady even where they overlap the projected exhaust.
+  float z=jetZ.x*jetZ.y/max(.001,mix(jetZ.y,jetZ.x,s));
+  float a=hot.x*exp(-1.46*r*r)*(1.-.68*s)*smoothstep(-.08,.08,u)*smoothstep(-.25,.65,dist(uv)-z);
+  vec2 flow=d/max(.0001,length(d)),q=p/max(.0001,hot.y)*2.7-flow*time*10.;
+  vec2 f=vec2(wave(q),wave(q.yx+7.3));
+  vec2 fine=q*2.18+flow*time*6.+.74*f;
+  vec2 delta=(f+.43*vec2(wave(fine+3.),wave(fine.yx)))*a*min(.006,hot.y*.078)/k;
+  return uv+delta*smoothstep(-.25,.65,dist(uv+delta)-z);
+ }
 `
 // The same look as grade.py. gold: 0 keeps the colors, 1 is the film.
 export const grading = `
