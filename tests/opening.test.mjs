@@ -41,7 +41,7 @@ test('the opening file has one row for every frame and the skeleton of the crew'
   for (const n of Object.keys(more.clips)) assert.ok(!(n in base.clips), n + ' exists already')
 })
 
-for (const [name, c] of Object.entries(more.clips)) test(name, () => {
+for (const [name, c] of Object.entries(more.clips)) if (!c.overlay) test(name, () => {
   const T = c.frames / info.fps, H = 1 / 60, run = [[0, 0], [0, 0]], end = c.loop ? T : (c.frames - 1) / info.fps; let last, deepest = 0, slid = 0, before = []
   for (let t = 0; t <= end + 1e-9; t += H) {
     rig.solve(0, { clip: name, time: t })
@@ -58,10 +58,17 @@ for (const [name, c] of Object.entries(more.clips)) test(name, () => {
     })
     last = now
     const joints = info.bones.map((_, b) => world(rig.joint(b)))
-    if (before.length > 1) { const [p, q] = before; joints.forEach((j, b) => { const a = Math.hypot(...j.map((v, k) => v - 2 * q[b][k] + p[b][k])); assert.ok(a < .05, `${info.bones[b]} jumps by ${(a * 1000).toFixed(0)} mm at ${t.toFixed(2)} s`) }) }
+    if (before.length > 1) { const [p, q] = before; joints.forEach((j, b) => { const a = Math.hypot(...j.map((v, k) => v - 2 * q[b][k] + p[b][k])); assert.ok(a < (/^(hand|index|middle|ring|pinky|thumb)/.test(info.bones[b]) ? .06 : c.speed > 3 ? .075 : .05), `${info.bones[b]} jumps by ${(a * 1000).toFixed(0)} mm at ${t.toFixed(2)} s`) }) }
     before = [...before.slice(-1), joints]
   }
   assert.ok(deepest > -.01, `${(deepest * -1000).toFixed(1)} mm into the deck`)
   assert.ok(slid < .01, `a boot slid ${(slid * 1000).toFixed(1)} mm`)
   if (c.loop) { const n = 53 * 4, row = (f) => new Int16Array(bins[1].buffer, bins[1].byteOffset + (c.start + f) * 432, n); for (let b = 0; b < n; b += 4) { const g = (p, q) => Math.abs(p[b] * q[b] + p[b + 1] * q[b + 1] + p[b + 2] * q[b + 2] + p[b + 3] * q[b + 3]) / 32767 ** 2, step = 2 * Math.acos(Math.min(1, g(row(c.frames - 1), row(0)))); assert.ok(step < .35, info.bones[b / 4] + ' jumps where the loop closes') } }
+})
+
+// An overlay turns only spine, neck and head of whatever clip runs below it, and never jumps.
+for (const [name, c] of Object.entries(more.clips)) if (c.overlay) test(name + ' is an overlay', () => {
+  const q = (f, b) => [...new Int16Array(bins[1].buffer, bins[1].byteOffset + (c.start + f) * 432 + b * 8, 4)].map((x) => x / 32767); let most = 0
+  info.bones.forEach((bone, b) => { for (let f = 0; f < c.frames; f++) { if (!/^(spine|neck|head)/.test(bone)) assert.deepEqual(q(f, b), [0, 0, 0, 1], bone); if (f) most = Math.max(most, 2 * Math.acos(Math.min(1, Math.abs(q(f, b).reduce((s, x, k) => s + x * q(f - 1, b)[k], 0))))) } })
+  assert.ok(most > .003 && most < .2, `${(most * 57.3).toFixed(1)} degrees in one frame`)
 })

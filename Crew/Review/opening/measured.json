@@ -11,10 +11,11 @@
    0.3
   ],
   "jump": [
-   14.7,
-   "lowerarm_l",
-   0.6
+   11.0,
+   "thumb_01_l",
+   0.27
   ],
+  "reach_short_mm": 0.0,
   "bends": {
    "knee_l": [
     75,
@@ -25,15 +26,15 @@
     110
    ],
    "roll_l": [
-    -36,
+    -37,
     38
    ],
    "cuff_l": [
-    -59,
+    -61,
     -18
    ],
    "elbow_l": [
-    6,
+    17,
     46
    ],
    "wrist_l": [
@@ -71,10 +72,11 @@
    0.3
   ],
   "jump": [
-   11.2,
-   "lowerarm_r",
-   0.6
+   11.0,
+   "thumb_01_r",
+   0.27
   ],
+  "reach_short_mm": 0.0,
   "bends": {
    "knee_r": [
     75,
@@ -85,19 +87,19 @@
     111
    ],
    "roll_r": [
-    -36,
+    -37,
     38
    ],
    "cuff_r": [
-    -66,
+    -68,
     -18
    ],
    "elbow_r": [
-    6,
+    15,
     45
    ],
    "wrist_r": [
-    2,
+    1,
     11
    ],
    "roll_l": [
@@ -115,6 +117,3673 @@
    "wrist_l": [
     50,
     58
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "pushLow": {
+  "slide_mm": {
+   "boot_l": 0.2,
+   "boot_r": 1.2
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   17.1,
+   "calf_r",
+   0.7
+  ],
+  "jump": [
+   13.5,
+   "calf_l",
+   0.1
+  ],
+  "reach_short_mm": 5.1,
+  "bends": {
+   "knee_l": [
+    17,
+    81
+   ],
+   "knee_r": [
+    17,
+    81
+   ],
+   "roll_l": [
+    -15,
+    4
+   ],
+   "cuff_l": [
+    34,
+    39
+   ],
+   "elbow_l": [
+    24,
+    49
+   ],
+   "wrist_l": [
+    45,
+    54
+   ],
+   "roll_r": [
+    -5,
+    16
+   ],
+   "cuff_r": [
+    -40,
+    -36
+   ],
+   "elbow_r": [
+    26,
+    53
+   ],
+   "wrist_r": [
+    44,
+    53
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "pushSide": {
+  "slide_mm": {
+   "boot_l": 0.9,
+   "boot_r": 0.4
+  },
+  "deepest_mm": -0.5,
+  "fastest": [
+   17.1,
+   "calf_r",
+   0.97
+  ],
+  "jump": [
+   11.4,
+   "ball_r",
+   0.87
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    39,
+    86
+   ],
+   "knee_r": [
+    20,
+    86
+   ],
+   "roll_l": [
+    8,
+    24
+   ],
+   "cuff_l": [
+    13,
+    18
+   ],
+   "elbow_l": [
+    69,
+    78
+   ],
+   "wrist_l": [
+    58,
+    63
+   ],
+   "roll_r": [
+    -45,
+    -29
+   ],
+   "cuff_r": [
+    28,
+    45
+   ],
+   "elbow_r": [
+    61,
+    83
+   ],
+   "wrist_r": [
+    7,
+    9
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "pushUpright": {
+  "slide_mm": {
+   "boot_l": 0.7,
+   "boot_r": 0.6
+  },
+  "deepest_mm": -1.0,
+  "fastest": [
+   15.5,
+   "calf_r",
+   0.97
+  ],
+  "jump": [
+   12.3,
+   "calf_r",
+   0.93
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    16,
+    65
+   ],
+   "knee_r": [
+    17,
+    63
+   ],
+   "roll_l": [
+    13,
+    19
+   ],
+   "cuff_l": [
+    28,
+    32
+   ],
+   "elbow_l": [
+    81,
+    95
+   ],
+   "wrist_l": [
+    30,
+    34
+   ],
+   "roll_r": [
+    -47,
+    -28
+   ],
+   "cuff_r": [
+    23,
+    32
+   ],
+   "elbow_r": [
+    44,
+    60
+   ],
+   "wrist_r": [
+    6,
+    8
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "handset": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.3,
+   "upperarm_l",
+   0.7
+  ],
+  "jump": [
+   0.0,
+   "upperarm_l",
+   1.13
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    19,
+    21
+   ],
+   "knee_r": [
+    25,
+    26
+   ],
+   "roll_l": [
+    -61,
+    -53
+   ],
+   "cuff_l": [
+    -38,
+    -37
+   ],
+   "elbow_l": [
+    148,
+    149
+   ],
+   "wrist_l": [
+    48,
+    53
+   ],
+   "roll_r": [
+    -38,
+    -37
+   ],
+   "cuff_r": [
+    26,
+    26
+   ],
+   "elbow_r": [
+    50,
+    54
+   ],
+   "wrist_r": [
+    6,
+    9
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "handsetR": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.3,
+   "upperarm_r",
+   0.7
+  ],
+  "jump": [
+   0.0,
+   "upperarm_r",
+   1.13
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_r": [
+    19,
+    21
+   ],
+   "knee_l": [
+    25,
+    26
+   ],
+   "roll_r": [
+    -61,
+    -53
+   ],
+   "cuff_r": [
+    -38,
+    -37
+   ],
+   "elbow_r": [
+    148,
+    149
+   ],
+   "wrist_r": [
+    48,
+    53
+   ],
+   "roll_l": [
+    -38,
+    -37
+   ],
+   "cuff_l": [
+    26,
+    26
+   ],
+   "elbow_l": [
+    50,
+    54
+   ],
+   "wrist_l": [
+    6,
+    9
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "shuttleReach": {
+  "slide_mm": {
+   "boot_l": 0.6,
+   "boot_r": 1.8
+  },
+  "deepest_mm": -1.0,
+  "fastest": [
+   19.5,
+   "lowerarm_l",
+   1.63
+  ],
+  "jump": [
+   13.5,
+   "ball_r",
+   1.97
+  ],
+  "reach_short_mm": 14.6,
+  "bends": {
+   "knee_l": [
+    25,
+    115
+   ],
+   "knee_r": [
+    17,
+    101
+   ],
+   "roll_l": [
+    27,
+    46
+   ],
+   "cuff_l": [
+    -29,
+    76
+   ],
+   "elbow_l": [
+    51,
+    151
+   ],
+   "wrist_l": [
+    1,
+    44
+   ],
+   "roll_r": [
+    -36,
+    9
+   ],
+   "cuff_r": [
+    34,
+    73
+   ],
+   "elbow_r": [
+    7,
+    64
+   ],
+   "wrist_r": [
+    2,
+    28
+   ]
+  },
+  "highest_support_mm": 9.1
+ },
+ "blastSit": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "knee_l": 9.5,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -4.6,
+  "fastest": [
+   24.5,
+   "lowerarm_l",
+   0.13
+  ],
+  "jump": [
+   11.5,
+   "lowerarm_l",
+   0.1
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    155,
+    163
+   ],
+   "knee_r": [
+    51,
+    55
+   ],
+   "roll_l": [
+    -78,
+    31
+   ],
+   "cuff_l": [
+    -58,
+    137
+   ],
+   "elbow_l": [
+    28,
+    90
+   ],
+   "wrist_l": [
+    1,
+    29
+   ],
+   "roll_r": [
+    -31,
+    38
+   ],
+   "cuff_r": [
+    -16,
+    25
+   ],
+   "elbow_r": [
+    26,
+    56
+   ],
+   "wrist_r": [
+    0,
+    6
+   ]
+  },
+  "highest_support_mm": -4.6
+ },
+ "blastKneel": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0,
+   "knee_r": 4.4
+  },
+  "deepest_mm": -2.2,
+  "fastest": [
+   39.3,
+   "upperarm_r",
+   1.13
+  ],
+  "jump": [
+   22.6,
+   "upperarm_r",
+   1.17
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    112,
+    114
+   ],
+   "knee_r": [
+    79,
+    81
+   ],
+   "roll_l": [
+    -10,
+    59
+   ],
+   "cuff_l": [
+    -70,
+    51
+   ],
+   "elbow_l": [
+    51,
+    106
+   ],
+   "wrist_l": [
+    0,
+    52
+   ],
+   "roll_r": [
+    -59,
+    85
+   ],
+   "cuff_r": [
+    -2,
+    106
+   ],
+   "elbow_r": [
+    47,
+    136
+   ],
+   "wrist_r": [
+    1,
+    62
+   ]
+  },
+  "highest_support_mm": -1.4
+ },
+ "highFiveA": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   26.0,
+   "lowerarm_r",
+   0.23
+  ],
+  "jump": [
+   24.6,
+   "upperarm_r",
+   0.27
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    17,
+    28
+   ],
+   "knee_r": [
+    24,
+    30
+   ],
+   "roll_l": [
+    32,
+    55
+   ],
+   "cuff_l": [
+    -45,
+    -26
+   ],
+   "elbow_l": [
+    52,
+    89
+   ],
+   "wrist_l": [
+    2,
+    34
+   ],
+   "roll_r": [
+    -44,
+    75
+   ],
+   "cuff_r": [
+    -96,
+    52
+   ],
+   "elbow_r": [
+    87,
+    112
+   ],
+   "wrist_r": [
+    12,
+    51
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "highFiveB": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   25.9,
+   "lowerarm_r",
+   0.23
+  ],
+  "jump": [
+   24.7,
+   "upperarm_r",
+   0.27
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    23,
+    31
+   ],
+   "knee_r": [
+    21,
+    31
+   ],
+   "roll_l": [
+    34,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -25
+   ],
+   "elbow_l": [
+    51,
+    57
+   ],
+   "wrist_l": [
+    6,
+    11
+   ],
+   "roll_r": [
+    -44,
+    75
+   ],
+   "cuff_r": [
+    -96,
+    52
+   ],
+   "elbow_r": [
+    87,
+    111
+   ],
+   "wrist_r": [
+    12,
+    51
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "touchPoint": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   17.5,
+   "ring_02_r",
+   0.13
+  ],
+  "jump": [
+   11.0,
+   "middle_02_r",
+   0.2
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    92,
+    103
+   ],
+   "knee_r": [
+    81,
+    82
+   ],
+   "roll_l": [
+    31,
+    49
+   ],
+   "cuff_l": [
+    26,
+    56
+   ],
+   "elbow_l": [
+    105,
+    149
+   ],
+   "wrist_l": [
+    40,
+    59
+   ],
+   "roll_r": [
+    -32,
+    53
+   ],
+   "cuff_r": [
+    -10,
+    23
+   ],
+   "elbow_r": [
+    10,
+    59
+   ],
+   "wrist_r": [
+    0,
+    7
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "runLow": {
+  "slide_mm": {
+   "boot_l": 1.1,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.3,
+  "fastest": [
+   36.9,
+   "calf_r",
+   0.07
+  ],
+  "jump": [
+   36.3,
+   "calf_r",
+   0.1
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    2,
+    121
+   ],
+   "knee_r": [
+    2,
+    122
+   ],
+   "roll_l": [
+    1,
+    54
+   ],
+   "cuff_l": [
+    -27,
+    9
+   ],
+   "elbow_l": [
+    59,
+    111
+   ],
+   "wrist_l": [
+    0,
+    6
+   ],
+   "roll_r": [
+    -34,
+    -9
+   ],
+   "cuff_r": [
+    23,
+    35
+   ],
+   "elbow_r": [
+    71,
+    94
+   ],
+   "wrist_r": [
+    0,
+    3
+   ]
+  },
+  "highest_support_mm": 79.5
+ },
+ "watchArms": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.2,
+   "foot_r",
+   5.53
+  ],
+  "jump": [
+   0.0,
+   "lowerarm_l",
+   3.33
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    21,
+    27
+   ],
+   "knee_r": [
+    22,
+    27
+   ],
+   "roll_l": [
+    55,
+    56
+   ],
+   "cuff_l": [
+    -45,
+    -44
+   ],
+   "elbow_l": [
+    88,
+    89
+   ],
+   "wrist_l": [
+    34,
+    34
+   ],
+   "roll_r": [
+    -45,
+    -44
+   ],
+   "cuff_r": [
+    50,
+    51
+   ],
+   "elbow_r": [
+    93,
+    95
+   ],
+   "wrist_r": [
+    35,
+    36
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "watchVest": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.2,
+   "foot_l",
+   5.6
+  ],
+  "jump": [
+   0.0,
+   "foot_l",
+   5.9
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    19,
+    25
+   ],
+   "knee_r": [
+    21,
+    26
+   ],
+   "roll_l": [
+    22,
+    24
+   ],
+   "cuff_l": [
+    -40,
+    -38
+   ],
+   "elbow_l": [
+    132,
+    133
+   ],
+   "wrist_l": [
+    45,
+    46
+   ],
+   "roll_r": [
+    -24,
+    -22
+   ],
+   "cuff_r": [
+    38,
+    40
+   ],
+   "elbow_r": [
+    132,
+    133
+   ],
+   "wrist_r": [
+    45,
+    46
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "watchSides": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.2,
+   "lowerarm_r",
+   3.23
+  ],
+  "jump": [
+   0.0,
+   "lowerarm_r",
+   3.0
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    20,
+    26
+   ],
+   "knee_r": [
+    21,
+    26
+   ],
+   "roll_l": [
+    37,
+    38
+   ],
+   "cuff_l": [
+    -26,
+    -23
+   ],
+   "elbow_l": [
+    50,
+    53
+   ],
+   "wrist_l": [
+    6,
+    9
+   ],
+   "roll_r": [
+    -38,
+    -37
+   ],
+   "cuff_r": [
+    23,
+    26
+   ],
+   "elbow_r": [
+    50,
+    53
+   ],
+   "wrist_r": [
+    6,
+    9
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "followJet": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   2.3,
+   "head",
+   0.37
+  ],
+  "jump": [
+   0.6,
+   "head",
+   0.53
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    20,
+    20
+   ],
+   "knee_r": [
+    20,
+    20
+   ],
+   "roll_l": [
+    37,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -26
+   ],
+   "elbow_l": [
+    51,
+    51
+   ],
+   "wrist_l": [
+    6,
+    6
+   ],
+   "roll_r": [
+    -37,
+    -37
+   ],
+   "cuff_r": [
+    26,
+    26
+   ],
+   "elbow_r": [
+    51,
+    51
+   ],
+   "wrist_r": [
+    6,
+    6
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "kneelThumb": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -3.2,
+  "fastest": [
+   0.8,
+   "lowerarm_r",
+   0.6
+  ],
+  "jump": [
+   0.2,
+   "lowerarm_r",
+   0.77
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    68,
+    69
+   ],
+   "knee_r": [
+    116,
+    117
+   ],
+   "roll_l": [
+    72,
+    75
+   ],
+   "cuff_l": [
+    162,
+    168
+   ],
+   "elbow_l": [
+    76,
+    77
+   ],
+   "wrist_l": [
+    8,
+    9
+   ],
+   "roll_r": [
+    52,
+    61
+   ],
+   "cuff_r": [
+    72,
+    77
+   ],
+   "elbow_r": [
+    66,
+    75
+   ],
+   "wrist_r": [
+    0,
+    0
+   ]
+  },
+  "highest_support_mm": -3.1
+ },
+ "kneelThumbSwing": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -3.2,
+  "fastest": [
+   7.2,
+   "lowerarm_r",
+   1.5
+  ],
+  "jump": [
+   5.3,
+   "lowerarm_r",
+   0.03
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    68,
+    69
+   ],
+   "knee_r": [
+    116,
+    117
+   ],
+   "roll_l": [
+    72,
+    73
+   ],
+   "cuff_l": [
+    158,
+    164
+   ],
+   "elbow_l": [
+    68,
+    77
+   ],
+   "wrist_l": [
+    8,
+    9
+   ],
+   "roll_r": [
+    22,
+    54
+   ],
+   "cuff_r": [
+    75,
+    80
+   ],
+   "elbow_r": [
+    64,
+    90
+   ],
+   "wrist_r": [
+    1,
+    8
+   ]
+  },
+  "highest_support_mm": -3.1
+ },
+ "lungeThumb": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   13.6,
+   "hand_l",
+   0.47
+  ],
+  "jump": [
+   6.8,
+   "hand_l",
+   0.5
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    97,
+    107
+   ],
+   "knee_r": [
+    7,
+    29
+   ],
+   "roll_l": [
+    -62,
+    -41
+   ],
+   "cuff_l": [
+    -129,
+    -29
+   ],
+   "elbow_l": [
+    39,
+    62
+   ],
+   "wrist_l": [
+    0,
+    36
+   ],
+   "roll_r": [
+    -50,
+    -21
+   ],
+   "cuff_r": [
+    -17,
+    3
+   ],
+   "elbow_r": [
+    39,
+    78
+   ],
+   "wrist_r": [
+    0,
+    28
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "walkInThumb": {
+  "slide_mm": {
+   "boot_l": 0.6,
+   "boot_r": 1.0
+  },
+  "deepest_mm": -1.0,
+  "fastest": [
+   14.7,
+   "index_02_r",
+   1.67
+  ],
+  "jump": [
+   11.8,
+   "ball_r",
+   -0.47
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    18,
+    66
+   ],
+   "knee_r": [
+    17,
+    68
+   ],
+   "roll_l": [
+    22,
+    41
+   ],
+   "cuff_l": [
+    -29,
+    -25
+   ],
+   "elbow_l": [
+    55,
+    61
+   ],
+   "wrist_l": [
+    8,
+    9
+   ],
+   "roll_r": [
+    -43,
+    9
+   ],
+   "cuff_r": [
+    19,
+    28
+   ],
+   "elbow_r": [
+    56,
+    121
+   ],
+   "wrist_r": [
+    2,
+    20
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "thumbHip": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   1.8,
+   "upperarm_r",
+   0.27
+  ],
+  "jump": [
+   0.7,
+   "upperarm_r",
+   0.33
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    37,
+    38
+   ],
+   "knee_r": [
+    38,
+    39
+   ],
+   "roll_l": [
+    37,
+    38
+   ],
+   "cuff_l": [
+    -26,
+    -25
+   ],
+   "elbow_l": [
+    51,
+    53
+   ],
+   "wrist_l": [
+    6,
+    9
+   ],
+   "roll_r": [
+    23,
+    25
+   ],
+   "cuff_r": [
+    20,
+    21
+   ],
+   "elbow_r": [
+    83,
+    90
+   ],
+   "wrist_r": [
+    9,
+    10
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "thumbHigh": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   3.7,
+   "lowerarm_r",
+   0.27
+  ],
+  "jump": [
+   0.9,
+   "lowerarm_r",
+   0.43
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    14,
+    34
+   ],
+   "knee_r": [
+    14,
+    34
+   ],
+   "roll_l": [
+    37,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -25
+   ],
+   "elbow_l": [
+    50,
+    52
+   ],
+   "wrist_l": [
+    6,
+    6
+   ],
+   "roll_r": [
+    52,
+    60
+   ],
+   "cuff_r": [
+    86,
+    93
+   ],
+   "elbow_r": [
+    69,
+    113
+   ],
+   "wrist_r": [
+    28,
+    36
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "thumbOver": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   1.5,
+   "head",
+   0.4
+  ],
+  "jump": [
+   0.5,
+   "lowerarm_r",
+   0.57
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    27,
+    31
+   ],
+   "knee_r": [
+    24,
+    29
+   ],
+   "roll_l": [
+    33,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -25
+   ],
+   "elbow_l": [
+    50,
+    58
+   ],
+   "wrist_l": [
+    6,
+    10
+   ],
+   "roll_r": [
+    10,
+    13
+   ],
+   "cuff_r": [
+    72,
+    73
+   ],
+   "elbow_r": [
+    69,
+    74
+   ],
+   "wrist_r": [
+    0,
+    1
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "fingerUp": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   16.4,
+   "lowerarm_r",
+   0.47
+  ],
+  "jump": [
+   7.0,
+   "lowerarm_r",
+   0.53
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    12,
+    28
+   ],
+   "knee_r": [
+    14,
+    28
+   ],
+   "roll_l": [
+    37,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -26
+   ],
+   "elbow_l": [
+    50,
+    52
+   ],
+   "wrist_l": [
+    6,
+    7
+   ],
+   "roll_r": [
+    6,
+    71
+   ],
+   "cuff_r": [
+    88,
+    144
+   ],
+   "elbow_r": [
+    56,
+    132
+   ],
+   "wrist_r": [
+    0,
+    4
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "fistsClose": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   28.9,
+   "middle_02_r",
+   0.47
+  ],
+  "jump": [
+   15.3,
+   "middle_02_r",
+   0.43
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    24,
+    26
+   ],
+   "knee_r": [
+    24,
+    27
+   ],
+   "roll_l": [
+    37,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -25
+   ],
+   "elbow_l": [
+    50,
+    52
+   ],
+   "wrist_l": [
+    6,
+    6
+   ],
+   "roll_r": [
+    64,
+    70
+   ],
+   "cuff_r": [
+    1,
+    24
+   ],
+   "elbow_r": [
+    49,
+    99
+   ],
+   "wrist_r": [
+    0,
+    15
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "fistsCloseR": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   28.9,
+   "middle_02_l",
+   0.57
+  ],
+  "jump": [
+   15.3,
+   "middle_02_l",
+   0.53
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_r": [
+    23,
+    27
+   ],
+   "knee_l": [
+    22,
+    28
+   ],
+   "roll_r": [
+    37,
+    37
+   ],
+   "cuff_r": [
+    -26,
+    -25
+   ],
+   "elbow_r": [
+    50,
+    52
+   ],
+   "wrist_r": [
+    6,
+    6
+   ],
+   "roll_l": [
+    64,
+    70
+   ],
+   "cuff_l": [
+    1,
+    23
+   ],
+   "elbow_l": [
+    49,
+    99
+   ],
+   "wrist_l": [
+    0,
+    15
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "fistSwing": {
+  "slide_mm": {
+   "boot_l": 0.6,
+   "boot_r": 0.6
+  },
+  "deepest_mm": -0.9,
+  "fastest": [
+   25.3,
+   "lowerarm_r",
+   0.27
+  ],
+  "jump": [
+   21.5,
+   "lowerarm_r",
+   0.33
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    17,
+    71
+   ],
+   "knee_r": [
+    17,
+    62
+   ],
+   "roll_l": [
+    24,
+    44
+   ],
+   "cuff_l": [
+    -30,
+    -25
+   ],
+   "elbow_l": [
+    56,
+    75
+   ],
+   "wrist_l": [
+    7,
+    9
+   ],
+   "roll_r": [
+    -36,
+    47
+   ],
+   "cuff_r": [
+    -19,
+    116
+   ],
+   "elbow_r": [
+    28,
+    114
+   ],
+   "wrist_r": [
+    0,
+    23
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "waveSalute": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   26.8,
+   "upperarm_r",
+   0.63
+  ],
+  "jump": [
+   16.0,
+   "upperarm_r",
+   0.7
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    19,
+    109
+   ],
+   "knee_r": [
+    20,
+    110
+   ],
+   "roll_l": [
+    27,
+    37
+   ],
+   "cuff_l": [
+    -28,
+    -26
+   ],
+   "elbow_l": [
+    50,
+    64
+   ],
+   "wrist_l": [
+    6,
+    10
+   ],
+   "roll_r": [
+    -37,
+    84
+   ],
+   "cuff_r": [
+    -43,
+    53
+   ],
+   "elbow_r": [
+    51,
+    130
+   ],
+   "wrist_r": [
+    0,
+    17
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "beckonOne": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   11.8,
+   "hand_l",
+   1.1
+  ],
+  "jump": [
+   4.9,
+   "hand_r",
+   0.2
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    24,
+    28
+   ],
+   "knee_r": [
+    24,
+    28
+   ],
+   "roll_l": [
+    -55,
+    -32
+   ],
+   "cuff_l": [
+    -144,
+    -32
+   ],
+   "elbow_l": [
+    25,
+    100
+   ],
+   "wrist_l": [
+    0,
+    60
+   ],
+   "roll_r": [
+    40,
+    49
+   ],
+   "cuff_r": [
+    136,
+    144
+   ],
+   "elbow_r": [
+    85,
+    100
+   ],
+   "wrist_r": [
+    31,
+    59
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "pointBeckon": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   4.9,
+   "hand_r",
+   2.63
+  ],
+  "jump": [
+   1.3,
+   "hand_r",
+   2.77
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    35,
+    39
+   ],
+   "knee_r": [
+    36,
+    37
+   ],
+   "roll_l": [
+    -31,
+    -30
+   ],
+   "cuff_l": [
+    25,
+    25
+   ],
+   "elbow_l": [
+    24,
+    26
+   ],
+   "wrist_l": [
+    0,
+    0
+   ],
+   "roll_r": [
+    40,
+    49
+   ],
+   "cuff_r": [
+    136,
+    143
+   ],
+   "elbow_r": [
+    85,
+    101
+   ],
+   "wrist_r": [
+    31,
+    60
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "pointBeckonW": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   4.8,
+   "hand_r",
+   1.03
+  ],
+  "jump": [
+   1.3,
+   "hand_r",
+   0.37
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    35,
+    38
+   ],
+   "knee_r": [
+    36,
+    38
+   ],
+   "roll_l": [
+    -31,
+    -30
+   ],
+   "cuff_l": [
+    25,
+    26
+   ],
+   "elbow_l": [
+    24,
+    26
+   ],
+   "wrist_l": [
+    0,
+    0
+   ],
+   "roll_r": [
+    37,
+    47
+   ],
+   "cuff_r": [
+    133,
+    141
+   ],
+   "elbow_r": [
+    91,
+    107
+   ],
+   "wrist_r": [
+    33,
+    62
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "armHigh": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.6,
+   "upperarm_r",
+   0.6
+  ],
+  "jump": [
+   0.1,
+   "calf_l",
+   1.37
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    6,
+    9
+   ],
+   "knee_r": [
+    25,
+    26
+   ],
+   "roll_l": [
+    37,
+    38
+   ],
+   "cuff_l": [
+    -26,
+    -26
+   ],
+   "elbow_l": [
+    50,
+    54
+   ],
+   "wrist_l": [
+    6,
+    9
+   ],
+   "roll_r": [
+    63,
+    67
+   ],
+   "cuff_r": [
+    18,
+    19
+   ],
+   "elbow_r": [
+    60,
+    69
+   ],
+   "wrist_r": [
+    14,
+    19
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "handsUp": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   6.1,
+   "hand_l",
+   2.67
+  ],
+  "jump": [
+   1.9,
+   "hand_l",
+   2.77
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    19,
+    26
+   ],
+   "knee_r": [
+    22,
+    27
+   ],
+   "roll_l": [
+    -60,
+    -59
+   ],
+   "cuff_l": [
+    -21,
+    36
+   ],
+   "elbow_l": [
+    123,
+    124
+   ],
+   "wrist_l": [
+    25,
+    38
+   ],
+   "roll_r": [
+    59,
+    60
+   ],
+   "cuff_r": [
+    -55,
+    -2
+   ],
+   "elbow_r": [
+    123,
+    124
+   ],
+   "wrist_r": [
+    32,
+    43
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "handsUpOne": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   5.8,
+   "hand_r",
+   1.97
+  ],
+  "jump": [
+   1.5,
+   "hand_r",
+   1.83
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    18,
+    25
+   ],
+   "knee_r": [
+    21,
+    26
+   ],
+   "roll_l": [
+    37,
+    38
+   ],
+   "cuff_l": [
+    -26,
+    -26
+   ],
+   "elbow_l": [
+    51,
+    55
+   ],
+   "wrist_l": [
+    6,
+    9
+   ],
+   "roll_r": [
+    59,
+    60
+   ],
+   "cuff_r": [
+    -55,
+    -2
+   ],
+   "elbow_r": [
+    123,
+    124
+   ],
+   "wrist_r": [
+    31,
+    44
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "pullHose": {
+  "slide_mm": {
+   "boot_l": 1.1,
+   "boot_r": 1.3
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   14.6,
+   "ball_r",
+   0.8
+  ],
+  "jump": [
+   17.5,
+   "ball_r",
+   0.8
+  ],
+  "reach_short_mm": 8.9,
+  "bends": {
+   "knee_l": [
+    16,
+    73
+   ],
+   "knee_r": [
+    62,
+    91
+   ],
+   "roll_l": [
+    8,
+    17
+   ],
+   "cuff_l": [
+    -43,
+    -30
+   ],
+   "elbow_l": [
+    21,
+    69
+   ],
+   "wrist_l": [
+    36,
+    58
+   ],
+   "roll_r": [
+    -77,
+    -58
+   ],
+   "cuff_r": [
+    42,
+    96
+   ],
+   "elbow_r": [
+    105,
+    127
+   ],
+   "wrist_r": [
+    81,
+    90
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "handsetCord": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   5.6,
+   "upperarm_r",
+   0.2
+  ],
+  "jump": [
+   1.2,
+   "lowerarm_r",
+   0.07
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    18,
+    21
+   ],
+   "knee_r": [
+    25,
+    27
+   ],
+   "roll_l": [
+    -87,
+    -79
+   ],
+   "cuff_l": [
+    -48,
+    -44
+   ],
+   "elbow_l": [
+    148,
+    152
+   ],
+   "wrist_l": [
+    65,
+    72
+   ],
+   "roll_r": [
+    14,
+    54
+   ],
+   "cuff_r": [
+    81,
+    155
+   ],
+   "elbow_r": [
+    65,
+    114
+   ],
+   "wrist_r": [
+    17,
+    28
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "handPassA": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   27.4,
+   "upperarm_r",
+   0.6
+  ],
+  "jump": [
+   23.6,
+   "upperarm_r",
+   0.67
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    24,
+    30
+   ],
+   "knee_r": [
+    24,
+    35
+   ],
+   "roll_l": [
+    37,
+    38
+   ],
+   "cuff_l": [
+    -26,
+    -25
+   ],
+   "elbow_l": [
+    50,
+    59
+   ],
+   "wrist_l": [
+    6,
+    9
+   ],
+   "roll_r": [
+    -50,
+    -5
+   ],
+   "cuff_r": [
+    25,
+    35
+   ],
+   "elbow_r": [
+    47,
+    76
+   ],
+   "wrist_r": [
+    3,
+    26
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "handPassB": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   20.3,
+   "upperarm_r",
+   0.57
+  ],
+  "jump": [
+   14.4,
+   "upperarm_r",
+   0.63
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    24,
+    35
+   ],
+   "knee_r": [
+    26,
+    33
+   ],
+   "roll_l": [
+    37,
+    38
+   ],
+   "cuff_l": [
+    -26,
+    -25
+   ],
+   "elbow_l": [
+    51,
+    58
+   ],
+   "wrist_l": [
+    6,
+    9
+   ],
+   "roll_r": [
+    -40,
+    -5
+   ],
+   "cuff_r": [
+    25,
+    35
+   ],
+   "elbow_r": [
+    41,
+    79
+   ],
+   "wrist_r": [
+    2,
+    30
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "barShoulder": {
+  "slide_mm": {
+   "boot_l": 0.6,
+   "boot_r": 1.9
+  },
+  "deepest_mm": -1.0,
+  "fastest": [
+   17.5,
+   "lowerarm_l",
+   1.0
+  ],
+  "jump": [
+   12.8,
+   "ball_l",
+   -0.43
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    17,
+    69
+   ],
+   "knee_r": [
+    18,
+    66
+   ],
+   "roll_l": [
+    -69,
+    38
+   ],
+   "cuff_l": [
+    -149,
+    -30
+   ],
+   "elbow_l": [
+    52,
+    136
+   ],
+   "wrist_l": [
+    0,
+    11
+   ],
+   "roll_r": [
+    -48,
+    -32
+   ],
+   "cuff_r": [
+    23,
+    31
+   ],
+   "elbow_r": [
+    49,
+    77
+   ],
+   "wrist_r": [
+    6,
+    9
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "squatReach": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   16.9,
+   "index_02_l",
+   0.53
+  ],
+  "jump": [
+   5.9,
+   "thumb_01_l",
+   0.43
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    126,
+    126
+   ],
+   "knee_r": [
+    126,
+    127
+   ],
+   "roll_l": [
+    -7,
+    32
+   ],
+   "cuff_l": [
+    -125,
+    -83
+   ],
+   "elbow_l": [
+    66,
+    93
+   ],
+   "wrist_l": [
+    0,
+    7
+   ],
+   "roll_r": [
+    -6,
+    0
+   ],
+   "cuff_r": [
+    3,
+    30
+   ],
+   "elbow_r": [
+    105,
+    110
+   ],
+   "wrist_r": [
+    10,
+    10
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "barPull": {
+  "slide_mm": {
+   "boot_l": 0.2,
+   "boot_r": 4.0,
+   "knee_r": 2.6
+  },
+  "deepest_mm": -1.6,
+  "fastest": [
+   16.9,
+   "thigh_l",
+   0.23
+  ],
+  "jump": [
+   13.7,
+   "ball_r",
+   -0.37
+  ],
+  "reach_short_mm": 3.2,
+  "bends": {
+   "knee_l": [
+    45,
+    112
+   ],
+   "knee_r": [
+    53,
+    101
+   ],
+   "roll_l": [
+    -3,
+    19
+   ],
+   "cuff_l": [
+    10,
+    81
+   ],
+   "elbow_l": [
+    31,
+    74
+   ],
+   "wrist_l": [
+    0,
+    36
+   ],
+   "roll_r": [
+    -53,
+    -7
+   ],
+   "cuff_r": [
+    -15,
+    56
+   ],
+   "elbow_r": [
+    27,
+    114
+   ],
+   "wrist_r": [
+    0,
+    68
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "barFit": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0,
+   "knee_r": 0.2
+  },
+  "deepest_mm": -1.7,
+  "fastest": [
+   20.9,
+   "lowerarm_r",
+   0.47
+  ],
+  "jump": [
+   15.0,
+   "lowerarm_r",
+   0.27
+  ],
+  "reach_short_mm": 14.2,
+  "bends": {
+   "knee_l": [
+    103,
+    103
+   ],
+   "knee_r": [
+    91,
+    91
+   ],
+   "roll_l": [
+    60,
+    61
+   ],
+   "cuff_l": [
+    66,
+    67
+   ],
+   "elbow_l": [
+    118,
+    118
+   ],
+   "wrist_l": [
+    56,
+    60
+   ],
+   "roll_r": [
+    -40,
+    -13
+   ],
+   "cuff_r": [
+    113,
+    117
+   ],
+   "elbow_r": [
+    18,
+    83
+   ],
+   "wrist_r": [
+    22,
+    71
+   ]
+  },
+  "highest_support_mm": -1.6
+ },
+ "gearHand": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -3.1,
+  "fastest": [
+   3.1,
+   "ring_02_l",
+   0.63
+  ],
+  "jump": [
+   1.5,
+   "ring_02_l",
+   0.73
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    82,
+    82
+   ],
+   "knee_r": [
+    105,
+    105
+   ],
+   "roll_l": [
+    14,
+    16
+   ],
+   "cuff_l": [
+    25,
+    26
+   ],
+   "elbow_l": [
+    64,
+    69
+   ],
+   "wrist_l": [
+    26,
+    26
+   ],
+   "roll_r": [
+    -63,
+    -62
+   ],
+   "cuff_r": [
+    -64,
+    -61
+   ],
+   "elbow_r": [
+    115,
+    116
+   ],
+   "wrist_r": [
+    54,
+    55
+   ]
+  },
+  "highest_support_mm": -3.0
+ },
+ "leanBar": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.2,
+   "lowerarm_r",
+   3.0
+  ],
+  "jump": [
+   0.0,
+   "hand_l",
+   2.5
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    24,
+    26
+   ],
+   "knee_r": [
+    14,
+    17
+   ],
+   "roll_l": [
+    23,
+    23
+   ],
+   "cuff_l": [
+    -39,
+    -39
+   ],
+   "elbow_l": [
+    132,
+    133
+   ],
+   "wrist_l": [
+    45,
+    46
+   ],
+   "roll_r": [
+    -35,
+    -33
+   ],
+   "cuff_r": [
+    -44,
+    -42
+   ],
+   "elbow_r": [
+    65,
+    69
+   ],
+   "wrist_r": [
+    12,
+    13
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "dropKneel": {
+  "slide_mm": {
+   "boot_l": 1.6,
+   "boot_r": 0.6,
+   "knee_r": 5.0,
+   "glove_r": 0.3
+  },
+  "deepest_mm": -1.7,
+  "fastest": [
+   41.7,
+   "lowerarm_r",
+   0.27
+  ],
+  "jump": [
+   24.7,
+   "lowerarm_r",
+   0.27
+  ],
+  "reach_short_mm": 5.9,
+  "bends": {
+   "knee_l": [
+    43,
+    119
+   ],
+   "knee_r": [
+    46,
+    114
+   ],
+   "roll_l": [
+    -59,
+    34
+   ],
+   "cuff_l": [
+    -31,
+    20
+   ],
+   "elbow_l": [
+    53,
+    100
+   ],
+   "wrist_l": [
+    0,
+    9
+   ],
+   "roll_r": [
+    -61,
+    -5
+   ],
+   "cuff_r": [
+    -51,
+    21
+   ],
+   "elbow_r": [
+    6,
+    115
+   ],
+   "wrist_r": [
+    0,
+    49
+   ]
+  },
+  "highest_support_mm": 21.0
+ },
+ "riseWalk": {
+  "slide_mm": {
+   "boot_l": 0.5,
+   "boot_r": 0.6
+  },
+  "deepest_mm": -0.9,
+  "fastest": [
+   21.8,
+   "foot_l",
+   0.83
+  ],
+  "jump": [
+   20.5,
+   "calf_l",
+   0.77
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    16,
+    70
+   ],
+   "knee_r": [
+    33,
+    70
+   ],
+   "roll_l": [
+    19,
+    43
+   ],
+   "cuff_l": [
+    -33,
+    -23
+   ],
+   "elbow_l": [
+    48,
+    60
+   ],
+   "wrist_l": [
+    3,
+    10
+   ],
+   "roll_r": [
+    -49,
+    -29
+   ],
+   "cuff_r": [
+    -14,
+    29
+   ],
+   "elbow_r": [
+    36,
+    70
+   ],
+   "wrist_r": [
+    4,
+    33
+   ]
+  },
+  "highest_support_mm": 10.2
+ },
+ "walkPoint": {
+  "slide_mm": {
+   "boot_l": 0.7,
+   "boot_r": 0.8
+  },
+  "deepest_mm": -1.4,
+  "fastest": [
+   26.3,
+   "calf_r",
+   0.9
+  ],
+  "jump": [
+   27.2,
+   "calf_l",
+   0.17
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    16,
+    81
+   ],
+   "knee_r": [
+    17,
+    80
+   ],
+   "roll_l": [
+    10,
+    59
+   ],
+   "cuff_l": [
+    -32,
+    -24
+   ],
+   "elbow_l": [
+    35,
+    67
+   ],
+   "wrist_l": [
+    8,
+    13
+   ],
+   "roll_r": [
+    -50,
+    4
+   ],
+   "cuff_r": [
+    25,
+    92
+   ],
+   "elbow_r": [
+    32,
+    79
+   ],
+   "wrist_r": [
+    0,
+    11
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "walkPointR": {
+  "slide_mm": {
+   "boot_l": 0.8,
+   "boot_r": 0.7
+  },
+  "deepest_mm": -1.4,
+  "fastest": [
+   26.3,
+   "calf_l",
+   0.9
+  ],
+  "jump": [
+   27.2,
+   "calf_r",
+   0.17
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_r": [
+    16,
+    81
+   ],
+   "knee_l": [
+    17,
+    80
+   ],
+   "roll_r": [
+    10,
+    59
+   ],
+   "cuff_r": [
+    -32,
+    -24
+   ],
+   "elbow_r": [
+    35,
+    67
+   ],
+   "wrist_r": [
+    8,
+    13
+   ],
+   "roll_l": [
+    -50,
+    4
+   ],
+   "cuff_l": [
+    25,
+    92
+   ],
+   "elbow_l": [
+    32,
+    79
+   ],
+   "wrist_l": [
+    0,
+    11
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "walkPairA": {
+  "slide_mm": {
+   "boot_l": 0.7,
+   "boot_r": 0.3
+  },
+  "deepest_mm": -1.2,
+  "fastest": [
+   21.0,
+   "calf_l",
+   0.33
+  ],
+  "jump": [
+   18.8,
+   "calf_l",
+   0.1
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    16,
+    71
+   ],
+   "knee_r": [
+    16,
+    71
+   ],
+   "roll_l": [
+    27,
+    40
+   ],
+   "cuff_l": [
+    -26,
+    -18
+   ],
+   "elbow_l": [
+    61,
+    66
+   ],
+   "wrist_l": [
+    8,
+    10
+   ],
+   "roll_r": [
+    -39,
+    -28
+   ],
+   "cuff_r": [
+    19,
+    25
+   ],
+   "elbow_r": [
+    61,
+    66
+   ],
+   "wrist_r": [
+    8,
+    10
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "walkPairB": {
+  "slide_mm": {
+   "boot_l": 0.7,
+   "boot_r": 0.3
+  },
+  "deepest_mm": -1.2,
+  "fastest": [
+   21.0,
+   "calf_l",
+   0.33
+  ],
+  "jump": [
+   18.8,
+   "calf_l",
+   0.1
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    16,
+    72
+   ],
+   "knee_r": [
+    16,
+    71
+   ],
+   "roll_l": [
+    29,
+    38
+   ],
+   "cuff_l": [
+    -24,
+    -19
+   ],
+   "elbow_l": [
+    61,
+    65
+   ],
+   "wrist_l": [
+    8,
+    9
+   ],
+   "roll_r": [
+    -40,
+    -27
+   ],
+   "cuff_r": [
+    19,
+    25
+   ],
+   "elbow_r": [
+    60,
+    67
+   ],
+   "wrist_r": [
+    8,
+    10
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "stepAcross": {
+  "slide_mm": {
+   "boot_l": 0.2,
+   "boot_r": 0.6
+  },
+  "deepest_mm": -1.0,
+  "fastest": [
+   25.3,
+   "thigh_l",
+   0.67
+  ],
+  "jump": [
+   25.0,
+   "ball_l",
+   0.47
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    16,
+    146
+   ],
+   "knee_r": [
+    24,
+    137
+   ],
+   "roll_l": [
+    26,
+    40
+   ],
+   "cuff_l": [
+    -32,
+    -24
+   ],
+   "elbow_l": [
+    50,
+    61
+   ],
+   "wrist_l": [
+    6,
+    7
+   ],
+   "roll_r": [
+    -48,
+    -35
+   ],
+   "cuff_r": [
+    23,
+    27
+   ],
+   "elbow_r": [
+    39,
+    57
+   ],
+   "wrist_r": [
+    6,
+    7
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "armIn": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   8.7,
+   "lowerarm_r",
+   0.27
+  ],
+  "jump": [
+   2.5,
+   "lowerarm_r",
+   0.37
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    18,
+    40
+   ],
+   "knee_r": [
+    24,
+    28
+   ],
+   "roll_l": [
+    37,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -25
+   ],
+   "elbow_l": [
+    50,
+    52
+   ],
+   "wrist_l": [
+    6,
+    6
+   ],
+   "roll_r": [
+    -30,
+    22
+   ],
+   "cuff_r": [
+    -23,
+    4
+   ],
+   "elbow_r": [
+    43,
+    119
+   ],
+   "wrist_r": [
+    0,
+    4
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "signalLeave": {
+  "slide_mm": {
+   "boot_l": 0.5,
+   "boot_r": 0.5
+  },
+  "deepest_mm": -1.0,
+  "fastest": [
+   18.0,
+   "thigh_r",
+   1.03
+  ],
+  "jump": [
+   16.8,
+   "ball_r",
+   0.9
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    19,
+    73
+   ],
+   "knee_r": [
+    20,
+    71
+   ],
+   "roll_l": [
+    5,
+    43
+   ],
+   "cuff_l": [
+    -30,
+    4
+   ],
+   "elbow_l": [
+    50,
+    101
+   ],
+   "wrist_l": [
+    2,
+    10
+   ],
+   "roll_r": [
+    -41,
+    70
+   ],
+   "cuff_r": [
+    1,
+    69
+   ],
+   "elbow_r": [
+    50,
+    121
+   ],
+   "wrist_r": [
+    0,
+    9
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "crouchPairA": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.3,
+   "upperarm_r",
+   2.9
+  ],
+  "jump": [
+   0.0,
+   "upperarm_r",
+   2.23
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    123,
+    124
+   ],
+   "knee_r": [
+    129,
+    130
+   ],
+   "roll_l": [
+    17,
+    19
+   ],
+   "cuff_l": [
+    2,
+    13
+   ],
+   "elbow_l": [
+    97,
+    101
+   ],
+   "wrist_l": [
+    10,
+    10
+   ],
+   "roll_r": [
+    -21,
+    -16
+   ],
+   "cuff_r": [
+    -13,
+    -9
+   ],
+   "elbow_r": [
+    103,
+    110
+   ],
+   "wrist_r": [
+    10,
+    10
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "crouchPairB": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -3.2,
+  "fastest": [
+   0.2,
+   "lowerarm_l",
+   2.07
+  ],
+  "jump": [
+   0.0,
+   "hand_l",
+   2.4
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    77,
+    78
+   ],
+   "knee_r": [
+    113,
+    114
+   ],
+   "roll_l": [
+    -26,
+    -21
+   ],
+   "cuff_l": [
+    15,
+    15
+   ],
+   "elbow_l": [
+    46,
+    51
+   ],
+   "wrist_l": [
+    19,
+    24
+   ],
+   "roll_r": [
+    -58,
+    -57
+   ],
+   "cuff_r": [
+    -80,
+    -76
+   ],
+   "elbow_r": [
+    128,
+    130
+   ],
+   "wrist_r": [
+    61,
+    63
+   ]
+  },
+  "highest_support_mm": -3.1
+ },
+ "sitDeckA": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.7,
+   "head",
+   5.47
+  ],
+  "jump": [
+   0.1,
+   "head",
+   5.93
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    91,
+    92
+   ],
+   "knee_r": [
+    101,
+    103
+   ],
+   "roll_l": [
+    14,
+    18
+   ],
+   "cuff_l": [
+    -4,
+    -3
+   ],
+   "elbow_l": [
+    24,
+    31
+   ],
+   "wrist_l": [
+    14,
+    14
+   ],
+   "roll_r": [
+    -13,
+    -6
+   ],
+   "cuff_r": [
+    1,
+    3
+   ],
+   "elbow_r": [
+    48,
+    57
+   ],
+   "wrist_r": [
+    14,
+    14
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "sitDeckB": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0,
+   "glove_r": 0.0
+  },
+  "deepest_mm": -4.9,
+  "fastest": [
+   1.0,
+   "head",
+   5.57
+  ],
+  "jump": [
+   0.1,
+   "head",
+   5.93
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    101,
+    102
+   ],
+   "knee_r": [
+    60,
+    63
+   ],
+   "roll_l": [
+    19,
+    24
+   ],
+   "cuff_l": [
+    -10,
+    -9
+   ],
+   "elbow_l": [
+    22,
+    34
+   ],
+   "wrist_l": [
+    14,
+    14
+   ],
+   "roll_r": [
+    -33,
+    -31
+   ],
+   "cuff_r": [
+    28,
+    30
+   ],
+   "elbow_r": [
+    51,
+    54
+   ],
+   "wrist_r": [
+    81,
+    83
+   ]
+  },
+  "highest_support_mm": -4.9
+ },
+ "sitConsole": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   1.6,
+   "head",
+   0.7
+  ],
+  "jump": [
+   0.3,
+   "head",
+   0.9
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    77,
+    78
+   ],
+   "knee_r": [
+    83,
+    85
+   ],
+   "roll_l": [
+    11,
+    23
+   ],
+   "cuff_l": [
+    45,
+    46
+   ],
+   "elbow_l": [
+    80,
+    89
+   ],
+   "wrist_l": [
+    6,
+    8
+   ],
+   "roll_r": [
+    -37,
+    -23
+   ],
+   "cuff_r": [
+    -47,
+    -46
+   ],
+   "elbow_r": [
+    72,
+    79
+   ],
+   "wrist_r": [
+    8,
+    15
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "pilotLook": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   4.4,
+   "head",
+   0.13
+  ],
+  "jump": [
+   1.2,
+   "head",
+   0.23
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    20,
+    20
+   ],
+   "knee_r": [
+    20,
+    20
+   ],
+   "roll_l": [
+    37,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -26
+   ],
+   "elbow_l": [
+    51,
+    51
+   ],
+   "wrist_l": [
+    6,
+    6
+   ],
+   "roll_r": [
+    -37,
+    -37
+   ],
+   "cuff_r": [
+    26,
+    26
+   ],
+   "elbow_r": [
+    51,
+    51
+   ],
+   "wrist_r": [
+    6,
+    6
+   ]
+  },
+  "highest_support_mm": -0.0
+ },
+ "pilotGlance": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   0.7,
+   "head",
+   0.4
+  ],
+  "jump": [
+   0.1,
+   "head",
+   0.63
+  ],
+  "reach_short_mm": 0.0,
+  "bends": {
+   "knee_l": [
+    20,
+    20
+   ],
+   "knee_r": [
+    20,
+    20
+   ],
+   "roll_l": [
+    37,
+    37
+   ],
+   "cuff_l": [
+    -26,
+    -26
+   ],
+   "elbow_l": [
+    51,
+    51
+   ],
+   "wrist_l": [
+    6,
+    6
+   ],
+   "roll_r": [
+    -37,
+    -37
+   ],
+   "cuff_r": [
+    26,
+    26
+   ],
+   "elbow_r": [
+    51,
+    51
+   ],
+   "wrist_r": [
+    6,
+    6
    ]
   },
   "highest_support_mm": -0.0

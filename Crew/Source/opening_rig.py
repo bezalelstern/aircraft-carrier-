@@ -127,7 +127,7 @@ class Clip:
         self.name, self.length, self.loop, self.speed, self.about = name, length, loop, speed, about
         self.T0 = 0. if loop else -PAD; self.span = length if loop else length + 2 * PAD; self.frames = round(self.span * FPS) + (0 if loop else 1)
         self.K = {'hip': [], 'body': [], 'chest': [], 'look': [], 'l': [], 'r': []}; self.feet = {s: dict(start=None, steps=[], heel=[], roll=[], out=[]) for s in 'lr'}
-        self.kneels = []; self.holds = []; self.still = 1.; self.swing = {'l': 0., 'r': 0.}; self.couple = 1.; self.seed = sum(map(ord, name)); self.spring = dict(SPRING); self.after = []; self.raise_knee = {}
+        self.kneels = []; self.holds = []; self.still = 1.; self.swing = {'l': 0., 'r': 0.}; self.couple = 1.; self.seed = sum(map(ord, name)); self.spring = dict(SPRING); self.full = None; self.after = []; self.raise_knee = {}
     # -- writing ---------------------------------------------------------------
     def keys(self, channel, *keys): self.K[channel] += [(t, v) for t, v in keys]; return self
     def hip(self, *k): return self.keys('hip', *k)            # place of the pelvis against standing upright (left, up, ahead)
@@ -164,7 +164,7 @@ class Clip:
         base = curve([k[0] for k in hk], [[k[1]] for k in hk], t)[:, 0] if len(hk) > 1 and not (self.loop and steps) else np.zeros(n); extra = np.zeros(n); self.air = getattr(self, 'air', {}); air = np.zeros(n); last = P[0].copy()
         for t0, t1, q, h, off, on, flat, rise, mid in steps:
             u = (t - t0) / (t1 - t0); m = u > 0; q = np.array(q, float); b = P[m][-1].copy() if False else last; k = np.clip((u - .05) / .89, 0, 1); k = (.55 * ease(k) + .45 * k * k * (3 - 2 * k))[:, None]; P = np.where(m[:, None], b + (q - b) * k, P); last = q
-            v = np.clip(u, 0, 1); lift += h * np.where((u > 0) & (u < 1), np.sin(math.pi * v ** .74) ** 1.12, 0); air = np.maximum(air, np.where((u > 0) & (u < 1), np.clip(np.minimum(v, 1 - v) * 7, 0, 1), 0))
+            v = np.clip(u, 0, 1); lift += h * np.where((u > 0) & (u < 1), np.sin(math.pi * v ** (.74 + .18 * float(np.clip((h - .08) / .12, 0, 1)))) ** (1.12 + .55 * float(np.clip((h - .08) / .12, 0, 1))), 0); air = np.maximum(air, np.where((u > 0) & (u < 1), np.clip(np.minimum(v, 1 - v) * 7, 0, 1), 0))
             extra += curve([t0 - rise, t0, t0 + .38 * (t1 - t0), t1, t1 + flat], [[0], [off], [off * mid], [on], [0]], t)[:, 0]
         # the heel comes up slowly at first
         for s2, k0, k1, kx, kz, back, toe, drop, up, flat in self.kneels:
@@ -175,8 +175,9 @@ class Clip:
         P, a, lift, air = self.foot(s); n = len(a); y = np.radians(P[:, 2]); Y = qaxis((0, 1, 0), y); off = at('ball_' + s) - at('foot_' + s); heel = np.array([0, -ANKLE, -.055]); up = a >= 0; ar = np.radians(a)
         R = qmul(Y, qaxis((1, 0, 0), ar)); ground = np.c_[P[:, 0], np.full(n, ANKLE), P[:, 1]]; ball = ground + turn(Y, off); hl = ground + turn(Y, heel)
         A = np.where(up[:, None], ball - turn(R, off), hl - turn(R, heel)); A[:, 1] += lift;
-        toe = np.where(up, np.maximum(ar - 1.18, np.minimum(ar * .8, np.arcsin(np.clip(lift * .75 / .10, 0, 1)))), ar); return A, R, qmul(Y, qaxis((1, 0, 0), toe)), Y
+        toe = np.where(up, np.maximum(ar - 1.18, np.minimum(ar * .8, np.arcsin(np.clip(lift * .5 / .10, 0, 1)))), ar); return A, R, qmul(Y, qaxis((1, 0, 0), toe)), Y
     def solve(self):
+        self.short = 0.
         """Fills self.D, world turns (frames, bones, 4), and self.p, places of the joints, at every stored frame."""
         lead = self.length if self.loop else 1.; self.dt = dt = 1 / (FPS * FINE); m = round(lead / dt); n = self.frames * FINE; self.t = t = self.T0 + (np.arange(-m, n)) * dt; N = len(t); K = self.K; life = self.still
         tr = lambda c, default: self.track(c, K[c] or [(0, default)]); hip = tr('hip', (0, -.006, 0)); body = tr('body', (0, 0, 0)); chest = tr('chest' if K['chest'] else 'body', (0, 2, 0)); look = self.track('look', K['look'] or [(0, (0, 0, 0))])
@@ -192,19 +193,19 @@ class Clip:
         body = body + g * walk[:, None] * np.c_[-9 * apart, 0 * t, 3.2 * (sw['l'] - sw['r'])]; chest = chest + g * walk[:, None] * np.c_[7 * apart, 0 * t, -1.2 * (sw['l'] - sw['r'])]; side = (sw['r'] - sw['l']) * .018 * g; hip = hip + np.c_[side * np.cos(h), 0 * t, -side * np.sin(h)]
         Qp = ypr(body); Qc = ypr(chest); Ql = ypr(look); p = np.zeros((N, NB, 3)); D = np.zeros((N, NB, 4)); D[..., 3] = 1; pel = at('pelvis') + (0, SOLE, 0) + hip + np.c_[0 * t, 0 * t, self.speed * t]; o = lambda a, b: at(b) - at(a)
         # hips: a kneeling knee carries them, and no leg is longer than it is
-        Kn = {s: (np.zeros(N), np.zeros((N, 3))) for s in 'lr'}
+        Kn = {s: (np.zeros(N), np.zeros((N, 3)), np.zeros(N)) for s in 'lr'}
         for ik, (s, k0, k1, kx, kz, back, toe, drop, up, flat) in enumerate(self.kneels):
             KH = KNEE + self.raise_knee.get(ik, 0.); w = ease((t - (k0 - drop)) / drop) * (1 - ease((t - k1) / up)); A, R, B, Y = shin[s]; b = rad(back); th = rad(toe); ab = at('ball_' + s) - at('foot_' + s); hy = at('ball_' + s)[1] + SOLE - (ab[1] * math.cos(th) - ab[2] * math.sin(th)) if not flat else .088
             c = math.sqrt(L2 ** 2 - (hy - KH) ** 2); a = np.array([kx - c * math.sin(b), hy, kz - c * math.cos(b)]); qk = qmul(qaxis((0, 1, 0), b), qaxis((1, 0, 0), th if not flat else rad(168))); qb = qmul(qaxis((0, 1, 0), b), qaxis((1, 0, 0), max(0, th - 1.18) if not flat else rad(172)))
             wf = ease((t - (k0 - drop * 1.25)) / (drop * .8)) * (1 - ease((t - k1 - up * .35) / (up * .65))); arc = np.array([0, .035, 0]) * (4 * wf * (1 - wf))[:, None]
-            shin[s] = (A + (a - A) * wf[:, None] + arc, slerp(R, np.broadcast_to(qk, R.shape), wf), slerp(B, np.broadcast_to(qb, B.shape), wf), Y); Kn[s] = (np.maximum(Kn[s][0], w), np.where((w > Kn[s][0])[:, None], np.array([kx, KH, kz]), Kn[s][1]))
+            shin[s] = (A + (a - A) * wf[:, None] + arc, slerp(R, np.broadcast_to(qk, R.shape), wf), slerp(B, np.broadcast_to(qb, B.shape), wf), Y); Kn[s] = (np.maximum(Kn[s][0], w), np.where((w > Kn[s][0])[:, None], np.array([kx, KH, kz]), Kn[s][1]), np.maximum(Kn[s][2], ease((t - (k0 - drop)) / (drop * .74)) * (1 - ease((t - k1 - up * .26) / (up * .74)))))
         for s in 'lr':
-            w, k = Kn[s]
+            w, k, _w = Kn[s]
             if not w.any(): continue
-            hj = turn(Qp, o('pelvis', 'thigh_' + s)); dx = pel + hj - k; y = k[:, 1] + np.sqrt(np.maximum(.02, L1 ** 2 - dx[:, 0] ** 2 - dx[:, 2] ** 2)) - hj[:, 1]; pel[:, 1] += (y - pel[:, 1]) * w; self.short = float((np.hypot(dx[:, 0], dx[:, 2]) * (w > .99)).max())
-        over = np.zeros(N); full = (L1 + L2) * .9984
+            hj = turn(Qp, o('pelvis', 'thigh_' + s)); dx = pel + hj - k; y = k[:, 1] + np.sqrt(np.maximum(.02, L1 ** 2 - dx[:, 0] ** 2 - dx[:, 2] ** 2)) - hj[:, 1]; pel[:, 1] += (y - pel[:, 1]) * w; pass
+        over = np.zeros(N); full = (L1 + L2) * (self.full or (.990 if any(self.feet[s]['steps'] for s in 'lr') else .9984))
         for s in 'lr':
-            hj = pel + turn(Qp, o('pelvis', 'thigh_' + s)); d = shin[s][0] - hj; top = shin[s][0][:, 1] + np.sqrt(np.maximum(.001, full ** 2 - d[:, 0] ** 2 - d[:, 2] ** 2)); over = np.maximum(over, (hj[:, 1] - top) * (Kn[s][0] < .5))
+            hj = pel + turn(Qp, o('pelvis', 'thigh_' + s)); d = shin[s][0] - hj; top = shin[s][0][:, 1] + np.sqrt(np.maximum(.001, full ** 2 - d[:, 0] ** 2 - d[:, 2] ** 2)); over = np.maximum(over, (hj[:, 1] - top) * (Kn[s][0] < .5) * (1 - self.foot(s)[3] * (self.speed > 3)))
         over = np.maximum(over, 0); self.over = float(over.max()); r = round(.07 / dt); mode = 'wrap' if self.loop else 'nearest'; pel[:, 1] -= gaussian_filter1d(maximum_filter1d(over, 2 * r + 1, mode='nearest'), r * .42, mode='nearest')
         p[:, 1] = pel; D[:, 1] = Qp; prev = 'pelvis'
         def put(b, q): i, a = ID[b], ABOVE[ID[b]]; p[:, i] = p[:, a] + turn(D[:, a], REST[i] - REST[a]); D[:, i] = q
@@ -215,7 +216,7 @@ class Clip:
         for s in 'lr':
             A, R, B, Y = shin[s]; T_, C_, F_ = f'thigh_{s}', f'calf_{s}', f'foot_{s}'; put(T_, Qp); hj = p[:, ID[T_]]; d = A - hj; L = np.linalg.norm(d, axis=1, keepdims=True); u = d / L; Lc = np.clip(L, .12, (L1 + L2) * .9998)
             okeys = self.feet[s]['out']; oo = curve([k[0] for k in okeys], [[k[1]] for k in okeys], t, self.length if self.loop else None)[:, 0] if okeys else np.full(N, 6.); toe = turn(qmul(slerp(Qp, Y, .6), qaxis((0, 1, 0), np.radians(oo) * (1 if s == 'l' else -1))), (0, 0, 1.)); toe = unit(np.c_[toe[:, 0], toe[:, 1] * .3 + .12, toe[:, 2]])
-            w, k = Kn[s]; mid = hj + u * (L * .5); pk = k - mid; pk = pk - u * dot(pk, u); nd = unit(toe - u * dot(toe, u)); n_ = unit(nd * (1 - w[:, None]) + unit(pk) * w[:, None]) if w.any() else nd
+            _w, k, w = Kn[s]; mid = hj + u * (L * .5); pk = k - mid; pk = pk - u * dot(pk, u); nd = unit(toe - u * dot(toe, u)); n_ = unit(nd * (1 - w[:, None]) + unit(pk) * w[:, None]) if w.any() else nd
             a_ = (L1 ** 2 + Lc ** 2 - L2 ** 2) / (2 * Lc); hgt = np.sqrt(np.maximum(0, L1 ** 2 - a_ ** 2)); kn = hj + u * a_ + n_ * hgt; end = hj + u * Lc
             for b, dd in ((T_, kn - hj), (C_, end - kn)): put(b, qmul(frame(dd, n_), qinv(frame(way(b), np.array([0, 0, 1.])))))
             put(F_, R); put('ball_' + s, B); self.bend['knee_' + s] = np.degrees(np.arccos(np.clip(dot(unit(kn - hj), unit(end - kn))[:, 0], -1, 1)))
@@ -238,7 +239,7 @@ class Clip:
             rel = unit(turn(qinv(Qc), wv - Pc) + C0 - S0); el = rel[:, 1]; upc = np.radians(24) * ease((el + .25) / 1.2) - np.radians(3); fw = np.radians(17) * ease((rel[:, 2] - .15) / .9) - np.radians(12) * ease((-rel[:, 2] - .1) / .8); cr = np.radians(10) * ease((-sg * rel[:, 0] - .1) / .7)
             Qk = qmul(Qc, qmul(qaxis((0, 1, 0), -sg * (fw + cr)), qaxis((0, 0, 1), sg * upc))); put(f'clavicle_{s}', Qk); put(U, Qk); a0 = p[:, ID[U]]
             def limb(target, pole):
-                d = target - a0; L = np.linalg.norm(d, axis=1, keepdims=True); u = d / L; Lc = np.clip(L, abs(A1 - A2) + .06, (A1 + A2) * .9985); v_ = unit(pole - u * dot(pole, u)); k_ = (A1 ** 2 + Lc ** 2 - A2 ** 2) / (2 * Lc); h_ = np.sqrt(np.maximum(0, A1 ** 2 - k_ ** 2)); return a0 + u * k_ + v_ * h_, a0 + u * Lc, -np.cross(u, v_)
+                d = target - a0; L = np.linalg.norm(d, axis=1, keepdims=True); u = d / L; top = (A1 + A2) * .9985; La = top * .955; Lc = np.maximum(np.where(L > La, La + (top - La) * (1 - np.exp(-(L - La) / (top - La))), L), abs(A1 - A2) + .06); v_ = unit(pole - u * dot(pole, u)); k_ = (A1 ** 2 + Lc ** 2 - A2 ** 2) / (2 * Lc); h_ = np.sqrt(np.maximum(0, A1 ** 2 - k_ ** 2)); return a0 + u * k_ + v_ * h_, a0 + u * Lc, -np.cross(u, v_)
             pw = turn(Qc, pole); e, w_, nn = limb(wv, pw); lateH = round(.02 / dt); fd = unit(w_ - e); fd = np.concatenate([np.repeat(fd[:1], lateH, 0), fd[:-lateH]]) if not self.loop else np.roll(fd, lateH, 0)
             def palm_of(fdir):
                 pr = turn(Qs, wr[:, 0:3]); pp = turn(Qs, wr[:, 3:6]); q_ = sg * np.cross(fdir, pr) + pp; return unit(q_ - fdir * dot(q_, fdir))
@@ -248,14 +249,19 @@ class Clip:
                 if s2 != s: continue
                 k_ = ease((t - (h0 - fin)) / fin) * (1 - ease((t - h1) / fout)) if not (self.loop and h0 <= 0 and h1 >= self.length) else np.ones(N)
                 if not k_.any(): continue
-                g_ = fn(t, ctx); qh = np.broadcast_to(g_['q'], (N, 4)); Qh = slerp(Qh, qh, k_)
-                if 'bar' in g_: tw = g_['bar'] - turn(qh, GRIP[s][0] - at(W))
+                g_ = fn(t, ctx); qh = np.broadcast_to(g_['q'], (N, 4)); Q0 = Qh; Qh = slerp(Qh, qh, k_)
+                if 'bar' in g_:                              # a hand lies across a bar, but turns on it as far as the wrist asks
+                    for _ in range(3):
+                        tw = g_['bar'] - turn(qh, GRIP[s][0] - at(W)); e1, w1, _n = limb(w_ + (tw - w_) * k_[:, None], pw if g_.get('elbow') is None else pw * (1 - k_[:, None]) + np.asarray(g_['elbow'], float) * k_[:, None]); hf, hn, ff = turn(qh, way(W)), turn(qh, PALM[s]), unit(w1 - e1)
+                        ff = unit(ff - hn * dot(ff, hn)); hp = unit(hf - hn * dot(hf, hn)); phi = np.arctan2(dot(np.cross(hp, ff), hn)[:, 0], dot(hp, ff)[:, 0]); base_ = np.broadcast_to(g_['q'], (N, 4)); done_ = twist(qmul(qh, qinv(base_)), hn); goal = rad(40) * np.tanh((done_ + .8 * phi) / rad(40)); qh = qmul(qaxis(hn, goal - done_), qh)
+                    Qh = slerp(Q0, qh, k_); tw = g_['bar'] - turn(qh, GRIP[s][0] - at(W))
                 elif 'palm' in g_: tw = g_['palm'] - turn(qh, way(W) * .07 + PALM[s] * .033)
                 else: tw = g_['wrist']
                 w_ = w_ + (tw - w_) * k_[:, None]
                 if g_.get('elbow') is not None: pw = pw * (1 - k_[:, None]) + np.asarray(g_['elbow'], float) * k_[:, None]
                 if g_.get('grip'): kf = ease((t - (h0 - fin * .45)) / (fin * .75)) * (1 - ease((t - h1 + .03) / max(.05, fout * .7))) if not (self.loop and h0 <= 0 and h1 >= self.length) else np.ones(N); fing = fing + (FINGERS[g_['grip']] - fing) * kf[:, None]
-                e, w_, nn = limb(w_, pw)
+                want = w_; e, w_, nn = limb(w_, pw); on = (k_ > .999) & (t >= self.T0); miss = np.linalg.norm(want - w_, axis=1) * on; j = int(miss.argmax())
+                if miss[j] > self.short: self.short = float(miss[j]); self.short_at = (s, round(float(t[j]), 2), (want - a0)[j].round(2).tolist())
             # the roll of the upper arm is shared between shoulder and elbow, so that no sleeve is wrung
             n0 = np.cross(way(U), way(F_)); qu = qmul(frame(e - a0, nn), qinv(frame(way(U), np.broadcast_to(n0, (3,))))); ax = way(U); lq = qmul(qinv(Qk), qu); tw = np.unwrap(twist(lq, ax)); mt = tw[len(tw) // 2]; tw = tw - 2 * math.pi * np.round(np.median(tw) / (2 * math.pi)); self.bend['roll_' + s] = np.degrees(tw)
             keep = np.radians(58) * np.tanh(tw / np.radians(58)); put(U, qmul(qu, qaxis(ax, keep - tw)))
@@ -283,10 +289,12 @@ class Clip:
         """Where an elbow hangs by itself for a wrist at a (left side): down and back below the shoulder, out to the side above it."""
         k = float(ease((a[1] - 1.12) / .55)); return np.array([.55, -.35, -1]) * (1 - k) + np.array([1., -.75, -.25]) * k
     # -- storing ---------------------------------------------------------------
-    def rows(self):
+    def rows(self, overlay=False):
+        """One row a frame. An overlay holds only spine, neck and head, to be put before the turns another clip has there."""
         q = np.empty((self.frames, NB, 4))
         for b, a in enumerate(ABOVE): q[:, b] = qmul(qinv(self.D[:, a]), self.D[:, b]) if a >= 0 else (0, 0, 0, 1.)
-        q = even(unit(q)); q[:, :, :] *= np.where(q[:1, :, 3:] < 0, -1, 1); return np.concatenate([np.round(q * 32767).reshape(self.frames, -1), np.round(self.p[:, 1] * 8192), np.zeros((self.frames, 1))], 1).astype('<i2')
+        if overlay: q[:, [i for i, b in enumerate(BONES) if not b.startswith(('spine', 'neck', 'head'))]] = (0, 0, 0, 1.)
+        q = even(unit(q)); q[:, :, :] *= np.where(q[:1, :, 3:] < 0, -1, 1); return np.concatenate([np.round(q * 32767).reshape(self.frames, -1), np.round(self.p[:, 1] * 8192 * (not overlay)), np.zeros((self.frames, 1))], 1).astype('<i2')
 
 def hand_turn(s, fingers, palm=None, thumb=None):
     """Turn of a hand whose fingers point one way, with the palm or the thumb towards another."""
@@ -319,6 +327,10 @@ def on_thigh(s, thigh=None, along=.52, out=.25, front=.088, across=.55, grip='fl
         a, b = c['p'][:, ID['thigh_' + k]], c['p'][:, ID['calf_' + k]]; leg = unit(b - a); z = turn(c['D'][:, ID['thigh_' + k]], np.array([sg * out, 0, 1.])); o = unit(z - leg * dot(z, leg))
         return dict(q=hand_turn(s, leg - np.array([sg * across, 0, 0]), palm=-o), palm=a + (b - a) * along + o * front, grip=grip, elbow=np.array([sg * 1., .15, -.6]))
     return fn
+def kneel_place(s, x, z, back=0., toe=66.):
+    """Where a boot has to stand so that it only rolls up when this knee goes down at x, z: (x, z, heading)."""
+    ab = at('ball_' + s) - at('foot_' + s); th, b = rad(toe), rad(back); hy = at('ball_' + s)[1] + SOLE - (ab[1] * math.cos(th) - ab[2] * math.sin(th)); c = math.sqrt(L2 ** 2 - (hy - KNEE) ** 2)
+    ball = np.array([x - c * math.sin(b), hy, z - c * math.cos(b)]) + turn(qmul(qaxis((0, 1, 0), b), qaxis((1, 0, 0), th)), ab); p = ball - turn(qaxis((0, 1, 0), b), ab); return float(p[0]), float(p[2]), back
 def mirror(c, name):
     """The same clip seen in a mirror."""
     o = Clip(name, c.length, c.loop, c.speed, **c.about); o.time, o.frames = c.time, c.frames; X = np.array([-1, 1, 1.]); other = [ID[b[:-1] + ('r' if b[-1] == 'l' else 'l')] if b[-2:] in ('_l', '_r') else ID[b] for b in BONES]
@@ -359,6 +371,6 @@ def measure(c, mesh, hands_down=False):
     for b, a in enumerate(ABOVE): q[:, b] = qmul(qinv(c.D[:, a]), c.D[:, b]) if a >= 0 else (0, 0, 0, 1.)
     step = np.degrees(2 * np.arcsin(np.clip(np.linalg.norm(qmul(qinv(q[:-1]), q[1:])[..., :3], axis=-1), 0, 1))); w = qmul(qinv(q[:-1]), q[1:]); w = w * np.where(w[..., 3:] < 0, -1, 1); rv = np.degrees(2 * w[..., :3]); acc = np.linalg.norm(np.diff(rv, axis=0), axis=-1)
     i, b = np.unravel_index(step.argmax(), step.shape); i2, b2 = np.unravel_index(acc.argmax(), acc.shape); out = dict(slide_mm=slide, deepest_mm=round(low * 1000, 1), fastest=(round(float(step.max()), 1), BONES[b], round(float(c.time[i]), 2)), jump=(round(float(acc.max()), 1), BONES[b2], round(float(c.time[i2 + 1]), 2)))
-    out['bends'] = {k: (round(float(x.min())), round(float(x.max()))) for k, x in c.bend.items()}; lowest = [min(float(Y[i][idx, 1].min()) for idx in parts.values()) for i in range(c.frames)]; out['highest_support_mm'] = round(max(lowest) * 1000, 1); return out
+    out['reach_short_mm'] = round(getattr(c, 'short', 0.) * 1000, 1); out['bends'] = {k: (round(float(x.min())), round(float(x.max()))) for k, x in c.bend.items()}; lowest = [min(float(Y[i][idx, 1].min()) for idx in parts.values()) for i in range(c.frames)]; out['highest_support_mm'] = round(max(lowest) * 1000, 1); return out
 def skin_frame(mesh, c, i):
     y = mesh.skin(c.D[i], c.p[i]); r = c.route[i]; return turn(qaxis((0, 1, 0), rad(r[2])), y) + np.array([r[0], 0, r[1]])
