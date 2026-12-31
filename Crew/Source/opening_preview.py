@@ -70,9 +70,15 @@ _t = np.asarray(Image.open(os.path.join(WEB, 'Crew-C01-Tint.webp')).convert('RGB
 class Library:
     def __init__(self, stem='Crew-Opening'):
         self.info = json.load(open(os.path.join(WEB, stem + '.json'))); self.rows = np.fromfile(os.path.join(WEB, stem + '.bin'), '<i2').reshape(self.info['frames'], NB + 1, 4).astype(float)
+    whole = False                                            # True: a loop once, with its way in and its way out
+    def ends(self, name):
+        """First and last second that are stored."""
+        c = self.info['clips'][name]; return (-c['wayIn']['frames'] / FPS, (c['frames'] + c['wayOut']['frames'] - 1) / FPS) if 'wayIn' in c else (-c.get('zero', 0), (c['frames'] - 1) / FPS - c.get('zero', 0))
     def pose(self, name, t):
         """World turns, places and path of a clip at a second of the film."""
-        c = self.info['clips'][name]; f = (t + c.get('zero', 0)) * FPS; n = c['frames']; f = f % n if c.get('loop') else min(max(f, 0), n - 1); i = int(f); u = f - i; j = (i + 1) % n if c.get('loop') else min(n - 1, i + 1); a, b = self.rows[c['start'] + i], self.rows[c['start'] + j]
+        c = self.info['clips'][name]; f = (t + c.get('zero', 0)) * FPS; n, s = c['frames'], c['start']; loop = c.get('loop')
+        if self.whole and 'wayIn' in c: s, f, n, loop = c['wayIn']['start'], f + c['wayIn']['frames'], n + c['wayIn']['frames'] + c['wayOut']['frames'], False
+        f = f % n if loop else min(max(f, 0), n - 1); i = int(f); u = f - i; j = (i + 1) % n if loop else min(n - 1, i + 1); a, b = self.rows[s + i], self.rows[s + j]
         q = slerp(unit(a[:NB]), unit(b[:NB]), np.full(NB, u)); D = np.zeros((NB, 4)); p = np.zeros((NB, 3)); D[0, 3] = 1; pel = (a[NB, :3] * (1 - u) + b[NB, :3] * u) / 8192
         for k, o in enumerate(ABOVE):
             if o >= 0: D[k] = qmul(D[o], q[k]); p[k] = p[o] + turn(D[o], REST[k] - REST[o]) if k > 1 else pel
@@ -87,7 +93,7 @@ def camera(az, dist, aim, up=.2): a = rad(az); return np.asarray(aim) + np.array
 def view_of(L, name):
     """Heading of the camera from the clip, closeness so that the people fill the picture."""
     if name in VIEWS: return VIEWS[name]
-    import opening; about = opening.CLIPS[name][2]; c = L.info['clips'][name]; lo, hi = np.full(3, 9.), np.full(3, -9.)
+    import opening; about = opening.CLIPS[name][5]; c = L.info['clips'][name]; lo, hi = np.full(3, 9.), np.full(3, -9.)
     for t in np.linspace(0, c['length'], 9):
         P = [];
         for n, place, _ in cast_of(L, name): D, p, r = L.pose(n, t); P.append(turn(qaxis((0, 1, 0), rad(place[2] + r[2])), p[1:]) + np.array([place[0], 0, place[1]]) + (np.array([r[0], 0, r[1]]) if len(cast_of(L, name)) == 1 else 0) * 0)

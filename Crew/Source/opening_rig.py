@@ -259,7 +259,7 @@ class Clip:
                 if not k_.any(): continue
                 g_ = fn(t, ctx); qh = np.broadcast_to(g_['q'], (N, 4)); Q0 = Qh; Qh = slerp(Qh, qh, 1 - (1 - k_) ** 3 if 'palm' in g_ and g_['palm'][:, 1].max() < .12 else k_)
                 if 'bar' in g_:                              # a hand lies across a bar, but turns on it as far as the wrist asks
-                    for _ in range(3):
+                    for _ in range(0 if g_.get('rigid') else 3):
                         tw = g_['bar'] - turn(qh, GRIP[s][0] - at(W)); e1, w1, _n = limb(w_ + (tw - w_) * k_[:, None], pw if g_.get('elbow') is None else pw * (1 - k_[:, None]) + np.asarray(g_['elbow'], float) * k_[:, None]); hf, hn, ff = turn(qh, way(W)), turn(qh, PALM[s]), unit(w1 - e1)
                         ff = unit(ff - hn * dot(ff, hn)); hp = unit(hf - hn * dot(hf, hn)); phi = np.arctan2(dot(np.cross(hp, ff), hn)[:, 0], dot(hp, ff)[:, 0]); base_ = np.broadcast_to(g_['q'], (N, 4)); done_ = twist(qmul(qh, qinv(base_)), hn); goal = rad(40) * np.tanh((done_ + .8 * phi) / rad(40)); qh = qmul(qaxis(hn, goal - done_), qh)
                     Qh = slerp(Q0, qh, k_); tw = g_['bar'] - turn(qh, GRIP[s][0] - at(W))
@@ -315,6 +315,11 @@ def on_head(s, at_, axis, palm, grip='phone', elbow=None):
     """A closed hand that keeps its place on the head: the handset. at_: middle of the grip on the head at rest, left side."""
     m = np.array([1 if s == 'l' else -1, 1, 1.]); q0 = bar_turn(s, np.asarray(axis, float) * m, np.asarray(palm, float) * m); a = np.asarray(at_, float) * m - REST[ID['head']]
     def fn(t, c): h = c['D'][:, ID['head']]; return dict(q=qmul(h, q0), bar=c['p'][:, ID['head']] + turn(h, a), grip=grip, elbow=turn(c['D'][:, ID['spine_03']], np.asarray(elbow or (.45, -1, .35), float) * m))
+    return fn
+def on_chest(s, at_, axis, palm, grip='grip3', elbow=None):
+    """A closed hand around a bar that lies on the shoulders."""
+    m = np.array([1 if s == 'l' else -1, 1, 1.]); q0 = bar_turn(s, np.asarray(axis, float) * m, np.asarray(palm, float) * m); a = np.asarray(at_, float) * m - REST[ID['spine_03']]
+    def fn(t, c): h = c['D'][:, ID['spine_03']]; return dict(q=qmul(h, q0), bar=c['p'][:, ID['spine_03']] + turn(h, a), grip=grip, elbow=turn(h, np.asarray(elbow or (.6, -1, -.4), float) * m), rigid=True)
     return fn
 def palm_on_head(s, at_, fingers, palm, grip='flat', elbow=None):
     """An open hand at the helmet: salute, hand to the edge, hand at the ear cup."""

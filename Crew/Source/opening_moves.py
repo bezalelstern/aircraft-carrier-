@@ -72,13 +72,13 @@ def cartRoll(t):
     o = []
     for f in (0., 1.7): w = 1.2 * t; o += [w, w / CART['rolling'], .0016 * math.sin(2 * math.pi * 7.3 * t + f) + .0014 * math.sin(2 * math.pi * 11.7 * t + 2.1 * f + 1), .0022 * math.sin(2 * math.pi * 5.1 * t + f), .0010 * math.sin(2 * math.pi * 6.3 * t + 1.3 * f)]
     return np.array(o)
-@move(54, 'rc34', .8, kind='line', thick=2 * HOSE, space='clip origin of pullHose. Its path is not added: place it like the person at 0 s', grips='pullHose holds it at the points `hands` (left, right)', hands=[17, 20])
+@move(54, 'rc34', 3.8, zero=1.1, kind='line', thick=2 * HOSE, space='clip origin of pullHose. Its path is not added: place it like the person at 0 s', grips='pullHose holds it at the points `hands` (left, right)', hands=[17, 20])
 def hoseDrag(t):
     """The hose lies flat ahead, rises to the hands in a curve and slides away behind. It goes with the hands, so its length stays."""
-    c, i = HOLD['clip'], 0; T = np.asarray([t, t + 1e-3]); m, d = O.hose_line(T); m, d = m[0], d[0]; far = m + np.array([d[0] * 1.6, 0, 1.75]); far[1] = HOSE; low = m[1] - HOSE
+    c, i = HOLD['clip'], 0; T = np.asarray([t, t + 1e-3]); m, d = O.hose_line(T); m, d = m[0], d[0]; m = m - np.array([0, min(.5 * G * max(0, t - 3.14) ** 2, m[1] - HOSE - .005), 0]); d = unit(d * np.array([1, min(1, (m[1] - HOSE) / .30), 1])); far = m + np.array([d[0] * 1.6, 0, 1.75]); far[1] = HOSE; low = m[1] - HOSE
     def curve_(p0, t0, p1, t1, k=60): u = np.linspace(0, 1, k)[:, None]; return (2 * u ** 3 - 3 * u ** 2 + 1) * p0 + (u ** 3 - 2 * u ** 2 + u) * t0 + (3 * u ** 2 - 2 * u ** 3) * p1 + (u ** 3 - u ** 2) * t1
     end = np.array([.10 - .45, HOSE, 6.]); hold = m + d * .24; A = np.concatenate([curve_(hold, d * 1.3, far, np.array([0, 0, 1.9])), curve_(far, np.array([0, 0, 1.6]), end, np.array([-.3, 0, 2.]))[1:]])
-    back = m - d * .22; down = m + np.array([-.42, 0, -.62]); down[1] = HOSE; B = np.concatenate([curve_(back, -d * (.55 + .5 * low), down, np.array([-.55, -.02, -.75])), curve_(down, np.array([-.45, 0, -.6]), np.array([-1.0, HOSE, -2.6]), np.array([.2, 0, -1.]))[1:]])
+    back = m - d * .22; down = m + np.array([-.42, 0, -.62]); down[1] = HOSE; B = np.concatenate([curve_(back, -d * (.35 + 1.1 * low), down, np.array([-.55, -.02, -.75])), curve_(down, np.array([-.45, 0, -.6]), np.array([-1.0, HOSE, -2.6]), np.array([.2, 0, -1.]))[1:]])
     A[:, 1] = HOSE + soft(A[:, 1] - HOSE, .01) - .005; B[:, 1] = HOSE + soft(B[:, 1] - HOSE, .01) - .005; step = .14 * 2 / 3; ahead = along(np.concatenate([[m], A]), np.arange(1, 19) * step - step / 2)[::-1]; behind = along(np.concatenate([[m], B]), np.arange(1, 23) * step - step / 2); return np.concatenate([ahead, behind])
 @move(55, 'rc08, rc11', 2.2, kind='numbers', bar=dict(hinge=[.02, .86, 1.16], length=O.BAR_LONG, thick=.06), columns='angle of the bar below level in degrees, way of the shuttle in metres', space='clip origin of barPull; the bar goes from its hinge to -z, the aircraft and the shuttle also go to -z')
 def barLower(t):
@@ -92,7 +92,7 @@ def tool():
     return dict(item=52, shots='rc37, rc03, rc31', kind='model', length=1.0, profile=[[0, .015], [.02, .0175], [.80, .0175], [.83, .030], [.86, .036], [.97, .036], [1.0, .030]], holds=out, note='profile: metres from the thin end, radius. axis: from the hand to the thick end. Put the bar at hand + turn(grip) - turn(axis) * fromThinEnd')
 TOOL = dict(barShoulder=.12, shuttleReach=.36, runLow=.42)
 
-def table(name): fn, about = MOVES[name]; T = np.arange(-PAD, about['length'] + PAD + 1e-6, 1 / FPS); return T, np.array([fn(float(t)) for t in T])
+def table(name): fn, about = MOVES[name]; T = np.arange(-round(about.get('zero', PAD) * FPS), round((about['length'] + PAD) * FPS) + 1) / FPS; return T, np.array([fn(float(t)) for t in T])
 def check(name, X, about):
     """No jump but the one that is asked for, nothing in the deck, lines keep their length."""
     o = {}
@@ -102,5 +102,5 @@ def check(name, X, about):
 if __name__ == '__main__':
     HOLD['clip'] = None; out = {}
     for n, (fn, about) in MOVES.items():
-        T, X = table(n); print(n, X.shape, check(n, X, about)); out[n] = dict(**about, zero=PAD, does=fn.__doc__, rows=np.round(X, 4).tolist())
-    out['toolBar'] = tool(); out['wireLift']['paysOut'] = True; json.dump(dict(fps=FPS, moves=out), open(os.path.join(WEB, 'Opening-Moves.json'), 'w'), separators=(',', ':'))
+        T, X = table(n); print(n, X.shape, check(n, X, about)); out[n] = dict(**{'zero': PAD, **about}, does=fn.__doc__, rows=np.round(X, 4).tolist())
+    out['toolBar'] = tool(); out['wireLift']['paysOut'] = True; assert all(np.isfinite(np.array(v.get('rows', 0))).all() for v in out.values()); json.dump(dict(fps=FPS, moves=out), open(os.path.join(WEB, 'Opening-Moves.json'), 'w'), separators=(',', ':'))
