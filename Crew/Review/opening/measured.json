@@ -796,25 +796,25 @@
  },
  "runLow": {
   "slide_mm": {
-   "boot_l": 0.6,
-   "boot_r": 0.2
+   "boot_l": 0.3,
+   "boot_r": 0.0
   },
-  "deepest_mm": -0.3,
+  "deepest_mm": -0.2,
   "fastest": [
-   28.8,
-   "ball_r",
-   0.3
+   26.9,
+   "calf_l",
+   0.37
   ],
   "jump": [
-   22.2,
-   "ball_r",
-   0.37
+   16.3,
+   "calf_r",
+   0.17
   ],
   "reach_short_mm": 0.0,
   "bends": {
    "knee_l": [
     30,
-    111
+    112
    ],
    "knee_r": [
     29,
@@ -853,7 +853,7 @@
     3
    ]
   },
-  "highest_support_mm": 88.0
+  "highest_support_mm": 84.6
  },
  "watchArms": {
   "slide_mm": {

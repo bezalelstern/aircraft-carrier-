@@ -130,7 +130,7 @@ def touchPoint(c):
 @clip(35, .7, loop=True, speed=4.5, jersey='green', view=90, shots='rc81, rc31', rank='A')
 def runLow(c):
     """Runs low and fast with long flat strides, one hand free for a bar. 4.5 m/s, 3.15 m for a stride pair."""
-    stride(c, .7, .55, .24, .075, start=.02, out=4, lift=.20, off=60, on=-6, flat=.05, rise=.10, mid=1.)
+    stride(c, .7, .55, .24, .075, start=.02, out=4, lift=.20, off=50, on=-6, flat=.06, rise=.16, mid=1.4)
     c.hip(*[(t, (0, y, z)) for t, y, z in ((.06, -.075, 0), (.19, -.115, -.01), (.30, -.095, .01), (.41, -.075, 0), (.54, -.115, -.01), (.65, -.095, .01))]); c.body((0, (0, 14, 0))); c.chest((.06, (0, 25, 0)), (.19, (0, 27, 0)), (.41, (0, 25, 0)), (.54, (0, 27, 0))); c.look((0, (0, 5, 0)))
     c.couple = .75; c.still = .5; c.swing = {'l': .30, 'r': .16}
     c.hands('l', (0, H((.235, 1.065, .20), 'loose', thumb=(-.2, 1, .1), elbow=(.45, -.3, -1)))); c.hands('r', (0, H((.255, 1.01, .20), 'grip3', thumb=(-.1, .6, .8), elbow=(.45, -.2, -1))))
