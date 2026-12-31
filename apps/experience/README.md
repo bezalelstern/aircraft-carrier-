@@ -73,7 +73,7 @@ Ocean/main.js exposes one optional registration hook. Ocean/experience.mjs runs 
 | lens.js | Optional screen effects after rendering |
 | ../../Landing/Web/wire.js | E04 flexible wire renderer shared with the landing viewer |
 | flight.js | Launch and landing playback and sound events. The launch comes from Simulation/Web/sim.js, the landing from Landing/Web/recovery.js |
-| aid.js | Drives the landing aid lamps of the ship lights: moving ball, red for a low approach, red wave-off flash |
+| aid.js | Drives the landing aid: in use or not, green cut lamps for a low ball, red wave-off flash. The lens itself is in Ocean/landing-aid.js |
 | burner.js | Afterburner of the F/A-18F light viewer (`plume.js`, unchanged) in this scene: ray-marched jet, hot engine parts, light on the deck, heat shimmer |
 | jet.js | The rigged F/A-18F: pose tables, engines, lights |
 | takeoff.js | Launch of the E-2D and take-off of the MH-60, solved step by step |
