@@ -418,7 +418,11 @@ registerExperience(async (api) => {
     arms.tick(cam, plan())
     // Steam keeps the pace of the picture: slow motion slows it, a fast deck up to twice.
     const pace = app.live.on ? Math.min(app.rate, 2) : flight.mode() || story.on ? app.rate : 1
-    steam.step(paused || (flight.mode() && app.ended) ? 0 : dt * pace, WIND, env(), flight.mode() === 'launch' ? flight.catapult() : 0)
+    const mode = flight.mode()
+    const shot = steam.amount === 0.45 && (mode === 'launch' || mode === 'hawk')
+      ? { cat: flight.catapult(), time: flight.time(), run: app.live.flight()?.run ?? flight.solve(mode) }
+      : null
+    steam.step(paused || (flight.mode() && app.ended) ? 0 : dt * pace, WIND, env(), mode === 'launch' ? flight.catapult() : 0, shot)
     app.walk?.update(dt)
   }
   filmPanel(app)

@@ -1,6 +1,6 @@
 {
   "id": "I69",
-  "parent": "I67",
+  "parent": "I68",
   "track": "integration",
   "date": "2026-12-31T21:20:46.296538+00:00",
   "summary": "Loading movie and staged graphics preparation",
@@ -19,6 +19,6 @@
     "ship": "D18",
     "aircraft": "G05"
   },
-  "bytes": 60048829,
-  "sha256": "6bc801e3bbcc43923697a2cb8a8f3cada40224021182a12eca74a6e190b4d588"
+  "bytes": 60051989,
+  "sha256": "66efcf0b05d2fe26a99c0d2a4662325ff3d372351303cb538bc5605e89ca4b5f"
 }

@@ -1,6 +1,6 @@
 // I44. Steam on the four catapults. The Ford launches with electric motors and makes none.
 // This is how a Nimitz-class deck looks, wanted by Bezalel because it looks better.
-// What steams, and why (sources in STEAM.md):
+// Full mode below. Light uses its own timeline in lightsteam.js (sources in STEAM.md).
 //   - the whole track, a little, all the time: the crew keeps it hot with steam
 //   - around the shuttle, more, while an aircraft is hooked up behind a raised deflector
 //   - behind the shuttle, a lot, during the stroke: the sealing strip opens where it passes
@@ -8,6 +8,7 @@
 //   - the track after the shot, for about half a minute, less and less
 // Every puff is moved here on the processor and drawn as one instance of one mesh.
 import * as T from 'three'
+import { lightSteam } from './lightsteam.js'
 import { deckY } from './contact.js'
 
 const COUNT = matchMedia('(pointer:coarse)').matches ? 900 : 2400,
@@ -67,7 +68,7 @@ export function createSteam({ model, machinery, layer }) {
   geometry.setAttribute('center', center)
   geometry.setAttribute('shape', shape)
   geometry.setAttribute('seed', seeds)
-  const uniforms = { soft: { value: wisps() }, tint: { value: new T.Color() }, shade: { value: new T.Color() }, deck: { value: deckY } },
+  const uniforms = { lightMode: { value: false }, soft: { value: wisps() }, tint: { value: new T.Color() }, shade: { value: new T.Color() }, deck: { value: deckY } },
     material = new T.ShaderMaterial({
       uniforms,
       transparent: true,
@@ -89,7 +90,7 @@ export function createSteam({ model, machinery, layer }) {
           gl_Position=projectionMatrix*p;
         }`,
       fragmentShader: `
-        uniform sampler2D soft;uniform vec3 tint,shade;
+        uniform sampler2D soft;uniform vec3 tint,shade;uniform bool lightMode;
         varying vec2 at;varying vec3 look;varying float above,up;
         void main(){
           float r=length(at);if(r>1.)discard;
@@ -99,6 +100,14 @@ export function createSteam({ model, machinery, layer }) {
           float cloud=a*.62+b*.38,body=1.-smoothstep(.15,1.,r);
           // It tears into rags as it gets older.
           float torn=smoothstep(.36+.16*look.y,.86+.08*look.y,cloud*(.40+.80*body)+.20*body);
+          if(lightMode){
+            // Break the circular outline into filaments, strongest near the lip.
+            vec2 curl=texture2D(soft,q*1.5+vec2(.08,-.14)*look.y).rg-.5;
+            float edge=texture2D(soft,q*3.6+curl*.22+look.y*.09).r;
+            float wispy=cloud*.65+edge*.35;
+            body=1.-smoothstep(.13,1.,r+.32*(.5-wispy));
+            torn=smoothstep(.30+.12*look.y,.81,body*.32+wispy*.83);
+          }
           float alpha=look.x*torn*body*smoothstep(-.02,.22,above);
           if(alpha<.003)discard;
           vec3 c=mix(shade,tint,clamp(.46+.30*up+(cloud-.5)*2.1+(look.z-.5)*.35,0.,1.));
@@ -117,6 +126,15 @@ export function createSteam({ model, machinery, layer }) {
   // x y z, speed along each, age, life, size at birth, growth, opacity, turn, spin
   const N = 13, P = new Float32Array(COUNT * N), free = Array.from({ length: COUNT }, (_, i) => i), alive = []
   let clock = 0, amount = 0, busy = 0
+  // Light and Full share one draw call and texture. Keep stable noise keys
+  // as the visible Light instances are packed into the front of the buffers.
+  let visible = 0
+  const keys = new T.InstancedBufferAttribute(new Float32Array(COUNT), 1).setUsage(T.DynamicDrawUsage)
+  const light = lightSteam(tracks, COUNT === 900, (x, h, z, size, alpha, turn, age, seed) => {
+    center.setXYZ(visible, x, deckY + h, z)
+    shape.setXYZW(visible, size, alpha, turn, age)
+    keys.setX(visible++, seed)
+  })
   function puff(k, u, o) {
     if (!free.length) return
     const i = free.pop(), p = i * N, side = (random() - 0.5) * 0.25
@@ -227,6 +245,12 @@ export function createSteam({ model, machinery, layer }) {
     }
   }
   function clear() {
+    light.clear()
+    visible = 0
+    if (amount === 0.45) {
+      geometry.instanceCount = 0
+      shape.array.fill(0)
+    }
     for (const i of alive.splice(0)) {
       shape.setXYZW(i, 0, 0, 0, 0)
       free.push(i)
@@ -238,13 +262,20 @@ export function createSteam({ model, machinery, layer }) {
     low = new T.Color(0.40, 0.44, 0.50), lowDusk = new T.Color(0.27, 0.24, 0.31), lowNight = new T.Color(0.022, 0.026, 0.038)
   // dt: seconds of the scene. wind: m/s over the deck. weather: env() of the viewer.
   // taken: the catapult with an aircraft on it, if no raised deflector tells so yet.
-  function step(dt, wind, weather, taken = 0) {
+  function step(dt, wind, weather, taken = 0, shot = null) {
     busy = taken
     cloud.visible = amount > 0
     if (!amount) return
     const { night: n = 0, dusk: d = 0, storm = 0, flash = 0 } = weather
     uniforms.tint.value.copy(day).lerp(dusk, d).lerp(night, n).multiplyScalar(1 - 0.3 * storm * (1 - n)).addScalar(0.4 * flash)
     uniforms.shade.value.copy(low).lerp(lowDusk, d).lerp(lowNight, n).multiplyScalar(1 - 0.3 * storm * (1 - n)).addScalar(0.25 * flash)
+    if (amount === 0.45) {
+      visible = 0
+      light.draw(dt, wind, storm, shot)
+      geometry.instanceCount = visible
+      center.needsUpdate = shape.needsUpdate = keys.needsUpdate = true
+      return
+    }
     if (!(dt > 0)) return
     // Long steps are cut up, so that a fast deck does not tear the clouds apart.
     const parts = min(8, Math.ceil(dt / 0.05)), h = min(dt, 0.8) / parts
@@ -270,13 +301,16 @@ export function createSteam({ model, machinery, layer }) {
     get amount() {
       return amount
     },
-    // 0 off, 1 as on a busy Nimitz deck, more for a denser cloud.
+    // The panel keeps its original Off / Light / Full values.
     set amount(v) {
       // The shuttles may have moved while it was off: switching on must not count that as a shot.
-      if (!amount || !v) clear()
+      if (!amount || !v || (v === 0.45) !== (amount === 0.45)) clear()
+      uniforms.lightMode.value = v === 0.45
+      geometry.setAttribute('seed', v === 0.45 ? keys : seeds)
+      geometry.instanceCount = v === 0.45 ? visible : COUNT
       amount = v
       cloud.visible = v > 0
     },
-    state: () => ({ alive: alive.length, amount }),
+    state: () => ({ alive: amount === 0.45 ? visible : alive.length, amount }),
   }
 }

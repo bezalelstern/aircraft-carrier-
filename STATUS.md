@@ -1,12 +1,12 @@
 # Status
 
-Last updated 31 December 2026, with PR #47, PR #50, PR #57, PR #64 and PR #63 merged. Check it against `git log`, the open pull requests and the dashboard before relying on it, and update it when a round lands.
+Last updated 31 December 2026, with PR #47, PR #50, PR #57, PR #64, PR #63 and PR #66 merged. Check it against `git log`, the open pull requests and the dashboard before relying on it, and update it when a round lands.
 
 ## Now on main
 
 | Part | Round |
 | --- | --- |
-| Integrated viewer | I67: the film look "Same as the film" goes with every sunset of the menu, and a distant ship no longer glows orange in Golden Haze, over I65: every ship lamp has a body, a place on the ship and light on the deck, and the landing aid has twelve cells whose ball follows the eye, over I58: the launch officer kneels and stands up with planted boots and a whole sleeve, over I51: daylight, moonlight, aircraft finishes and three optional sunsets (I38 to I51), over the front cockpit of I37 and the blast deflectors of I44. The marine air round of PR #50 is I52, because main already had an I44 |
+| Integrated viewer | I68: Light catapult steam follows the shuttle and leaves a low wake (off by default), over I67: the film look "Same as the film" goes with every sunset of the menu, and a distant ship no longer glows orange in Golden Haze, over I65: every ship lamp has a body, a place on the ship and light on the deck, and the landing aid has twelve cells whose ball follows the eye, over I58: the launch officer kneels and stands up with planted boots and a whole sleeve, over I51: daylight, moonlight, aircraft finishes and three optional sunsets (I38 to I51), over the front cockpit of I37 and the blast deflectors of I44. The marine air round of PR #50 is I52, because main already had an I44 |
 | Ship | F05: hangar look after reference photos |
 | Equipment | Q01: nine tow tractors |
 | F/A-18F | G08 |
@@ -14,9 +14,9 @@ Last updated 31 December 2026, with PR #47, PR #50, PR #57, PR #64 and PR #63 me
 | Deck layout | D21 |
 | Sea | S52 |
 
-Next free IDs: F06, S53, I68. The First Light branches claim I59 to I63 and I66. I64 was the first record of the film look round, before I65 landed. It is stored but not part of the film: I67 replaces it. PR #33 claims I30 on its branch, PR #58 I53, the First Light branches I52 (taken on main, needs a new number), I55 and I57. Check claims on open branches before taking an I number.
+Next free IDs: F06, S53, I69. The First Light branches claim I59 to I63 and I66. I64 was the first record of the film look round, before I65 landed. It is stored but not part of the film: I67 replaces it. PR #33 claims I30 on its branch, PR #58 I53, the First Light branches I52 (taken on main, needs a new number), I55 and I57. Check claims on open branches before taking an I number.
 
-Recently merged: film look with every sunset (#63), deck lights and landing aid (#64), launch officer stance (#57), daylight and sunsets (#50), front cockpit (#47), snapshot repository (#55), I35 weapons, carts and holdback bar (#48), loading screen (#49), I36 crew transitions (#46), film download (#44), I31 cockpit (#43), F05 and I33 hangar (#42).
+Recently merged: Light catapult steam (#66), film look with every sunset (#63), deck lights and landing aid (#64), launch officer stance (#57), daylight and sunsets (#50), front cockpit (#47), snapshot repository (#55), I35 weapons, carts and holdback bar (#48), loading screen (#49), I36 crew transitions (#46), film download (#44), I31 cockpit (#43), F05 and I33 hangar (#42).
 
 ## Open pull requests
 
@@ -25,7 +25,7 @@ Recently merged: film look with every sunset (#63), deck lights and landing aid 
 | #53 `fix/review-performance` | Fixes from the deep review: cheaper pictures, the frame loop survives an error, a cost budget; CI only for PRs and main | Ready. Local tests passed (23 browser, 140 Node, software graphics). Bezalel decided local tests are enough before 1 Jan. Merge waits for his yes. Now conflicts with main. On the Intel card it was about 5% faster in the launch and about 5% slower at night (three clean runs each). Find the cause first |
 | #51 `feature/preload` | Prepare shaders and textures behind the loading screen; sound allowed on the loading screen carries into the viewer | Conflicts with main. On the Intel card the first MH-60 take-off stalled 0.1 s instead of 0.8 to 0.95 s, and golden hour 0.13 to 0.18 s instead of 0.8 to 1.0 s. Browser tests not finished |
 | #45 `feature/film-file` | The Film screen's download delivers the rendered film | Ready, no conflict. Full tests not run |
-| #58 `feature/launch-order` | I53: launch bar, full power, control check, burner, then the salute | Draft. Its parent has to change from I51 to I67 |
+| #58 `feature/launch-order` | I53: launch bar, full power, control check, burner, then the salute | Draft. Its parent has to change from I51 to I68 |
 | #59 `feature/deck-recovery-i55` | I55: First Light, deck crews, recovery and final reveal. Contains #33 | Conflicts with main |
 | #33 `feature/cinematic-coverage` | I30: ten cinematic camera angles | Draft, conflicts with main (I35) |
 
