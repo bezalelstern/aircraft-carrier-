@@ -166,35 +166,9 @@ export function crewPaint(files, uniforms) {
       diffuseColor.rgb*=1.+daylight*textile*(.12-.26*vDirt+.50*(thread.b-.5)-overlap);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.30,.27),salt*.045);
       roughnessFactor=mix(roughnessFactor,.29+.14*vDirt+.08*grain.r,shell*daylight);
-      if (lens > .5) { float k = fract(vKind.w), ex = side - .0315, ey = rest.y - 1.601; vec3 skin = palette[int(vWear.w + .5)];
-        if (k < .36) {
-          // Painted face behind transparent goggles. Correlated lids with
-          // person-specific blink cadence and short, held eye movements.
-          float t=time+vDirt*51.+k*8.;
-          float beat=mod(t,3.3+2.*k);
-          float blink=smoothstep(.01,.085,beat)*(1.-smoothstep(.09,.215,beat));
-          float glance=sin(floor(t*.61)*13.31+k*4.);
-          glance=mix(sin((floor(t*.61)-1.)*13.31+k*4.),glance,smoothstep(0.,.052,fract(t*.61)));
-          vec2 e=vec2(ex,ey-.0012+ex*.082);
-          vec2 pupil=e-vec2(.0023*glance*sign(rest.x),.0008);
-          float orbit=length(e/vec2(.022,.014));
-          vec3 c=skin*(.76-.43*exp(-orbit*orbit));
-          float brow=abs(e.y-.014+e.x*e.x*10.);
-          c*=1.-.69*(1.-smoothstep(.0015,.004,brow))*(1.-smoothstep(.016,.024,abs(e.x)));
-          float curve=max(0.,1.-e.x*e.x*5800.);
-          float top=.0049*curve*(1.-blink)-.0028*blink;
-          float bottom=-.0029*curve;
-          float lid=smoothstep(bottom-.00055,bottom+.00032,e.y)*(1.-smoothstep(top-.00032,top+.00055,e.y))*(1.-blink);
-          lid*=smoothstep(0.,.17,curve);
-          float r=length(pupil);
-          vec3 iris=mix(vec3(.021,.014,.01),vec3(.17,.083,.038),smoothstep(.002,.004,r));
-          iris*=1.-.78*smoothstep(.0037,.005,r);
-          iris+=vec3(.6)*(1.-smoothstep(.00025,.00085,length(pupil-vec2(.0014*sign(rest.x),.0018))));
-          vec3 eye=mix(iris,vec3(.40,.35,.30),smoothstep(.0045,.0052,r));
-          c=mix(c,eye,lid);
-          c*=1.-.7*(1.-smoothstep(.0004,.0014,abs(e.y-top)))*smoothstep(.0,.32,curve);
-          diffuseColor.rgb=c*(.93-.31*smoothstep(.052,.086,side)); }
-        else if (k < .50) diffuseColor.rgb = mix(vec3(.20, .085, .012), vec3(.08, .03, .008), smoothstep(1.575, 1.63, rest.y)); }`)
+      // Goggles are dark or amber. The fraction of vKind.w picks one for each person.
+      float amber = step(.26,fract(vKind.w))*(1.-step(.50,fract(vKind.w)));
+      if (lens > .5) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.20, .085, .012), vec3(.08, .03, .008), smoothstep(1.575, 1.63, rest.y)), amber);`)
       .replace('#include <normal_fragment_maps>', relief ? `vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.; mapN.xy *= normalScale; mapN.xy += (thread.xy * 2. - 1.) * .34 * cloth; mapN.xy += grain.xy * (.29 * leather + .065*shell); if (vFinish < 1.5) normal = normalize(tbn * mapN);
       // Folds in bind space. Derive the perturbed surface from neighbouring
       // fragments so that the ridges follow the leg and sleeve during posing.
@@ -225,10 +199,8 @@ export function crewPaint(files, uniforms) {
         vec3 horizon = mix(vec3(.012,.016,.021),vec3(.12,.21,.3),smoothstep(-.07,.11,h));
         horizon += vec3(.5,.36,.21)*exp(-abs(h)*11.);
         // Use the filtered reflection already computed for this visor.
-        // Keep the transparent goggles readable through the reflection.
-        float shade=mix(.24,1.,step(.36,fract(vKind.w)));
-        outgoingLight+=daylight*lens*shade*radiance*vec3(.09,.15,.21)*(.54+edge);
-        outgoingLight += horizon * lens * mix(.23,1.,step(.36,fract(vKind.w))) * lightLevel * (.35 + edge + .18*step(.5,fract(vKind.w)));
+        outgoingLight+=daylight*lens*radiance*vec3(.09,.15,.21)*(.54+edge);
+        outgoingLight += horizon * lens * lightLevel * (.35 + edge + .18*(1.-amber));
       }
       outgoingLight += daylight*shell*.22*reflectedLight.indirectSpecular;
       outgoingLight += tape * .22 * reflectedLight.directDiffuse;

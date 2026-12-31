@@ -41,7 +41,7 @@ plan.pose(p, seconds, clipTimeBefore, clipTimeAfter)    // place, direction, mot
 
 ## Differences between people
 
-`crew.add` takes every difference from the seed: height, width, shoulders, waist, skin tone, pace, dirt in the folds, neck gaiter, black or tan gloves, black or navy trousers, dark jacket under the coat, and clear, amber or dark goggles. Behind clear goggles the eyes are painted, not modeled. Equipment follows the job: radio and microphone for yellow shirts, tie-down chain for blue and brown, tool pouch, torch. `gear` sets it by hand, with the bits in `GEAR`. `label` puts lettering on the back of the coat, from `LABELS`. `wands: true` gives two wands, one extra draw call for everybody. `crew.glow.value` lights them.
+`crew.add` takes every difference from the seed: height, width, shoulders, waist, skin tone, pace, dirt in the folds, neck gaiter, black or tan gloves, black or navy trousers, dark jacket under the coat, and dark or amber goggles, about three dark pairs for each amber one, by day and by night ([before and after](Review/goggles/Goggles-Day.jpg), [at night](Review/goggles/Goggles-Night.jpg)). Equipment follows the job: radio and microphone for yellow shirts, tie-down chain for blue and brown, tool pouch, torch. `gear` sets it by hand, with the bits in `GEAR`. `label` puts lettering on the back of the coat, from `LABELS`. `wands: true` gives two wands, one extra draw call for everybody. `crew.glow.value` lights them.
 
 ## Motions
 
