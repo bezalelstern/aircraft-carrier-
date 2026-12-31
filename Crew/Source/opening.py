@@ -40,18 +40,18 @@ def stride(c, P, swing, ahead, width, start=.05, out=6., **step):
     """Steps of one stride pair at the speed of the clip. ahead: how far in front of the hips a boot lands."""
     for s, t0 in (('l', start), ('r', start + P / 2)): c.step(s, t0, t0 + swing, width * (1 if s == 'l' else -1), c.speed * (t0 + swing) + ahead, out * (1 if s == 'l' else -1), **step)
 CART = dict(speed=1.2, pair=1.1)
-@clip(9, 1.1, loop=True, speed=1.2, jersey='red', shots='rc35', rank='A', grips='palms at (+-0.17, 0.87, 0.845), facing ahead and down, measured from the clip origin that moves at 1.2 m/s')
+@clip(9, 1.1, loop=True, speed=1.2, jersey='red', shots='rc35', rank='A', grips='palms at (+-0.215, 0.70, 0.745) on the tails of the two bombs of the cart in Stores, facing ahead and down, measured from the clip origin that moves at 1.2 m/s')
 def pushLow(c):
     """Pushes a cart with long steps on the balls of the feet, the body 30 degrees above level."""
     stride(c, 1.1, .42, .20, .105, lift=.07, off=52, on=8, flat=.12, rise=.26, mid=.8)
     c.hip((0, (0, -.10, .0)), (.26, (0, -.078, .012)), (.55, (0, -.10, .0)), (.81, (0, -.078, .012))); c.body((0, (0, 40, 0))); c.chest((0, (0, 60, 0)), (.27, (0, 57.5, 0)), (.55, (0, 60, 0)), (.82, (0, 57.5, 0))); c.look((0, (0, 74, 0)), (.3, (0, 70, 1)), (.6, (-1, 74, 0)), (.85, (1, 71, -1)))
-    for s, g in (('l', 1), ('r', -1)): c.hold(s, -9, 99, fixed(s, (.17 * g, .87, .845), hand_turn(s, (-.12 * g, .50, .86), palm=(0, -.86, .50)), grip='open', elbow=(.9 * g, -.55, -.1), speed=1.2))
-@clip(10, 1.1, loop=True, speed=1.2, jersey='red', view=60, shots='rc35, rc36', rank='A', grips='left palm at (0.50, 0.78, 0.53), facing down, measured from the moving clip origin')
+    for s, g in (('l', 1), ('r', -1)): c.hold(s, -9, 99, fixed(s, (.215 * g, .70, .745), hand_turn(s, (-.05 * g, .42, .90), palm=(0, -.90, .42)), grip='open', elbow=(.9 * g, -.55, -.1), speed=1.2))
+@clip(10, 1.1, loop=True, speed=1.2, jersey='red', view=60, shots='rc35, rc36', rank='A', grips='left palm at (0.50, 0.712, 0.53) on top of a bomb, middle of the cart 0.715 m to the left, facing down, measured from the moving clip origin')
 def pushSide(c):
     """Walks beside the cart, deeply bent and half turned to it, one hand flat on the bomb."""
     stride(c, 1.1, .42, .27, .13, start=.33, out=14, lift=.075, off=42, on=-8, flat=.10, rise=.20)
     c.hip((0, (0, -.13, 0)), (.27, (0, -.108, .01)), (.55, (0, -.13, 0)), (.82, (0, -.108, .01))); c.body((0, (17, 34, 0))); c.chest((0, (30, 62, 6)), (.27, (32, 59, 6)), (.55, (29, 62, 6)), (.82, (27, 59, 6))); c.look((0, (22, 48, 0)), (.55, (26, 51, 0)))
-    c.hold('l', -9, 99, fixed('l', (.50, .78, .53), hand_turn('l', (.62, 0, .78), palm=(.12, -1, 0)), grip='open', elbow=(.4, .5, -1), speed=1.2))
+    c.hold('l', -9, 99, fixed('l', (.50, .712, .53), hand_turn('l', (.62, 0, .78), palm=(.12, -1, 0)), grip='open', elbow=(.4, .5, -1), speed=1.2))
     c.swing['r'] = .22; c.hands('r', (0, H((.27, .98, .20), 'relaxed', palm=(-1, -.1, -.2), elbow=(.7, .2, -1), flex=8)))
 @clip(10, 1.1, loop=True, speed=1.2, jersey='red', view=60, shots='rc35', rank='A', grips='left palm at (0.44, 1.02, 0.30), facing down, measured from the moving clip origin')
 def pushUpright(c):
@@ -319,19 +319,19 @@ def squatReach(c):
     c.stand('l', .15, .04, 16, heel=15); c.stand('r', -.15, .04, -16, heel=15); c.out('l', (0, 12)); c.out('r', (0, 12)); c.hip((0, (0, -.555, -.215)), (.5, (.01, -.555, -.220))); c.body((0, (0, 18, 0))); c.chest((-.2, (0, 58, 0)), (.16, (-2, 60, 0)), (.55, (10, 55, 3)), (.8, (9, 56, 3))); c.look((0, (0, 40, 0)), (.6, (5, 38, 0)))
     c.hands('l', (-.3, H((.21, .27, .24), 'relaxed', palm=(-1, 0, -.2), elbow=(1, .2, -.3), world=True)), (.16, H((.215, .265, .235), 'relaxed', palm=(-1, 0, -.2), elbow=(1, .2, -.3), world=True)), (.36, H((.44, .36, .12), 'loose', thumb=(.1, .5, .9), elbow=(.4, .3, -1), world=True)), (.60, H((.625, .60, -.13), 'thumbUp', thumb=(-.1, 1, .25), elbow=(.1, .0, -1), world=True)), (.8, H((.62, .595, -.125), 'thumbUp', thumb=(-.1, 1, .25), elbow=(.1, .0, -1), world=True)))
     c.hands('r', (0, H((-.09, .43, .34), 'relaxed', palm=(-.8, -.6, -.2), elbow=(1, -.1, -.3), world=True, flex=10)))
-HINGE, DOWN_BAR = np.array([.02, .86, 1.16]), lambda t: np.radians(6 + 34 * ease((t - .62) / .60))   # launch bar: upper end and angle below level
+HINGE, BAR_LONG, DOWN_BAR = np.array([.02, .86, 1.16]), 1.07, lambda t: np.radians(5 + 40 * ease((t - .60) / .70))   # launch bar: upper end, length and angle below level
 def on_bar(s, d):
     sg = 1 if s == 'l' else -1
     def fn(t, c): a = DOWN_BAR(t); w = np.c_[0 * a, -np.sin(a), -np.cos(a)]; return dict(q=bar_turn(s, w, np.array([.30, -1, 0.])) if s == 'l' else bar_turn(s, -w, np.array([1, -.05, 0.])), bar=HINGE + w * d, grip='grip6', elbow=np.array([sg * 1., -.1, -.6]))
     return fn
-@clip(29, 2.2, jersey='green', view=90, shots='rc08', rank='A', grips='bar 6 cm thick, upper end at (0.02, 0.86, 1.16), left hand 0.40 m and right hand 0.80 m from it, angle in Opening-Moves.json, barLower')
+@clip(29, 2.2, jersey='green', view=90, shots='rc08', rank='A', grips='bar 6 cm thick, upper end at (0.02, 0.86, 1.16), left hand 0.40 m and right hand 0.77 m from it, angle in Opening-Moves.json, barLower')
 def barPull(c):
     """Enters low from the left with one leg far out, takes the bar with both hands, pulls it down, sinks on one knee and holds."""
     c.stand('l', .92, -.34, -30); c.stand('r', .46, -.62, -50); c.step('r', -.36, -.02, *kneel_place('r', -.14, .10, -8, 68), off=26, on=-6); c.step('l', .08, .48, .16, .38, 2, off=40, on=-6)
     c.knee('r', 1.42, 99, -.14, .10, back=-8, toe=68, drop=.42)
     c.hip((-.5, (.74, -.20, -.40)), (-.05, (.36, -.23, -.24)), (.32, (.10, -.24, -.10)), (.62, (.0, -.25, .03)), (1.0, (0, -.33, .08)), (1.5, (0, -.40, .13)), (2.3, (0, -.40, .13))); c.body((-.5, (-55, 14, 0)), (.2, (-30, 18, 0)), (.6, (0, 20, 0)), (1.4, (2, 18, 0)))
     c.chest((-.5, (-45, 34, 0)), (.2, (-22, 44, 0)), (.62, (-4, 36, 0)), (1.0, (-3, 48, 0)), (1.35, (-2, 50, 0)), (2.2, (-3, 46, 0))); c.look((-.5, (-40, 12, 0)), (.3, (-8, 14, 0)), (1., (0, 26, 0)), (1.5, (1, 12, 0)), (2.3, (1, 10, 0))); c.couple = .5
-    for s, d in (('l', .40), ('r', .80)): c.hold(s, .55 if s == 'l' else .60, 99, on_bar(s, d), fin=.30)
+    for s, d in (('l', .40), ('r', .77)): c.hold(s, .55 if s == 'l' else .60, 99, on_bar(s, d), fin=.30)
     c.hands('l', (-.5, H((.32, 1.0, .20), 'open', palm=(-.6, -.8, 0), flex=0)), (.35, H((.24, 1.15, .42), 'open', palm=(-.6, -.8, 0)))); c.hands('r', (-.5, H((.36, 1.0, .12), 'open', palm=(-.6, -.8, 0))), (.35, H((.26, 1.10, .36), 'open', palm=(-.6, -.8, 0))))
 FITTING = np.array([-.06, .60, .55])
 @clip(30, .5, jersey='green', view=60, shots='rc40', rank='A', grips='right palm under the bar at (-0.06, 0.600, 0.55) until 0.18 s, level bar along +Z, underside there')

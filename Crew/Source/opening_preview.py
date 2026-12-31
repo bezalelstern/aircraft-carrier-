@@ -81,23 +81,37 @@ class Library:
 FONT = next((f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',) if os.path.exists(f)), None); font = lambda s: ImageFont.truetype(FONT, s) if FONT else ImageFont.load_default(s)
 
 # How each clip is looked at: heading of the camera as in the film shot (0 = from the front, 90 = from the left hand), closeness, height of the aim.
-VIEWS = {'kneelSweep': (160, 1.15, .82, (.22, 0, 0)), 'kneelSweepR': (200, 1.15, .82, (-.22, 0, 0))}
+VIEWS = {'kneelSweep': (160, 1.15, .82, (.22, 0, 0)), 'kneelSweepR': (200, 1.15, .82, (-.22, 0, 0))}; ALONE = {}   # a thing without a person: heading, distance, aim, height of the camera, field of view
+
 def camera(az, dist, aim, up=.2): a = rad(az); return np.asarray(aim) + np.array([math.sin(a) * dist, up, math.cos(a) * dist])
+def view_of(L, name):
+    """Heading of the camera from the clip, closeness so that the people fill the picture."""
+    if name in VIEWS: return VIEWS[name]
+    import opening; about = opening.CLIPS[name][2]; c = L.info['clips'][name]; lo, hi = np.full(3, 9.), np.full(3, -9.)
+    for t in np.linspace(0, c['length'], 9):
+        P = [];
+        for n, place, _ in cast_of(L, name): D, p, r = L.pose(n, t); P.append(turn(qaxis((0, 1, 0), rad(place[2] + r[2])), p[1:]) + np.array([place[0], 0, place[1]]) + (np.array([r[0], 0, r[1]]) if len(cast_of(L, name)) == 1 else 0) * 0)
+        P = np.concatenate(P); lo, hi = np.minimum(lo, P.min(0)), np.maximum(hi, P.max(0))
+    hi[1] += .24; lo[1] = min(lo[1], 0); wide = max(hi[0] - lo[0], hi[2] - lo[2]) + .22; span = max(hi[1] - lo[1] + .10, wide * 1.05); VIEWS[name] = (about.get('view', 25), 2.0 / span, (hi[1] + lo[1]) / 2 - .02, ((hi[0] + lo[0]) / 2, 0, (hi[2] + lo[2]) / 2)); return VIEWS[name]
 def scene(L, cast, t, clock=None):
     """All people and things of a clip at a second of the film. cast: [(clip, place, jersey)]."""
     parts, mid = [], []
     for name, place, jersey in cast:
         D, p, r = L.pose(name, t); a = rad(place[2]); q = np.array([place[0] + math.cos(a) * r[0] + math.sin(a) * r[1], place[1] - math.sin(a) * r[0] + math.cos(a) * r[1], place[2] + r[2]]); parts += person(D, p, q, jersey); mid.append([q[0], 0, q[1]])
     return parts, np.mean(mid, 0)
-CAST, THINGS = {}, {}                                        # clips with more than one person, and what they hold: name -> fn(library, t) -> parts
+def folk(L, *rows): return [(n, place, L.info['clips'][n].get('jersey', 'yellow')) for n, place in rows]
+class Casts(dict):
+    def __missing__(self, k): raise KeyError(k)
+CAST = {'highFiveA': [('highFiveA', (0, 0, 0), 'yellow'), ('highFiveB', (0, .90, 180), 'yellow')], 'handPassA': [('handPassA', (0, 0, 0), 'black'), ('handPassB', (0, 1.04, 180), 'green')], 'blastSit': [('blastSit', (0, 0, 0), 'black'), ('blastKneel', (-1.25, .15, 0), 'brown')], 'walkPairA': [('walkPairA', (0, 0, 0), 'red'), ('walkPairB', (-.40, -.40, 0), 'red')], 'crouchPairA': [('crouchPairA', (0, 0, 0), 'green'), ('crouchPairB', (0, -.64, 0), 'white')]}
+THINGS = {}                                        # clips with more than one person, and what they hold: name -> fn(library, t) -> parts
 def cast_of(L, name): return CAST.get(name, [(name, (0, 0, 0), L.info['clips'][name].get('jersey', 'yellow'))])
 def shot(L, name, t, size, az, mode=0, fov=30):
-    v = VIEWS.get(name, (25, 1., .9)); parts, mid = scene(L, cast_of(L, name), t); parts += THINGS[name](L, t) if name in THINGS else []; aim = mid + np.array([0, v[2], 0]) + (np.array(v[3]) if len(v) > 3 else 0); return picture(parts, size, camera(az, 3.9 / v[1], aim), aim, fov, mode, sun=(math.sin(rad(az + 48)), .95, math.cos(rad(az + 48))), origin=mid)
+    v = view_of(L, name); parts, mid = scene(L, cast_of(L, name), t); mid = mid - [np.mean([q[1][0] for q in cast_of(L, name)]), 0, np.mean([q[1][1] for q in cast_of(L, name)])]; parts += THINGS[name](L, t) if name in THINGS else []; aim = mid + np.array([0, v[2], 0]) + (np.array(v[3]) if len(v) > 3 else 0); return picture(parts, size, camera(az, 3.9 / v[1], aim), aim, fov, mode, sun=(math.sin(rad(az + 48)), .95, math.cos(rad(az + 48))), origin=mid)
 def label(im, text, sub=''):
     d = ImageDraw.Draw(im); w, h = im.size; d.text((w * .035, h * .022), text, font=font(int(w * .045)), fill=(255, 255, 255), stroke_width=2, stroke_fill=(20, 24, 28)); d.text((w * .035, h * .022 + w * .06), sub, font=font(int(w * .032)), fill=(255, 226, 150), stroke_width=2, stroke_fill=(20, 24, 28)); return im
 def film(L, name, out, size=(720, 900), slow=.3):
     """Normal speed twice, slow once, both from the side of the film, then normal and slow from the side."""
-    c = L.info['clips'][name]; loop = c.get('loop'); a, b = (0, max(c['length'], 1.4) if not loop else max(2.4, c['length'])) if loop else (-.25, c['length'] + .3); az = VIEWS.get(name, (25,))[0]; plan = []
+    c = L.info['clips'][name]; loop = c.get('loop'); a, b = (0, max(c['length'], 1.4) if not loop else max(2.4, c['length'])) if loop else (-.25, c['length'] + .3); az = view_of(L, name)[0]; plan = []
     for view, rate, times in ((az, 1, 2 if b - a < 3 else 1), (az, slow, 1), ((az + 90) % 360, 1, 1), ((az + 90) % 360, slow, 1)):
         for _ in range(times): plan += [(view, rate, a + i * rate / FPS) for i in range(int((min(b, a + 1.6) if rate < 1 and loop else b) * FPS / rate - a * FPS / rate))]
     pipe = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size[0]}x{size[1]}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE); memo = {}
@@ -108,11 +122,49 @@ def film(L, name, out, size=(720, 900), slow=.3):
     pipe.stdin.close(); pipe.wait(); return len(plan)
 def sheet(L, name, out, size=(300, 375), n=6):
     """Six pictures from the side of the film, six from its right angle, six as a black shape against the light."""
-    c = L.info['clips'][name]; ts = np.linspace(0, c['length'] * (1 - 1 / n if c.get('loop') else 1), n); az = VIEWS.get(name, (25,))[0]; im = Image.new('RGB', (size[0] * n, size[1] * 3)); d = ImageDraw.Draw(im)
+    c = L.info['clips'][name]; ts = np.linspace(0, c['length'] * (1 - 1 / n if c.get('loop') else 1), n); az = view_of(L, name)[0]; im = Image.new('RGB', (size[0] * n, size[1] * 3)); d = ImageDraw.Draw(im)
     for i, t in enumerate(ts):
         for j, view in enumerate((az, (az + 90) % 360)): im.paste(shot(L, name, t, size, view), (i * size[0], j * size[1])); d.text((i * size[0] + 6, j * size[1] + 5), f'{t:.2f} s', font=font(15), fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))
         im.paste(shot(L, name, t, size, az, 1), (i * size[0], 2 * size[1]))
     im.save(out, quality=84); return im
+# ---------------------------------------------------------------------------- the things of Opening-Moves.json
+MOVES = json.load(open(os.path.join(WEB, 'Opening-Moves.json')))['moves'] if os.path.exists(os.path.join(WEB, 'Opening-Moves.json')) else {}
+def value(name, t): m = MOVES[name]; X = np.array(m['rows']) if 'X' not in m else m['X']; m['X'] = X; f = min(max((t + m['zero']) * FPS, 0), len(X) - 1); i = int(f); j = min(i + 1, len(X) - 1); return X[i] + (X[j] - X[i]) * (f - i)
+def line(name, t, color=(.16, .15, .14), sides=12):
+    m = MOVES[name]; P = value(name, t); u = np.linspace(0, len(P) - 1, len(P) * 4); from scipy.interpolate import CubicSpline; o = [tube(CubicSpline(np.arange(len(P)), P)(u), m['thick'] / 2, color, sides)]
+    for k in ('fitting', 'connector'):
+        if k in m: c = m[k]; a, b = P[c['at']], P[c['at'] + 1]; d = unit(b - a); o += [bar(a - d * .02, a + d * c['length'], c['thick'] / 2, STEEL, c['thick'] / 2 * .8), bar(a + d * c['length'] * .4, a + d * c['length'] * .5, c['thick'] * .6, STEEL)]
+    return o
+def lathe(profile, a, q, color):
+    x = np.array(profile, float); k = [np.linspace(0, 1, 2)]; p = np.repeat(x[:, 0], 2)[1:-1] if False else x[:, 0]; return tube(np.asarray(a, float) + turn(q, np.c_[p, 0 * p, 0 * p]), x[:, 1], color, 16)
+def tool_in_hand(L, clip, t, place=(0, 0, 0)):
+    m = MOVES['toolBar']; h = m['holds'][clip]; D, p, r = L.pose(clip, t); i = ID[h['hand']]; Y = qaxis((0, 1, 0), rad(r[2])); g = turn(Y, p[i] + turn(D[i], h['grip'])) + np.array([r[0], 0, r[1]]); d = turn(Y, turn(D[i], np.array(h['axis']))); a = g - d * h['fromThinEnd']; x = np.array(m['profile']); return [tube(a + d * x[:, :1], x[:, 1], STEEL, 14)]
+def cart(z, roll, dy=0., lean=0., pitch=0.):
+    """A plain stand-in for Cart, CradlePair and two GBU12 of Stores, with their measures."""
+    o = []; W = (.55, .55, .52); w = lambda x, y, s: np.array([s, y, z + x])
+    for s in (-.27, .27): o.append(box(w(0, .34, s), (.045, .067, 1.76), W))
+    for x in (-.88, 0, .88): o.append(box(w(x, .31, 0), (.5, .05, .05), W))
+    for x, y, s in MOVES['cartRoll']['wheels']:
+        q = qaxis((1, 0, 0), roll); o += [tube(w(x, y, s) + np.array([[-.056, 0, 0], [-.045, 0, 0], [.045, 0, 0], [.056, 0, 0]]), [.17, .205, .205, .17], RUBBER, 24), box(w(x, y, s), (.118, .22, .035), W, q), box(w(x, y, s), (.118, .035, .22), W, q)]
+    o += [box(w(x, .215, 0), (.72, .06, .07), W) for x in (-.78, .78)] + [box(w(x, .40, 0), (.88, .05, .09), W) for x in (-.36, .36)]
+    for s in (-.215, .215):
+        P = [(1.70, .03), (1.55, .05), (1.40, .07), (.85, .075), (.80, .085), (.54, .12), (.18, .1365), (-.25, .1365), (-.64, .108), (-1.5, .10), (-1.57, .092)]; c = np.array([[s, .572 + dy + pitch * x, z + x] for x, _ in P]); c[:, 0] += -lean * .1; o.append(tube(c, [r for _, r in P], (.10, .115, .07), 20))
+        for k in range(4): q = qaxis((0, 0, 1), math.pi / 2 * k); o.append(box(c[-1] + np.array([0, 0, .22]) + turn(q, np.array([0, .115, 0.])), (.012, .06, .44), (.09, .10, .06), q))
+    return o
+def carts(t, which=(0, 1)): v = value('cartRoll', t); return [q for k in which for q in cart(MOVES['cartRoll']['carts'][k]['z'] + v[5 * k], v[5 * k + 1], *v[5 * k + 2:5 * k + 5])]
+def holdback(t): v = value('barDrop', t); p, q = v[:3], unit(v[3:]); return [lathe([(0, .02), (.08, .03), (.16, .0225), (.90, .0225), (.96, .030)], p, q, STEEL), lathe([(.96, .034), (1.03, .056), (1.31, .054), (1.33, .044)], p, q, RED), lathe([(1.33, .040), (1.40, .024), (1.52, .022)], p, q, STEEL)]
+def launch_bar(t): a, s = value('barLower', t); b = MOVES['barLower']['bar']; h = np.array(b['hinge']); d = np.array([0, -math.sin(rad(a)), -math.cos(rad(a))]); e = h + d * b['length']; end = h + b['length'] * np.array([0, -math.sin(rad(45)), -math.cos(rad(45))]); return [bar(h, e, .03, WHITE), bar(h - [.16, 0, 0], h + [.16, 0, 0], .035, WHITE), bar(e - [.06, 0, 0], e + [.06, 0, 0], .028, STEEL), box((end[0], .055, end[2] + .16 - s), (.20, .11, .34), STEEL), box((end[0], .004, end[2] - .2), (.09, .008, 3.), DARK)]
+def handset(L, clip, t, side):
+    D, p, r = L.pose(clip, t); h = D[ID['head']]; m = 1 if side == 'l' else -1; f = lambda a: p[ID['head']] + turn(h, np.array(a) * [m, 1, 1] - REST[ID['head']]); return [bar(f((.165, 1.66, .02)), f((.15, 1.50, .085)), .016, DARK), ball(f((.150, 1.655, .022)), .032, DARK), ball(f((.135, 1.500, .092)), .030, DARK)]
+def swept(L, clip, t, side, a, b, r, color): D, p, q = L.pose(clip, t); return []
+THINGS.update(pushLow=lambda L, t: carts(t, (0,)), pushSide=lambda L, t: [(v + np.array([.715, 0, -1.6]), n, f, c) for v, n, f, c in carts(t, (0,))], pullHose=lambda L, t: line('hoseDrag', t, (.20, .19, .15)), barPull=lambda L, t: launch_bar(t), barShoulder=lambda L, t: tool_in_hand(L, 'barShoulder', t), shuttleReach=lambda L, t: tool_in_hand(L, 'shuttleReach', t), runLow=lambda L, t: tool_in_hand(L, 'runLow', t),
+    handset=lambda L, t: handset(L, 'handset', t, 'l'), handsetR=lambda L, t: handset(L, 'handsetR', t, 'r'), handsetCord=lambda L, t: handset(L, 'handsetCord', t, 'l'),
+    barFit=lambda L, t: [bar((-.06, .628, -.1 + .30), (-.06, .628, 1.2), .028, RED)], gearHand=lambda L, t: [tube(np.array([.12, .28, .66]) + np.array([[-.09, 0, 0], [-.07, 0, 0], [.07, 0, 0], [.09, 0, 0]]), [.22, .275, .275, .22], RUBBER, 28), bar((.12, .28, .66), (.12, 1.3, .70), .05, WHITE)], leanBar=lambda L, t: [bar((-.22, 0, .36), (-.22, .93, .36), .024, RED)],
+    squatReach=lambda L, t: [tube(np.array([-.05, .28, .95]) + np.array([[-.09, 0, 0], [-.07, 0, 0], [.07, 0, 0], [.09, 0, 0]]), [.22, .275, .275, .22], RUBBER, 28)], sitConsole=lambda L, t: [box((0, .74, .62), (1.3, .04, .5), DARK), box((0, .44, -.06), (.46, .06, .46), DARK), box((0, .22, -.06), (.08, .40, .08), DARK)], stepAcross=lambda L, t: [])
+ALONE.update(wireLift=(35, 7.5, (0, .2, 1.4), 1.6, 40), wireCurl=(60, 1.9, (-.25, .12, .06), .75, 34), wireWave=(12, 3.6, (0, .15, 0), .55, 36), wireDrag=(0, 2.7, (0, .06, 0), .45, 40), wireDrop=(8, 9.5, (3.6, .9, 0), .7, 34), barDrop=(35, 2.7, (.7, .2, 0), .55, 36), cartRoll=(75, 7., (0, .5, 0), 1.0, 36), hoseDrag=(50, 5., (0, .5, .5), .6, 34), barLower=(70, 2.6, (0, .45, .8), .3, 34))
+PARTS = {**{n: (lambda t, n=n: line(n, t, (.20, .19, .15) if n == 'hoseDrag' else (.16, .15, .14))) for n in ('wireLift', 'wireCurl', 'wireWave', 'wireDrag', 'wireDrop', 'hoseDrag')}, 'barDrop': holdback, 'cartRoll': carts, 'barLower': launch_bar}
+def shot_alone(name, t, size, mode=0, side=0):
+    az, dist, aim, up, fov = ALONE[name]; aim = np.array(aim, float) + ([0, 0, 1.2 * t - .4] if name == 'cartRoll' else 0); return picture(PARTS[name](t), size, camera(az + side, dist * (1.25 if size[1] > size[0] else 1.), aim, up), aim, fov, mode, sun=(math.sin(rad(az + 48)), .95, math.cos(rad(az + 48))), origin=aim * [1, 0, 1])
 if __name__ == '__main__':
     what, folder, names = sys.argv[1], sys.argv[2], sys.argv[3:]; L = Library(); os.makedirs(folder, exist_ok=True)
     for n in names or L.info['clips']: (sheet if what == 'sheets' else film)(L, n, os.path.join(folder, n + ('.jpg' if what == 'sheets' else '.mp4'))); print(n, flush=True)
