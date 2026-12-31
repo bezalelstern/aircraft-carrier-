@@ -35,6 +35,424 @@ def kneelSweepR(c):
     """The same with the right arm, 40 degrees above level."""
     b = Clip('kneelSweep40', c.length); sweep(b, 1.80, .46); return mirror(b.settle(MESH), c.name)
 
+# ---------------------------------------------------------------------------- 9 to 13, 32: work with hands and loads
+def stride(c, P, swing, ahead, width, start=.05, out=6., **step):
+    """Steps of one stride pair at the speed of the clip. ahead: how far in front of the hips a boot lands."""
+    for s, t0 in (('l', start), ('r', start + P / 2)): c.step(s, t0, t0 + swing, width * (1 if s == 'l' else -1), c.speed * (t0 + swing) + ahead, out * (1 if s == 'l' else -1), **step)
+CART = dict(speed=1.2, pair=1.1)
+@clip(9, 1.1, loop=True, speed=1.2, jersey='red', shots='rc35', rank='A', grips='palms at (+-0.17, 0.89, 0.93), facing ahead and down, measured from the clip origin that moves at 1.2 m/s')
+def pushLow(c):
+    """Pushes a cart with long steps on the balls of the feet, the body 30 degrees above level."""
+    stride(c, 1.1, .42, .20, .105, lift=.07, off=52, on=8, flat=.12, rise=.26, mid=.8)
+    c.hip((0, (0, -.10, .0)), (.26, (0, -.078, .012)), (.55, (0, -.10, .0)), (.81, (0, -.078, .012))); c.body((0, (0, 40, 0))); c.chest((0, (0, 60, 0)), (.27, (0, 57.5, 0)), (.55, (0, 60, 0)), (.82, (0, 57.5, 0))); c.look((0, (0, 74, 0)), (.3, (0, 70, 1)), (.6, (-1, 74, 0)), (.85, (1, 71, -1)))
+    for s, g in (('l', 1), ('r', -1)): c.hold(s, -9, 99, fixed(s, (.17 * g, .89, .93), hand_turn(s, (-.12 * g, .50, .86), palm=(0, -.86, .50)), grip='open', elbow=(.9 * g, -.55, -.1), speed=1.2))
+@clip(10, 1.1, loop=True, speed=1.2, jersey='red', view=60, shots='rc35, rc36', rank='A', grips='left palm at (0.50, 0.80, 0.42), facing down, measured from the moving clip origin')
+def pushSide(c):
+    """Walks beside the cart, deeply bent and half turned to it, one hand flat on the bomb."""
+    stride(c, 1.1, .42, .27, .13, start=.33, out=14, lift=.075, off=42, on=-8, flat=.10, rise=.20)
+    c.hip((0, (0, -.13, 0)), (.27, (0, -.108, .01)), (.55, (0, -.13, 0)), (.82, (0, -.108, .01))); c.body((0, (17, 34, 0))); c.chest((0, (30, 62, 6)), (.27, (32, 59, 6)), (.55, (29, 62, 6)), (.82, (27, 59, 6))); c.look((0, (22, 48, 0)), (.55, (26, 51, 0)))
+    c.hold('l', -9, 99, fixed('l', (.50, .80, .42), hand_turn('l', (.75, 0, .62), palm=(.12, -1, 0)), grip='open', elbow=(.4, .5, -1), speed=1.2))
+    c.swing['r'] = .22; c.hands('r', (0, H((.27, .98, .20), 'relaxed', palm=(-1, -.1, -.2), elbow=(.7, .2, -1), flex=8)))
+@clip(10, 1.1, loop=True, speed=1.2, jersey='red', view=60, shots='rc35', rank='A', grips='left palm at (0.44, 1.02, 0.30), facing down, measured from the moving clip origin')
+def pushUpright(c):
+    """Walks upright beside the cart with a hand on the load and looks ahead."""
+    stride(c, 1.1, .40, .30, .10, start=.33, lift=.065, off=36, on=-16)
+    c.hip((0, (0, -.028, 0)), (.27, (0, -.012, 0)), (.55, (0, -.028, 0)), (.82, (0, -.012, 0))); c.body((0, (5, 7, 0))); c.chest((0, (8, 13, 4))); c.look((0, (3, 3, 0)), (.6, (-2, 5, 0)))
+    c.hold('l', -9, 99, fixed('l', (.44, 1.02, .30), hand_turn('l', (.35, .05, 1), palm=(0, -1, .05)), grip='open', elbow=(.7, -.2, -1), speed=1.2)); c.swing['r'] = .30
+PHONE = dict(at_=(.168, 1.552, .060), fingers=(-.12, .92, .30), palm=(-1, -.05, -.05), grip='phone', elbow=(.55, -1, .45))
+@clip(12, 4., loop=True, jersey='white', view=205, shots='rc55, rc68, rc53', rank='A', grips='handset in the left palm at (0.168, 1.552, 0.060) of the head at rest, long axis from the ear cup to the mouth')
+def handset(c):
+    """Stands with a telephone handset at the left ear and follows a jet with the head by 5 degrees."""
+    c.stand('l', .125, .06, 14); c.stand('r', -.12, -.02, -16); c.hip((0, (-.022, -.012, 0)), (2., (-.012, -.012, .006))); c.body((0, (0, 1, -1.5))); c.chest((0, (2, 4, 1.5)), (2.1, (3.5, 4.5, 2)))
+    c.look((0, (4, 4, 5)), (1.2, (9, 2.5, 5.5)), (2.3, (8.5, 3, 5)), (3.5, (4, 4, 5))); c.hold('l', -9, 99, palm_on_head('l', **PHONE)); c.hands('r', (0, DOWN), (2., H((.262, .905, .045), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), flex=9)))
+@clip(12, 4., loop=True, jersey='white', view=155, shots='rc55, rc68', rank='A')
+def handsetR(c):
+    """The same at the right ear."""
+    b = Clip('handset', 4., True); handset(b); return mirror(b.settle(MESH), c.name)
+
+@clip(32, 2.3, jersey='yellow', view=60, shots='rc03', rank='A', grips='right hand: a bar of 1 m, 3 to 4 cm thick; the hand works at (-0.13, 0.175, 0.52), the far end 0.62 m ahead of it on the deck')
+def shuttleReach(c):
+    """Steps in with a bar, bends until the back is level, works at the shuttle, straightens and leaves to the left."""
+    c.stand('r', -.12, -.55, -6); c.stand('l', .11, -.95, 6); c.step('l', -.42, -.02, .13, -.16, 8); c.step('r', .06, .44, -.15, .10, -14); c.step('l', 1.66, 2.02, .42, -.02, 62, off=30, on=-10); c.step('r', 1.98, 2.36, .62, .20, 70, off=38, on=-14); c.step('l', 2.32, 2.72, 1.02, .05, 80, off=36)
+    c.hip((-.5, (.02, -.02, -.80)), (-.2, (-.015, -.02, -.52)), (.1, (.02, -.025, -.25)), (.42, (0, -.05, -.10)), (1., (.02, -.27, -.17)), (1.5, (.025, -.275, -.17)), (1.85, (.12, -.09, -.08)), (2.15, (.36, -.03, .0)), (2.8, (.88, -.02, .10)))
+    c.body((-.5, (0, 5, 0)), (.3, (0, 10, 0)), (1., (4, 48, 0)), (1.55, (4, 47, 0)), (2.0, (40, 12, 0)), (2.5, (76, 4, 0))); c.chest((-.5, (0, 8, 0)), (.35, (-3, 20, 0)), (1., (12, 79, 3)), (1.3, (10, 81, 4)), (1.55, (12, 78, 3)), (1.95, (32, 28, 2)), (2.4, (72, 8, 0)))
+    c.look((-.5, (0, 12, 0)), (.2, (-4, 28, 0)), (.8, (-4, 66, 0)), (1.5, (-5, 68, 0)), (1.85, (35, 25, 0)), (2.3, (82, 4, 0)))
+    c.swing = {'l': .3, 'r': .12}; carry = H((.28, .93, .10), 'grip3', palm=(-1, 0, 0), fingers=(0, -.9, .35), elbow=(.5, .1, -1))
+    work = lambda t: np.c_[-.13 + .018 * np.sin((t - 1.) * 15), .175 + .010 * np.sin((t - 1.) * 15 + 1.2), .52 + .022 * np.sin((t - 1.) * 7.5)]
+    c.hands('r', (-.5, carry), (.45, carry), (1.9, H((.27, .95, .16), 'grip3', palm=(-1, 0, 0), fingers=(0, -.8, .5), elbow=(.5, .1, -1))), (2.4, carry)); c.hold('r', 1.02, 1.56, fixed('r', work, bar_turn('r', (.12, -.20, .97), (1, .1, -.1)), 'bar', 'grip3', (-.7, .5, -.5)), fin=.42, fout=.34)
+    c.hands('l', (-.4, DOWN), (.5, H((.27, .93, .12), 'relaxed', palm=(-1, 0, -.1), flex=8)), (2., H((.27, .93, .10), 'relaxed', palm=(-1, 0, -.1), flex=8)), (2.4, DOWN)); c.hold('l', .92, 1.52, on_thigh('l', along=.80, front=.092), fin=.38, fout=.34)
+
+# ---------------------------------------------------------------------------- 14, 15, 17, 26, 27, 35: whole body
+@clip(14, 1.3, jersey='black', view=-70, shots='rc29', rank='A')
+def blastSit(c):
+    """Sits on one heel with the other leg stretched along the deck, the rear arm swings over the head and points at the foot."""
+    c.knee('l', -9, 99, .13, .315, back=12, toe=70); c.stand('l', .13, -.1); c.stand('r', -.13, .82, -10, heel=-58); c.out('r', (0, -2))
+    c.hip((-.3, (0, 0, -.035)), (.10, (0, 0, -.045)), (.5, (0, 0, -.012)), (1.3, (0, 0, -.018))); c.body((0, (4, -14, 0)), (.18, (2, -15, 0)), (.55, (-3, 4, 0)), (1.2, (-3, 3, 0)))
+    c.chest((-.2, (12, -20, 2)), (.12, (14, -23, 3)), (.36, (0, -4, 0)), (.60, (-16, 22, -3)), (1.05, (-14, 24, -3)), (1.35, (-10, 20, -2))); c.look((-.2, (-6, -12, 0)), (.2, (-6, -12, 0)), (.6, (-10, 18, 0)), (1.3, (-9, 20, 0)))
+    spread = H((.665, 1.36, -.08), 'open', palm=(0, -1, .2), elbow=(0, -.6, -1))
+    c.hands('l', (-.3, spread), (.0, spread), (.17, H((.40, 1.76, -.06), 'open', palm=(-.5, -.2, 1), elbow=(1, 0, -.6))), (.31, H((.20, 1.835, .16), 'open', palm=(-.2, -.6, 1), elbow=(1, 0, -.4))), (.46, H((.13, 1.50, .47), 'open', palm=(-.1, -1, .2), elbow=(1, -.4, 0))), (.62, H((.0, 1.265, .49), 'open', palm=(-.1, -1, -.3), elbow=(1, -.5, 0), flex=-6)), (1.05, H((.005, 1.25, .485), 'open', palm=(-.1, -1, -.3), elbow=(1, -.5, 0), flex=-4)), (1.5, H((-.03, 1.18, .42), 'relaxed', palm=(-.1, -1, -.3), elbow=(1, -.6, 0))))
+    c.hands('r', (-.3, spread), (.05, spread), (.36, H((.54, 1.10, .10), 'open', palm=(-.6, -.6, .2), elbow=(.4, -.4, -1))), (.62, H((.36, .93, .06), 'relaxed', palm=(-.8, -.4, 0), elbow=(.5, 0, -1))), (1.4, H((.35, .92, .07), 'relaxed', palm=(-.8, -.4, 0), elbow=(.5, 0, -1))))
+    c.hold('l', 1.26, 99, on_thigh('l', 'r', along=.86, front=.085, across=.6, out=-.2), fin=.24)
+@clip(15, 1.3, jersey='green', view=165, shots='rc29', rank='A')
+def blastKneel(c):
+    """On one knee, upright: two thumbs, arms in, hand to the edge of the helmet, hand to the thigh."""
+    kneeling(c, 'r', knee=(-.12, -.14), front=(.13, .31), back=-4, out=9); c.hip((-.3, (.01, 0, .03)), (.4, (0, 0, .02)), (.8, (-.008, 0, .02)), (1.4, (0, 0, .018))); c.body((0, (0, 4, 0)))
+    c.chest((-.3, (-5, 2, -4)), (.08, (-6, 1, -5)), (.42, (3, 7, 1)), (.75, (6, 6, -3)), (1.15, (3, 9, 0))); c.look((-.3, (-8, -6, 0)), (.3, (0, -2, 0)), (.65, (8, 4, 2)), (1.2, (5, 6, 0)))
+    c.hands('r', (-.3, H((.50, 1.56, .10), 'thumbUp', thumb=(-.2, 1, 0), fingers=(-.25, .35, 1), elbow=(.8, -1, -.2))), (.10, H((.505, 1.60, .10), 'thumbUp', thumb=(-.2, 1, 0), fingers=(-.25, .35, 1), elbow=(.8, -1, -.2))), (.36, H((.31, 1.36, .27), 'loose', thumb=(-.3, 1, .1), elbow=(1, -.6, -.2))), (.7, H((.30, 1.50, .20), 'flat', palm=(-.4, -.4, 1), elbow=(1, -.3, -.2))), (1.14, H((.34, 1.24, .30), 'relaxed', palm=(-.5, -1, .2), elbow=(1, -.4, -.3))), (1.32, H((.23, .90, .12), 'relaxed', palm=(-.6, -.3, -1), elbow=(1, -.1, -.6))))
+    c.hold('r', .56, 1.0, palm_on_head('r', (.146, 1.640, .085), (-.34, .75, .18), (-.72, -.10, -.10), 'flat', (1, -.15, .0)), fin=.22, fout=.24)
+    c.hands('l', (-.3, H((.56, 1.16, .16), 'thumbUp', thumb=(0, 1, -.1), elbow=(.3, -.4, -1))), (.10, H((.575, 1.18, .17), 'thumbUp', thumb=(0, 1, -.1), elbow=(.3, -.4, -1))), (.42, H((.32, 1.04, .30), 'loose', thumb=(-.3, 1, .1), elbow=(1, -.3, -.5))), (.9, H((.26, .98, .30), 'relaxed', palm=(-.3, -1, 0), elbow=(1, -.2, -.5))))
+    c.hold('l', .66, 99, on_thigh('l'), fin=.26); c.hold('r', 1.30, 99, on_thigh('r', along=.10, front=.105, across=.25), fin=.20)
+MEET = np.array([.0, 1.56, .45])
+def five(c, first):
+    """0.9 m apart, face to face. The palms meet at 0.30 s in the middle, 1.56 m up, and go on together for 0.1 s."""
+    c.stand('r', -.13, .03 if first else -.03, -8); c.stand('l', .13, -.10 if first else .02, 14); up = lambda t: MEET + np.c_[-.02 * 0 * t, .10 * ease((t - .30) / .16), 0 * t] - (0, 0, .004)
+    c.hip((-.4, (0, -.02, -.02)), (.05, (0, -.026, -.02)), (.30, (-.01, -.012, .045)), (.5, (0, -.016, .02)), (.8, (.01, -.018, -.005))); c.body((-.4, (-6, 1, 0)), (.05, (-9, 0, 0)), (.30, (9, 3, 0)), (.7, (2, 1, 0)))
+    c.chest((-.4, (-14, 0, -2)), (.06, (-20, -1, -3)), (.30, (18, 6, 2)), (.5, (12, 4, 2)), (.75, (6 if first else 14, 3, 0))); c.look((-.4, (0, -3, 0)), (.3, (0, -7, 0)), (.7, (0, 1, 0)))
+    c.hands('r', (-.4, H((.40, 1.63, .06), 'open', palm=(-.1, 0, 1), fingers=(.05, 1, -.10), elbow=(1, -.6, -.4))), (.05, H((.41, 1.66, .02), 'open', palm=(-.1, 0, 1), fingers=(.05, 1, -.2), elbow=(1, -.6, -.4))), (.30, H((.12, 1.60, .40), 'open', palm=(0, 0, 1), fingers=(0, 1, .0), elbow=(1, -.8, 0))), (.44, H((.12, 1.58, .36), 'open', palm=(0, 0, 1), fingers=(0, 1, .0), elbow=(1, -.8, 0))),
+            (.57, H((.07, 1.40, .37), 'loose', palm=(-.2, -1, .2), fingers=(-.75, .25, .55), elbow=(1, -.7, .1))), (.75, H((-.055, 1.21, .285), 'relaxed', palm=(0, .1, -1), fingers=(-1, -.10, -.35), elbow=(1, -.75, .25))))
+    c.hold('r', .30, .405, fixed('r', up, hand_turn('r', (.04, 1, .0), palm=(0, 0, 1)), 'palm', 'open', (-1, -.8, 0)), fin=.11, fout=.11)
+@clip(17, .7, jersey='yellow', view=90, shots='rc74', rank='A', pair='highFiveB', gap=.9, grips='palms meet at (0, 1.56, 0.45) at 0.30 s')
+def highFiveA(c):
+    """The left person of a hand clap: afterwards folds the arms."""
+    five(c, True); c.hands('l', (-.4, DOWN), (.15, H((.27, .93, .08), 'relaxed', palm=(-1, 0, -.1), flex=10)), (.42, H((.22, 1.05, .27), 'relaxed', palm=(-.6, 0, -1), elbow=(1, -.5, -.3))), (.74, H((-.075, 1.165, .25), 'relaxed', palm=(0, .15, -1), fingers=(-1, .12, -.45), elbow=(1, -.75, .25))))
+@clip(17, .7, jersey='yellow', view=90, shots='rc74', rank='A', pair='highFiveA', gap=.9)
+def highFiveB(c):
+    """The right person: afterwards pulls the arm across the chest."""
+    five(c, False); c.hands('l', (-.4, DOWN), (.3, H((.29, .92, .02), 'relaxed', palm=(-1, 0, -.1), flex=10)), (.7, DOWN))
+@clip(27, .5, jersey='yellow', view=150, shots='rc23, rc47', rank='A')
+def touchPoint(c):
+    """Low on the front leg, the hand comes up from the deck to a level point with two fingers."""
+    c.stand('l', .12, .36, 6); c.stand('r', -.12, -.62, -14, heel=52); c.out('r', (0, 2)); c.out('l', (0, 10))
+    c.hip((-.3, (.02, -.43, .02)), (.0, (.02, -.435, .03)), (.25, (.02, -.405, .0)), (.5, (.02, -.40, -.01))); c.body((-.3, (-4, 34, 0)), (.02, (-5, 34, 0)), (.32, (4, 20, 0)), (.55, (4, 19, 0)))
+    c.chest((-.3, (6, 62, 0)), (.02, (7, 63, 0)), (.33, (20, 33, -2)), (.52, (17, 35, -2))); c.look((-.3, (0, 20, 0)), (.05, (0, 18, 0)), (.3, (0, 4, 0)), (.55, (0, 5, 0)))
+    c.hands('r', (-.3, H((-.20, .335, .62), 'open', palm=(-.1, -1, -.2), elbow=(1, .3, -.5), world=True)), (.0, H((-.20, .325, .64), 'open', palm=(-.1, -1, -.2), elbow=(1, .3, -.5), world=True)), (.15, H((-.27, .55, .76), 'loose', palm=(-.2, -1, -.1), elbow=(1, -.2, -.4), world=True)), (.31, H((-.215, 1.035, .83), 'two', palm=(-.35, -1, 0), elbow=(1, -.8, 0), world=True, flex=-4)), (.50, H((-.20, 1.01, .84), 'two', palm=(-.35, -1, 0), elbow=(1, -.8, 0), world=True)))
+    c.hold('l', -9, 99, on_thigh('l', along=.84, front=.088))
+@clip(35, .7, loop=True, speed=4.5, jersey='green', view=90, shots='rc81, rc31', rank='A')
+def runLow(c):
+    """Runs low and fast with long flat strides, one hand free for a bar. 4.5 m/s, 3.15 m for a stride pair."""
+    stride(c, .7, .49, .28, .075, start=.02, out=4, lift=.27, off=62, on=-6, flat=.05, rise=.13, mid=1.25)
+    c.hip(*[(t, (0, y, z)) for t, y, z in ((.06, -.075, 0), (.19, -.115, -.01), (.30, -.095, .01), (.41, -.075, 0), (.54, -.115, -.01), (.65, -.095, .01))]); c.body((0, (0, 14, 0))); c.chest((.06, (0, 25, 0)), (.19, (0, 27, 0)), (.41, (0, 25, 0)), (.54, (0, 27, 0))); c.look((0, (0, 5, 0)))
+    c.couple = .75; c.still = .5; c.swing = {'l': .30, 'r': .16}
+    c.hands('l', (0, H((.235, 1.065, .20), 'loose', thumb=(-.2, 1, .1), elbow=(.45, -.3, -1)))); c.hands('r', (0, H((.255, 1.01, .20), 'grip3', thumb=(-.1, .6, .8), elbow=(.45, -.2, -1))))
+
+# ---------------------------------------------------------------------------- 41: people who watch
+def watcher(c, lean=0.):
+    c.stand('l', .135, .03, 14); c.stand('r', -.13, .0, -13); c.hip((0, (-.024, -.012, 0)), (2.1, (-.018, -.012, .004)), (3.3, (.022, -.013, 0)), (5.2, (.016, -.012, .003))); c.body((0, (0, 0, -1.6)), (3.3, (0, 0, 1.5))); c.look((0, (0, 1, 0)), (3., (2, 0, 1)))
+@clip(41, 6., loop=True, jersey='green', view=20, shots='rc24, rc30, rc60, rc68, rc78', rank='A')
+def watchArms(c):
+    """Stands with the arms crossed."""
+    watcher(c); c.chest((0, (0, -1, .8)), (3.3, (1, -1.5, -.8)))
+    c.hands('l', (0, H((-.075, 1.165, .245), 'relaxed', palm=(0, .15, -1), fingers=(-1, .12, -.45), elbow=(1, -.75, .25)))); c.hands('r', (0, H((-.055, 1.205, .285), 'relaxed', palm=(0, .1, -1), fingers=(-1, -.10, -.35), elbow=(1, -.75, .25))))
+@clip(41, 6., loop=True, jersey='yellow', view=20, shots='rc24, rc30, rc60, rc68, rc78', rank='A')
+def watchVest(c):
+    """Stands with the thumbs hooked in the vest."""
+    watcher(c); c.chest((0, (0, 0, 1)), (3.3, (0, -1, -1)))
+    for s in 'lr': c.hands(s, (0, H((.185, 1.215, .215), 'hook', palm=(-.30, -.05, -1), fingers=(-.62, -.10, .02), elbow=(1, -.8, -.2))))
+@clip(41, 6., loop=True, jersey='blue', view=20, shots='rc24, rc30, rc60, rc68, rc78', rank='A')
+def watchSides(c):
+    """Stands with the hands at the sides."""
+    watcher(c); c.chest((0, (0, 1, .8)), (3.3, (0, .5, -.8)))
+    for s in 'lr': c.hands(s, (0, DOWN), (3., H((.262, .902, .045), 'relaxed', palm=(-1, 0, -.2), elbow=(.55, 0, -1), flex=9)))
+@clip(41, 1.6, jersey='green', view=20, shots='rc24, rc30, rc60, rc68, rc78', rank='A', overlay=True)
+def followJet(c):
+    """Only spine, neck and head: they follow a jet from the left to the right by 70 degrees in 0.6 s, then one sway in its wind."""
+    c.still = 0; c.chest((-.1, (7, 0, 0)), (.05, (7.5, 0, 0)), (.72, (-7.5, 0, 0)), (.92, (-8, 3.2, 1.2)), (1.18, (-7.5, -1.2, -.4)), (1.5, (-7.5, 0, 0))); c.look((-.1, (35, 0, 0)), (0, (35, 0, 0)), (.30, (2, -4, 0)), (.60, (-35, 0, 0)), (.86, (-35.5, 3, 0)), (1.2, (-35, -.5, 0)), (1.6, (-35, 0, 0)))
+
+# ---------------------------------------------------------------------------- 2 to 8: hand signals, the rest
+def low(c):
+    kneeling(c, knee=(.11, -.20), front=(-.13, .30), out=-8); c.hold('l', -9, 99, on_thigh('l', 'r', along=.62, front=.088, across=.75, out=-.1)); c.body((0, (0, 22, 0))); c.look((0, (-3, 24, 0)), (.8, (-6, 22, 0)), (1.5, (-5, 23, 0)))
+@clip(2, 1.4, jersey='green', view=50, shots='rc76', rank='A')
+def kneelThumb(c):
+    """Low on one knee, bent over the front thigh, a thumb held out level."""
+    low(c); c.hip((0, (-.01, 0, .02)), (.7, (-.014, 0, .032)), (1.4, (-.01, 0, .026))); c.chest((0, (8, 55, 0)), (.65, (10, 57.5, 0)), (1.4, (9, 56, 0)))
+    c.hands('r', *[(t, H((-.215, y, z), 'thumbUp', thumb=(0, 1, -.15), elbow=(1, -.7, 0), world=True)) for t, y, z in ((-.2, .745, .80), (.35, .760, .815), (.75, .775, .835), (1.1, .765, .825), (1.6, .755, .815))])
+@clip(2, 1.4, jersey='green', view=50, shots='rc69', rank='A')
+def kneelThumbSwing(c):
+    """The same person, the arm drops to 40 degrees below level and comes back three times."""
+    low(c); P = 1.4 / 3; c.hip((0, (-.01, 0, .024)), (1.4, (-.012, 0, .028))); c.chest(*[(k * P + d, (8 + 3 * u, 55 - 3.5 * u, 1.5 * u)) for k in range(-1, 5) for d, u in ((-.05, 1), (P * .45, 0))])
+    up, dn = H((-.225, .785, .815), 'thumbUp', thumb=(0, 1, -.15), elbow=(1, -.6, 0), world=True, dev=5), H((-.245, .50, .69), 'thumbUp', thumb=(0, .85, .5), elbow=(1, -.4, 0), world=True, dev=-6); c.hands('r', *[(k * P + d, h) for k in range(-1, 5) for d, h in ((0, up), (P * .5, dn))])
+@clip(3, .9, jersey='white', view=10, shots='rc17', rank='B')
+def lungeThumb(c):
+    """Low lunge to the side, one arm from level to nearly straight up with a thumb. Play the second person 0.15 s later."""
+    c.stand('l', .24, .02, 24); c.stand('r', -.70, -.02, -12); c.out('l', (0, 14)); c.hip((-.2, (.02, -.30, 0)), (.15, (.05, -.335, 0)), (.55, (.075, -.32, 0)), (1., (.07, -.322, 0))); c.body((-.2, (4, 14, -4)), (.5, (0, 10, 5)), (1., (0, 10, 4)))
+    c.chest((-.2, (10, 18, 4)), (.16, (14, 19, 2)), (.56, (-4, 6, 21)), (.85, (-3, 7, 19))); c.look((-.2, (6, 4, 2)), (.5, (-4, -6, 10)), (1., (-3, -5, 9)))
+    c.hands('l', (-.2, H((.63, 1.30, .14), 'thumbUp', thumb=(0, 1, .1), elbow=(.1, -1, -.6))), (.08, H((.63, 1.27, .15), 'thumbUp', thumb=(0, 1, .1), elbow=(.1, -1, -.6))), (.30, H((.56, 1.60, .12), 'thumbUp', thumb=(-.6, 1, 0), elbow=(.6, -.6, -.8))), (.52, H((.25, 1.845, .07), 'thumbTop', thumb=(-1, .3, .1), elbow=(1, 0, -.6), dev=16)), (.75, H((.27, 1.838, .07), 'thumbTop', thumb=(-1, .3, .1), elbow=(1, 0, -.6), dev=12)))
+    c.hands('r', (-.2, H((.36, .98, .14), 'relaxed', palm=(-.7, -.6, 0), flex=8)), (.55, H((.40, 1.02, .02), 'open', palm=(-.6, -.8, 0), flex=0))); c.hold('r', -9, .05, on_thigh('r', along=.55), fout=.3)
+@clip(4, 2.2, jersey='green', view=90, shots='rc16', rank='A')
+def walkInThumb(c):
+    """Walks in with a slight stoop, straightens, turns the head to the jet and shows a thumb at the chest. 1.2 m."""
+    c.stand('r', -.10, -1.62, -6); c.stand('l', .10, -1.20, 6); c.step('r', -.47, -.07, -.10, -.70, -6); c.step('l', .02, .42, .10, -.24, 6); c.step('r', .52, .90, -.115, .16, -9, off=30); c.step('l', .98, 1.30, .12, .10, 12, off=22, on=-6, lift=.05)
+    c.hip((-.5, (0, -.03, -1.32)), (-.05, (0, -.035, -.90)), (.42, (0, -.035, -.43)), (.85, (-.01, -.03, -.06)), (1.15, (.0, -.012, .085)), (1.45, (.012, -.006, .115)), (2.3, (.016, -.006, .12))); c.body((-.5, (0, 7, 0)), (.8, (0, 7, 0)), (1.3, (3, 1, 0)), (2.2, (4, 0, 0)))
+    c.chest((-.5, (0, 21, 0)), (.75, (0, 20, 0)), (1.28, (6, 1, 0)), (1.55, (9, 2, -1)), (1.9, (10, 4, -1)), (2.3, (9, 3, -1))); c.look((-.5, (0, 22, 0)), (.72, (4, 18, 0)), (1.24, (42, -4, 2)), (2.3, (44, -5, 2))); c.swing = {'l': .30, 'r': .30}
+    c.hands('l', (0, H((.265, .915, .09), 'relaxed', palm=(-1, 0, -.1), flex=8))); rest = H((.265, .915, .09), 'relaxed', palm=(-1, 0, -.1), flex=8)
+    c.hands('r', (-.5, rest), (1.16, rest), (1.46, H((.255, 1.12, .27), 'loose', thumb=(-.1, 1, .1), elbow=(.4, -1, -.4))), (1.74, H((.215, 1.245, .285), 'thumbUp', thumb=(-.1, 1, -.1), fingers=(-.45, .25, 1), elbow=(.45, -1, -.4))), (1.92, H((.205, 1.25, .325), 'thumbUp', thumb=(-.1, 1, -.05), fingers=(-.4, .2, 1), elbow=(.45, -1, -.4))), (2.3, H((.21, 1.245, .305), 'thumbUp', thumb=(-.1, 1, -.05), fingers=(-.4, .2, 1), elbow=(.45, -1, -.4))))
+@clip(5, .6, jersey='green', view=0, shots='rc45', rank='A')
+def thumbHip(c):
+    """Stands with the legs apart, a thumb beside the hip pushes 3 cm forward."""
+    c.stand('l', .27, .02, 18); c.stand('r', -.27, .02, -18); c.hip((0, (0, -.055, 0)), (.32, (-.004, -.058, .008))); c.body((0, (0, 1, 0)), (.32, (4, 2, 0))); c.chest((0, (-3, 2, 0)), (.33, (4, 3.5, 0)), (.5, (3, 3, 0))); c.look((0, (5, 2, 0)))
+    c.hands('r', *[(t, H((x, 1.095, z), 'thumbUp', thumb=(-.1, 1, 0), fingers=(.45, .06, 1), elbow=(.1, -.9, -.6))) for t, x, z in ((-.3, .385, .185), (.16, .383, .180), (.33, .390, .222), (.48, .388, .212))]); c.hands('l', (0, DOWN), (.4, H((.262, .902, .045), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), flex=9)))
+@clip(6, .5, jersey='green', view=20, shots='rc77', rank='A')
+def thumbHigh(c):
+    """A thumb climbs 15 cm over the heads, the forearm 15 degrees from upright, the wrist straight."""
+    c.stand('l', .13, .03, 10); c.stand('r', -.12, -.03, -12); c.hip((-.2, (0, -.03, 0)), (.45, (-.01, -.002, .01))); c.body((0, (0, 0, 0))); c.chest((-.2, (-2, 1, 1)), (.45, (3, -3, -3)), (.7, (3, -2, -3))); c.look((0, (4, -6, 0)), (.5, (4, -9, 0)))
+    c.hands('r', *[(t, H((x, y, .19), 'thumbTop', thumb=(-1, .35, .2), fingers=(-.26, 1, .02), elbow=(1, -.45, .0))) for t, x, y in ((-.35, .335, 1.58), (.0, .325, 1.625), (.45, .285, 1.775), (.7, .288, 1.768))]); c.hands('l', (0, DOWN))
+@clip(7, .6, jersey='yellow', view=205, shots='rc25', rank='B')
+def thumbOver(c):
+    """A thumb ahead at the height of the chin, then the wind of the jet pushes the body and the hand sinks 5 cm."""
+    c.stand('l', .14, .06, 12); c.stand('r', -.13, -.10, -14); c.hip((0, (0, -.02, .01)), (.33, (0, -.02, .01)), (.50, (.012, -.03, -.022)), (.75, (.008, -.028, -.012))); c.body((0, (0, 1, 0)), (.33, (0, 1, 0)), (.5, (3, -2, 1)))
+    c.chest((0, (-4, 2, 0)), (.33, (-4, 2, 0)), (.49, (1, -5, 2.5)), (.72, (-1, -3, 1.5))); c.look((-.1, (10, 0, 0)), (.55, (-10, 0, 1)), (.9, (-11, 0, 0)))
+    a = lambda y, z: H((.315, y, z), 'thumbUp', thumb=(-.1, 1, -.1), elbow=(1, -.35, 0)); c.hands('r', (-.2, a(1.455, .445)), (.35, a(1.455, .445)), (.55, a(1.42, .435)), (.8, a(1.425, .438))); c.hands('l', (0, DOWN), (.5, H((.30, .92, .02), 'relaxed', palm=(-1, 0, -.1), flex=10)))
+@clip(8, .9, jersey='green', view=180, shots='rc19', rank='A')
+def fingerUp(c):
+    """The hand comes from the chin past the ear, the arm goes up with one finger."""
+    c.stand('l', .13, .02, 10); c.stand('r', -.13, .0, -12); c.hip((-.2, (0, -.012, 0)), (.30, (.008, -.02, 0)), (.5, (-.012, .0, .004)), (1., (-.01, -.003, .004))); c.chest((-.2, (2, 4, 0)), (.28, (-6, 3, 3)), (.5, (2, -1, -5)), (.9, (2, 0, -4))); c.look((-.2, (0, 6, 0)), (.3, (-3, 0, 2)), (.52, (0, -6, 0)), (1., (0, -4, 0)))
+    c.hands('r', (-.3, H((.11, 1.44, .27), 'loose', palm=(-.3, .1, -1), elbow=(1, -.8, 0))), (.02, H((.12, 1.46, .265), 'loose', palm=(-.3, .1, -1), elbow=(1, -.8, 0))), (.20, H((.255, 1.52, .20), 'point', palm=(-.8, 0, -.4), elbow=(1, -.7, -.2))), (.36, H((.30, 1.635, .085), 'point', palm=(-.6, 0, -.7), elbow=(1, -.4, -.2))), (.51, H((.262, 1.845, .055), 'point', palm=(-.45, 0, -.8), elbow=(1, 0, -.4))), (.70, H((.268, 1.835, .055), 'point', palm=(-.45, 0, -.8), elbow=(1, 0, -.4)))); c.hands('l', (0, DOWN))
+def fists(c, late):
+    c.stand('l', .14, .03, 12); c.stand('r', -.13, -.02, -14); L = late; c.hip((-.2 + L, (.01, -.012, 0)), (.40 + L, (-.012, -.018, .004)), (.8 + L, (-.008, -.014, .004))); c.chest((-.3 + L, (-8, -2, -6)), (.05 + L, (-9, -2, -7)), (.38 + L, (3, 1, -1)), (.7 + L, (2, 0, -2))); c.look((-.2, (-2, -8, 0)), (.45 + L, (2, -5, 0)))
+    c.hands('r', (-.3 + L, H((.545, 1.655, .06), 'spread', palm=(-.1, 0, 1), elbow=(.6, -1, -.4))), (.02 + L, H((.555, 1.67, .05), 'spread', palm=(-.1, 0, 1), elbow=(.6, -1, -.4))), (.20 + L, H((.50, 1.66, .10), 'spread', palm=(-.2, 0, 1), elbow=(.9, -1, -.2))), (.36 + L, H((.415, 1.615, .15), 'open', palm=(-.25, 0, 1), fingers=(0, 1, .02), elbow=(1, -.62, .1))), (.47 + L, H((.41, 1.60, .155), 'fist', palm=(-.25, 0, 1), fingers=(0, 1, .06), elbow=(1, -.62, .1))), (.7 + L, H((.412, 1.605, .15), 'fist', palm=(-.25, 0, 1), fingers=(0, 1, .05), elbow=(1, -.62, .1)))); c.hands('l', (0, DOWN))
+@clip(16, .7, jersey='yellow', view=0, shots='rc39', rank='A', pair='fistsCloseR')
+def fistsClose(c):
+    """An open hand wide apart from the head comes in and closes to a fist. Right arm."""
+    fists(c, 0)
+@clip(16, .7, jersey='green', view=0, shots='rc39', rank='A', pair='fistsClose')
+def fistsCloseR(c):
+    """The same with the left arm, 0.1 s later."""
+    b = Clip('fists', .7); fists(b, .1); return mirror(b.settle(MESH), c.name)
+@clip(19, .7, jersey='yellow', view=215, shots='rc73', rank='A')
+def fistSwing(c):
+    """A fist at the visor swings across and out, like a cheer, then two steps away."""
+    c.stand('l', .12, .05, 8); c.stand('r', -.13, -.05, -10); c.step('l', .24, .54, .11, .42, 6); c.step('r', .56, .88, -.11, .86, -6); c.step('l', .92, 1.26, .10, 1.24, 4)
+    c.hip((-.2, (.01, -.02, 0)), (.08, (.015, -.03, .01)), (.30, (-.01, -.012, .10)), (.55, (0, -.025, .34)), (.9, (0, -.02, .75)), (1.2, (0, -.02, 1.1))); c.body((-.2, (4, 2, 0)), (.08, (9, 2, 0)), (.30, (-7, 3, 0)), (.7, (0, 5, 0)))
+    c.chest((-.2, (12, 2, 3)), (.07, (24, 3, 4)), (.29, (-22, -3, -4)), (.5, (-8, 5, 0)), (.75, (0, 8, 0))); c.look((-.2, (6, -4, 0)), (.1, (8, -2, 0)), (.3, (-10, -6, 0)), (.7, (0, 3, 0))); c.swing = {'l': .28, 'r': .1}
+    c.hands('r', (-.25, H((.235, 1.60, .235), 'fist', palm=(-.5, -.3, -.8), elbow=(1, .15, .1))), (.0, H((.20, 1.605, .25), 'fist', palm=(-.5, -.3, -.8), elbow=(1, .2, .1))), (.125, H((-.02, 1.575, .335), 'fist', palm=(-.2, -.3, -.9), elbow=(1, .1, .4))), (.215, H((.40, 1.51, .42), 'fist', palm=(-.6, -.7, -.2), elbow=(1, -.4, .1))), (.305, H((.66, 1.475, .06), 'fist', palm=(-.2, -1, .3), elbow=(.4, -.8, -.6))), (.44, H((.43, 1.24, .12), 'fist', palm=(-.7, -.6, -.2), elbow=(.6, -.5, -1))), (.60, H((.27, 1.06, .14), 'loose', palm=(-1, -.1, -.2), elbow=(.5, -.2, -1))), (.8, H((.265, .93, .09), 'relaxed', palm=(-1, 0, -.1), elbow=(.5, 0, -1), flex=8)))
+    c.hands('l', (-.2, H((.29, .97, .11), 'relaxed', palm=(-1, 0, -.1), flex=8)), (.3, H((.33, .95, -.04), 'loose', palm=(-1, 0, 0), flex=8)), (.7, H((.27, .94, .08), 'relaxed', palm=(-1, 0, -.1), flex=8)))
+@clip(21, 1.4, jersey='green', view=0, shots='rc41', rank='A')
+def waveSalute(c):
+    """Rises into the picture with one wave, looks into the lens, salutes, drops the hand and nods."""
+    c.stand('l', .15, .04, 10); c.stand('r', -.14, -.02, -12); c.hip((-.3, (0, -.36, -.03)), (-.05, (0, -.33, -.03)), (.30, (0, -.02, .005)), (.5, (0, -.012, 0)), (.9, (0, -.006, 0)), (1.2, (0, -.014, .004))); c.body((-.2, (0, 16, 0)), (.3, (0, 2, 0)), (.6, (0, 0, 0)))
+    c.chest((-.2, (-6, 26, -2)), (.02, (-8, 22, -4)), (.30, (7, 3, 2)), (.55, (1, 0, 0)), (.75, (2, -2, 0)), (.95, (2, -2, 0)), (1.25, (0, 4, 0))); c.look((-.2, (-3, 8, 0)), (.30, (2, -2, 0)), (.55, (0, 0, 0)), (.92, (0, 0, 0)), (1.20, (0, 20, 0)), (1.5, (0, 18, 0)))
+    c.hands('r', (-.2, H((.42, 1.72, .14), 'open', palm=(-.1, 0, 1), elbow=(1, -.5, -.3))), (.04, H((.42, 1.765, .13), 'open', palm=(-.1, 0, 1), elbow=(1, -.5, -.3), dev=-8)), (.17, H((.30, 1.63, .38), 'open', palm=(-.1, -.5, 1), elbow=(1, -.7, 0), flex=14)), (.30, H((.18, 1.27, .39), 'open', palm=(0, -1, .3), elbow=(1, -.7, 0), flex=10)), (.52, H((.235, 1.21, .32), 'relaxed', palm=(-.3, -1, 0), elbow=(1, -.7, -.2))), (.76, H((.29, 1.52, .26), 'flat', palm=(-.4, -.7, .4), elbow=(1, -.4, 0))), (1.0, H((.29, 1.45, .27), 'flat', palm=(-.5, -.8, .1), elbow=(1, -.4, 0))), (1.24, H((.27, .97, .12), 'relaxed', palm=(-1, 0, -.1), flex=8)), (1.45, DOWN))
+    c.hold('r', .78, .93, palm_on_head('r', (.135, 1.652, .105), (-.62, .55, .15), (-.35, -.62, .50), 'flat', (1, -.35, .05)), fin=.19, fout=.17); c.hands('l', (-.2, H((.29, .95, .14), 'relaxed', palm=(-1, 0, -.1), flex=10)), (.5, DOWN), (1.4, DOWN))
+
+# ---------------------------------------------------------------------------- 22 to 25: directors
+def waves(t0, n, P, grip='open', hi=0., phase=0.):
+    """The hand beckons: from an upright forearm it folds back towards the ear."""
+    o = []
+    for k in range(n): t = t0 + (k + phase) * P; o += [(t, H((.262, 1.63 + hi, .335), grip, palm=(-.12, .05, -1), fingers=(0, 1, .22), elbow=(1, -.55, .15))), (t + .44 * P, H((.255, 1.655 + hi, .235), grip, palm=(-.12, -.55, -1), fingers=(-.02, .80, -.52), elbow=(1, -.45, .1)))]
+    return o
+@clip(22, 2.0, jersey='yellow', view=180, shots='rc06', rank='A')
+def beckonOne(c):
+    """One arm level, the other beckons twice, then the first comes up and both beckon."""
+    c.stand('l', .17, .05, 14); c.stand('r', -.16, -.05, -16); c.hip((-.3, (-.012, -.02, 0)), (.9, (.004, -.024, .004)), (1.3, (.01, -.016, 0)), (2., (-.006, -.02, 0))); c.body((0, (3, 1, 0)), (1.2, (-1, 1, 0))); c.chest((-.4, (5, 1, 1)), (0, (4, 2, 1)), (.17, (6, 0, 1)), (.37, (4, 2, 1)), (.54, (6, 0, 1)), (.95, (0, 1, 0)), (1.25, (-2, 2, 0)), (1.43, (-1, -1, 0)), (1.7, (-1, 2, 0)), (1.9, (0, -1, 0))); c.look((0, (2, -2, 0)), (1.2, (-3, -3, 0)), (2., (0, -2, 0)))
+    c.hands('r', *waves(-.37, 3, .37), *waves(.76, 5, .40)); lvl = H((.672, 1.375, .07), 'open', palm=(0, -.25, 1), elbow=(0, -.7, -1)); c.hands('l', (-.4, lvl), (.35, H((.670, 1.36, .08), 'open', palm=(0, -.25, 1), elbow=(0, -.7, -1))), (.66, lvl), (.92, H((.50, 1.47, .30), 'open', palm=(-1, .1, .15), elbow=(.7, -1, 0))), *waves(1.14, 4, .42))
+def point_beckon(c, grip, hold_, hi=0.):
+    c.stand('l', .25, .04, 16); c.stand('r', -.25, -.04, -18); c.hip((0, (-.01, -.05, 0)), (1.6, (.012, -.052, 0))); c.body((0, (-2, 1, 0)), (1.6, (3, 1, 0))); c.chest((0, (-4.5, 1, 1)), (1.6, (5.5, 1, 1))); c.look((0, (1, -2, 0)), (1.6, (13, -2, 0)))
+    c.hands('r', *waves(0, 4, .8, grip, hi)); c.hands('l', (0, H((.668, 1.372, .11), hold_, palm=(0, -1, .1), elbow=(0, -.7, -1))), (1.6, H((.668, 1.385, .10), hold_, palm=(0, -1, .1), elbow=(0, -.7, -1))))
+@clip(23, 3.2, loop=True, jersey='yellow', view=195, shots='rc33, rc07', rank='A')
+def pointBeckon(c):
+    """One arm points level with the index finger, the other beckons every 0.8 s, the body turns 10 degrees with the jet."""
+    point_beckon(c, 'open', 'point')
+@clip(23, 3.2, loop=True, jersey='yellow', view=195, shots='rc07', rank='A', grips='wands')
+def pointBeckonW(c):
+    """The same with closed hands for wands."""
+    point_beckon(c, 'grip3', 'grip3', -.03)
+@clip(24, 3., loop=True, jersey='yellow', view=20, shots='rc31', rank='B')
+def armHigh(c):
+    """Stands on one leg's weight with one arm curved over the head, the palm to the front, swaying by 10 cm."""
+    c.stand('l', .16, .06, 18); c.stand('r', -.12, -.02, -10); c.hip((0, (-.045, -.008, 0)), (1.5, (-.036, -.008, .004))); c.body((0, (0, 0, -3.5))); c.chest((0, (2, 0, 2.5)), (1.5, (-1, 0, -1.5))); c.look((0, (0, -4, 1)), (1.5, (3, -4, -1)))
+    c.hands('r', (0, H((.225, 1.815, .10), 'open', palm=(-.1, -.25, 1), fingers=(-.62, .75, .12), elbow=(1, -.05, -.2))), (1.5, H((.125, 1.832, .115), 'open', palm=(-.1, -.3, 1), fingers=(-.82, .55, .15), elbow=(1, .05, -.2)))); c.hands('l', (0, DOWN), (1.5, H((.263, .905, .045), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), flex=9)))
+def up_two(t0, tilt): return H((.275, 1.60, .135), 'two', palm=(-.25 + tilt, 0, 1), fingers=(-.08 + .22 * tilt, 1, -.05), elbow=(1, -.75, .0)), t0
+@clip(25, 4., loop=True, jersey='green', view=0, shots='rc03, rc14', rank='B')
+def handsUp(c):
+    """Both forearms upright beside the head with two fingers up, the hands turn now and then, not together."""
+    watcher(c); c.chest((0, (0, 0, 1)), (2.2, (0, -1, -1)))
+    c.hands('r', *[(t, up_two(t, k)[0]) for t, k in ((0, 0), (.9, 0), (1.25, .9), (1.6, -.1), (3.2, 0))]); c.hands('l', *[(t, up_two(t, k)[0]) for t, k in ((0, 0), (2.1, 0), (2.4, -.7), (2.75, .5), (3.1, 0))])
+@clip(25, 4., loop=True, jersey='green', view=0, shots='rc14', rank='B')
+def handsUpOne(c):
+    """The same with one arm, for the people at the sides."""
+    watcher(c); c.chest((0, (0, 0, 1)), (2.2, (0, -1, -1))); c.hands('r', *[(t, up_two(t, k)[0]) for t, k in ((0, 0), (1.4, 0), (1.75, .9), (2.1, -.1), (3.4, 0))]); c.hands('l', (0, DOWN), (2., H((.263, .905, .045), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), flex=9)))
+
+# ---------------------------------------------------------------------------- 11, 13, 18, 20, 28 to 31, 33: hands on things
+@clip(11, .8, jersey='green', view=70, shots='rc34', rank='A', grips='hose 6 cm thick, left hand 0.20 m ahead and right hand 0.20 m behind the middle, see Opening-Moves.json, hoseDrag')
+def pullHose(c):
+    """Lifts a hose from knee height, leans back and takes two steps to the right with stretched arms."""
+    c.stand('l', .17, .16, 10); c.stand('r', -.16, -.12, -24); c.step('r', .28, .53, -.44, -.22, -26, off=22, on=6, lift=.06); c.step('l', .52, .78, -.10, .10, 6, off=30, on=4, lift=.06); c.step('r', .80, 1.08, -.72, -.32, -28, off=26, on=6)
+    c.hip((-.3, (0, -.25, -.16)), (.02, (0, -.24, -.16)), (.35, (-.03, -.10, -.15)), (.6, (-.20, -.12, -.21)), (.85, (-.36, -.12, -.27)), (1.2, (-.44, -.13, -.32))); c.body((-.3, (-2, 40, 0)), (.05, (-3, 38, 0)), (.38, (-10, 2, -5)), (.8, (-12, -4, -8)))
+    c.chest((-.3, (-2, 72, 0)), (.05, (-4, 70, 0)), (.38, (-14, 6, -8)), (.6, (-12, -4, -11)), (.85, (-15, -7, -13)), (1.2, (-14, -5, -12))); c.look((-.3, (0, 50, 0)), (.1, (2, 40, 0)), (.42, (6, 8, 0)), (1., (8, 6, 0)))
+    c.couple = .5
+    for s in 'lr': c.hold(s, -9, 99, hose_hand(s))
+def hose_line(t):
+    """Middle of the grip and the way the hose goes ahead, in the space of the clip."""
+    K = [(-.5, (-.01, .53, .40, 0, -.42, .90)), (.03, (-.01, .53, .40, 0, -.42, .90)), (.36, (-.06, .84, .37, .06, -.46, .88)), (.6, (-.24, .90, .29, .14, -.44, .88)), (.85, (-.42, .90, .22, .20, -.42, .88)), (1.3, (-.51, .89, .17, .22, -.42, .87))]; X = gaussian_filter1d(curve([k[0] for k in K], [k[1] for k in K], t), .03 / (t[1] - t[0]) if len(t) > 1 else .01, axis=0, mode='nearest') if len(t) > 1 else curve([k[0] for k in K], [k[1] for k in K], t); return X[:, :3], unit(X[:, 3:])
+def hose_hand(s):
+    sg = 1 if s == 'l' else -1
+    def fn(t, c): m, d = hose_line(t); return dict(q=bar_turn(s, d, np.array([-sg, -.35, 0.])), bar=m + d * .20 * sg, grip='grip6', elbow=np.array([sg * .8, -.4, -1]))
+    return fn
+@clip(13, .7, jersey='white', view=10, shots='rc53', rank='A', grips='handset as in handset; the right hand holds the cord, axis up')
+def handsetCord(c):
+    """Handset at the left ear, the right hand brings the cord down from above the head to the shoulder in one even movement."""
+    c.stand('l', .125, .06, 14); c.stand('r', -.12, -.02, -16); c.hip((0, (-.02, -.012, 0))); c.body((0, (0, 1, -1.5))); c.chest((-.1, (4, 0, 3)), (.75, (0, 3, 0))); c.look((-.1, (24, 0, 6)), (.8, (29, 3, 5))); c.hold('l', -9, 99, palm_on_head('l', **PHONE))
+    c.hands('r', (-.35, H((.165, 1.80, .19), 'grip3', palm=(-.3, 0, -1), fingers=(-.75, .55, .1), elbow=(1, -.2, -.1))), (-.02, H((.17, 1.795, .195), 'grip3', palm=(-.3, 0, -1), fingers=(-.75, .55, .1), elbow=(1, -.2, -.1))), (.35, H((.225, 1.60, .30), 'grip3', palm=(-.4, 0, -1), fingers=(-.75, .45, .25), elbow=(1, -.6, 0))), (.72, H((.215, 1.385, .335), 'grip3', palm=(-.4, 0, -1), fingers=(-.8, .30, .35), elbow=(1, -.9, .0))), (1., H((.215, 1.375, .335), 'grip3', palm=(-.4, 0, -1), fingers=(-.8, .30, .35), elbow=(1, -.9, .0))))
+PASS = np.array([-.03, .97, .52])
+def passing(c, first):
+    c.stand('r', -.12, .08 if first else -.02, -8); c.stand('l', .13, -.10 if first else .06, 12); c.hip((-.3, (0, -.018, -.01)), (.45, (.004, -.02, -.02)), (.8, (-.01, -.034, .06)), (1.2, (0, -.02, 0))); c.body((-.3, (3, 3, 0)), (.4, (-6, 2, 0)), (.75, (12, 8, 0)), (1.25, (0, 3, 0)))
+    c.chest((-.3, (0, 4, 0)), (.22, (8, 6, 0)), (.46, (-10, 3, 0)), (.76, (18, 15, 0)), (1.25, (0, 5, 0))); c.look((-.3, (0, 14, 0)), (.7, (0, 22, 0)), (1.3, (0, 10, 0))); c.hands('l', (0, DOWN), (.7, H((.275, .92, -.01), 'relaxed', palm=(-1, 0, -.1), flex=8)), (1.2, DOWN))
+@clip(18, 1.2, jersey='black', view=90, shots='rc09', rank='A', pair='handPassB', gap=1.04, grips='gloves meet at (-0.03, 0.97, 0.52) from 0.74 to 0.90 s')
+def handPassA(c):
+    """The right person: the arm swings ahead, back past the hip, and ahead again to meet the other glove at the hip."""
+    passing(c, True); c.hands('r', (-.3, H((.27, .93, -.02), 'relaxed', palm=(-1, 0, 0), flex=6)), (.0, H((.275, .925, -.03), 'relaxed', palm=(-1, 0, 0), flex=6)), (.22, H((.235, 1.0, .30), 'relaxed', palm=(-1, -.1, 0), flex=8)), (.47, H((.29, .95, -.17), 'loose', palm=(-1, 0, 0), flex=4)), (.74, H((.17, 1.0, .40), 'open', palm=(-1, .1, 0))), (1.05, H((.25, .98, .16), 'relaxed', palm=(-1, 0, 0), flex=8)), (1.3, DOWN)); c.hold('r', .74, .90, fixed('r', PASS, hand_turn('r', (.10, -.22, 1), palm=(1, .1, -.05)), 'palm', 'cup', (-.7, .1, -1)), fin=.20, fout=.22)
+@clip(18, 1.2, jersey='black', view=90, shots='rc09', rank='A', pair='handPassA', gap=1.04, grips='gloves meet at (-0.03, 0.97, 0.52) from 0.74 to 0.90 s')
+def handPassB(c):
+    """The left person: waits, reaches ahead and takes the glove."""
+    passing(c, False); c.hands('r', (-.3, DOWN), (.42, H((.27, .93, -.03), 'relaxed', palm=(-1, 0, 0), flex=6)), (.74, H((.17, 1.0, .40), 'open', palm=(-1, .1, 0))), (1.08, H((.25, .98, .12), 'loose', palm=(-1, 0, 0), flex=8)), (1.35, DOWN)); c.hold('r', .74, .90, fixed('r', PASS, hand_turn('r', (.10, -.10, 1), palm=(1, .1, -.05)), 'palm', 'cup', (-.7, .1, -1)), fin=.24, fout=.22)
+@clip(20, 1.8, jersey='black', view=0, shots='rc37', rank='A', grips='bar of 1 m: left hand 0.12 m from its thin end, axis in Opening-Moves.json, toolBar')
+def barShoulder(c):
+    """Walks to the lens, turns past somebody at the right, swings a heavy bar up with the left hand and lays it across the shoulders."""
+    c.stand('l', .11, -1.50, 6); c.stand('r', -.10, -1.05, -6); c.step('l', -.42, -.04, .10, -.56, 4); c.step('r', .06, .43, -.09, -.12, -4); c.step('l', .52, .86, .15, .06, 14, off=28); c.step('r', .98, 1.24, -.15, -.03, -14, off=16, on=-4, lift=.04)
+    c.hip((-.5, (.02, -.03, -1.28)), (0, (.015, -.03, -.76)), (.45, (0, -.03, -.25)), (.75, (.01, -.035, -.03)), (1.0, (.02, -.022, .02)), (1.20, (.0, -.018, .01)), (1.36, (-.008, -.044, .006)), (1.55, (-.012, -.022, .006)), (1.9, (-.016, -.02, .006))); c.body((-.5, (0, 5, 0)), (.3, (-12, 5, 0)), (.62, (-14, 5, 0)), (.95, (8, 1, 0)), (1.4, (3, 1, 0)))
+    c.chest((-.5, (0, 8, 0)), (.3, (-20, 7, 0)), (.68, (-24, 9, -3)), (1.0, (16, -5, -3)), (1.32, (5, 4, 1)), (1.45, (4, 5.5, 1.5)), (1.8, (4, 4, 1))); c.look((-.5, (0, 6, 0)), (.35, (-14, 5, 0)), (.8, (4, 6, 0)), (1.2, (6, 8, -2)), (1.45, (12, 6, 0)), (1.75, (42, -1, 0)), (2.2, (44, -1, 0))); c.swing = {'l': .10, 'r': .28}
+    side = H((.30, .925, .08), 'grip3', palm=(-1, 0, 0), elbow=(.5, .1, -1), flex=4); c.hands('l', (-.5, side), (.60, H((.30, .93, .0), 'grip3', palm=(-1, 0, 0), elbow=(.5, .1, -1), flex=4)), (.82, H((.43, 1.10, .34), 'grip3', palm=(-.9, -.4, 0), elbow=(.8, -.6, -.4))), (1.02, H((.49, 1.55, .30), 'grip3', palm=(-.7, -.2, -.7), elbow=(1, -.7, -.1))), (1.20, H((.40, 1.60, .12), 'grip3', palm=(-.3, -.2, -1), elbow=(1, -.7, .1))), (1.36, H((.335, 1.485, .10), 'grip3', palm=(-.2, -.6, -1), elbow=(1, -.8, .25))), (1.6, H((.335, 1.49, .10), 'grip3', palm=(-.2, -.6, -1), elbow=(1, -.8, .25))))
+    c.hands('r', (-.5, DOWN), (1.0, H((.30, .95, -.02), 'relaxed', palm=(-1, 0, 0), flex=8)), (1.6, DOWN))
+@clip(28, .6, jersey='green', view=90, shots='rc42', rank='A')
+def squatReach(c):
+    """Deep squat, heels a little up, back round: the hand goes from the shin back and out to a thumb."""
+    c.stand('l', .15, .04, 16, heel=15); c.stand('r', -.15, .04, -16, heel=15); c.out('l', (0, 12)); c.out('r', (0, 12)); c.hip((0, (0, -.555, -.215)), (.5, (.01, -.555, -.220))); c.body((0, (0, 18, 0))); c.chest((-.2, (0, 58, 0)), (.16, (-2, 60, 0)), (.55, (10, 55, 3)), (.8, (9, 56, 3))); c.look((0, (0, 40, 0)), (.6, (5, 38, 0)))
+    c.hands('l', (-.3, H((.21, .27, .24), 'relaxed', palm=(-1, 0, -.2), elbow=(1, .2, -.3), world=True)), (.16, H((.215, .265, .235), 'relaxed', palm=(-1, 0, -.2), elbow=(1, .2, -.3), world=True)), (.34, H((.42, .34, .04), 'loose', thumb=(-.2, 1, .2), elbow=(.6, .5, -.8), world=True)), (.60, H((.555, .555, -.205), 'thumbUp', thumb=(.1, 1, 0), elbow=(.2, .5, -1), world=True)), (.8, H((.55, .55, -.20), 'thumbUp', thumb=(.1, 1, 0), elbow=(.2, .5, -1), world=True)))
+    c.hold('r', -9, 99, on_thigh('r', along=.88, front=.086))
+HINGE, DOWN_BAR = np.array([.02, .86, 1.30]), lambda t: np.radians(6 + 34 * ease((t - .62) / .60))   # launch bar: upper end and angle below level
+def on_bar(s, d):
+    sg = 1 if s == 'l' else -1
+    def fn(t, c): a = DOWN_BAR(t); w = np.c_[0 * a, -np.sin(a), -np.cos(a)]; return dict(q=bar_turn(s, -w if s == 'l' else w * np.array([1, 1, 1.]) * -1, np.array([-sg * .55, -1, 0.])), bar=HINGE + w * d, grip='grip6', elbow=np.array([sg * 1., -.1, -.6]))
+    return fn
+@clip(29, 2.2, jersey='green', view=90, shots='rc08', rank='A', grips='bar 6 cm thick, upper end at (0.02, 0.86, 1.30), left hand 0.40 m and right hand 0.90 m from it, angle in Opening-Moves.json, barLower')
+def barPull(c):
+    """Enters low from the left with one leg far out, takes the bar with both hands, pulls it down, sinks on one knee and holds."""
+    c.stand('l', 1.05, -.30, -30); c.stand('r', .50, -.24, -50); c.step('r', -.36, -.02, -.20, .02, -26, off=26, on=-6); c.step('l', .24, .58, .16, .38, 2, off=40, on=-6)
+    c.knee('r', 1.42, 99, -.14, .04, back=-8, toe=68, drop=.42)
+    c.hip((-.5, (.74, -.22, -.28)), (-.05, (.34, -.27, -.17)), (.35, (.06, -.30, -.06)), (.62, (.0, -.28, .05)), (1.0, (0, -.33, .06)), (1.5, (0, -.40, .10)), (2.3, (0, -.40, .10))); c.body((-.5, (-55, 14, 0)), (.2, (-30, 18, 0)), (.6, (0, 20, 0)), (1.4, (2, 18, 0)))
+    c.chest((-.5, (-45, 34, 0)), (.2, (-22, 44, 0)), (.62, (-4, 36, 0)), (1.0, (-3, 44, 0)), (1.35, (-2, 50, 0)), (2.2, (-3, 46, 0))); c.look((-.5, (-40, 12, 0)), (.3, (-8, 14, 0)), (1., (0, 26, 0)), (1.5, (1, 12, 0)), (2.3, (1, 10, 0))); c.couple = .5
+    for s, d in (('l', .40), ('r', .90)): c.hold(s, .55 if s == 'l' else .60, 99, on_bar(s, d), fin=.30)
+    c.hands('l', (-.5, H((.32, 1.0, .20), 'open', palm=(-.6, -.8, 0), flex=0)), (.35, H((.24, 1.15, .42), 'open', palm=(-.6, -.8, 0)))); c.hands('r', (-.5, H((.36, 1.0, .12), 'open', palm=(-.6, -.8, 0))), (.35, H((.26, 1.10, .36), 'open', palm=(-.6, -.8, 0))))
+FITTING = np.array([-.06, .56, .62])
+@clip(30, .5, jersey='green', view=60, shots='rc40', rank='A', grips='right palm under the bar at (-0.06, 0.560, 0.62) until 0.18 s, level bar along +Z, underside there')
+def barFit(c):
+    """Macro: the right glove pushes the holdback bar up on to its fitting, taps it with open fingers and leaves downwards."""
+    kneeling(c, 'r', knee=(-.12, -.06), front=(.14, .38), back=-4, out=8); c.hold('l', -9, 99, on_thigh('l')); c.hip((0, (0, 0, .03))); c.body((0, (0, 12, 0))); c.chest((-.2, (6, 30, 0)), (.2, (8, 29, 0)), (.5, (4, 31, 0))); c.look((0, (0, 34, 0))); c.still = .3
+    y = lambda t: FITTING + np.c_[0 * t, -.022 * (1 - ease((t + .02) / .17)) - .055 * ease((t - .19) / .06) * (1 - ease((t - .255) / .045)) - .26 * ease((t - .335) / .24), -.08 * ease((t - .335) / .24)]
+    c.hold('r', -9, 99, fixed('r', y, hand_turn('r', (.62, .10, .78), palm=(0, 1, -.08)), 'palm', None, (-1, -.5, -.3))); c.hands('r', (-.3, H((.1, 1.0, .4), 'cup')), (.17, H((.1, 1.0, .4), 'cup')), (.24, H((.1, 1.0, .4), 'open')), (.36, H((.1, 1.0, .4), 'open')), (.5, H((.1, 1.0, .4), 'relaxed')))
+@clip(31, 3., loop=True, jersey='green', view=70, shots='rc10', rank='B', grips='left palm on top of the nose tire at (0.12, 0.56, 0.66)')
+def gearHand(c):
+    """Kneels beside the nose wheel with a glove on top of the tire, a small shift of the fingers, then still."""
+    kneeling(c, 'l', knee=(.12, -.10), front=(-.14, .36)); c.hold('r', -9, 99, on_thigh('r')); c.hip((0, (0, 0, .035))); c.body((0, (-4, 10, 0))); c.chest((0, (-10, 26, 0)), (1.5, (-10, 27, 0))); c.look((0, (4, 24, 0)), (1.5, (0, 27, 0)))
+    c.hold('l', -9, 99, fixed('l', (.12, .56, .66), hand_turn('l', (-.35, -.06, 1), palm=(0, -1, -.05)), 'palm', None, (.8, .2, -.6))); f, o_ = FINGERS['open'].copy(), FINGERS['open'].copy(); f[[0, 1, 3, 4, 6, 7, 9, 10]] += (10, 16, 13, 18, 14, 18, 14, 16); o_[:12] += 5; c.hands('l', *[(t, H((.2, 1.1, .4), g)) for t, g in ((0, o_), (.5, o_), (.68, f), (.92, o_), (2.4, o_))])
+@clip(33, 4., loop=True, jersey='black', view=60, shots='rc46', rank='A', grips='right hand on top of an upright bar at (-0.22, 0.93, 0.36), axis up')
+def leanBar(c):
+    """Stands relaxed with one hand on top of an upright bar and the other in the vest. The head is free: add followJet at double speed."""
+    c.stand('l', .16, -.06, 20); c.stand('r', -.12, .06, -6); c.hip((0, (.030, -.010, .01)), (2., (.024, -.010, .013))); c.body((0, (4, 2, 3.5))); c.chest((0, (-2, 7, -3)), (2., (-1, 6.5, -2.5))); c.look((0, (0, 1, 0)))
+    c.hold('r', -9, 99, fixed('r', (-.22, .965, .36), hand_turn('r', (.18, -.35, 1), palm=(0, -1, -.35)), 'palm', 'cup', (-.7, .1, -1))); c.hands('l', (0, H((.185, 1.215, .215), 'hook', palm=(-.30, -.05, -1), fingers=(-.62, -.10, .02), elbow=(1, -.8, -.2))))
+
+# ---------------------------------------------------------------------------- 26, 34, 36 to 40: moving through the picture
+@clip(26, .7, jersey='yellow', view=60, shots='rc22', rank='A')
+def dropKneel(c):
+    """Runs in bent with a look back and an arm out, turns by 90 degrees and goes down on one knee and one hand."""
+    c.stand('r', -.08, -2.30, 0); c.stand('l', .08, -1.50, 0); c.step('r', -.52, -.17, -.07, -.72, 0, lift=.18, off=56, mid=1.1); c.step('l', -.11, .27, .16, -.02, 62, lift=.16, off=56, mid=1.0, on=-12, flat=.08); c.step('r', .20, .47, -.24, -.12, 88, lift=.10, off=52, mid=1.1, on=48, flat=.02); c.heel('r', (0, 0))
+    c.knee('r', .56, 99, .08, -.17, back=88, toe=66, drop=.20)
+    c.hip((-.5, (0, -.12, -1.72)), (-.2, (0, -.13, -1.10)), (0, (0, -.13, -.72)), (.20, (-.02, -.17, -.36)), (.36, (-.04, -.30, -.18)), (.52, (-.02, -.42, -.13)), (.8, (-.01, -.42, -.125))); c.body((-.5, (0, 16, 0)), (.05, (0, 16, 0)), (.30, (52, 20, 4)), (.52, (86, 26, 0)), (.8, (88, 25, 0)))
+    c.chest((-.5, (4, 32, 0)), (.0, (12, 34, 0)), (.26, (54, 42, 0)), (.50, (80, 62, 0)), (.62, (82, 63, 0)), (.9, (82, 60, 0))); c.look((-.5, (40, 12, 0)), (.05, (52, 10, 0)), (.32, (66, 12, 0)), (.52, (84, 8, 0)), (.8, (86, 6, 0))); c.swing = {'l': .22, 'r': .22}
+    c.hands('l', (-.5, H((.50, 1.30, .02), 'open', palm=(0, -1, .1), elbow=(.4, -.6, -1))), (.08, H((.56, 1.33, -.02), 'open', palm=(0, -1, .1), elbow=(.4, -.6, -1))), (.34, H((.42, 1.10, .24), 'open', palm=(-.4, -1, 0), elbow=(.8, -.2, -.6))), (.6, H((.30, 1.02, .28), 'relaxed', palm=(-.4, -1, 0), elbow=(1, .2, -.4))))
+    c.hold('l', .56, 99, on_thigh('l', along=.72, front=.09), fin=.22); c.hands('r', (-.5, H((.25, 1.08, .16), 'loose', thumb=(-.2, 1, .1), elbow=(.4, -.3, -1))), (.2, H((.27, 1.08, .20), 'open', palm=(-.6, -.6, 0), elbow=(.5, -.2, -1))))
+    c.hold('r', .50, 99, fixed('r', (.47, .0045, -.40), hand_turn('r', (.92, -.10, -.35), palm=(0, -1, 0)), 'palm', 'open', (-.2, .5, -1.)), fin=.27)
+@clip(34, .8, jersey='green', view=20, shots='rc52', rank='B')
+def riseWalk(c):
+    """Rises from a bend, turns away and takes a long step to the right."""
+    c.stand('l', .15, .08, 10); c.stand('r', -.14, -.06, -20); c.step('r', .42, .78, -.62, -.42, -118, off=34, on=-14); c.step('l', .72, 1.10, -1.12, -.42, -112, off=44, on=-14)
+    c.hip((-.4, (0, -.12, -.12)), (.2, (0, -.11, -.12)), (.48, (-.04, -.03, -.05)), (.78, (-.40, -.05, -.24)), (1.1, (-.84, -.04, -.38))); c.body((-.4, (0, 36, 0)), (.2, (0, 34, 0)), (.5, (-42, 8, 0)), (.8, (-100, 9, 0)), (1.2, (-112, 8, 0))); c.chest((-.4, (4, 64, 0)), (.18, (2, 62, 0)), (.5, (-48, 14, 0)), (.8, (-104, 17, 0)), (1.2, (-112, 16, 0))); c.look((-.4, (0, 48, 0)), (.2, (-12, 40, 0)), (.46, (-68, 8, 0)), (.8, (-112, 8, 0)))
+    c.hold('r', -9, .18, on_thigh('r', along=.86), fout=.26); c.hands('r', (-.4, H((.28, 1.0, .25), 'relaxed', palm=(-.5, -1, 0))), (.3, H((.29, .97, .16), 'relaxed', palm=(-.9, -.4, 0), flex=8)), (.6, DOWN)); c.hands('l', (-.4, H((.30, .96, .24), 'relaxed', palm=(-1, 0, -.1), flex=10)), (.5, DOWN)); c.swing = {'l': .3, 'r': .3}
+def strides(c, v, P, n0, n1, swing, ahead, width, first='r', out=6, **k):
+    """Steps from the n0-th to the n1-th at an even speed; at 0 s the hips are at z 0."""
+    for n in range(n0, n1): s = first if n % 2 == 0 else ('l' if first == 'r' else 'r'); sg = 1 if s == 'l' else -1; t1 = n * P / 2; c.step(s, t1 - swing, t1, sg * width, v * t1 + ahead, sg * out, **k)
+    for q in range(2): s = first if (n0 - 2 + q) % 2 == 0 else ('l' if first == 'r' else 'r'); sg = 1 if s == 'l' else -1; c.stand(s, sg * width, v * (n0 - 2 + q) * P / 2 + ahead, sg * out)
+def pointing(c):
+    v, P = 1.8, 1.04; strides(c, v, P, 0, 5, .42, .36, .095, off=42, on=-20, lift=.08); c.hip(*[(t, (0, -.045 + (.022 if k % 2 else 0), v * t)) for k, t in enumerate(np.arange(-.65, 2.0, P / 4) + .06)]); c.body((0, (0, 5, 0))); c.look((-.3, (0, 2, 0)), (.55, (-22, 6, 0)), (.95, (-14, 4, 0)))
+    c.chest((-.4, (0, 7, 0)), (.3, (0, 7, 0)), (.62, (-16, 7, 2)), (1.0, (-5, 7, 0))); c.swing = {'l': .34, 'r': .20}; c.hands('l', (0, H((.265, .925, .07), 'relaxed', palm=(-1, 0, -.1), flex=8)))
+    c.hands('r', (-.4, H((.27, .925, .05), 'relaxed', palm=(-1, 0, -.1), flex=8)), (.36, H((.275, .925, .0), 'relaxed', palm=(-1, 0, 0), flex=6)), (.54, H((.42, .97, -.12), 'open', palm=(-.5, .2, 1), elbow=(.3, -.2, -1))), (.70, H((.535, 1.035, -.06), 'open', palm=(-.45, .45, 1), elbow=(.2, -.3, -1), flex=-6)), (.86, H((.50, 1.0, -.02), 'open', palm=(-.6, .3, 1), elbow=(.3, -.2, -1))), (1.15, H((.28, .93, .05), 'relaxed', palm=(-1, 0, -.1), flex=8)))
+@clip(36, 1.0, jersey='yellow', view=90, shots='rc72', rank='B')
+def walkPoint(c):
+    """Long steps at 1.8 m/s, the rear arm swings out to 45 degrees below level with an open hand."""
+    pointing(c)
+@clip(36, 1.0, jersey='yellow', view=270, shots='rc72', rank='B')
+def walkPointR(c):
+    """For the person who crosses the other way."""
+    b = Clip('walkPoint', 1.); pointing(b); return mirror(b.settle(MESH), c.name)
+def pair(c, arms):
+    stride(c, 1.08, .41, .33, .085, start=.05, lift=.07, off=38, on=-19); c.hip(*[(t, (0, y, 0)) for t, y in ((.05, -.034), (.32, -.012), (.59, -.034), (.86, -.012))]); c.body((0, (0, 3, 0))); c.chest((0, (0, 5, 0))); c.look((0, (0, 2, 0))); c.swing = {'l': arms[0], 'r': arms[1]}
+    for s in 'lr': c.hands(s, (0, H((.245, .92, .075), 'relaxed', palm=(-1, 0, -.15), elbow=(.45, 0, -1), flex=8)))
+@clip(37, 1.08, loop=True, speed=1.5, jersey='red', view=90, shots='rc82, rc59', rank='B', pair='walkPairB', note='play B 0.27 s later, 0.40 m to the side and 0.40 m behind')
+def walkPairA(c):
+    """Walks with the arms close to the body, 1.5 m/s."""
+    pair(c, (.17, .15))
+@clip(37, 1.08, loop=True, speed=1.5, jersey='red', view=90, shots='rc82, rc59', rank='B', pair='walkPairA')
+def walkPairB(c):
+    """The second person, with a little less in the arms and the head lower."""
+    pair(c, (.12, .16)); c.K['look'] = [(0, (0, 7, 0))]; c.K['chest'] = [(0, (0, 7, 0))]
+@clip(38, .9, jersey='green', view=90, shots='rc49, rc01', rank='B', note='the edge is 0.40 m high and stands at z 0.02 of the path at 0 s')
+def stepAcross(c):
+    """A step of 1.1 m over an edge of 0.4 m, for a picture of the legs only."""
+    c.stand('l', .10, -.26, 5); c.stand('r', -.10, -.42, -5); c.step('r', .0, .42, -.10, .72, -5, lift=.50, off=30, on=-14, mid=.2, rise=.2); c.step('l', .40, .92, .10, .98, 5, lift=.56, off=50, on=-6, mid=1.1, rise=.22); c.step('r', .98, 1.36, -.10, 1.52, -5, off=36)
+    c.hip((-.4, (.0, -.02, -.32)), (.0, (.012, -.03, -.24)), (.22, (.02, -.012, -.02)), (.45, (0, -.075, .40)), (.68, (-.02, -.02, .68)), (.95, (0, -.03, .94)), (1.3, (0, -.03, 1.3))); c.body((-.3, (0, 4, 0)), (.2, (0, -2, 0)), (.5, (0, 8, 0)), (1., (0, 5, 0))); c.chest((-.3, (0, 6, 0)), (.2, (0, 12, 0)), (.5, (0, 16, 0)), (1., (0, 7, 0))); c.look((0, (0, 22, 0)), (.8, (0, 8, 0))); c.swing = {'l': .2, 'r': .2}
+@clip(39, .8, jersey='green', view=90, shots='rc38', rank='B')
+def armIn(c):
+    """An open hand comes in straight from the edge, sinks 20 cm and pushes further in. Only sleeve and glove are meant to be seen."""
+    c.stand('l', .13, .10, 8); c.stand('r', -.13, -.10, -10); c.hip((-.2, (0, -.02, -.06)), (.30, (0, -.02, -.01)), (.8, (0, -.045, .10))); c.body((-.2, (-4, 2, 0)), (.8, (10, 9, 0))); c.chest((-.2, (-14, -2, 0)), (.30, (4, 5, 0)), (.8, (24, 20, 0))); c.look((0, (0, 2, 0)), (.8, (4, 10, 0)))
+    c.hands('r', (-.3, H((.27, 1.20, .24), 'open', palm=(-.4, -1, 0), elbow=(1, -.5, -.4), world=True)), (.05, H((-.22, 1.36, .30), 'open', palm=(-.4, -1, 0), elbow=(1, -.5, -.4), world=True)), (.34, H((-.17, 1.50, .50), 'spread', palm=(-.15, -1, 0), elbow=(1, -.6, 0), world=True)), (.80, H((-.13, 1.30, .72), 'spread', palm=(-.1, -1, .1), elbow=(1, -.6, 0), world=True)), (1.1, H((-.13, 1.28, .73), 'spread', palm=(-.1, -1, .1), elbow=(1, -.6, 0), world=True))); c.K['r'][0] = (-.3, H((.24, 1.12, .20), 'relaxed', palm=(-.6, -1, 0), elbow=(.8, -.4, -.6)))
+@clip(40, 1.1, jersey='black', view=20, shots='rc76', rank='B')
+def signalLeave(c):
+    """An arm straight up comes down to the chin, both forearms go ahead, then he bends and walks off to the left."""
+    c.stand('l', .14, .02, 14); c.stand('r', -.13, -.02, -10); c.step('l', .60, .92, .52, .12, 72, off=30, on=-12); c.step('r', .90, 1.26, .98, .04, 86, off=42, on=-14); c.step('l', 1.24, 1.60, 1.50, .16, 88)
+    c.hip((-.3, (-.01, -.006, 0)), (.35, (0, -.016, 0)), (.62, (.02, -.045, .02)), (.9, (.28, -.06, .06)), (1.25, (.72, -.05, .09)), (1.6, (1.18, -.04, .1))); c.body((0, (0, 0, 0)), (.5, (4, 3, 0)), (.9, (60, 12, 0)), (1.3, (86, 11, 0))); c.chest((-.2, (0, -2, -3)), (.35, (2, 3, 1)), (.6, (4, 8, 0)), (.86, (46, 24, 0)), (1.2, (82, 24, 0))); c.look((-.2, (0, -6, 0)), (.5, (6, 0, 0)), (.8, (62, 8, 0)), (1.2, (86, 8, 0))); c.swing = {'l': .2, 'r': .2}
+    c.hands('r', (-.3, H((.235, 1.845, .05), 'open', palm=(-.2, 0, 1), elbow=(1, 0, -.4))), (.03, H((.235, 1.845, .05), 'open', palm=(-.2, 0, 1), elbow=(1, 0, -.4))), (.22, H((.33, 1.66, .24), 'open', palm=(-.6, -.3, .6), elbow=(1, -.4, 0))), (.41, H((.115, 1.44, .285), 'loose', palm=(-.4, -.3, -1), elbow=(1, -.8, .1))), (.62, H((.18, 1.225, .43), 'open', palm=(-.8, -.6, 0), elbow=(.8, -1, 0))), (.95, H((.27, 1.0, .20), 'relaxed', palm=(-1, -.2, 0), flex=8)), (1.3, DOWN)); c.hands('l', (-.2, DOWN), (.3, H((.28, .98, .16), 'relaxed', palm=(-1, 0, -.1), flex=8)), (.62, H((.185, 1.21, .425), 'open', palm=(-.8, -.6, 0), elbow=(.8, -1, 0))), (.95, H((.27, 1.0, .20), 'relaxed', palm=(-1, -.2, 0), flex=8)), (1.3, DOWN))
+
+# ---------------------------------------------------------------------------- 42 to 45: crouching and seated
+@clip(42, 4., loop=True, jersey='green', view=70, shots='rc78', rank='B', pair='crouchPairB', gap=-.78)
+def crouchPairA(c):
+    """The front person: deep crouch with the head down."""
+    c.stand('l', .15, .06, 14, heel=16); c.stand('r', -.15, .0, -14, heel=20); c.hip((0, (-.01, -.525, -.20)), (2.1, (.012, -.53, -.195))); c.body((0, (0, 22, -1)), (2.1, (0, 23, 1))); c.chest((0, (0, 57, -1)), (2., (0, 59, 1))); c.look((0, (0, 52, 0)), (1.6, (5, 48, 0)), (2.8, (0, 53, 0)))
+    for s in 'lr': c.hold(s, -9, 99, on_thigh(s, along=.86, front=.086, across=.35))
+@clip(42, 4., loop=True, jersey='white', view=70, shots='rc78', rank='B', pair='crouchPairA', grips='the left hand lies on the shoulder of the front person, 0.78 m ahead')
+def crouchPairB(c):
+    """The rear person: on one knee, a hand on the shoulder in front, head down."""
+    kneeling(c, 'l', knee=(.12, -.14), front=(-.14, .30)); c.hip((0, (-.006, 0, .03)), (2., (.006, 0, .035))); c.body((0, (0, 18, 0))); c.chest((0, (-4, 44, 0)), (2., (-4, 46, 0))); c.look((0, (0, 46, 0)), (1.8, (-4, 43, 0))); c.hold('r', -9, 99, on_thigh('r', along=.6)); c.hold('l', -9, 99, front_shoulder)
+def front_shoulder(t, c):
+    f = front_shoulder; f.c = getattr(f, 'c', None) or build('crouchPairA'); k = np.mod(t, 4.) * FPS; i = np.floor(k).astype(int) % 120; j = (i + 1) % 120; u = (k - np.floor(k))[:, None]; b = ID['spine_03']; g = lambda n: turn(f.c.D[n, b], np.array([.165, 1.455, -.015]) - REST[b]) + f.c.p[n, b]
+    return dict(q=hand_turn('l', (-.10, -.12, 1), palm=(0, -1, -.25)), palm=g(i) * (1 - u) + g(j) * u + (0, 0, .78), grip='cup', elbow=np.array([.8, -.3, -.4]))
+def sit(c): c.hip((0, (-.008, -.765, -.42)), (3., (.008, -.765, -.42)))
+@clip(43, 6., loop=True, jersey='green', view=50, shots='rc78', rank='B')
+def sitDeckA(c):
+    """Sits on the deck with both knees up and the forearms on the knees."""
+    c.stand('l', .17, .16, 8); c.stand('r', -.18, .10, -9); sit(c); c.body((0, (0, -14, 0))); c.chest((0, (0, 20, -1)), (3., (0, 22, 1))); c.look((0, (10, 6, 0)), (1.8, (12, 4, 0)), (3.4, (-16, 6, 0)), (5., (-14, 8, 0)))
+    for s, z in (('l', .20), ('r', .16)): g = 1 if s == 'l' else -1; c.hands(s, (0, H((.10 * g if s == 'l' else -.12, .545, z), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.2), world=True, flex=14)))
+@clip(43, 6., loop=True, jersey='green', view=50, shots='rc78', rank='B')
+def sitDeckB(c):
+    """Sits with one leg flat on the deck."""
+    c.stand('l', .18, .10, 8); c.stand('r', -.20, .40, -14, heel=-56); c.out('r', (0, 16)); sit(c); c.body((0, (0, -14, 0))); c.chest((0, (4, 14, 0)), (3., (2, 16, 0))); c.look((0, (-10, 4, 0)), (2., (-14, 6, 0)), (3.6, (22, 3, 0)), (5.2, (20, 5, 0)))
+    c.hands('l', (0, H((.13, .565, .14), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.2), world=True, flex=14))); c.hold('r', -9, 99, fixed('r', (-.34, .004, -.50), hand_turn('r', (-.45, 0, -.8), palm=(0, -1, 0)), 'palm', 'open', (-.3, .3, -1)))
+def seated(c):
+    """Chair 0.46 m high, boots flat, console 0.76 m high."""
+    c.stand('l', .15, .42, 8); c.stand('r', -.15, .38, -8); c.hip((0, (0, -.385, -.05)))
+@clip(44, 1.0, jersey='yellow', view=200, shots='rc50', rank='B', note='the mesh has a helmet; the bare head with a cap is a job for the model')
+def sitConsole(c):
+    """Seated at the control station: leans to the right, then turns the head to the right with the jet."""
+    seated(c); c.body((0, (0, 4, 0)), (.5, (0, 5, -2))); c.chest((-.2, (0, 17, 0)), (.0, (0, 17, 0)), (.50, (-2, 18, -10)), (1.2, (-4, 18, -10))); c.look((-.2, (2, 8, 0)), (.05, (2, 8, 0)), (.5, (0, 6, -5)), (.98, (-30, 2, -6)), (1.4, (-31, 2, -6)))
+    for s, g in (('l', 1), ('r', -1)): c.hold(s, -9, 99, fixed(s, (.10 * g, .795, .60), hand_turn(s, (-.45 * g, 0, 1), palm=(0, -1, 0)), 'palm', 'relaxed', (.9 * g, -.6, .1)))
+@clip(45, 1.2, jersey='black', view=30, shots='rc21', rank='B', overlay=True)
+def pilotLook(c):
+    """Only spine, neck and head: from straight ahead by 60 degrees to the lens, then down to the side and 5 cm ahead."""
+    c.still = 0; c.chest((-.1, (0, 0, 0)), (.32, (8, 0, 0)), (1.15, (10, 5.2, 0)), (1.6, (10, 5.2, 0))); c.look((-.1, (0, 0, 0)), (0, (0, 0, 0)), (.30, (60, -2, 0)), (.55, (62, 4, 0)), (1.15, (52, 28, 4)), (1.6, (52, 28, 4)))
+@clip(45, 1.2, jersey='black', view=30, shots='rc05', rank='B', overlay=True)
+def pilotGlance(c):
+    """Only spine, neck and head: looks ahead and turns by 15 degrees."""
+    c.still = 0; c.chest((-.1, (0, 0, 0)), (.7, (2, 0, 0)), (1.5, (2, 0, 0))); c.look((-.1, (0, 0, 0)), (.15, (0, 0, 0)), (.7, (15, 0, 0)), (1.5, (15.5, .5, 0)))
+
 # ---------------------------------------------------------------------------- writing
 def pack(clips, stem='Crew-Opening'):
     """The two files, in the format of Crew-Motion."""
