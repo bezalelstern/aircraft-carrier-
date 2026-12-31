@@ -1,0 +1,24 @@
+{
+  "id": "I68",
+  "parent": "I67",
+  "track": "integration",
+  "date": "2026-12-31T12:39:13.091403+00:00",
+  "summary": "Light steam follows the catapult shuttle",
+  "camera": "Catapult 2",
+  "source": "Snapshots/I68.html",
+  "image": "Frames/I68.jpg",
+  "frame_sha256": "16f579a0a62fda869550588ad479824fbad06ecd24706aa8191e260d41e8de16",
+  "experience": "I68",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53470439,
+  "sha256": "e8015ec5df281833c645ccdd10e68e486a96ff404ba4cf1fe1be2b0fbe9da5df"
+}
