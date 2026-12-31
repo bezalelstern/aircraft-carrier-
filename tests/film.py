@@ -61,6 +61,22 @@ with sync_playwright() as play:
       id('day').click(); id('lookFilm').click(); film.play(); film.end(); check(film.same && !/on|auto/.test(modes()), 'the film ends it'); id('lookAny').click(); check(day() && modes() === old, 'not back after the film')
       id('lookFilm').click(); id('goldenHour').click(); check(!film.same && A.api.golden.enabled, 'golden hour'); id('goldenHour').click(); id('day').click(); lightQA(0)
       if (film.look) id('filmLook').click(); check(id('filmStyle').hidden && modes() === old, 'the choice stays') }""")
+    # Same as the film goes with every sunset of the menu: the look stays, the menu keeps its choice, and no two pictures have the same color
+    tones = page.evaluate("""() => { const A = flightQA.app, id = (x) => document.getElementById(x), menu = id('sunsetStyle'), pick = (v) => { menu.value = v; menu.dispatchEvent(new Event('change')) }, modes = () => Object.values(A.lamps.state).map(s => s.mode).join(), old = modes()
+      pick('haze'); film.setLook(true); film.setSame(true); check(menu.value === 'haze', 'the look forgets the sunset: ' + menu.value)
+      const tones = ['original', 'natural', 'haze', 'after'].map((v) => { pick(v); lightQA(1); check(film.same && film.look && menu.value === v && !/on|auto/.test(modes()), v + ' ends the look'); shot('Golden', 5); shot(null, 5); const l = look(); check(Math.max(...l.bar) < 1, v + ': no bars'); check(l.mid[0] > 12, v + ' is dark: ' + l.mid); return l.mid })
+      // The film itself keeps its own sunset, then the choice is back
+      film.play(); check(A.api.golden.filmLight(), 'the film takes the sunset of the menu'); film.end(); check(film.same && menu.value === 'after', 'the choice is lost: ' + menu.value)
+      film.setLook(false); check(modes() === old && menu.value === 'after', 'not back: ' + menu.value); return tones }""")
+    warmth = [t[0] / t[2] for t in tones]
+    print('red to blue, original natural haze after:', *(round(w, 2) for w in warmth))
+    assert warmth[0] > 1.3 and warmth[2] > warmth[1] > warmth[3], warmth
+    # Golden Haze: away from the sun a distant ship takes the grey of the sky, it does not glow orange
+    hull = page.evaluate("""() => { const menu = document.getElementById('sunsetStyle'), A = flightQA.app; menu.value = 'haze'; menu.dispatchEvent(new Event('change')); lightQA(1)
+      const p = [0, 60, -1100, 0, 12, 0]; place(p); shot(null, 5); place(p); shot(null, 5); const g = A.api.renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, n = 24, m = 4, b = new Uint8Array(n * m * 4)
+      g.readPixels((w - n) / 2, (h - m) / 2, n, m, g.RGBA, g.UNSIGNED_BYTE, b); const s = [0, 0, 0]; for (let i = 0; i < b.length; i++) if (i % 4 < 3) s[i % 4] += b[i] / (n * m); return s }""")
+    print('hull in the haze:', *(round(x) for x in hull))
+    assert hull[0] < hull[2] * 1.35, hull
     # An upright phone shows the whole width
     page.set_viewport_size({'width': 390, 'height': 780})
     size = page.evaluate("() => { flightQA.app.film.play(); shot(null); return film.lens.size() }")

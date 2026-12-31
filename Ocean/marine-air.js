@@ -24,10 +24,19 @@ export const marineAir = `
  }
 `
 
+// Golden Haze. Its warm fog belongs to the sky around the sun. Away from the sun that sky is
+// grey, and a ship in warm fog seemed to glow in front of it. Display values, like fogColor.
+export const eveningHaze = `
+ vec3 hazeToward(vec3 warm,vec3 ray,vec3 sunDir,float turn){
+  float side=smoothstep(.15,.95,dot(normalize(ray.xz+vec2(.00001)),normalize(sunDir.xz+vec2(.00001))));
+  return mix(warm,vec3(.475,.475,.465),turn*(1.-side));
+ }
+`
+
 // Reuse the standard material's view vector. Blend display-linear light
 // after ACES, before the output conversion. Leave the renderer's original
 // fog chunk in place for the transition to storms and the evening.
-export function shipAir(root,weight,solar,cloud){
+export function shipAir(root,weight,solar,cloud,turn={value:0}){
  const seen=new Set()
  root.traverse(o=>{
   if(!o.isMesh || o.isShade)return
@@ -39,9 +48,9 @@ export function shipAir(root,weight,solar,cloud){
    m.customProgramCacheKey=()=>key+' marine'
    m.onBeforeCompile=function(shader,renderer){
     prior.call(this,shader,renderer)
-    Object.assign(shader.uniforms,{airWeight:weight,airSun:solar,airCloud:cloud})
-    shader.fragmentShader=marineAir+`
-     uniform float airWeight,airCloud;
+    Object.assign(shader.uniforms,{airWeight:weight,airSun:solar,airCloud:cloud,hazeTurn:turn})
+    shader.fragmentShader=marineAir+eveningHaze+`
+     uniform float airWeight,airCloud,hazeTurn;
      uniform vec3 airSun;
     `+shader.fragmentShader.replace('#include <colorspace_fragment>',`
      if(airWeight>0. && dot(vViewPosition,vViewPosition)>900.){
@@ -52,7 +61,13 @@ export function shipAir(root,weight,solar,cloud){
       float veil=marineOpacity(metres,column,forwardLight,airCloud);
       gl_FragColor.rgb=mix(gl_FragColor.rgb,marineTint(forwardLight,airCloud),airWeight*veil);
      }
-     #include <colorspace_fragment>`)
+     #include <colorspace_fragment>`).replace('#include <fog_fragment>',`
+     #ifdef USE_FOG
+      vec3 hazeColor=hazeTurn>0. ? hazeToward(fogColor,-vViewPosition*mat3(viewMatrix),airSun,hazeTurn) : fogColor;
+      #define fogColor hazeColor
+     #endif
+     #include <fog_fragment>
+     #undef fogColor`)
    }
   }
  })

@@ -1,10 +1,10 @@
 // Cinematic mode. "Film look" puts focus, motion blur, haze and gold color on any camera.
-// "Same as the film" gives that camera the sunset, light, color and wide picture of the film.
+// "Same as the film" gives that camera the light, color and wide picture of the film, in any sunset of the menu.
 // "Play the film" runs the shot list of apps/film/Shots.json with its own cameras, in 2.39 to 1.
 import { goldenShot } from '../../film/golden.mjs'
 import { $, make, button, mark, slider } from './ui.js'
 import { filmLens } from '../../film/lens.js'
-import { shots, aim, key, places, standard, ASPECT, fps, length, title } from '../../film/shots.js'
+import { shots, aim, key, places, standard, evenings, ASPECT, fps, length, title } from '../../film/shots.js'
 
 const clock = (f) => (f / fps).toFixed(1)
 
@@ -51,7 +51,8 @@ export function filmPanel(app) {
     modesNow = () => Object.fromEntries(Object.entries(lamps.state).map(([k, v]) => [k, v.mode]))
   const same = () => film.look && film.same && !golden.enabled
   // Keep authored film lighting independent of the free camera's sunset.
-  golden.filmLight = () => film.on || same()
+  golden.filmLight = () => film.on
+  golden.matched = same
   // Sunset and dark lamps for a free camera, as in the film. keep: the time of day was chosen by hand.
   let rest = null, changing = false
   function setSame(on, keep = false) {
@@ -74,11 +75,12 @@ export function filmPanel(app) {
     changing = false
     paint()
   }
+  // The sunset of the menu keeps its own color in the film look, see evenings in shots.js.
   // Near the deck the air of the close shots, from far away the clear air of the last shot, the whole ship
   const wide = shots.at(-1)
   const air = () => {
     const k = Math.min(1, Math.max(0, (cam.position.distanceTo(c.target) - 50) / 150))
-    return { ...standard, iris: standard.iris + (wide.iris - standard.iris) * k, haze: standard.haze.map((x, i) => x + (wide.haze[i] - x) * k) }
+    return { ...standard, ...evenings[api.sunset()], iris: standard.iris + (wide.iris - standard.iris) * k, haze: standard.haze.map((x, i) => x + (wide.haze[i] - x) * k) }
   }
   // A free camera shows the middle of its picture, 2.39 to 1. Before anything is drawn with this camera.
   film.crop = () => {

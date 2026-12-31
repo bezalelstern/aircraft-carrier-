@@ -24,7 +24,7 @@ assert.equal(paint.customProgramCacheKey(),'numbered hollow marine')
 const shader={uniforms:{},fragmentShader:ShaderLib.standard.fragmentShader}
 paint.onBeforeCompile(shader,42)
 assert.equal(calls,1)
-assert.deepEqual(Object.keys(shader.uniforms).sort(),['airCloud','airSun','airWeight','previous'])
+assert.deepEqual(Object.keys(shader.uniforms).sort(),['airCloud','airSun','airWeight','hazeTurn','previous'])
 weight.value=.75
 assert.equal(shader.uniforms.airWeight.value,.75)
 assert.equal(shader.uniforms.airSun,sun)
@@ -32,5 +32,7 @@ assert.equal(shader.uniforms.airCloud,cover)
 const fragment=shader.fragmentShader
 const indices=['#include <tonemapping_fragment>','float veil=marineOpacity','#include <colorspace_fragment>','#include <fog_fragment>'].map(x=>fragment.indexOf(x))
 assert.ok(indices.every((n,i)=>n>=0 && (!i || n>indices[i-1])))
+// The haze of a sunset takes its color before the fog of the renderer is mixed in
+assert.ok(fragment.indexOf('#define fogColor hazeColor')>indices[2] && fragment.indexOf('#define fogColor hazeColor')<indices[3])
 const samplers=s=>s.match(/uniform sampler[^;]+;/g)
 assert.deepEqual(samplers(fragment),samplers(ShaderLib.standard.fragmentShader))
