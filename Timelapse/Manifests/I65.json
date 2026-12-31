@@ -1,0 +1,24 @@
+{
+  "id": "I65",
+  "parent": "I58",
+  "track": "integration",
+  "date": "2026-12-30T23:13:25.177708+00:00",
+  "summary": "Lamps with bodies that light the deck, and a landing aid whose ball follows the eye",
+  "camera": "Landing aid",
+  "source": "Snapshots/I65.html",
+  "image": "Frames/I65.jpg",
+  "frame_sha256": "a27dce6fbde3bec0f0c5960364c7462e13bf3b569b9a8769af7f8f48ee7a6fb7",
+  "experience": "I65",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53466592,
+  "sha256": "3779e036912dbecfdcf3c60dbef5d4e8ec7fc940293e654b145514208943392c"
+}

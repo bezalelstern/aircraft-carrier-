@@ -346,7 +346,7 @@ Limits: the marks are made by a formula and do not follow the real wear of CVN-7
 
 ![The ship at night](../Previews/I07/Ship-Lights.jpg)
 
-`shiplights.js` and `floods.js` replace `nightlights.js`. Positions, colors and sources are in [Ship lights](../Docs/Ford-Lights.md). After a change to the island or the deck paint, run `python Source/D/ship_lights.py Models/Ford-ROUND.blend` from the repository root and build again.
+`shiplights.js` and `floods.js` replace `nightlights.js`. Positions, colors and sources are in [Ship lights](../Docs/Ford-Lights.md). After a change to the island or the deck paint, run `python Source/D/ship_lights.py Models/Ford-ROUND.blend` and then `node Source/D/light_places.mjs` from the repository root and build again. `fittings.js` draws the bodies of the lamps, `lamp-pools.js` their light on the deck and `landing-aid.js` the landing aid. `landing-aid-plan.js` holds its measures and what an eye sees in it.
 
 ## Back of the blast deflectors
 

@@ -32,7 +32,7 @@ const parts = [
   [/^apps\/experience\/(follow|curve)\.js$/, ['livedeck']],
   [/^(apps\/experience\/(crew|posts)\.js|Crew\/)/, ['crew', 'story', 'livedeck']],
   [/^(apps\/experience\/(airwing|takeoff|touchdown|parked|rotorsound)\.js|Aircraft\/AirWing\/|Ocean\/wing\.js)/, ['airwing', 'controls', 'experience']],
-  [/^(Ocean\/(shiplights|floods|lamps)\.js|Ford\/Data\/Lights\.json)/, ['lights', 'experience']],
+  [/^(Ocean\/(shiplights|floods|lamps|fittings|lamp-pools|landing-aid|landing-aid-plan)\.js|Ford\/Data\/Lights\.json)/, ['lights', 'experience']],
   [/^Ocean\/grit\.js$/, ['grit', 'lights']],
   [/^(Ocean\/(stores|loads)\.js|apps\/experience\/arms\.js|Stores\/)/, ['stores', 'crew', 'livedeck']],
   [/^Ocean\/(sea|foam|breaking|spray|whitecaps|kelvin|optics|contact|wake\.glsl|impact|draft|rain|weather)\.js$/, ['experience', 'director', 'lights']],

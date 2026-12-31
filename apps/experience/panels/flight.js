@@ -171,7 +171,7 @@ export function flightPanel(app) {
     $('waveOff').disabled = !flight.canWave()
     box.className =
       (deg == null ? 'gone ' : deg < -0.56 ? 'low ' : '') + (wave ? 'off ' + (red ? 'red' : '') : '')
-    box.lastElementChild.style.transform = `translateY(${-THREE.MathUtils.clamp(deg ?? 0, -0.85, 0.85) * 16}px)`
+    box.lastElementChild.style.transform = `translateY(${-THREE.MathUtils.clamp(deg ?? 0, -0.85, 0.85) * 20.5}px)`
   }
   const modeButtons = () => [$('explore'), $('launch'), $('landing'), $('story'), $('live')]
   function stop() {

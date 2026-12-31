@@ -38,6 +38,8 @@ Since round I32 the same rules hold in the free flight, the deck story and on th
 
 Sources: [1] Flight deck manual NAVAIR 00-80T-120, read in [extracts](https://doksi.net/en/get.php?lid=34085). [2] F/A-18E/F flight manual, [search extracts](https://www.scribd.com/document/487987436/). [3] C-2 and E-2 manual, [search extracts](https://www.scribd.com/document/777470587/C2E2FlightManual), and a [modeler forum](https://forum.finescale.com/t/e-2c-hawkeye-detail-questions/139916) for the place of the lamps. All lights with sources, also those that are still missing: project document `claude/lights-when-lit.md`.
 
+The landing aid shows each camera its own ball, see [Ship lights](../../Docs/Ford-Lights.md). Its four green cut lamps ask for power while the ball is low.
+
 ## Files
 
 `lightrules.js` says when an aircraft and the landing area are lit, `Ocean/lightset.js` holds the settings, `panels/lights.js` the tab, `decklamps.js` the lamps that were missing: tractor head and tail lamps and the beam of the searchlight. Lens places come from `Source/D/tractor.py` and the ship file.
