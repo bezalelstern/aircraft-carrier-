@@ -67,6 +67,7 @@ FIRST = ['yellow']
 _t = np.asarray(Image.open(os.path.join(WEB, 'Crew-C01-Tint.webp')).convert('RGB').resize((1024, 1024), Image.BOX), float) / 255; _uv = np.mod(MESH.uv, 1); _s = _t[np.minimum(1023, (_uv[:, 1] * 1024).astype(int)), np.minimum(1023, (_uv[:, 0] * 1024).astype(int))]; TINTED = (_s.max(1) - _s.min(1)) > .35
 
 # ---------------------------------------------------------------------------- the packed clips
+UNDER = dict(followJet='watchVest')
 class Library:
     def __init__(self, stem='Crew-Opening'):
         self.info = json.load(open(os.path.join(WEB, stem + '.json'))); self.rows = np.fromfile(os.path.join(WEB, stem + '.bin'), '<i2').reshape(self.info['frames'], NB + 1, 4).astype(float)
@@ -79,7 +80,10 @@ class Library:
         c = self.info['clips'][name]; f = (t + c.get('zero', 0)) * FPS; n, s = c['frames'], c['start']; loop = c.get('loop')
         if self.whole and 'wayIn' in c: s, f, n, loop = c['wayIn']['start'], f + c['wayIn']['frames'], n + c['wayIn']['frames'] + c['wayOut']['frames'], False
         f = f % n if loop else min(max(f, 0), n - 1); i = int(f); u = f - i; j = (i + 1) % n if loop else min(n - 1, i + 1); a, b = self.rows[s + i], self.rows[s + j]
-        q = slerp(unit(a[:NB]), unit(b[:NB]), np.full(NB, u)); D = np.zeros((NB, 4)); p = np.zeros((NB, 3)); D[0, 3] = 1; pel = (a[NB, :3] * (1 - u) + b[NB, :3] * u) / 8192
+        q = slerp(unit(a[:NB]), unit(b[:NB]), np.full(NB, u))
+        if c.get('overlay'):                                 # on top of a person who stands or sits
+            o = self.info['clips'][UNDER.get(name, 'sitConsole')]; k = round(t * FPS) % o['frames'] if o.get('loop') else 15; a = b = self.rows[o['start'] + k]; q = qmul(q, unit(a[:NB]))
+        D = np.zeros((NB, 4)); p = np.zeros((NB, 3)); D[0, 3] = 1; pel = (a[NB, :3] * (1 - u) + b[NB, :3] * u) / 8192
         for k, o in enumerate(ABOVE):
             if o >= 0: D[k] = qmul(D[o], q[k]); p[k] = p[o] + turn(D[o], REST[k] - REST[o]) if k > 1 else pel
         r = np.zeros(3) if 'path' not in c and 'speed' not in c else np.array([0, c['speed'] * t, 0]) if 'speed' in c else np.array(c['path'][i]) * (1 - u) + np.array(c['path'][j]) * u
@@ -87,7 +91,7 @@ class Library:
 FONT = next((f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',) if os.path.exists(f)), None); font = lambda s: ImageFont.truetype(FONT, s) if FONT else ImageFont.load_default(s)
 
 # How each clip is looked at: heading of the camera as in the film shot (0 = from the front, 90 = from the left hand), closeness, height of the aim.
-VIEWS = {'kneelSweep': (160, 1.15, .82, (.22, 0, 0)), 'kneelSweepR': (200, 1.15, .82, (-.22, 0, 0))}; ALONE = {}; AROUND = dict(squatReach=[(-.15, .5, 1.15)], barFit=[(-.05, .6, .95)], gearHand=[(.12, .6, .85)], barPull=[(0, .5, 1.05)], pullHose=[(0, .1, .8)], leanBar=[(-.22, 0, .4)], sitConsole=[(.4, .7, .8)])   # a thing without a person: heading, distance, aim, height of the camera, field of view
+VIEWS = {'kneelSweep': (160, 1.15, .82, (.22, 0, 0)), 'kneelSweepR': (200, 1.15, .82, (-.22, 0, 0))}; ALONE = {}; AROUND = dict(squatReach=[(-.15, .5, 1.15)], barFit=[(-.05, .6, .95)], gearHand=[(.12, .6, .85)], barPull=[(0, .5, 1.05)], pullHose=[(0, .1, .8)], leanBar=[(-.22, 0, .4)], sitConsole=[(.4, .7, .8)], pilotLook=[(.4, .7, .8)], pilotGlance=[(.4, .7, .8)])   # a thing without a person: heading, distance, aim, height of the camera, field of view
 
 def camera(az, dist, aim, up=.2): a = rad(az); return np.asarray(aim) + np.array([math.sin(a) * dist, up, math.cos(a) * dist])
 def view_of(L, name):
@@ -121,29 +125,29 @@ def write(out, size, frames):
     pipe = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size[0]}x{size[1]}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '22', '-preset', 'veryfast', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     for im in frames: pipe.stdin.write(im.tobytes())
     pipe.stdin.close(); pipe.wait()
-def film(L, name, out, size=(640, 800), slow=.3):
+def film(L, name, out, size=(640, 800), slow=1 / 3):
     """The whole clip at normal speed with its way in, hold and way back, the film part slowly, then both from the right angle. For things alone: normal twice, slow, from the side."""
     alone = name in PARTS; c = MOVES[name] if alone else L.info['clips'][name]; L.whole = not alone; loop = not alone and c.get('loop'); plan = []
     if alone: a, b = -c['zero'] * .6, c['length'] + .3; views = (0, 60)
     else: a, b = L.ends(name); a, b = (0, max(b, 2.2)) if 'gait' in (c['in'], c['out']) else (max(a, -1.1), b); az = view_of(L, name)[0]; views = (az, (az + 90) % 360)
-    low, high = (max(a, -.1), min(b, c['length'] + .1, 1.7 if loop or c['length'] > 2 else 9)); high = min(high, low + 1.6)
+    low, high = (max(a, -.1), min(b, c['length'] + .1, 1.7 if loop or c['length'] > 2 else 9)); low = a + math.floor((low - a) * FPS + .01) / FPS; high = min(high, low + 1.6)
     for view in views:
         plan += [(view, 1, a + i / FPS) for i in range(round((b - a) * FPS))] * (2 if b - a < 2.3 and view == views[0] else 1)
-        plan += [(view, slow, low + i * slow / FPS) for i in range(round((high - low) * FPS / slow))]
+        if view == views[0] or not loop: plan += [(view, slow, low + i * slow / FPS) for i in range(round((high - low) * FPS / slow))]
     def frames():
         memo = {}
         for view, rate, t in plan:
             k = (view, round(t, 4))
             if k not in memo: memo[k] = shot_alone(name, t, size, 0, view) if alone else shot(L, name, t, size, view)
-            yield label(memo[k].copy(), f"{c['item']}  {name}", 'normal speed' if rate == 1 else f'slow, x{rate}')
+            yield label(memo[k].copy(), f"{c['item']}  {name}", 'normal speed' if rate == 1 else 'slow, one third')
     write(out, size, frames()); L.whole = False; return len(plan)
-def sheet(L, name, out, size=(300, 375), n=6):
+def sheet(L, name, out, size=(220, 275), n=6):
     """Six pictures from the side of the film, six from its right angle, six as a black shape against the light."""
     c = L.info['clips'][name]; ts = np.linspace(0, c['length'] * (1 - 1 / n if c.get('loop') else 1), n); az = view_of(L, name)[0]; im = Image.new('RGB', (size[0] * n, size[1] * 3)); d = ImageDraw.Draw(im)
     for i, t in enumerate(ts):
         for j, view in enumerate((az, (az + 90) % 360)): im.paste(shot(L, name, t, size, view), (i * size[0], j * size[1])); d.text((i * size[0] + 6, j * size[1] + 5), f'{t:.2f} s', font=font(15), fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))
         im.paste(shot(L, name, t, size, az, 1), (i * size[0], 2 * size[1]))
-    im.save(out, quality=84); return im
+    im.save(out, quality=74, method=5); return im
 # ---------------------------------------------------------------------------- the things of Opening-Moves.json
 MOVES = json.load(open(os.path.join(WEB, 'Opening-Moves.json')))['moves'] if os.path.exists(os.path.join(WEB, 'Opening-Moves.json')) else {}
 def value(name, t): m = MOVES[name]; X = np.array(m['rows']) if 'X' not in m else m['X']; m['X'] = X; f = min(max((t + m['zero']) * FPS, 0), len(X) - 1); i = int(f); j = min(i + 1, len(X) - 1); return X[i] + (X[j] - X[i]) * (f - i)
@@ -177,8 +181,9 @@ def handset(L, clip, t, side):
 def swept(L, clip, t, side, a, b, r, color): D, p, q = L.pose(clip, t); return []
 THINGS.update(pushLow=lambda L, t: carts(t, (0,)), pushSide=lambda L, t: [(v + np.array([.715, 0, -1.6]), n, f, c) for v, n, f, c in carts(t, (0,))], pullHose=lambda L, t: line('hoseDrag', t, (.20, .19, .15)), barPull=lambda L, t: launch_bar(t), barShoulder=lambda L, t: tool_in_hand(L, 'barShoulder', t), shuttleReach=lambda L, t: tool_in_hand(L, 'shuttleReach', t), runLow=lambda L, t: tool_in_hand(L, 'runLow', t),
     handset=lambda L, t: handset(L, 'handset', t, 'l'), handsetR=lambda L, t: handset(L, 'handsetR', t, 'r'), handsetCord=lambda L, t: handset(L, 'handsetCord', t, 'l'),
-    barFit=lambda L, t: [bar((-.06, .628, -.1 + .30), (-.06, .628, 1.2), .028, RED)], gearHand=lambda L, t: [tube(np.array([.12, .28, .66]) + np.array([[-.09, 0, 0], [-.07, 0, 0], [.07, 0, 0], [.09, 0, 0]]), [.22, .275, .275, .22], RUBBER, 28), bar((.12, .28, .66), (.12, 1.3, .70), .05, WHITE)], leanBar=lambda L, t: [bar((-.22, 0, .36), (-.22, .93, .36), .024, RED)],
-    squatReach=lambda L, t: [tube(np.array([-.05, .28, .95]) + np.array([[-.09, 0, 0], [-.07, 0, 0], [.07, 0, 0], [.09, 0, 0]]), [.22, .275, .275, .22], RUBBER, 28)], sitConsole=lambda L, t: [box((0, .74, .62), (1.3, .04, .5), DARK), box((0, .44, -.06), (.46, .06, .46), DARK), box((0, .22, -.06), (.08, .40, .08), DARK)], stepAcross=lambda L, t: [])
+    barFit=lambda L, t: [bar((-.05, .60, .20), (-.05, .60, 1.2), .028, RED)], gearHand=lambda L, t: [tube(np.array([.10, .28, .60]) + np.array([[-.09, 0, 0], [-.07, 0, 0], [.07, 0, 0], [.09, 0, 0]]), [.22, .275, .275, .22], RUBBER, 28), bar((.10, .28, .60), (.10, 1.3, .64), .05, WHITE)], leanBar=lambda L, t: [bar((-.22, 0, .36), (-.22, .93, .36), .024, RED)],
+    squatReach=lambda L, t: [tube(np.array([-.05, .28, .85]) + np.array([[-.09, 0, 0], [-.07, 0, 0], [.07, 0, 0], [.09, 0, 0]]), [.22, .275, .275, .22], RUBBER, 28)], sitConsole=lambda L, t: [box((0, .74, .62), (1.3, .04, .5), DARK), box((0, .44, -.06), (.46, .06, .46), DARK), box((0, .22, -.06), (.08, .40, .08), DARK)], stepAcross=lambda L, t: [])
+THINGS.update(pilotLook=THINGS['sitConsole'], pilotGlance=THINGS['sitConsole'])
 ALONE.update(wireLift=(35, 7.5, (0, .2, 1.4), 1.6, 40), wireCurl=(60, 1.9, (-.25, .12, .06), .75, 34), wireWave=(12, 3.6, (0, .15, 0), .55, 36), wireDrag=(0, 2.7, (0, .06, 0), .45, 40), wireDrop=(8, 9.5, (3.6, .9, 0), .7, 34), barDrop=(35, 2.7, (.7, .2, 0), .55, 36), cartRoll=(75, 7., (0, .5, 0), 1.0, 36), hoseDrag=(50, 5., (0, .5, .5), .6, 34), barLower=(70, 2.6, (0, .45, .8), .3, 34))
 PARTS = {**{n: (lambda t, n=n: line(n, t, (.20, .19, .15) if n == 'hoseDrag' else (.16, .15, .14))) for n in ('wireLift', 'wireCurl', 'wireWave', 'wireDrag', 'wireDrop', 'hoseDrag')}, 'barDrop': holdback, 'cartRoll': carts, 'barLower': launch_bar}
 def shot_alone(name, t, size, mode=0, side=0):
@@ -187,5 +192,5 @@ if __name__ == '__main__':
     what, folder, names = sys.argv[1], sys.argv[2], sys.argv[3:]; L = Library(); os.makedirs(folder, exist_ok=True); partners = {q[0] for v in CAST.values() for q in v[1:]} - {'blastKneel'}
     for n in names or [n for n, c in L.info['clips'].items() if 'mirror' not in c and n not in partners] + list(PARTS):
         if what == 'films': film(L, n, os.path.join(folder, n + '.mp4'))
-        elif n not in PARTS: sheet(L, n, os.path.join(folder, n + '.jpg'))
+        elif n not in PARTS: sheet(L, n, os.path.join(folder, n + '.webp'))
         print(n, flush=True)

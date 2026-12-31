@@ -14,7 +14,7 @@ All 57 items of the opening list: 63 crew clips with their other side, nine thin
 
 **Source of the motion:** key poses made for this project after the description of each shot. No capture and no third-party file is in it, so no licence comes with it.
 
-![Six moments from the side of the film, six from its right angle, six against the light](Review/opening/kneelSweep.jpg)
+![Six moments from the side of the film, six from its right angle, six against the light](Review/opening/kneelSweep.webp)
 
 ## How the movement is made
 

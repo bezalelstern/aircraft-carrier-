@@ -62,7 +62,7 @@ void draw(int W, int H, int nv, const float *pos, const float *nrm, const float 
     else if (d.y < -1e-4f && E.y > 0 && mode != 2) { float l = -E.y / d.y; p = add(E, mul(d, l)); n = V(0, 1, 0); float g = .75f + .35f * noise(p.x * 90, p.z * 90) + .25f * noise(p.x * 2.3f + 7, p.z * 2.3f); alb = V(.075f * g, .080f * g, .086f * g);
       float far = l * sqrtf(dot(d, d)), px = .7f * far / k + .004f, gx = fabsf(p.x - roundf(p.x)), gz = fabsf(p.z - roundf(p.z)), line = fmaxf(1 - clampf((gx - .006f) / px, 0, 1), 1 - clampf((gz - .006f) / px, 0, 1)); line *= clampf(1.6f - far * .09f, 0, 1); alb = add(alb, V(.10f * line, .10f * line, .09f * line)); sp = .02f; float fog = 1 - expf(-far * .012f); if (l > 300) sky = 1; else if (fog > .9f) sky = 1; }
     else { sky = 1; p = n = alb = V(0, 0, 0); }
-    v3 v = unit(d); float hgt = fmaxf(v.y, 0); v3 air = add(mul(V(.66f, .73f, .80f), 1 - powf(hgt, .55f)), mul(V(.20f, .36f, .58f), powf(hgt, .55f)));
+    v3 v = unit(d); float hgt = t < 0 && v.y > 0 ? powf(v.y, .55f) : 0; v3 air = add(mul(V(.66f, .73f, .80f), 1 - hgt), mul(V(.20f, .36f, .58f), hgt));
     if (mode == 1) { float b = t >= 0 ? .012f : sky ? .95f : .30f; c = t >= 0 ? V(b, b, b * 1.1f) : sky ? V(1.0f, .72f, .42f) : V(b * .9f, b * .62f, b * .4f); }
     else if (sky) c = air;
     else { v3 o = sub(p, O); float u = (dot(o, sr) / half * .5f + .5f) * M, w2 = (dot(o, su) / half * .5f + .5f) * M, z = dot(o, sun), lit = 0; int cnt = 0; float ndl = dot(n, sun);
