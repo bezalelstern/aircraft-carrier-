@@ -179,7 +179,7 @@ class Clip:
     def solve(self):
         self.short = 0.
         """Fills self.D, world turns (frames, bones, 4), and self.p, places of the joints, at every stored frame."""
-        lead = self.length if self.loop else 1.; self.dt = dt = 1 / (FPS * FINE); m = round(lead / dt); n = self.frames * FINE; self.t = t = self.T0 + (np.arange(-m, n)) * dt; N = len(t); K = self.K; life = self.still
+        lead = self.length if self.loop else 1.; self.dt = dt = 1 / (FPS * FINE); m = round(lead / dt); n = self.frames * FINE + round(.4 / dt); self.t = t = self.T0 + (np.arange(-m, n)) * dt; N = len(t); K = self.K; life = self.still
         tr = lambda c, default: self.track(c, K[c] or [(0, default)]); hip = tr('hip', (0, -.006, 0)); body = tr('body', (0, 0, 0)); chest = tr('chest' if K['chest'] else 'body', (0, 2, 0)); look = self.track('look', K['look'] or [(0, (0, 0, 0))])
         shin = {s: self.ankles(s) for s in 'lr'}; path = np.c_[0 * t, self.speed * t, 0 * t]
         if not self.loop and any(self.feet[s]['steps'] for s in 'lr'):   # a clip that walks: the scene carries the smooth part
@@ -215,6 +215,7 @@ class Clip:
         self.bend = {}
         for s in 'lr':
             A, R, B, Y = shin[s]; T_, C_, F_ = f'thigh_{s}', f'calf_{s}', f'foot_{s}'; put(T_, Qp); hj = p[:, ID[T_]]; d = A - hj; L = np.linalg.norm(d, axis=1, keepdims=True); u = d / L; Lc = np.clip(L, .12, (L1 + L2) * .9998)
+            if self.speed > 3: top = (L1 + L2) * .985; La = top * .90; k_ = self.foot(s)[3][:, None]; Lc = Lc + (np.where(L > La, La + (top - La) * (1 - np.exp(-(L - La) / (top - La))), L) - Lc) * k_   # a leg in the air never snaps straight
             okeys = self.feet[s]['out']; oo = curve([k[0] for k in okeys], [[k[1]] for k in okeys], t, self.length if self.loop else None)[:, 0] if okeys else np.full(N, 6.); toe = turn(qmul(slerp(Qp, Y, .6), qaxis((0, 1, 0), np.radians(oo) * (1 if s == 'l' else -1))), (0, 0, 1.)); toe = unit(np.c_[toe[:, 0], toe[:, 1] * .3 + .12, toe[:, 2]])
             _w, k, w = Kn[s]; mid = hj + u * (L * .5); pk = k - mid; pk = pk - u * dot(pk, u); nd = unit(toe - u * dot(toe, u)); n_ = unit(nd * (1 - w[:, None]) + unit(pk) * w[:, None]) if w.any() else nd
             a_ = (L1 ** 2 + Lc ** 2 - L2 ** 2) / (2 * Lc); hgt = np.sqrt(np.maximum(0, L1 ** 2 - a_ ** 2)); kn = hj + u * a_ + n_ * hgt; end = hj + u * Lc

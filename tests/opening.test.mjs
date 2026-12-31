@@ -44,7 +44,7 @@ test('the opening file has one row for every frame and the skeleton of the crew'
 for (const [name, c] of Object.entries(more.clips)) if (!c.overlay) test(name, () => {
   const T = c.frames / info.fps, H = 1 / 60, run = [[0, 0], [0, 0]], end = c.loop ? T : (c.frames - 1) / info.fps; let last, deepest = 0, slid = 0, before = []
   for (let t = 0; t <= end + 1e-9; t += H) {
-    rig.solve(0, { clip: name, time: t })
+    rig.solve(0, { clip: name, time: t, airborne: true })   // the clip has its own footing, so the rig must not add another
     const [x, z, turn] = place(c, t), w = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180), world = (p) => [x + w * p[0] + s * p[2], p[1], z - s * p[0] + w * p[2]]
     if (Math.round(t / H) % 4 === 0) for (const v of low) deepest = Math.min(deepest, skin(v)[1])
     const now = boots.map((l) => l.map((v) => world(skin(v))))
@@ -63,7 +63,10 @@ for (const [name, c] of Object.entries(more.clips)) if (!c.overlay) test(name, (
   }
   assert.ok(deepest > -.01, `${(deepest * -1000).toFixed(1)} mm into the deck`)
   assert.ok(slid < .01, `a boot slid ${(slid * 1000).toFixed(1)} mm`)
-  if (c.loop) { const n = 53 * 4, row = (f) => new Int16Array(bins[1].buffer, bins[1].byteOffset + (c.start + f) * 432, n); for (let b = 0; b < n; b += 4) { const g = (p, q) => Math.abs(p[b] * q[b] + p[b + 1] * q[b + 1] + p[b + 2] * q[b + 2] + p[b + 3] * q[b + 3]) / 32767 ** 2, step = 2 * Math.acos(Math.min(1, g(row(c.frames - 1), row(0)))); assert.ok(step < .35, info.bones[b / 4] + ' jumps where the loop closes') } }
+  if (c.loop) info.bones.forEach((bone, b) => {
+    const row = (f) => new Int16Array(bins[1].buffer, bins[1].byteOffset + (c.start + (f + c.frames) % c.frames) * 432 + b * 8, 4), turn = (f) => 2 * Math.acos(Math.min(1, Math.abs(row(f).reduce((s, x, k) => s + x * row(f + 1)[k], 0)) / 32767 ** 2))
+    assert.ok(turn(-1) < Math.max(.12, 1.5 * Math.max(turn(-2), turn(0))), bone + ' jumps where the loop closes')
+  })
 })
 
 // An overlay turns only spine, neck and head of whatever clip runs below it, and never jumps.

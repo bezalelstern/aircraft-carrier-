@@ -250,12 +250,12 @@
   },
   "deepest_mm": -1.0,
   "fastest": [
-   15.5,
+   15.6,
    "calf_r",
    0.97
   ],
   "jump": [
-   12.3,
+   12.4,
    "calf_r",
    0.93
   ],
@@ -267,7 +267,7 @@
    ],
    "knee_r": [
     17,
-    63
+    64
    ],
    "roll_l": [
     13,
@@ -283,7 +283,7 @@
    ],
    "wrist_l": [
     30,
-    34
+    33
    ],
    "roll_r": [
     -47,
@@ -299,7 +299,7 @@
    ],
    "wrist_r": [
     6,
-    8
+    9
    ]
   },
   "highest_support_mm": -0.0
@@ -796,29 +796,29 @@
  },
  "runLow": {
   "slide_mm": {
-   "boot_l": 1.1,
-   "boot_r": 0.0
+   "boot_l": 0.6,
+   "boot_r": 0.2
   },
   "deepest_mm": -0.3,
   "fastest": [
-   36.9,
-   "calf_r",
-   0.07
+   28.8,
+   "ball_r",
+   0.3
   ],
   "jump": [
-   36.3,
-   "calf_r",
-   0.1
+   22.2,
+   "ball_r",
+   0.37
   ],
   "reach_short_mm": 0.0,
   "bends": {
    "knee_l": [
-    2,
-    121
+    30,
+    111
    ],
    "knee_r": [
-    2,
-    122
+    29,
+    113
    ],
    "roll_l": [
     1,
@@ -853,7 +853,7 @@
     3
    ]
   },
-  "highest_support_mm": 79.5
+  "highest_support_mm": 88.0
  },
  "watchArms": {
   "slide_mm": {
@@ -1732,7 +1732,7 @@
     71
    ],
    "knee_r": [
-    17,
+    16,
     62
    ],
    "roll_l": [
@@ -3318,7 +3318,7 @@
   "reach_short_mm": 0.0,
   "bends": {
    "knee_l": [
-    19,
+    20,
     73
    ],
    "knee_r": [
@@ -3327,7 +3327,7 @@
    ],
    "roll_l": [
     5,
-    43
+    42
    ],
    "cuff_l": [
     -30,
