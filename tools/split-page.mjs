@@ -40,8 +40,13 @@ const bytes = (n) => fs.statSync(path.join(out, n)).size,
   all = [...names, 'app.js'],
   total = all.reduce((s, n) => s + bytes(n), 0)
 let sum = 0
-const tags = '<script>self.pageLoaded?.(.02)</script>\n' + all.map((n) => `<script src="${n}"></script><script>self.pageLoaded?.(${((0.9 * (sum += bytes(n))) / total).toFixed(3)})</script>`).join('\n')
+const tags = '<script>self.pageLoaded?.(.02)</script>\n' + all.map((n) => `<script src="${n}"></script><script>self.pageLoaded?.(${((0.72 * (sum += bytes(n))) / total).toFixed(3)})</script>`).join('\n')
 const music = path.join(path.dirname(page), 'Loading-Music.mp3')
 if (fs.existsSync(music)) fs.copyFileSync(music, path.join(out, 'Loading-Music.mp3'))
-fs.writeFileSync(path.join(out, 'index.html'), html.slice(0, from) + tags + html.slice(to + 9))
+// Keep the hosted shell small and let the browser stream the movie.
+const shell = html.slice(0, from).replace(/data:video\/mp4;base64,([A-Za-z0-9+/=]+)/, (_, bytes) => {
+  fs.writeFileSync(path.join(out, 'Loading.mp4'), Buffer.from(bytes, 'base64'))
+  return 'Loading.mp4'
+})
+fs.writeFileSync(path.join(out, 'index.html'), shell + tags + html.slice(to + 9))
 console.log(['index.html', 'app.js', ...names].map((n) => `${n} ${(fs.statSync(path.join(out, n)).size / 1e6).toFixed(2)} MB`).join('\n'))

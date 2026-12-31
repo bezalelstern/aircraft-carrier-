@@ -29,3 +29,29 @@ test('the orbit handoff is level, eased and above the flight deck', () => {
     assert.ok(approach(flightSeconds-.01,aspect).eye[0]>96.999)
   }
 })
+
+test('a long preparation cannot reveal the deck before the first ready frame', async () => {
+  const { arrival } = await import('../apps/film/arrival.mjs')
+  const saved = new Map(['self','performance','matchMedia','addEventListener','removeEventListener','document'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]))
+  let now=0, reveals=0, ended=0
+  try {
+    Object.assign(globalThis, { self:{ loadingScreen:{claim(){}, reveal(){reveals++}, end(){ended++}} },
+      performance:{now:()=>now}, matchMedia:()=>({matches:false}), addEventListener(){}, removeEventListener(){},
+      document:{hidden:false,getElementById:()=>({})} })
+    const app={cam:{aspect:1,position:{clone(){return this},fromArray(){return this}}},live:{on:true,ready:false},choose(){},c:{},api:{stand(){}}}
+    const intro=arrival(app)
+    now=15000
+    intro.pose()
+    intro.painted()
+    assert.equal(reveals,0)
+    app.live.ready=true
+    intro.painted()
+    intro.painted()
+    assert.equal(reveals,1)
+    for(let i=0;i<80;i++){now+=100;intro.pose()}
+    assert.equal(ended,1)
+    assert.ok(app.c.enabled)
+  } finally {
+    for(const [k,d] of saved) if(d) Object.defineProperty(globalThis,k,d); else delete globalThis[k]
+  }
+})
