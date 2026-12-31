@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { approach, identifies, recovers, shows } from '../apps/experience/lightrules.js'
 
 test('dark on deck, lit from the salute to the wire', () => {
-  const out = { t0: 9.5 }, home = { td: 13, stop: 16 }
-  assert.deepEqual([3, 6, 20].map((t) => shows('launch', out, t)), [false, true, true])
+  const out = { t0: 13.4 }, home = { td: 13, stop: 16 }
+  assert.deepEqual([3, 9, 9.5, 20].map((t) => shows('launch', out, t)), [false, false, true, true])
   assert.deepEqual([3, 14, 16.5, 18].map((t) => shows('landing', home, t)), [true, true, true, false])
   assert.equal(shows('trap', { wave: 9, stop: null }, 40), true)
   assert.equal(shows(null, undefined, 0), false)

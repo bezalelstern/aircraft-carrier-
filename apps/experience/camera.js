@@ -338,6 +338,7 @@ export function cameras({ cam, c, model, subject, pad, canvas, tug, person, bay 
 }
 
 // Use the recorded event times so cuts hold when paused, slowed or scrubbed.
+// The pilot is on screen for the salute, the officer for his answer and the touch of the deck.
 // The portrait edit favors longitudinal shots over broadside frames.
 function edit(t, launch, s, take, portrait) {
   if (!launch && s.bolter && t >= s.td - 2.2)
@@ -353,8 +354,8 @@ function edit(t, launch, s, take, portrait) {
         [-99, take ? 'marshal' : 'signal'],
         [-2.6, take ? 'signal' : 'marshal'],
         [s.t0 * 0.45, take ? 'right' : 'left'],
-        [s.t0 * 0.58, 'pilot'],
-        [s.t0 * 0.72, 'officer'],
+        [s.t0 - SALUTE - 1.6, 'pilot'],
+        [s.t0 - SALUTE + 1, 'officer'],
         [s.t0 - 0.12, portrait > 0.5 ? 'follow' : 'side'],
         [s.rel - 0.14, 'pass'],
         [s.off + 1.6, 'tight'],
@@ -382,8 +383,8 @@ function editHawk(t, launch, s, take, portrait) {
     [-99, take ? 'marshal' : 'signal'],
     [-2.6, take ? 'signal' : 'marshal'],
     [s.t0 * 0.42, take ? 'quarter' : 'prop'],
-    [s.t0 * 0.58, 'pilot'],
-    [s.t0 * 0.72, 'officer'],
+    [s.t0 - SALUTE - 1.6, 'pilot'],
+    [s.t0 - SALUTE + 1, 'officer'],
     [s.t0 - 0.12, portrait > 0.5 ? 'follow' : 'side'],
     [s.rel - 0.14, 'pass'],
     [s.off + 1.6, 'tight'],

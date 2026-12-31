@@ -34,3 +34,5 @@
 - Motor length: https://spectrum.ieee.org/a-hightech-launchsystem-for-carriers
 
 Status: proposal, waits for Bezalel.
+
+Update 30 December 2026, I53 (branch `feature/launch-order`): 1, 2 and 4 are done. New clock: bar down 2 m before the stop, tension 3.2, full power 3.6 to 5.2, control check 5.4 to 8.1, burner 8.2 to 9.0, salute 9.4, officer answers about 10.7, catapult fires at 13.4 (E-2D: control check 6.0 to 8.2, salute 8.8, fires at 12.8). The shuttle brakes over the last 12.6 m to 103.6 m. Still open: 3 (hands on the holdback bar), 5 (shuttle return), 6 to 8.

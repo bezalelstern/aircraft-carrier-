@@ -122,7 +122,7 @@ export function createPeople(map, h, { from = h.firstLaunch - 1000, crews = true
       const l = h.launches[seen.l],
         c = map.catapults[l.cat],
         wide = l.type === 'E2D' ? 13 : 7.2
-      put(box(c.p.x, c.p.z, c.a, -9, c.end, wide), l.fire - 12, l.fire + 5, { for: l.cat, xa: l.fire - 2 })
+      put(box(c.p.x, c.p.z, c.a, -9, c.end, wide), l.fire - l.run.sum.t0 - 2.5, l.fire + 5, { for: l.cat, xa: l.fire - 2 })
       put(map.fixed.deflectors[l.cat - 1], l.up - 6, l.fire + 14, { xa: l.up - 1 })
       put(box(c.p.x, c.p.z, c.a, -9, c.end, 2), l.fire - 30, l.fire + 6, { for: l.cat })
     }
@@ -426,7 +426,7 @@ export function createPeople(map, h, { from = h.firstLaunch - 1000, crews = true
     for (; given < h.launches.length && h.launches[given].fire < to; given++) {
       const l = h.launches[given],
         s0 = l.fire - l.run.sum.t0, // second 0 of the launch script
-        crew = team(l.cat, l.jet, l.type, l.fire - 12, l.fire + 8),
+        crew = team(l.cat, l.jet, l.type, s0 - 2.5, l.fire + 8),
         wide = l.type === 'E2D' ? 14.2 : AWAY,
         // Outside the wing tips the exact place does not matter.
         out = (v) => (abs(v) > 6 ? sign(v) * max(abs(v), wide) : v),
@@ -437,15 +437,15 @@ export function createPeople(map, h, { from = h.firstLaunch - 1000, crews = true
           end = r.end ? spot([r.end[0], out(r.end[1])]) : null
         // The director steps back to a place that stays free.
         if (r.id === 'director') end = calm(me, end, l.fire - 5, 14) || calm(me, end, l.fire - 5, 9) || end
-        if (r.id === 'holdback') at = end = calm(me, at, l.fire - 14, 23) || calm(me, at, l.fire - 12, 19) || at
+        if (r.id === 'holdback') at = end = calm(me, at, s0 - 4.5, l.fire + 9 - (s0 - 4.5)) || calm(me, at, s0 - 2.5, l.fire + 7 - (s0 - 2.5)) || at
         if (!base.exact) {
           // Rather where nobody comes by right after this launch, if need be on the other side.
-          const free = (p, long, far) => places(p, () => l.fire - 14, long, me, { far, any: true, ok: (p) => !given_.some((q) => hypot(q.x - p.x, q.z - p.z) < 1) })[0]
+          const free = (p, long, far) => places(p, () => s0 - 4.5, long, me, { far, any: true, ok: (p) => !given_.some((q) => hypot(q.x - p.x, q.z - p.z) < 1) })[0]
           at = free(at, 60, 8) || free(spot([want[0], -out(want[1])]), 60, 10) || free(at, 21, 12) || free(spot([want[0], -out(want[1])]), 21, 16)
         }
         if (!at) continue
         given_.push(at)
-        me.jobs.push({ ...base, what: 'launch', arrive: 0, script: s0, zero: l.run.sum.t0, at: { x: at.x, z: at.z }, end: { x: (end || at).x, z: (end || at).z }, from: l.fire - (base.exact ? 9.2 : 14), to: l.fire + 6 })
+        me.jobs.push({ ...base, what: 'launch', arrive: 0, script: s0, zero: l.run.sum.t0, at: { x: at.x, z: at.z }, end: { x: (end || at).x, z: (end || at).z }, from: s0 + (base.exact ? 0.3 : -4.5), to: l.fire + 6 })
       }
     }
     for (const p of list) p.jobs?.sort((a, b) => a.from - b.from)

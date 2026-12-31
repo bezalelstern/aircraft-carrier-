@@ -49,10 +49,10 @@ with sync_playwright() as p:
         assert s['parts'][f'deflector_{n}'] == 0
         low = 99
         for k in range(24):
-            js('t=>flightQA.seek(t)', 11 + k / 4)
+            js('t=>flightQA.seek(t)', 14.3 + k / 4)
             low = min(low, state()['guest']['at'][1])
         assert low > 15, low
-        js('flightQA.seek(9.4)')
+        js('flightQA.seek(12.7)')
         step(2.6)
         s = state()
         print('catapult', n, s['cleared'], 'lowest', round(low, 1), s['guest'])

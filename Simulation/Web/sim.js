@@ -43,15 +43,21 @@ const KEYS=['x','z','th','vair','vdeck','g','al','mc','nc','gear','bar','hook','
 function recorder(fps=60){const o={fps};for(const k of KEYS)o[k]=[];return{o,push(r){for(const k of KEYS)o[k].push(r[k]??0)}}}
 
 // ---------------------------------------------------------------- catapult launch
+// Seconds from the stop on the shuttle, in the order of the pilot's checklist: launch bar down
+// before the stop, holdback fitted, tension at 3.2, full power from 3.6, control check from 5.4,
+// burner from 8.2, salute at 9.4 (SALUTE in apps/experience/approval.js), the officer answers,
+// the catapult fires at 13.4. The shuttle brakes over the last 12.6 m of the motor, to 103.6 m.
+export const SHUTTLE_END=103.6
+export const brakeShuttle=(x0,v,s)=>{const d=SHUTTLE_END-x0,u=Math.min(1,s*v/(2*d));return x0+d*u*(2-u)}
 export function launch({mass=26000,wind=25*KT,deckEnd=113.5,dt=.001}={}){
   const f=F18,B=body(mass,.62,.085),stroke=91,Vend=Math.sqrt(2*mass*G/(RHO*f.S*1.4)),vd=Math.max(45,Vend-wind),a=vd*vd/(2*stroke)
-  const T0=9.5,rec=recorder(),s={x:f.cg[0],z:f.cg[1],th:0,vx:0,vz:0,om:0},ph=Math.atan2(f.barPin[1]-f.bar[1],f.bar[0]-f.barPin[0])
-  let rel=null,off=null,x0=0,minZ=9,F=0,pk=0,last=null
+  const T0=13.4,rec=recorder(),s={x:f.cg[0],z:f.cg[1],th:0,vx:0,vz:0,om:0},ph=Math.atan2(f.barPin[1]-f.bar[1],f.bar[0]-f.barPin[0])
+  let rel=null,relX=0,relV=0,off=null,x0=0,minZ=9,F=0,pk=0,last=null
   const sum={mass,wind,endDeck:vd,endAir:Vend,accel:a/G,stroke}
   for(let i=0,t=0;t<T0+16;i++,t+=dt){
-    const run=t>=T0,o=origin(s),thr=ease((t-3.6)/1.6),ab=ease((t-5.4)/.8),T=lerp(f.idle,f.mil,thr)+(f.ab-f.mil)*ab,pull=t>3.2&&!rel
+    const run=t>=T0,o=origin(s),thr=ease((t-3.6)/1.6),ab=ease((t-8.2)/.8),T=lerp(f.idle,f.mil,thr)+(f.ab-f.mil)*ab,pull=t>3.2&&!rel
     const ten=9e4*ease((t-3.2)/.8)
-    if(run&&!rel&&o[0]>=stroke)rel=t
+    if(run&&!rel&&o[0]>=stroke){rel=t;relX=o[0];relV=s.vx}
     // Before the stroke the holdback bar balances thrust. During it the shuttle supplies what thrust does not.
     const ext=(q,R)=>{if(!pull)return[0,0];const fx=run?Math.max(0,mass*a*ease((t-T0)/.12+.15)-T+.5*RHO*(q.vx+wind)**2*f.S*.13):ten;F=fx;return[fx,-fx*Math.tan(ph)*.62,f.barPin]}
     const air=o[0]>deckEnd-1&&!off&&s.mc===0;if(air){off=t;sum.offX=o[0]}
@@ -60,10 +66,10 @@ export function launch({mass=26000,wind=25*KT,deckEnd=113.5,dt=.001}={}){
     else{const v=s.vx,x=s.x;B.step(s,dt,{T:0,wind,ext:(q,R)=>pull?[0,-ten*Math.tan(ph)*.62-T*.10,f.barPin]:[0,0]});s.vx=0;s.x=x+(0)}
     if(run){pk=Math.max(pk,s.ax/G);if(off&&t<off+4){const zz=origin(s)[1];if(zz<minZ)minZ=zz}}
     if(t*60>=rec.o.x.length){
-      const p=origin(s),gt=off?t-off:-1,w=t-6.3,wipe=(k,d=.55)=>w>k*d&&w<(k+1)*d?Math.sin((w-k*d)/d*Math.PI):0
-      rec.push({x:p[0],z:p[1],th:s.th,vair:(s.vx+wind),vdeck:s.vx,g:run?s.ax/G:0,al:Vk>25?s.al:0,mc:s.mc,nc:s.nc,gear:clamp((gt-1.6)/5.5,0,1),bar:rel?1-ease((t-rel)/.5):ease((t-2)/1),
+      const p=origin(s),gt=off?t-off:-1,w=t-5.4,wipe=(k,d=.55)=>w>k*d&&w<(k+1)*d?Math.sin((w-k*d)/d*Math.PI):0
+      rec.push({x:p[0],z:p[1],th:s.th,vair:(s.vx+wind),vdeck:s.vx,g:run?s.ax/G:0,al:Vk>25?s.al:0,mc:s.mc,nc:s.nc,gear:clamp((gt-1.6)/5.5,0,1),bar:rel?1-ease((t-rel)/.5):1,
         hook:0,flaps:.62*(1-ease((gt-7)/4)),pitch:(wipe(0)-wipe(1))*.8+(rel?clamp(.25+s.ctl*.5,-1,1)*(1-ease((gt-9)/3)*.6):0),roll:wipe(2)-wipe(3),rudder:wipe(4,.45)-wipe(5,.45),ab,thr,
-        ev:run?(rel?(off?3:2):2):(t>5.4?1:0),jbd:ease((t-.4)/2.4)*(1-ease((t-T0-3.2)/2.5)),shut:Math.min(rel?stroke+3.2*(1-Math.exp(-(t-rel)*22)):p[0],stroke+3.2),N:s.N})
+        ev:run?(rel?(off?3:2):2):(t>5.4?1:0),jbd:ease((t-.4)/2.4)*(1-ease((t-T0-3.2)/2.5)),shut:rel?brakeShuttle(relX,relV,t-rel):p[0],N:s.N})
     }
   }
   smooth(rec.o,'g',3);sum.peak=pk;sum.t0=T0;sum.time=rel-T0;sum.rel=rel;sum.off=off;sum.minZ=minZ;return{...rec.o,sum}

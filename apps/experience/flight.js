@@ -154,6 +154,9 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     return k < b ? (v * k * k) / (2 * b) : (v * b) / 2 + v * (k - b)
   }
   const rolls = (s) => (s < 0 ? TAXI.speed * Math.min(1, -s / TAXI.brake) : 0)
+  // The launch bar goes down 2 m before the stop and rides over the deck until it drops over
+  // the shuttle. From the stop on the solved launch holds it down.
+  const barAt = (s) => (s < 0 ? smoothstep(s, -2.4, -1.4) : val('bar', s))
   let begin = 0
   let mode = null,
     run = null,
@@ -372,7 +375,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     if (hawk) {
       const clock = t + 40
       guest.pose(
-        { wing_fold: 0, gear: val('gear'), launch_bar: val('bar'), flaps: val('flaps'), roll: val('roll'), rudder: val('rudder'), pitch: clamp((val('th', t + 0.3) - th) * 6, -1, 1) * (t > S.rel ? 1 : 0), hook: 0, strut: strutAt(z) * (1 - val('gear')), roll_m: Math.min(x, S.offX ?? x) },
+        { wing_fold: 0, gear: val('gear'), launch_bar: barAt(t), flaps: val('flaps'), roll: val('roll'), rudder: val('rudder'), pitch: clamp((val('th', t + 0.3) - th) * 6, -1, 1) * (t > S.rel ? 1 : 0), hook: 0, strut: strutAt(z) * (1 - val('gear')), roll_m: Math.min(x, S.offX ?? x) },
         { turns: (clock * E2D.rpm) / 60, dome: (clock * 5.5) / 60, sweep: exposure(E2D.rpm) },
       )
       machinery.set('deflector_' + cat, 0)
@@ -451,7 +454,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       gear: val('gear'),
       main_compress: val('mc'),
       nose_compress: val('nc'),
-      launch_bar: val('bar'),
+      launch_bar: L ? barAt(t) : val('bar'),
       hook: val('hook'),
       flaps: val('flaps'),
       pitch: val('pitch'),
@@ -512,7 +515,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     if (mode === 'touch') return [[0, 'thump', 'jet', 0.4, 0.9], [S.fold, 'latch', 'jet', 0.3, 1.1], [S.fold + 13, 'clank', 'jet', 0.35, 1.2]]
     if (mode === 'hawk')
       return [
-        [3.0, 'latch', 'jet', 0.35, 1],
+        [-1.45, 'latch', 'jet', 0.35, 1], // the launch bar drops over the shuttle
         [S.t0, 'clank', 'jet', 0.65, 1.1],
         [S.t0 + 0.01, 'thump', 'cat', 0.7, 1.2],
         [S.rel, 'brake', 'cat', 1.5, 1],
@@ -522,7 +525,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
     if (mode === 'launch')
       return [
         [2.78, 'clank', 'jbd', 0.35, 0.8],
-        [3.0, 'latch', 'jet', 0.35, 1],
+        [-1.45, 'latch', 'jet', 0.35, 1], // the launch bar drops over the shuttle
         [S.t0, 'clank', 'jet', 0.65, 1.1],
         [S.t0 + 0.01, 'thump', 'cat', 0.7, 1.2],
         [S.rel, 'brake', 'cat', 1.5, 1],

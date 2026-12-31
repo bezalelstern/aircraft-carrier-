@@ -43,7 +43,7 @@ with sync_playwright() as play:
       check(parked().count === n && api.gear.loose.size === 0, 'reset')
       q.start('launch')
       const part = name => jet.root.getObjectByName(name)
-      const signal = q.app.flight.solve('launch').sum.t0 - 4.6
+      const signal = q.app.flight.solve('launch').sum.t0 - 4.0
       const body = part('PilotBody').geometry.attributes
       check(parked().material.map === part('PilotBody').material.map && body.seatedRest, 'C01 textures and bind data')
       function hands() {
@@ -151,7 +151,7 @@ with sync_playwright() as play:
       count()
       check(q.live.on, 'living deck')
       const launch=q.live.flights().find(f=>f.cat && f.jet!=='600')
-      q.live.go(launch.fire-4.6+.18)
+      q.live.go(launch.fire-4.0+.18)
       check(q.live.flight()?.key==='launch' && hands()[0]>3.08 && part('PilotHelmet').rotation.z<-.22, 'live approval')
       q.live.go(launch.fire-.8)
       check(String(hands())===String(idle),'live return to controls')

@@ -57,20 +57,20 @@ The look test (three shots, 7 s, branch `feature/film-look`, commit cd5f35d, too
 
 ## The pilot, 360 frames
 
-Joins the seven shots of the attached plan with the three tested ones. Lenses are full-frame equivalents. "Launch time" is the clock of the simulation, in which the catapult fires at 9.5 s.
+Joins the seven shots of the attached plan with the three tested ones. Lenses are full-frame equivalents. "Launch time" is the clock of the simulation, in which the catapult fires at 13.4 s (9.5 s before I53).
 
 | Frames | Seconds | Launch time | Picture | Lens | State |
 | --- | --- | --- | --- | --- | --- |
 | 000 to 047 | 2.0 | -2.5 to -0.5 | Nose wheel rolls in, camera just above the deck | 85 mm | New |
 | 048 to 083 | 1.5 | 0.9 to 2.4 | Director gives tension, deflector rises behind | 85 mm | Tested |
-| 084 to 123 | 1.7 | 1.9 to 3.6 | Glove at the nose gear, launch bar drops, focus shifts | 100 mm | Tested, needs hands |
-| 124 to 155 | 1.3 | 5.3 to 6.6 | Nozzles move, burner lights, air shimmers | 85 mm | New, needs shimmer |
-| 156 to 191 | 1.5 | about 6.5 to 8 | Pilot salutes through the canopy | 135 mm | New, needs pilots |
-| 192 to 227 | 1.5 | 8.0 to 9.5 | Officer touches the deck, glove and eyes readable | 50 mm | New, needs a good face |
-| 228 to 287 | 2.5 | 9.5 to 12.0 | Aircraft rushes past, burner leaves the picture | 35 mm | Tested |
-| 288 to 359 | 3.0 | 12.5 to 15.5 | View back between the tails, ship, wake and sun | 24 mm | New, needs wake |
+| 084 to 123 | 1.7 | 1.9 to 3.6 | Glove at the nose gear, launch bar already in the shuttle, focus shifts | 100 mm | Tested, needs hands |
+| 124 to 155 | 1.3 | 8.2 to 9.5 | Nozzles move, burner lights, air shimmers | 85 mm | New, needs shimmer |
+| 156 to 191 | 1.5 | 9.0 to 10.5 | Pilot salutes through the canopy | 135 mm | New, needs pilots |
+| 192 to 227 | 1.5 | 11.9 to 13.4 | Officer touches the deck, glove and eyes readable | 50 mm | New, needs a good face |
+| 228 to 287 | 2.5 | 13.4 to 15.9 | Aircraft rushes past, burner leaves the picture | 35 mm | Tested |
+| 288 to 359 | 3.0 | 16.4 to 19.4 | View back between the tails, ship, wake and sun | 24 mm | New, needs wake |
 
-- The salute has to be added to the launch before the officer's answer at about 6.2 s, or the officer starts later. Task M04 decides it.
+- Since I53 the pilot salutes at 9.4 s, after full power, the control check and the burner, and the officer answers at about 10.7 s.
 - Framing 2.39:1. The pilot is made in 1920 x 804. A 4K master follows when a graphics card is available.
 - 180 degree shutter, 24 pictures a second, no interpolation and no enlarging.
 

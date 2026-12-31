@@ -40,7 +40,7 @@ with sync_playwright() as play:
           flightQA.stop(); document.querySelectorAll('#catPick button')[n - 1].click(); flightQA.start('launch')
           const clip = id => flightQA.people().people.find(p => p.key === 'launch ' + id)?.clip, at = t => { flightQA.seek(t); flightQA.refresh() ; return around() }
           let least = 99, who = ''
-          for (let t = -6.5; t < 14; t += .25) {
+          for (let t = -6.5; t < 18; t += .25) {
             const l = at(t)
             for (const p of l) if (Math.abs(p.down) < 4) {
               const wing = p.u > -8 && p.u < 12, task = p.key === 'launch holdback' && t >= 0 && t < 6
@@ -51,7 +51,7 @@ with sync_playwright() as play:
           check(least > 7.2, 'wing tip: ' + who + ' ' + least)
           at(-3); check(/^come/.test(clip('director')), 'come ahead'); at(.2); check(clip('director') === 'stop', 'stop')
           at(3.2); check(/^tension/.test(clip('director')), 'tension'); at(2.2); check(clip('holdback') === 'kneel', 'holdback')
-          at(9.2); check(/^launch/.test(clip('officer')), 'officer')
+          at(10.4); check(/^launch/.test(clip('officer')), 'officer')
           const a = at(5), b = (at(9), at(5)); check(same(a, b), 'rewind')
           return [flightQA.people().side, flightQA.people().people.length, +least.toFixed(1)] }""", n), flush=True)
     print('story', page.evaluate("""() => {

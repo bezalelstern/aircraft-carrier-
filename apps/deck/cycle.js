@@ -259,7 +259,7 @@ export function planCycle(map, { log = () => {} } = {}) {
           second = hold && pace(piece(paths, hold, paths.length), { top: TIMES.taxi, accel: 0.5, side: 0.5 }),
           t0 = -TIMES.start + 20 * launches.length,
           arrive = before == null ? t0 + table.seconds : Math.max(t0 + table.seconds, before + 10 + (second || table).seconds),
-          at = Math.max(arrive + TIMES.spread + TIMES.checks + 9.5, fired + TIMES.apart, before == null ? -Infinity : before + TIMES.recharge)
+          at = Math.max(arrive + TIMES.spread + TIMES.checks + 13.4, fired + TIMES.apart, before == null ? -Infinity : before + TIMES.recharge)
         if (!best || at + table.seconds * 0.2 < best.score) best = { me, cat, path: paths, table, t0, hold, first, second, before, score: at + table.seconds * 0.2 }
       }
     }
@@ -333,7 +333,7 @@ export function planCycle(map, { log = () => {} } = {}) {
     b.me.add(t0, seconds, (t) => {
       const x = sample(run, 'x', t),
         y = sample(run, 'z', t)
-      return { x: c.p.x + Math.cos(c.a) * x, z: c.p.z - Math.sin(c.a) * x, heading: c.a, y, fold: 0, state: t < fire - 6 ? 'catapult' : t < fire ? 'power' : 'launch' }
+      return { x: c.p.x + Math.cos(c.a) * x, z: c.p.z - Math.sin(c.a) * x, heading: c.a, y, fold: 0, state: t < Math.min(fire - 6, 3.6) ? 'catapult' : t < fire ? 'power' : 'launch' }
     })
     launches.push({ jet: b.me.id, cat: b.cat, t0, fire: at, run })
     note(at, b.me.id, 'Launch, catapult ' + b.cat)

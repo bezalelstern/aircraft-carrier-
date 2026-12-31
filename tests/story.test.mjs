@@ -92,7 +92,7 @@ test('the circuit joins the launch and the approach', () => {
       for (const k of ['th', 'al', 'thr', 'ab', 'gear', 'flaps', 'hook', 'pitch', 'roll', 'rudder']) s[k] = r[k][i]
       return s
     },
-    a = state(L, cat, 17, true),
+    a = state(L, cat, 20.9, true),
     b = state(N, rec, 0)
   for (const [from, again] of [[a, false], [b, true]]) {
     const c = circuit(from, b, { wind: 12.86, again }),
