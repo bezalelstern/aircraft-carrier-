@@ -1,0 +1,67 @@
+// The clips of the opening match, played by the rig of the viewer without a browser: every row is there,
+// boots and knees stay on their marks, nothing goes into the deck and no joint jumps.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRig } from '../Crew/Web/rig.js'
+
+const at = (f) => new URL('../Crew/Web/' + f, import.meta.url), json = (f) => JSON.parse(readFileSync(at(f))), base = json('Crew-Motion.json'), more = json('Crew-Opening.json')
+const bins = ['Crew-Motion.bin', 'Crew-Opening.bin'].map((f) => readFileSync(at(f))), all = Buffer.concat(bins)
+// Both libraries behind each other, as a loader can do it: the new clips start after the last row of the old ones.
+const info = { ...base, frames: base.frames + more.frames, clips: { ...base.clips, ...Object.fromEntries(Object.entries(more.clips).map(([n, c]) => [n, { ...c, start: c.start + base.frames }])) } }
+const rig = createRig(info, all.buffer.slice(all.byteOffset, all.byteOffset + all.length), 1), far = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
+
+// The near mesh, read straight from the file.
+const glb = readFileSync(at('Crew-C01-web.glb')), size = glb.readUInt32LE(12), doc = JSON.parse(glb.subarray(20, 20 + size)), part = doc.meshes.find((m) => m.name.startsWith('Crew_Near')).primitives[0].attributes
+function read(i) {
+  const a = doc.accessors[i], v = doc.bufferViews[a.bufferView], k = { VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], A = { 5121: Uint8Array, 5123: Uint16Array, 5126: Float32Array }[a.componentType]
+  const from = glb.byteOffset + 28 + size + (v.byteOffset ?? 0) + (a.byteOffset ?? 0), array = new A(glb.buffer.slice(from, from + a.count * k * A.BYTES_PER_ELEMENT)), get = (n, j) => array[n * k + j]
+  return { count: a.count, getComponent: get, getX: (n) => get(n, 0), getY: (n) => get(n, 1), getZ: (n) => get(n, 2) }
+}
+const position = read(part.POSITION), joint = read(part.JOINTS_0), share = read(part.WEIGHTS_0), gear = read(part.TEXCOORD_1)
+rig.bindSoles({ attributes: { position, joint, share, gear } })
+const boots = [[], []], low = []
+for (let v = 0; v < position.count; v++) if (gear.getX(v) < .5) { if (position.getY(v) < .169 && Math.abs(position.getX(v)) < .3) boots[Number(position.getX(v) < 0)].push(v); if (v % 3 === 0) low.push(v) }
+function skin(v) {
+  const p = [0, 0, 0], r = [position.getX(v), position.getY(v), position.getZ(v)]
+  for (let i = 0; i < 4; i++) { const s = share.getComponent(v, i), o = joint.getComponent(v, i) * 12; if (s) for (let k = 0; k < 3; k++) p[k] += s * (rig.out[o + k * 4] * r[0] + rig.out[o + k * 4 + 1] * r[1] + rig.out[o + k * 4 + 2] * r[2] + rig.out[o + k * 4 + 3]) }
+  return p
+}
+/** Where the scene has to put the person, in the seconds of the clip file. */
+function place(c, t) {
+  if (c.speed) return [0, c.speed * t, 0]
+  if (!c.path) return [0, 0, 0]
+  const f = Math.min(c.frames - 1, Math.max(0, t * info.fps)), i = Math.min(c.frames - 2, Math.floor(f)); return c.path[i].map((x, k) => x + (c.path[i + 1][k] - x) * (f - i))
+}
+
+test('the opening file has one row for every frame and the skeleton of the crew', () => {
+  assert.equal(bins[1].length, more.frames * (info.bones.length + 1) * 8)
+  assert.equal(Object.values(more.clips).reduce((s, c) => s + c.frames, 0), more.frames)
+  for (const k of ['fps', 'bones', 'above', 'rest']) assert.deepEqual(more[k], base[k])
+  for (const n of Object.keys(more.clips)) assert.ok(!(n in base.clips), n + ' exists already')
+})
+
+for (const [name, c] of Object.entries(more.clips)) test(name, () => {
+  const T = c.frames / info.fps, H = 1 / 60, run = [[0, 0], [0, 0]], end = c.loop ? T : (c.frames - 1) / info.fps; let last, deepest = 0, slid = 0, before = []
+  for (let t = 0; t <= end + 1e-9; t += H) {
+    rig.solve(0, { clip: name, time: t })
+    const [x, z, turn] = place(c, t), w = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180), world = (p) => [x + w * p[0] + s * p[2], p[1], z - s * p[0] + w * p[2]]
+    if (Math.round(t / H) % 4 === 0) for (const v of low) deepest = Math.min(deepest, skin(v)[1])
+    const now = boots.map((l) => l.map((v) => world(skin(v))))
+    if (last) now.forEach((list, i) => {
+      const a = Math.min(...last[i].map((p) => p[1])), b = Math.min(...list.map((p) => p[1]))
+      if (a > .006 || b > .006) { run[i] = [0, 0]; return }
+      const d = list.map((p, k) => [p, last[i][k]]).filter(([p, q]) => p[1] < b + .005 && q[1] < a + .005).map(([p, q]) => [p[0] - q[0], p[2] - q[2]])
+      if (d.length < 3) return
+      for (const k of [0, 1]) run[i][k] += d.map((q) => q[k]).sort((p, q) => p - q)[d.length >> 1]
+      slid = Math.max(slid, Math.hypot(...run[i]))
+    })
+    last = now
+    const joints = info.bones.map((_, b) => world(rig.joint(b)))
+    if (before.length > 1) { const [p, q] = before; joints.forEach((j, b) => { const a = Math.hypot(...j.map((v, k) => v - 2 * q[b][k] + p[b][k])); assert.ok(a < .05, `${info.bones[b]} jumps by ${(a * 1000).toFixed(0)} mm at ${t.toFixed(2)} s`) }) }
+    before = [...before.slice(-1), joints]
+  }
+  assert.ok(deepest > -.01, `${(deepest * -1000).toFixed(1)} mm into the deck`)
+  assert.ok(slid < .01, `a boot slid ${(slid * 1000).toFixed(1)} mm`)
+  if (c.loop) { const n = 53 * 4, row = (f) => new Int16Array(bins[1].buffer, bins[1].byteOffset + (c.start + f) * 432, n); for (let b = 0; b < n; b += 4) { const g = (p, q) => Math.abs(p[b] * q[b] + p[b + 1] * q[b + 1] + p[b + 2] * q[b + 2] + p[b + 3] * q[b + 3]) / 32767 ** 2, step = 2 * Math.acos(Math.min(1, g(row(c.frames - 1), row(0)))); assert.ok(step < .35, info.bones[b / 4] + ' jumps where the loop closes') } }
+})

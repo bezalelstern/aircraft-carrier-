@@ -1,0 +1,122 @@
+{
+ "kneelSweep": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -3.2,
+  "fastest": [
+   27.1,
+   "thumb_01_l",
+   0.3
+  ],
+  "jump": [
+   14.7,
+   "lowerarm_l",
+   0.6
+  ],
+  "bends": {
+   "knee_l": [
+    75,
+    77
+   ],
+   "knee_r": [
+    109,
+    110
+   ],
+   "roll_l": [
+    -36,
+    38
+   ],
+   "cuff_l": [
+    -59,
+    -18
+   ],
+   "elbow_l": [
+    6,
+    46
+   ],
+   "wrist_l": [
+    1,
+    11
+   ],
+   "roll_r": [
+    -63,
+    -53
+   ],
+   "cuff_r": [
+    -46,
+    -34
+   ],
+   "elbow_r": [
+    86,
+    105
+   ],
+   "wrist_r": [
+    50,
+    58
+   ]
+  },
+  "highest_support_mm": -2.8
+ },
+ "kneelSweepR": {
+  "slide_mm": {
+   "boot_l": 0.0,
+   "boot_r": 0.0
+  },
+  "deepest_mm": -0.0,
+  "fastest": [
+   27.1,
+   "thumb_01_r",
+   0.3
+  ],
+  "jump": [
+   11.2,
+   "lowerarm_r",
+   0.6
+  ],
+  "bends": {
+   "knee_r": [
+    75,
+    76
+   ],
+   "knee_l": [
+    109,
+    111
+   ],
+   "roll_r": [
+    -36,
+    38
+   ],
+   "cuff_r": [
+    -66,
+    -18
+   ],
+   "elbow_r": [
+    6,
+    45
+   ],
+   "wrist_r": [
+    2,
+    11
+   ],
+   "roll_l": [
+    -63,
+    -53
+   ],
+   "cuff_l": [
+    -46,
+    -34
+   ],
+   "elbow_l": [
+    86,
+    105
+   ],
+   "wrist_l": [
+    50,
+    58
+   ]
+  },
+  "highest_support_mm": -0.0
+ }
+}
