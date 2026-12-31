@@ -1,0 +1,24 @@
+{
+  "id": "I67",
+  "parent": "I65",
+  "track": "integration",
+  "date": "2026-12-31T01:37:37.961836+00:00",
+  "summary": "Film look with every sunset, no orange glow on the ship in Golden Haze",
+  "camera": "Four sunsets",
+  "source": "Snapshots/I67.html",
+  "image": "Frames/I67.jpg",
+  "frame_sha256": "fbb8552bfafb2f195e7646b91992519d3631ef1f2f56187f685e910e7ba1ad61",
+  "experience": "I67",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 53467844,
+  "sha256": "7fbf735bd8bd8b8c8a0cd0c58c650b412747b45a6854d24eaf9e168c0f239100"
+}
