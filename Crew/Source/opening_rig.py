@@ -125,9 +125,13 @@ DOWN = H((.255, .90, .055), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), f
 class Clip:
     def __init__(self, name, length, loop=False, speed=0., **about):
         self.name, self.length, self.loop, self.speed, self.about = name, length, loop, speed, about
-        self.T0 = 0. if loop else -PAD; self.span = length if loop else length + 2 * PAD; self.frames = round(self.span * FPS) + (0 if loop else 1)
+        self.T0 = 0. if loop else -PAD; self.span = length if loop else length + 2 * PAD; self.frames = round(self.span * FPS) + (0 if loop else 1); self.hold_ = None
         self.K = {'hip': [], 'body': [], 'chest': [], 'look': [], 'l': [], 'r': []}; self.feet = {s: dict(start=None, steps=[], heel=[], roll=[], out=[]) for s in 'lr'}
         self.kneels = []; self.holds = []; self.still = 1.; self.swing = {'l': 0., 'r': 0.}; self.couple = 1.; self.seed = sum(map(ord, name)); self.spring = dict(SPRING); self.full = None; self.after = []; self.raise_knee = {}
+    def window(self, t0, t1):
+        """The seconds of the film that are stored: more than the shot, when the way in, the hold and the way back come with it."""
+        self.T0 = -round(-t0 * FPS) / FPS; self.frames = round((t1 - self.T0) * FPS) + 1; self.span = (self.frames - 1) / FPS; return self
+    def time_end(self): return self.T0 + (self.frames - 1) / FPS
     # -- writing ---------------------------------------------------------------
     def keys(self, channel, *keys): self.K[channel] += [(t, v) for t, v in keys]; return self
     def hip(self, *k): return self.keys('hip', *k)            # place of the pelvis against standing upright (left, up, ahead)
@@ -184,6 +188,7 @@ class Clip:
         shin = {s: self.ankles(s) for s in 'lr'}; path = np.c_[0 * t, self.speed * t, 0 * t]
         if not self.loop and any(self.feet[s]['steps'] for s in 'lr'):   # a clip that walks: the scene carries the smooth part
             r_ = .16 / dt; far = np.ptp(body[:, 0]) > 40; path = np.c_[gaussian_filter1d(hip[:, 0], r_, mode='nearest'), gaussian_filter1d(hip[:, 2], r_, mode='nearest'), gaussian_filter1d(body[:, 0], r_, mode='nearest') if far else 0 * t]
+        if getattr(self, 'path_end', None): e = ease((t - (self.time_end() - 1.1)) / .95)[:, None]; path = path * (1 - e) + np.asarray(self.path_end, float) * e; path[:, 2] = path[:, 2]
         # weight shifts and breathing
         hip = hip + life * np.c_[self.noise(1, (.23, .41), .006), self.noise(2, (.3,), .0015), self.noise(3, (.19, .47), .005)]; breath = np.sin(2 * math.pi * t / (self.length / max(1, round(self.length / 3.1)) if self.loop else 3.1) + self.seed)
         chest = chest + life * np.c_[self.noise(4, (.21, .5), .7), self.noise(5, (.26, .6), .5) - .55 * breath, self.noise(6, (.18, .43), .5)]; look = look + life * np.c_[self.noise(7, (.24, .7), 1.1), self.noise(8, (.31, .8), .7), self.noise(9, (.2, .5), .6)]
@@ -320,7 +325,7 @@ def fixed(s, place, q, how='palm', grip=None, elbow=None, speed=0.):
         if grip: o['grip'] = grip
         if elbow is not None: o['elbow'] = np.asarray(elbow, float)
         return o
-    return fn
+    fn.fixed = True; return fn
 def on_thigh(s, thigh=None, along=.52, out=.25, front=.088, across=.55, grip='flat'):
     """A palm that rests on a thigh and goes along with it."""
     sg = 1 if s == 'l' else -1; k = thigh or s
@@ -332,10 +337,26 @@ def kneel_place(s, x, z, back=0., toe=66.):
     """Where a boot has to stand so that it only rolls up when this knee goes down at x, z: (x, z, heading)."""
     ab = at('ball_' + s) - at('foot_' + s); th, b = rad(toe), rad(back); hy = at('ball_' + s)[1] + SOLE - (ab[1] * math.cos(th) - ab[2] * math.sin(th)); c = math.sqrt(L2 ** 2 - (hy - KNEE) ** 2)
     ball = np.array([x - c * math.sin(b), hy, z - c * math.cos(b)]) + turn(qmul(qaxis((0, 1, 0), b), qaxis((1, 0, 0), th)), ab); p = ball - turn(qaxis((0, 1, 0), b), ab); return float(p[0]), float(p[2]), back
+def relative(D):
+    """Turns against the bone above."""
+    q = np.empty_like(D)
+    for b, a in enumerate(ABOVE): q[:, b] = qmul(qinv(D[:, a]), D[:, b]) if a >= 0 else (0, 0, 0, 1.)
+    return q
+def chain_up(q, pelvis):
+    """World turns and places from the turns against the bone above."""
+    D, p = np.zeros_like(q), np.zeros((len(q), NB, 3)); D[:, 0, 3] = 1
+    for b, a in enumerate(ABOVE):
+        if a >= 0: D[:, b] = qmul(D[:, a], q[:, b]); p[:, b] = p[:, a] + turn(D[:, a], REST[b] - REST[a]) if b > 1 else pelvis
+    return D, p
+def melt(c, other, w):
+    """Lets a clip go over into other poses, (world turns, places) for every frame, by the weight w."""
+    on = np.where(w > 0)[0]
+    if not len(on): return c
+    q, o = relative(c.D[on]), relative(np.broadcast_to(other[0], c.D.shape)[on]); k = np.repeat(w[on][:, None], NB, 1); q = slerp(q.reshape(-1, 4), o.reshape(-1, 4), k.reshape(-1)).reshape(q.shape); a = np.broadcast_to(other[1], c.p.shape)[on]; c.D[on], c.p[on] = chain_up(q, c.p[on, 1] * (1 - w[on][:, None]) + a[:, 1] * w[on][:, None]); return c
 def mirror(c, name):
     """The same clip seen in a mirror."""
-    o = Clip(name, c.length, c.loop, c.speed, **c.about); o.time, o.frames = c.time, c.frames; X = np.array([-1, 1, 1.]); other = [ID[b[:-1] + ('r' if b[-1] == 'l' else 'l')] if b[-2:] in ('_l', '_r') else ID[b] for b in BONES]
-    o.p = c.p[:, other] * X; o.D = c.D[:, other] * np.array([1, -1, -1, 1.]); o.route = c.route * np.array([-1, 1, -1.]); o.bend = {k[:-1] + ('r' if k[-1] == 'l' else 'l'): v for k, v in c.bend.items()}; o.about = {**c.about, 'mirror_of': c.name}; o.kneels = [(('r' if k[0] == 'l' else 'l'), *k[1:3], -k[3], k[4], -k[5], *k[6:]) for k in c.kneels]; return o
+    o = Clip(name, c.length, c.loop, c.speed, **c.about); o.time, o.frames, o.T0, o.hold_ = c.time, c.frames, c.T0, c.hold_; X = np.array([-1, 1, 1.]); other = [ID[b[:-1] + ('r' if b[-1] == 'l' else 'l')] if b[-2:] in ('_l', '_r') else ID[b] for b in BONES]
+    o.p = c.p[:, other] * X; o.D = c.D[:, other] * np.array([1, -1, -1, 1.]); o.route = c.route * np.array([-1, 1, -1.]); o.bend = {k[:-1] + ('r' if k[-1] == 'l' else 'l'): v for k, v in c.bend.items()}; flip = lambda v: {'kneel': 'kneelR', 'kneelR': 'kneel'}.get(v, v); o.about = {**c.about, 'mirror_of': c.name, **{k: flip(c.about[k]) for k in ('in', 'out') if k in c.about}}; o.kneels = [(('r' if k[0] == 'l' else 'l'), *k[1:3], -k[3], k[4], -k[5], *k[6:]) for k in c.kneels]; return o
 
 # ---------------------------------------------------------------------------- the mesh, for measuring and for pictures
 class Mesh:
