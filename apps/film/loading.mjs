@@ -1,6 +1,4 @@
-// The loading screen of the flight deck: pictures that fade into each other while the ship loads.
-// It stands in the page before the bundle, so the first picture shows at once. The pictures move
-// by CSS alone and go on while the page is busy building the scene.
+// The MP4 is silent. Only instantiate the source slides if playback fails.
 import { readFileSync } from 'node:fs'
 
 // name, and where the subject is on an upright phone, in percent from the left
@@ -14,7 +12,9 @@ const CYCLE = 36, SHOT = CYCLE / SHOTS.length, FADE = 0.7
 const file = (n) => readFileSync(new URL('./loading/' + n, import.meta.url))
 const pc = (s) => ((100 * s) / CYCLE).toFixed(3) + '%'
 
-export function loadingScreen() {
+export const VIDEO = 'Loading.mp4'
+export function loadingScreen(inline = false) {
+  const src = inline ? 'data:video/mp4;base64,' + file(VIDEO).toString('base64') : VIDEO
   const blur = JSON.parse(file('backdrops.json')) // tiny blurred copies, behind the picture on a phone
   const shots = SHOTS.map(([n, x], i) => `<div class="shot" style="--d:${(SHOT * i - FADE).toFixed(2)}s;background-image:url(data:image/jpeg;base64,${blur[n]})"><img alt="" class="${i % 2 ? 'in' : 'out'}" style="object-position:${x}% 50%" src="data:image/webp;base64,${file(n + '.webp').toString('base64')}"></div>`)
   return `<style>
@@ -24,6 +24,8 @@ export function loadingScreen() {
 #arrival .still{position:absolute;inset:0;background:#1a120a;transition:opacity .9s}
 #arrival.reveal .still{opacity:0;pointer-events:none}
 #arrival.reveal #arrivalMusic{display:none}#arrival:not(.reveal) #arrivalSkip{display:none}
+#arrival video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-aspect-ratio:1/1){#arrival video{object-fit:contain;object-position:center 35%}}
 #arrival .shot{position:absolute;inset:0;overflow:hidden;background:#1a120a center/cover;opacity:0;will-change:opacity;animation:arShot ${CYCLE}s linear var(--d) infinite}
 #arrival img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform;animation:arOut ${CYCLE}s linear var(--d) infinite}
 #arrival img.in{animation-name:arIn}
@@ -40,19 +42,51 @@ export function loadingScreen() {
 @media(max-aspect-ratio:1/1){#arrival img{inset:17% 0 auto;height:auto;aspect-ratio:1/1}#arrival .shade{background:linear-gradient(transparent 50%,rgba(20,12,5,.88) 80%)}}
 @media(prefers-reduced-motion:reduce){#arrival img{animation:none}}
 </style>
-<div id="arrival"><div class="still">${shots.join('')}<div class="shade"></div>
+<div id="arrival"><div class="still" style="background:#100e0c url(data:image/jpeg;base64,${blur.waterline}) center/cover"><video muted playsinline loop preload="none" aria-hidden="true" poster="data:image/webp;base64,${file('waterline.webp').toString('base64')}"></video><template>${shots.join('')}</template><div class="shade"></div>
 <div class="name">CVN 78<strong>USS Gerald R. Ford</strong><div class="line" role="progressbar" aria-label="Loading the flight deck" hidden><i></i></div></div></div>
 <button type="button" id="arrivalMusic" aria-pressed="false">Play music</button><button type="button" id="arrivalSkip">Skip</button></div>
-<script>(${client.toString()})(${JSON.stringify(MUSIC)})</script>`
+<script>(${client.toString()})(${JSON.stringify(MUSIC)},${JSON.stringify(src)})</script>`
 }
 
 // Runs in the page.
-function client(MUSIC) {
+function client(MUSIC, src) {
   const box = document.getElementById('arrival'), status = document.getElementById('load'), q = new URLSearchParams(location.search)
   // Tests, benchmarks and links to one view start without pictures
   if (['qa', 'bench', 'view', 'size'].some((k) => q.has(k)) || q.get('live') === '0' || q.get('intro') === '0') return box.remove()
   const root = document.documentElement, line = box.querySelector('.line'), button = document.getElementById('arrivalMusic')
   root.classList.add('arriving')
+  const video = box.querySelector('video')
+  let started, timer, stopped = false
+  const ready = new Promise(resolve => { started = resolve })
+  const stopVideo = () => {
+    if (stopped) return
+    stopped = true
+    clearTimeout(timer)
+    started()
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  }
+  const fallback = () => {
+    if (stopped) return
+    stopVideo()
+    video.replaceWith(box.querySelector('template').content)
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) started()
+  else {
+    video.muted = true
+    video.onerror = fallback
+    video.onplaying = () => {
+      clearTimeout(timer)
+      video.onplaying = null
+      // Give the first frame a paint before starting the heavy bundle.
+      requestAnimationFrame(() => requestAnimationFrame(() => started()))
+    }
+    timer = setTimeout(fallback, 4000)
+    setTimeout(() => started(), 600)
+    video.src = src
+    video.play().catch(fallback)
+  }
   // The split page reports each file it has: see tools/split-page.mjs
   self.pageLoaded = (part) => {
     line.hidden = false
@@ -102,6 +136,8 @@ function client(MUSIC) {
   let claimed = false
   const screen = (self.loadingScreen = {
     light: LIGHTS.includes(q.get('time')) ? q.get('time') : lot(),
+    ready,
+    prepared(part) { self.pageLoaded(0.72 + 0.26 * part) },
     over: false,
     skipped: false,
     claim() { claimed = true },
@@ -109,11 +145,12 @@ function client(MUSIC) {
       self.pageLoaded(1)
       box.classList.add('reveal')
       // Hidden pictures cost nothing on the way down
-      setTimeout(() => box.querySelector('.still').remove(), 1000)
+      setTimeout(() => { stopVideo(); box.querySelector('.still')?.remove() }, 1000)
     },
     end() {
       if (over) return
       over = screen.over = true
+      stopVideo()
       watch.disconnect()
       if (ctx) {
         gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5)

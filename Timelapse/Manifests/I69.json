@@ -1,0 +1,24 @@
+{
+  "id": "I69",
+  "parent": "I68",
+  "track": "integration",
+  "date": "2026-12-31T21:20:46.296538+00:00",
+  "summary": "Loading movie and staged graphics preparation",
+  "camera": "Loading screen",
+  "source": "Snapshots/I69.html",
+  "image": "Frames/I69.jpg",
+  "frame_sha256": "7d8939f6121ce762589598630e70b3a8ceca2048a991bae5c275fdbb53cf0bb0",
+  "experience": "I69",
+  "ship": "F05",
+  "equipment": "Q01",
+  "aircraft": "G08",
+  "airwing": "W05",
+  "layout": "D21",
+  "seaBaseline": "S52",
+  "standaloneSimulation": {
+    "ship": "D18",
+    "aircraft": "G05"
+  },
+  "bytes": 60051989,
+  "sha256": "66efcf0b05d2fe26a99c0d2a4662325ff3d372351303cb538bc5605e89ca4b5f"
+}

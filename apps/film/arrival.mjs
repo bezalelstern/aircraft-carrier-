@@ -27,8 +27,8 @@ const HOLD = 1.55 // the pictures fade for 0.9 s, then the whole ship is seen fo
 export function arrival(app) {
   const screen = self.loadingScreen
   if (!screen || screen.over) return
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)'), began = performance.now()
-  let first, last, elapsed = 0, done = false
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let first, last, elapsed = 0, done = false, began
   const eye = app.cam.position.clone(), target = eye.clone()
   screen.claim()
   app.choose('orbit')
@@ -60,6 +60,8 @@ export function arrival(app) {
     },
     // After a complete picture. The pictures stay until the living deck has its first plan, for 8 s at most.
     painted() {
+      // Warm-up can take seconds. Count the deck timeout from a real picture.
+      began ??= performance.now()
       if (done || first != null || (app.live.on && !app.live.ready && performance.now() - began < 8000)) return
       first = last = performance.now()
       screen.reveal()

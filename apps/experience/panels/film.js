@@ -112,6 +112,12 @@ export function filmPanel(app) {
   const time = new URLSearchParams(location.search).get('time')
   if (time === 'golden' || (!time && self.loadingScreen?.light === 'sunset')) setGolden(true)
   film.active = active
+  // Once behind the loading screen, so that the first golden hour does not stall
+  film.rehearse = (draw) => {
+    if (active()) return
+    golden.set(true)
+    try { draw() } finally { golden.set(false); lens.drop(); fresh = true }
+  }
   film.before = (scene) => {
     if (!active() || app.api.mesh?.()) return
     const s = film.on ? shots[film.shot] : free,

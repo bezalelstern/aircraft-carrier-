@@ -33,6 +33,7 @@ jobs:
             /*
             !*.blend
             !*.mp4
+            /apps/film/loading/Loading.mp4
             !*-Viewer.html
             !/Archives/
             !/Models/
