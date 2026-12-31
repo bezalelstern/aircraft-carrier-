@@ -363,6 +363,450 @@
         "exposure": 1.42,
         "contrast": 1.22
       }
+    },
+    {
+      "id": "turnLead",
+      "name": "Nose into the turn",
+      "mode": "helo",
+      "space": "deck",
+      "look": "deck",
+      "eye": [
+        108,
+        21.1,
+        2
+      ],
+      "to": [
+        [
+          -13,
+          [
+            82,
+            22,
+            1.0
+          ]
+        ],
+        [
+          -11.5,
+          [
+            86.5,
+            22,
+            0.40268261411606154
+          ]
+        ],
+        [
+          -10,
+          [
+            91,
+            22,
+            -1.2703401903760136
+          ]
+        ]
+      ],
+      "mm": 37,
+      "start": -13,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 0,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "turnTails",
+      "name": "Two through the bend",
+      "mode": "helo",
+      "space": "deck",
+      "look": "deck",
+      "eye": [
+        116,
+        29,
+        -26
+      ],
+      "to": [
+        [
+          -10,
+          [
+            76,
+            22,
+            -0.04798631054192981
+          ]
+        ],
+        [
+          -8.5,
+          [
+            80.5,
+            22,
+            0.9326264676162532
+          ]
+        ],
+        [
+          -7,
+          [
+            85,
+            22,
+            0.7320189347536363
+          ]
+        ]
+      ],
+      "mm": 25,
+      "start": -10,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 3,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "turnLow",
+      "name": "Main wheels across the stripe",
+      "mode": "helo",
+      "space": "deck",
+      "look": "deck",
+      "eye": [
+        106,
+        20.55,
+        3
+      ],
+      "to": [
+        [
+          -7,
+          [
+            100,
+            22,
+            -6.363212568158523
+          ]
+        ],
+        [
+          -5.5,
+          [
+            104.5,
+            22,
+            -8.769041736336435
+          ]
+        ],
+        [
+          -4,
+          [
+            109,
+            22,
+            -10.424432852102367
+          ]
+        ]
+      ],
+      "mm": 24,
+      "start": -7,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 6,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "turnFollow",
+      "name": "Second jet follows",
+      "mode": "helo",
+      "space": "deck",
+      "look": "deck",
+      "eye": [
+        106,
+        22,
+        -23
+      ],
+      "to": [
+        [
+          -4,
+          [
+            79,
+            22,
+            0.7320189347536363
+          ]
+        ],
+        [
+          -2.5,
+          [
+            83.5,
+            22,
+            0.9326264676162532
+          ]
+        ],
+        [
+          -1,
+          [
+            88,
+            22,
+            -0.04798631054192981
+          ]
+        ]
+      ],
+      "mm": 36,
+      "start": -4,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 9,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "rotorLane",
+      "name": "Across the taxi lane",
+      "mode": "helo",
+      "space": "deck",
+      "look": "jet",
+      "eye": [
+        103,
+        21.6,
+        6
+      ],
+      "to": [
+        1,
+        2,
+        0
+      ],
+      "mm": 36,
+      "start": -1,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 12,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "rotorFeet",
+      "name": "Wheels clear the deck",
+      "mode": "helo",
+      "space": "jet",
+      "look": "jet",
+      "eye": [
+        10,
+        1.2,
+        9
+      ],
+      "to": [
+        0,
+        1,
+        0
+      ],
+      "mm": 39,
+      "start": 2,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 15,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "rotorHover",
+      "name": "Hover above the line",
+      "mode": "helo",
+      "space": "deck",
+      "look": "jet",
+      "eye": [
+        151,
+        22,
+        -15
+      ],
+      "to": [
+        0,
+        1.6,
+        0
+      ],
+      "mm": 33,
+      "start": 5,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 18,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "rotorBreak",
+      "name": "Over the port edge",
+      "mode": "helo",
+      "space": "deck",
+      "look": "jet",
+      "eye": [
+        96,
+        23,
+        -26
+      ],
+      "to": [
+        0,
+        2,
+        0
+      ],
+      "mm": 31,
+      "start": 8,
+      "rate": 2.4,
+      "frames": 72,
+      "taxiClock": 21,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "hawkTurn",
+      "name": "Twin props on approach",
+      "mode": "hawk",
+      "space": "deck",
+      "look": "jet",
+      "eye": [
+        234,
+        21.6,
+        8
+      ],
+      "to": [
+        2,
+        2.6,
+        0
+      ],
+      "mm": 30,
+      "start": -5.5,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 24,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "hawkDisk",
+      "name": "Under the radar dome",
+      "mode": "hawk",
+      "space": "jet",
+      "look": "jet",
+      "eye": [
+        -17,
+        22,
+        -15
+      ],
+      "to": [
+        0,
+        3,
+        0
+      ],
+      "mm": 27,
+      "start": 7,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 27,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "hawkStroke",
+      "name": "Down the rail",
+      "mode": "hawk",
+      "space": "deck",
+      "look": "jet",
+      "eye": [
+        267,
+        22,
+        9
+      ],
+      "to": [
+        1,
+        2.7,
+        0
+      ],
+      "mm": 16,
+      "start": 10,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 30,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
+    },
+    {
+      "id": "hawkBow",
+      "name": "Beyond the bow",
+      "mode": "hawk",
+      "space": "jet",
+      "look": "jet",
+      "eye": [
+        -37,
+        9,
+        23
+      ],
+      "to": [
+        0,
+        3,
+        0
+      ],
+      "mm": 36,
+      "start": 13,
+      "rate": 1,
+      "frames": 72,
+      "taxiClock": 33,
+      "shake": 0,
+      "near": 0.1,
+      "iris": 0.012,
+      "padding": 0.15,
+      "grade": {
+        "exposure": 1.38,
+        "contrast": 1.17
+      }
     }
   ]
 }

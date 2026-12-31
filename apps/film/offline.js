@@ -9,13 +9,13 @@ import { vertexShader, optics } from './glsl.js'
 import { uniforms, airOf, picture } from './lens.js'
 import { shots, cameras, firstLight, fullFilm, deckTraffic, aim, key, places, ASPECT, fps } from './shots.js'
 
-export function renderer(app, { start, stop, seek, refresh, root, people }) {
+export function renderer(app, { start, stop, seek, refresh, people }) {
   const stage = deckStage(app)
   const byID = new Map([...shots, ...cameras.shots, ...firstLight.shots, ...fullFilm.shots, ...deckTraffic.shots].map(s => [s.id, s]))
   const R = app.api.renderer, M = app.model
   let ship = M; while (ship.parent.parent) ship = ship.parent
   const scene = ship.parent, sun = scene.children.find((o) => o.isDirectionalLight), mirror = scene.children.find((o) => o.type === 'Reflector'), mirrored = mirror?.onBeforeRender
-  const cam = new T.PerspectiveCamera(20, ASPECT, 0.25, 22000), place = places({ model: M, root: () => root, people: () => people().people })
+  const cam = new T.PerspectiveCamera(20, ASPECT, 0.25, 22000), place = places({ model: M, root: () => app.flight.subject().root, people: () => people().people })
   cam.layers.mask = app.cam.layers.mask
   // The page draws its own picture too. That one is not needed.
   const draw = R.render.bind(R)
@@ -49,7 +49,7 @@ export function renderer(app, { start, stop, seek, refresh, root, people }) {
       g.set(true)
       g.offline = true
       // Older capture clients pass a boolean for the ten-camera study.
-      const list = reel === 'first-light' ? firstLight.shots : reel === true || reel === 'angles' ? cameras.shots : shots
+      const list = reel === 'deck-traffic' ? deckTraffic.shots : reel === 'first-light' ? firstLight.shots : reel === true || reel === 'angles' ? cameras.shots : shots
       return list.map(s => goldenShot(s, app.env().storm, ev))
     },
     begin(id, w, h) {

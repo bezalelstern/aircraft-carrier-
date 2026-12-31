@@ -320,6 +320,7 @@ export function filmPanel(app) {
   $('wirePlay').onclick = () => play(0, wireStudy)
   $('trafficPlay').onclick = () => play(0, deckTraffic)
   $('trafficOnly').onclick = () => play(29, deckTraffic)
+  $('trafficMotion').onclick = () => play(deckTraffic.shots.findIndex(s => s.id === 'turnLead'), deckTraffic)
   $('referencePlay').onclick = () => play(0, referenceCut)
   $('cineEnd').onclick = end
   $('cinePause').onclick = () => $('pause').click()

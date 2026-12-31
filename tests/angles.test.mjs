@@ -247,9 +247,9 @@ test('Deck traffic is an additive cut with a reversible, seekable two-aircraft l
   const { deckTraffic, referenceCut } = mod.exports
   const { deckStage } = await import('../apps/film/deckStage.mjs')
   const shots = deckTraffic.shots
-  assert.equal(deckTraffic.length, 146 * 24)
-  assert.equal(new Set(shots.map(s => s.id)).size, 93)
-  assert.deepEqual([...shots.slice(0,29), ...shots.slice(39)].map(s => s.id), referenceCut.shots.map(s => s.id))
+  assert.equal(deckTraffic.length, 182 * 24)
+  assert.equal(new Set(shots.map(s => s.id)).size, 105)
+  assert.deepEqual([...shots.slice(0,29), ...shots.slice(51)].map(s => s.id), referenceCut.shots.map(s => s.id))
   for (const s of shots.slice(29,39)) {
     assert.equal(s.space, 'deck')
     assert.equal(s.shake, 0)
@@ -334,4 +334,41 @@ test('Waist doubles hold the launch pose, stagger their checks and clear on cut'
   assert.ok(jets.every(j => !j.root.visible))
   assert.ok(points.every(p => !p.x && !p.z))
   assert.deepEqual(Object.values(parts).map(p => p.value), [3,6])
+})
+
+test('Moving deck: two turns, rotor departure and Hawkeye stay seekable across cuts', async () => {
+  const { deckStage } = await import('../apps/film/deckStage.mjs')
+  const jets = []
+  const stage = deckStage({ jet: { double() {
+    const jet = { root: new T.Group(), number() {}, pose(p) { this.travel = p.roll_m } }
+    jets.push(jet)
+    return jet
+  } }, shadows: { redraw() {} } })
+  const shots = mod.exports.deckTraffic.shots.slice(39, 51)
+  const world = new T.Group(), subject = new T.Group()
+  const place = places({ model: world, root: () => subject, people: () => [] })
+  const cam = new T.PerspectiveCamera()
+  let prev, count = 0
+  for (const s of shots) {
+    assert.equal(s.from, 1997 + count)
+    assert.equal(s.mode, count < 576 ? 'helo' : 'hawk')
+    assert.equal(s.shake, 0)
+    for (let k = 0; k < s.frames; k++, count++) {
+      const t = s.start + k * s.rate / 24
+      stage(s, t)
+      assert.ok(aim(cam, s, t, place) > 0)
+      const [lead, trail] = jets
+      assert.ok(lead.root.position.distanceTo(trail.root.position) >= 29.99)
+      if (prev) {
+        assert.ok(lead.travel > prev.travel)
+        assert.ok(lead.root.position.distanceTo(prev.p) < .16)
+      }
+      prev = { travel: lead.travel, p: lead.root.position.clone() }
+    }
+  }
+  assert.equal(count, 864)
+  stage(shots[0], shots[0].start)
+  assert.equal(jets[0].root.position.x, 82)
+  stage(null)
+  assert.ok(jets.every(j => !j.root.visible))
 })

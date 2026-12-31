@@ -60,7 +60,41 @@ export function deckStage(app) {
     })
     app.shadows.redraw()
   }
+  // Follow a shared S bend in ship coordinates. Integrate wheel travel from
+  // distance along the lane so cuts, scrubbing and shutter jitter agree.
+  let convoy
+  function taxi(clock) {
+    if (clock == null) {
+      if (convoy?.[0].root.visible) {
+        for (const jet of convoy) jet.root.visible = false
+        app.shadows.redraw()
+      }
+      return
+    }
+    convoy ??= ['242', '243'].map(number => {
+      const jet = app.jet.double()
+      jet.number(number)
+      return jet
+    })
+    convoy.forEach((jet, index) => {
+      const distance = 3 * clock - 30 * index
+      const phase = distance / 10
+      const slope = -.6 * Math.sin(phase)
+      const curvature = -.06 * Math.cos(phase) / (1 + slope * slope) ** 1.5
+      let travel = 0
+      for (let i = 0; i < 96; i++) {
+        travel += Math.hypot(1, .6 * Math.sin(phase * (i + .5) / 96))
+      }
+      jet.root.visible = true
+      jet.root.position.set(82 + distance, 20.02, -5 + 6 * Math.cos(phase))
+      jet.root.rotation.set(0, -Math.atan(slope), 0)
+      jet.pose({ gear: 0, main_compress: .8, nose_compress: .8, wing_fold: 1,
+        rudder: -curvature * 5, roll_m: 33 + distance * travel / 96 })
+    })
+    app.shadows.redraw()
+  }
   return (shot, t) => {
+    taxi(shot?.taxiClock == null ? null : shot.taxiClock + (t - shot.start) / shot.rate)
     waist(shot?.waist, t - (shot?.start ?? 0))
     if (shot?.shields) {
       before ??= shields.map(key => app.machinery.parts[key].value)
