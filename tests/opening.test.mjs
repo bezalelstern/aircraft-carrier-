@@ -7,9 +7,25 @@ import { createRig } from '../Crew/Web/rig.js'
 
 const at = (f) => new URL('../Crew/Web/' + f, import.meta.url), json = (f) => JSON.parse(readFileSync(at(f))), base = json('Crew-Motion.json'), more = json('Crew-Opening.json')
 const bins = ['Crew-Motion.bin', 'Crew-Opening.bin'].map((f) => readFileSync(at(f))), all = Buffer.concat(bins)
-// Both libraries behind each other, as a loader can do it: the new clips start after the last row of the old ones.
-const info = { ...base, frames: base.frames + more.frames, clips: { ...base.clips, ...Object.fromEntries(Object.entries(more.clips).map(([n, c]) => [n, { ...c, start: c.start + base.frames }])) } }
-const rig = createRig(info, all.buffer.slice(all.byteOffset, all.byteOffset + all.length), 1), far = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
+// The two libraries in one, as a loader can do it: the new clips start after the last row of the old ones. A clip with
+// `mirror` has no rows, they are made here from those of the other side. `whole` plays a loop with its way in and out.
+const side = base.bones.map((b) => base.bones.indexOf(b.replace(/_[lr]$/, (s) => (s === '_l' ? '_r' : '_l')))), ROW = (base.bones.length + 1) * 4, clips = { ...base.clips }, chunks = [new Int16Array(all.buffer.slice(all.byteOffset, all.byteOffset + all.length))]
+let rows = base.frames + more.frames
+const span = (c) => (c.wayIn ? { start: c.wayIn.start, frames: c.wayIn.frames + c.frames + c.wayOut.frames, once: true } : { start: c.start, frames: c.frames })
+for (const [n, c] of Object.entries(more.clips)) if (!c.mirror) { clips[n] = { ...c, start: c.start + base.frames }; if (c.wayIn) clips[n + ' whole'] = { ...span(c), start: span(c).start + base.frames } }
+for (const [n, c] of Object.entries(more.clips)) if (c.mirror) {
+  const from = more.clips[c.mirror], s = span(from), out = new Int16Array(s.frames * ROW)
+  for (let f = 0; f < s.frames; f++) for (let b = 0; b <= side.length; b++) {
+    const at_ = (base.frames + s.start + f) * ROW, a = at_ + (b < side.length ? side[b] : b) * 4, k = f * ROW + b * 4, sign = b < side.length ? [1, -1, -1, 1] : [-1, 1, 1, 1]
+    for (let i = 0; i < 4; i++) out[k + i] = chunks[0][a + i] * sign[i]
+  }
+  const move = rows - s.start, { mirror, ...own } = c; clips[n] = { ...from, ...own, start: from.start + move, ...(from.path && { path: from.path.map(([x, z, a]) => [-x, z, -a]) }) }
+  if (from.wayIn) clips[n + ' whole'] = { ...s, start: rows }
+  chunks.push(out); rows += s.frames
+}
+const data = new Int16Array(rows * ROW); chunks.reduce((at_, c) => (data.set(c, at_), at_ + c.length), 0)
+const info = { ...base, frames: rows, clips }
+const rig = createRig(info, data.buffer, 1), far = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
 
 // The near mesh, read straight from the file.
 const glb = readFileSync(at('Crew-C01-web.glb')), size = glb.readUInt32LE(12), doc = JSON.parse(glb.subarray(20, 20 + size)), part = doc.meshes.find((m) => m.name.startsWith('Crew_Near')).primitives[0].attributes
@@ -36,12 +52,29 @@ function place(c, t) {
 
 test('the opening file has one row for every frame and the skeleton of the crew', () => {
   assert.equal(bins[1].length, more.frames * (info.bones.length + 1) * 8)
-  assert.equal(Object.values(more.clips).reduce((s, c) => s + c.frames, 0), more.frames)
+  assert.equal(Object.values(more.clips).reduce((s, c) => s + (c.mirror ? 0 : span(c).frames), 0), more.frames)
   for (const k of ['fps', 'bones', 'above', 'rest']) assert.deepEqual(more[k], base[k])
   for (const n of Object.keys(more.clips)) assert.ok(!(n in base.clips), n + ' exists already')
 })
 
-for (const [name, c] of Object.entries(more.clips)) if (!c.overlay) test(name, () => {
+const row = (f, b) => [...data.subarray(f * ROW + b * 4, f * ROW + b * 4 + 4)].map((x) => x / 32767), angle = (f, g) => Math.max(...info.bones.map((_, b) => 2 * Math.acos(Math.min(1, Math.abs(row(f, b).reduce((s, x, k) => s + x * row(g, b)[k], 0)))))) * 180 / Math.PI
+const own = Object.entries(clips).filter(([n]) => !(n in base.clips))
+
+test('clips begin and end in a pose that everybody can be in', () => {
+  const rest = { stand: clips.kneelDown.start, kneel: clips.kneelSweep.start, kneelR: clips.kneelSweepR.start }, wait = base.clips.wait.start
+  for (const b of ['foot_l', 'foot_r']) { const p = [wait, rest.stand].map((f) => { rig.solve(0, { clip: f === wait ? 'wait' : 'kneelDown', time: 0, airborne: true }); return rig.joint(info.bones.indexOf(b)) }); assert.ok(Math.hypot(p[0][0] - p[1][0], p[0][2] - p[1][2]) < .03, b + ' stands elsewhere than in wait') }
+  for (const [n, c] of own) if (!n.endsWith(' whole') && !c.overlay) {
+    const a = c.wayIn && !n.endsWith('R') ? clips[n + ' whole'] : c.wayIn ? clips[n + ' whole'] : c
+    if (rest[c.in] !== undefined) assert.ok(angle(a.start, rest[c.in]) < 1.5, `${n} does not begin in ${c.in}: ${angle(a.start, rest[c.in]).toFixed(1)} degrees`)
+    if (rest[c.out] !== undefined) assert.ok(angle(a.start + a.frames - 1, rest[c.out]) < 1.5, `${n} does not end in ${c.out}: ${angle(a.start + a.frames - 1, rest[c.out]).toFixed(1)} degrees`)
+  }
+})
+
+test('a hold can be repeated', () => {
+  for (const [n, c] of own) if (c.hold) { const [a, b] = c.hold.map((s) => c.start + Math.round((s + c.zero) * info.fps)); assert.ok(b - a > 20 && angle(a, b) < 1.5, `${n}: ${angle(a, b).toFixed(1)} degrees between the ends of the hold`) }
+})
+
+for (const [name, c] of own) if (!c.overlay) test(name, () => {
   const T = c.frames / info.fps, H = 1 / 60, run = [[0, 0], [0, 0]], end = c.loop ? T : (c.frames - 1) / info.fps; let last, deepest = 0, slid = 0, before = []
   for (let t = 0; t <= end + 1e-9; t += H) {
     rig.solve(0, { clip: name, time: t, airborne: true })   // the clip has its own footing, so the rig must not add another
@@ -64,14 +97,14 @@ for (const [name, c] of Object.entries(more.clips)) if (!c.overlay) test(name, (
   assert.ok(deepest > -.01, `${(deepest * -1000).toFixed(1)} mm into the deck`)
   assert.ok(slid < .01, `a boot slid ${(slid * 1000).toFixed(1)} mm`)
   if (c.loop) info.bones.forEach((bone, b) => {
-    const row = (f) => new Int16Array(bins[1].buffer, bins[1].byteOffset + (c.start + (f + c.frames) % c.frames) * 432 + b * 8, 4), turn = (f) => 2 * Math.acos(Math.min(1, Math.abs(row(f).reduce((s, x, k) => s + x * row(f + 1)[k], 0)) / 32767 ** 2))
+    const at_ = (f) => row(c.start + (f + c.frames) % c.frames, b), turn = (f) => 2 * Math.acos(Math.min(1, Math.abs(at_(f).reduce((s, x, k) => s + x * at_(f + 1)[k], 0))))
     assert.ok(turn(-1) < Math.max(.12, 1.5 * Math.max(turn(-2), turn(0))), bone + ' jumps where the loop closes')
   })
 })
 
 // An overlay turns only spine, neck and head of whatever clip runs below it, and never jumps.
-for (const [name, c] of Object.entries(more.clips)) if (c.overlay) test(name + ' is an overlay', () => {
-  const q = (f, b) => [...new Int16Array(bins[1].buffer, bins[1].byteOffset + (c.start + f) * 432 + b * 8, 4)].map((x) => x / 32767); let most = 0
-  info.bones.forEach((bone, b) => { for (let f = 0; f < c.frames; f++) { if (!/^(spine|neck|head)/.test(bone)) assert.deepEqual(q(f, b), [0, 0, 0, 1], bone); if (f) most = Math.max(most, 2 * Math.acos(Math.min(1, Math.abs(q(f, b).reduce((s, x, k) => s + x * q(f - 1, b)[k], 0))))) } })
+for (const [name, c] of own) if (c.overlay) test(name + ' is an overlay', () => {
+  let most = 0
+  info.bones.forEach((bone, b) => { for (let f = c.start; f < c.start + c.frames; f++) { if (!/^(spine|neck|head)/.test(bone)) assert.ok(Math.abs(row(f, b)[3]) > .9999, bone); if (f > c.start) most = Math.max(most, 2 * Math.acos(Math.min(1, Math.abs(row(f, b).reduce((s, x, k) => s + x * row(f - 1, b)[k], 0))))) } })
   assert.ok(most > .003 && most < .2, `${(most * 57.3).toFixed(1)} degrees in one frame`)
 })

@@ -66,7 +66,7 @@ def barDrop(t):
     rise = up if s < 0 else up - .5 * a * s * s if s < T1 else flat + v * (s - T1) - .5 * a * (s - T1) ** 2 if s < T1 + T2 else flat; j = max(0, s); jerk = -.045 * (1 - math.exp(-j / .05)); yaw = rad(3.4) * (1 - math.exp(-j / .16)); roll = rad(38) * smooth(j / (T1 + T2)); y = .026 + .022 * math.sin(math.pi * np.clip((s - T1) / T2, 0, 1)) * (s > T1)
     q = qmul(qmul(qaxis((0, 1, 0), yaw), qaxis((0, 0, 1), rise)), qaxis((1, 0, 0), roll)); return np.r_[jerk, y, 0, q]
 CART = dict(rolling=.202, wheels=[[-.78, .202, -.40], [-.78, .202, .40], [.78, .202, -.40], [.78, .202, .40]], halfWidth=.063)
-@move(53, 'rc35, rc36', 4., kind='carts', wheelRadius=CART['rolling'], wheels=CART['wheels'], wheelHalfWidth=CART['halfWidth'], speed=1.2, carts=[dict(z=2.235), dict(z=-3.2)], columns='way, wheel turn in radians, load y, load roll in radians, load pitch in radians, of the first cart, then of the second one', space='the carts roll to +z; way 0 at 0 s. Cart model from Stores: x ahead. Measured from the clip origin of pushLow behind the first cart')
+@move(53, 'rc35, rc36', 4., kind='carts', wheelRadius=CART['rolling'], wheels=CART['wheels'], wheelHalfWidth=CART['halfWidth'], speed=1.2, carts=[dict(z=2.21), dict(z=-3.2)], columns='way, wheel turn in radians, load y, load roll in radians, load pitch in radians, of the first cart, then of the second one', space='the carts roll to +z; way 0 at 0 s. Cart model from Stores: x ahead. Measured from the clip origin of pushLow behind the first cart')
 def cartRoll(t):
     """Two carts with bombs at 1.2 m/s: way, wheel turn and a load that shakes by 3 mm."""
     o = []

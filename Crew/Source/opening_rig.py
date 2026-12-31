@@ -125,7 +125,7 @@ DOWN = H((.255, .90, .055), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), f
 class Clip:
     def __init__(self, name, length, loop=False, speed=0., **about):
         self.name, self.length, self.loop, self.speed, self.about = name, length, loop, speed, about
-        self.T0 = 0. if loop else -PAD; self.span = length if loop else length + 2 * PAD; self.frames = round(self.span * FPS) + (0 if loop else 1); self.hold_ = None
+        self.T0 = 0. if loop else -PAD; self.span = length if loop else length + 2 * PAD; self.frames = round(self.span * FPS) + (0 if loop else 1); self.hold_ = None; self.back_ = 1e9
         self.K = {'hip': [], 'body': [], 'chest': [], 'look': [], 'l': [], 'r': []}; self.feet = {s: dict(start=None, steps=[], heel=[], roll=[], out=[]) for s in 'lr'}
         self.kneels = []; self.holds = []; self.still = 1.; self.swing = {'l': 0., 'r': 0.}; self.couple = 1.; self.seed = sum(map(ord, name)); self.spring = dict(SPRING); self.full = None; self.after = []; self.raise_knee = {}
     def window(self, t0, t1):
@@ -188,7 +188,9 @@ class Clip:
         shin = {s: self.ankles(s) for s in 'lr'}; path = np.c_[0 * t, self.speed * t, 0 * t]
         if not self.loop and any(self.feet[s]['steps'] for s in 'lr'):   # a clip that walks: the scene carries the smooth part
             r_ = .16 / dt; far = np.ptp(body[:, 0]) > 40; path = np.c_[gaussian_filter1d(hip[:, 0], r_, mode='nearest'), gaussian_filter1d(hip[:, 2], r_, mode='nearest'), gaussian_filter1d(body[:, 0], r_, mode='nearest') if far else 0 * t]
-        if getattr(self, 'path_end', None): e = ease((t - (self.time_end() - 1.1)) / .95)[:, None]; path = path * (1 - e) + np.asarray(self.path_end, float) * e; path[:, 2] = path[:, 2]
+        if getattr(self, 'path_begin', None) == getattr(self, 'path_end', None) == (0, 0, 0): path = path * 0
+        for g, e in ((getattr(self, 'path_begin', None), 1 - ease((t - self.T0 - .34) / .7)), (getattr(self, 'path_end', None), ease((t - (self.back_ + .02)) / max(.1, self.time_end() - .34 - self.back_)))):
+            if g: path = path * (1 - e[:, None]) + np.asarray(g, float) * e[:, None]
         # weight shifts and breathing
         hip = hip + life * np.c_[self.noise(1, (.23, .41), .006), self.noise(2, (.3,), .0015), self.noise(3, (.19, .47), .005)]; breath = np.sin(2 * math.pi * t / (self.length / max(1, round(self.length / 3.1)) if self.loop else 3.1) + self.seed)
         chest = chest + life * np.c_[self.noise(4, (.21, .5), .7), self.noise(5, (.26, .6), .5) - .55 * breath, self.noise(6, (.18, .43), .5)]; look = look + life * np.c_[self.noise(7, (.24, .7), 1.1), self.noise(8, (.31, .8), .7), self.noise(9, (.2, .5), .6)]
@@ -255,7 +257,7 @@ class Clip:
                 if s2 != s: continue
                 k_ = ease((t - (h0 - fin)) / fin) * (1 - ease((t - h1) / fout)) if not (self.loop and h0 <= 0 and h1 >= self.length) else np.ones(N)
                 if not k_.any(): continue
-                g_ = fn(t, ctx); qh = np.broadcast_to(g_['q'], (N, 4)); Q0 = Qh; Qh = slerp(Qh, qh, k_)
+                g_ = fn(t, ctx); qh = np.broadcast_to(g_['q'], (N, 4)); Q0 = Qh; Qh = slerp(Qh, qh, 1 - (1 - k_) ** 3 if 'palm' in g_ and g_['palm'][:, 1].max() < .12 else k_)
                 if 'bar' in g_:                              # a hand lies across a bar, but turns on it as far as the wrist asks
                     for _ in range(3):
                         tw = g_['bar'] - turn(qh, GRIP[s][0] - at(W)); e1, w1, _n = limb(w_ + (tw - w_) * k_[:, None], pw if g_.get('elbow') is None else pw * (1 - k_[:, None]) + np.asarray(g_['elbow'], float) * k_[:, None]); hf, hn, ff = turn(qh, way(W)), turn(qh, PALM[s]), unit(w1 - e1)
@@ -263,7 +265,8 @@ class Clip:
                     Qh = slerp(Q0, qh, k_); tw = g_['bar'] - turn(qh, GRIP[s][0] - at(W))
                 elif 'palm' in g_: tw = g_['palm'] - turn(qh, way(W) * .07 + PALM[s] * .033)
                 else: tw = g_['wrist']
-                w_ = w_ + (tw - w_) * k_[:, None]
+                deck = 'palm' in g_ and g_['palm'][:, 1].max() < .12; side_ = 1 - (1 - k_) ** 4 if deck else k_      # a hand comes down on the deck from above and leaves it upwards
+                w_ = w_ + (tw - w_) * np.c_[side_, k_, side_] + np.c_[0 * k_, (.15 if deck else 0.) * 4 * k_ * (1 - k_), 0 * k_]
                 if g_.get('elbow') is not None: pw = pw * (1 - k_[:, None]) + np.asarray(g_['elbow'], float) * k_[:, None]
                 if g_.get('grip'): kf = ease((t - (h0 - fin * .45)) / (fin * .75)) * (1 - ease((t - h1 + .03) / max(.05, fout * .7))) if not (self.loop and h0 <= 0 and h1 >= self.length) else np.ones(N); fing = fing + (FINGERS[g_['grip']] - fing) * kf[:, None]
                 want = w_; e, w_, nn = limb(w_, pw); on = (k_ > .999) & (t >= self.T0); miss = np.linalg.norm(want - w_, axis=1) * on; j = int(miss.argmax())
@@ -330,9 +333,9 @@ def on_thigh(s, thigh=None, along=.52, out=.25, front=.088, across=.55, grip='fl
     """A palm that rests on a thigh and goes along with it."""
     sg = 1 if s == 'l' else -1; k = thigh or s
     def fn(t, c):
-        a, b = c['p'][:, ID['thigh_' + k]], c['p'][:, ID['calf_' + k]]; leg = unit(b - a); z = turn(c['D'][:, ID['thigh_' + k]], np.array([sg * out, 0, 1.])); o = unit(z - leg * dot(z, leg))
-        return dict(q=hand_turn(s, leg - np.array([sg * across, 0, 0]), palm=-o), palm=a + (b - a) * along + o * front, grip=grip, elbow=np.array([sg * 1., .15, -.6]))
-    return fn
+        a, b = c['p'][:, ID['thigh_' + k]], c['p'][:, ID['calf_' + k]]; leg = unit(b - a); z = turn(c['D'][:, ID['thigh_' + k]], np.array([sg * out, 0, 1.])); f = turn(c['D'][:, 1], np.array([0, 0, 1.])); Y = qaxis((0, 1, 0), np.arctan2(f[:, 0], f[:, 2])); o = unit(z - leg * dot(z, leg))
+        return dict(q=hand_turn(s, leg - turn(Y, np.array([sg * across, 0, 0])), palm=-o), palm=a + (b - a) * along + o * front, grip=grip, elbow=turn(Y, np.array([sg * 1., .15, -.6])))
+    fn.rest = s if k == s and along == .52 else None; return fn
 def kneel_place(s, x, z, back=0., toe=66.):
     """Where a boot has to stand so that it only rolls up when this knee goes down at x, z: (x, z, heading)."""
     ab = at('ball_' + s) - at('foot_' + s); th, b = rad(toe), rad(back); hy = at('ball_' + s)[1] + SOLE - (ab[1] * math.cos(th) - ab[2] * math.sin(th)); c = math.sqrt(L2 ** 2 - (hy - KNEE) ** 2)

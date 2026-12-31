@@ -20,7 +20,7 @@ def build(name):
 # In the film a clip is cut. In the deck story the same person is seen before and after it, so a clip starts from a
 # pose that everybody can be in, holds, and goes back. STAND is close to `wait`, KNEEL is the first frame of kneelSweep.
 REST_ = dict(
-    stand=dict(hip=(-.045, -.014, -.035), body=(0, 1, 0), chest=(2, 2, 0), look=(0, 2, 0), l=DOWN, r=DOWN, feet=dict(l=(.169, -.063, 5), r=(-.175, -.086, -4)), thigh=None),
+    stand=dict(hip=(0, -.012, -.035), body=(0, 1, 0), chest=(0, 2, 0), look=(0, 2, 0), l=DOWN, r=DOWN, feet=dict(l=(.172, -.074, 4.5), r=(-.172, -.074, -4.5)), thigh=None),
     kneel=dict(hip=(-.005, 0, .02), body=(0, 5, 0), chest=(-2, 7, -1), look=(6, -2, 0), l=H((.30, .885, .02), 'relaxed', palm=(-1, 0, -.1), flex=8), r=DOWN, feet=dict(l=None, r=(-.13, .33, -10)), thigh='r', knee=('l', .10, -.16, 4)))
 REST_['kneelR'] = dict(hip=(.005, 0, .02), body=(0, 5, 0), chest=(2, 7, 1), look=(-6, -2, 0), l=DOWN, r=REST_['kneel']['l'], feet=dict(r=None, l=(.13, .33, 10)), thigh='l', knee=('r', -.10, -.16, -4))
 def rest_pose(base):
@@ -42,9 +42,14 @@ def between(a, b):
     (u, n), (v, m) = way_of(a['at']), way_of(b['at'])
     if float(u @ v) > .35: return None
     d = unit(u + v + np.array([.55, 0, .75])); return H(tuple(np.array([.175, 1.40, 0]) + d * min(.50, .5 * (n + m) * .97 + .01)), 'loose', palm=(-.7, -.6, .1), elbow=(.8, -.6, -.5))
+def placed(b, place):
+    """A base pose at another place: (left, ahead, heading)."""
+    if not b or not place: return b
+    x, z, g = place; k, s = math.cos(rad(g)), math.sin(rad(g)); at_ = lambda u, v: (x + u * k + v * s, z - u * s + v * k); h = at_(b['hip'][0], b['hip'][2]); return {**b, 'hip': (h[0], b['hip'][1], h[1]), **{n: (b[n][0] + g, *b[n][1:]) for n in ('body', 'chest', 'look')}, 'feet': {n: f and (*at_(f[0], f[1]), f[2] + g) for n, f in b['feet'].items()}}
 def weave(c, w):
     """Puts the way in before the shot, and the hold and the way back behind it, into the keys of a clip."""
-    L, a = c.length, w.get('into', PAD); start, stop = w.get('start', 'stand'), w.get('stop', w.get('start', 'stand')); h0 = w.get('at', L + .10) if 'loop' not in w else 0.; h1 = h0 + w.get('hold', 0.) if 'loop' not in w else w['loop']; back = w.get('back', .8); E = (h1 + back + .12) if stop in REST_ and back else max(h1, L) + PAD; A, B = REST_.get(start), REST_.get(stop) if back else None
+    L, a = c.length, w.get('into', PAD); start, stop = w.get('start', 'stand'), w.get('stop', w.get('start', 'stand')); h0 = w.get('at', L + .10) if 'loop' not in w else 0.; h1 = h0 + w.get('hold', 0.) if 'loop' not in w else w['loop']; back = w.get('back', .8); E = (h1 + back + .12) if stop in REST_ and back else max(h1, L) + PAD; A, B = placed(REST_.get(start), w.get('begin')), placed(REST_.get(stop), w.get('end')) if back else None
+    for n, k in w.get('during', {}).items(): c.K[n] = [(-.05, k), (h1, k)]
     c.window(-a, E); keep = h1 if 'loop' in w else h0; sx, sz = w.get('shift', (0, 0)); c.hold_ = (round(h0 * FPS) / FPS, round(h1 * FPS) / FPS) if h1 > h0 else None
     if sx or sz:
         c.K['hip'] = [(t, (v[0] + sx, v[1], v[2] + sz)) for t, v in c.K['hip']] or [(0, (sx, 0, sz))]; c.kneels = [(*k[:3], k[3] + sx, k[4] + sz, *k[5:]) for k in c.kneels]
@@ -63,54 +68,64 @@ def weave(c, w):
     holds = []
     for s, t0, t1, fn, fin, fout in c.holds:
         if sx or sz: fn = moved(fn, sx, sz)
-        rest = lambda R: bool(R) and R['thigh'] == s
-        if t0 <= -8 and A and not (rest(A) and w.get('same', {}).get(s, True)): t0, fin = w.get('take', {}).get(s, (-.22 * a, a * .46))
-        if t1 >= 90 and B and not (rest(B) and w.get('same', {}).get(s, True)): t1, fout = h1 + w.get('leave', {}).get(s, (.03, 0))[0], w.get('leave', {}).get(s, (0, back * .55))[1]
+        rest = lambda R: bool(R) and R['thigh'] == s == getattr(fn, 'rest', None)
+        if t0 <= -8 and A and not rest(A): t0, fin = w.get('take', {}).get(s, (-.22 * a, a * .46))
+        if t1 >= 90 and B and not rest(B): t1, fout = h1 + w.get('leave', {}).get(s, (.03, 0))[0], w.get('leave', {}).get(s, (0, back * .55))[1]
         holds.append((s, t0, t1, fn, fin, fout))
     for R, side in ((A, 0), (B, 1)):
         if R and R['thigh']:
             s = R['thigh']; mine = [h for h in holds if h[0] == s and (h[1] <= -8 if side == 0 else h[2] >= 90)]
-            if not mine: holds = ([(s, -9, -a + .10, on_thigh(s), .1, a * .50)] + holds) if side == 0 else holds + [(s, E - .12, 99, on_thigh(s), back * .55, .1)]
+            if not mine: holds = ([(s, -9, -a + .10, on_thigh(s), .1, a * .50)] + holds) if side == 0 else holds + [(s, E - .16, 99, on_thigh(s), back * .5, .1)]
     c.holds = holds
     for s in 'lr':
         f = c.feet[s]; first = f['start'] or ((.115 if s == 'l' else -.115), .015, (9 if s == 'l' else -9)); knee = [k for k in c.kneels if k[0] == s]; order = 0 if s == w.get('lead', 'r') else 1
         def go(p, q, t0, t1): d = math.hypot(q[0] - p[0], q[1] - p[1]); f['steps'].append((t0, t1, q, .028 + .07 * min(1, d / .5), 10 + 44 * min(1, d / .6), -3 - 8 * min(1, d / .5), .08, .12, .6))
         if A and A['feet'][s] and not any(k[1] <= -8 for k in knee):
             p = A['feet'][s]; f['start'] = p
-            if math.hypot(first[0] - p[0], first[1] - p[1]) > .010 or abs(first[2] - p[2]) > 4: d = min(.36, a * .36); t0 = w.get('steps_in', (-a + .06, -a + .06 + d * 1.02))[order]; go(p, first, t0, t0 + d)
-        if f['heel']:
-            h = f['heel'][0][1]
-            if A and h: f['heel'] = [(-a, 0.), (-a * .30, h)] + f['heel'][1:]
-            if B and f['heel'][-1][1]: f['heel'] += [(h1, f['heel'][-1][1]), (E - .30, 0.)]
+            if math.hypot(first[0] - p[0], first[1] - p[1]) > .010 or abs(first[2] - p[2]) > 4: d = min(.36, (a - .30) * .5); t0 = w.get('steps_in', (-a + .27, -a + .27 + d * 1.02))[order]; go(p, first, t0, t0 + d)
+        h = f['heel'][0][1] if f['heel'] and not knee else 0.; early = [q for q in f['steps'] if q[1] < 0 and A] if h else []
         if B and B['feet'][s] and not any(k[2] >= 90 for k in knee):
-            x = w.get('end', (0, 0, 0)); q = B['feet'][s]; g = rad(x[2]); q = (x[0] + q[0] * math.cos(g) + q[1] * math.sin(g), x[1] - q[0] * math.sin(g) + q[1] * math.cos(g), q[2] + x[2]); p = sorted(f['steps'])[-1][2] if f['steps'] else f['start']
-            if math.hypot(q[0] - p[0], q[1] - p[1]) > .010 or abs(q[2] - p[2]) > 4: d = min(.36, back * .40); t0 = h1 + w.get('steps_out', (.10, .10 + d * 1.02))[1 - order if w.get('swap_out') else order]; go(p, q, t0, t0 + d)
-    if 'end' in w: c.path_end = w['end']
+            q = B['feet'][s]; p = sorted(f['steps'])[-1][2] if f['steps'] else f['start']
+            if math.hypot(q[0] - p[0], q[1] - p[1]) > .010 or abs(q[2] - p[2]) > 4: d = min(.36, (back - .20) * .5); t0 = h1 + w.get('steps_out', (.15, .15 + d * 1.02))[1 - order if w.get('swap_out') else order]; go(p, q, t0, t0 + d)
+        if h:                                               # toes up or heel up in the pose: it turns while the boot is in the air
+            late = [q for q in f['steps'] if q[0] >= h1]; a0, a1 = (early[-1][0], early[-1][1]) if early else (-a * .7, -a * .25); b0, b1 = (late[0][0], late[0][1]) if late else (h1 + .1, E - .30)
+            f['heel'] = ([(-a, 0.), (a0, 0.), (a1, h)] if A else f['heel'][:1]) + [q for q in f['heel'][1:] if q[0] < h1] + ([(b0, f['heel'][-1][1]), (b1, 0.)] if B else [])
+    c.back_ = h1
+    c.path_end, c.path_begin = w.get('end') or (B and (0, 0, 0)), w.get('begin') or (A and (0, 0, 0))
     c.about.update({'in': start, 'out': stop}); return c
 def moved(fn, x, z):
     def g(t, c):
         o = fn(t, c); return {k: (v + np.array([x, 0, z]) if k in ('palm', 'bar', 'wrist') and getattr(fn, 'fixed', False) else v) for k, v in o.items()}
     return g
+def nudge(c, i, D, p, w):
+    """Adds what frame i lacks to be the pose (D, p), by the weight w around it. Small differences only: the movement stays."""
+    on = np.where(w > 0)[0]; q = relative(c.D); d = qmul(qinv(q[i]), relative(D[None])[0]); d = d * np.where(d[..., 3:] < 0, -1, 1); k = np.repeat(w[on][:, None], NB, 1).reshape(-1); e = slerp(np.broadcast_to((0, 0, 0, 1.), (len(k), 4)), np.broadcast_to(d, (len(on), NB, 4)).reshape(-1, 4), k).reshape(len(on), NB, 4)
+    c.D[on], c.p[on] = chain_up(qmul(q[on], e), c.p[on, 1] + (p[1] - c.p[i, 1]) * w[on][:, None]); return c
 def loop_hold(c):
-    """The hold may repeat: its last half second goes over into the half second before its start."""
+    """The hold may repeat: by its end it has come back to the pose of its start."""
     if not c.hold_: return c
-    h0, h1 = c.hold_; n = round((h1 - h0) * FPS); i = np.arange(c.frames); src = np.clip(i - n, 0, c.frames - 1); t = c.time; m = min(.6, (h1 - h0) * .5); w = np.where(t <= h1 + 1e-6, ease((t - (h1 - m)) / m), 1 - ease((t - h1) / .45)); D, p = c.D[src].copy(), c.p[src].copy(); p[:, 1] += 0; return melt(c, (D, p), w)
+    h0, h1 = c.hold_; i0, i1 = (int(np.abs(c.time - h).argmin()) for h in (h0, h1)); t = c.time; m = min(.8, (h1 - h0) * .7); w = np.where(t <= h1 + 1e-6, ease((t - (h1 - m)) / m), 1 - ease((t - h1) / .5)); old = c.route.copy(); c.route = old + (old[i0] - old[i1]) * w[:, None]
+    shift = np.array([1, 0, 1.]) * (old[i1] - old[i0])[[0, 0, 1]] * 0; D, p = c.D[i0].copy(), c.p[i0].copy(); g = np.radians(old[:, 2]); wx = (old - c.route); dx = wx[:, 0] * np.cos(g) - wx[:, 1] * np.sin(g); dz = wx[:, 0] * np.sin(g) + wx[:, 1] * np.cos(g); c.p[:, 1:] += np.stack([dx, 0 * dx, dz], 1)[:, None]; return nudge(c, i1, D, p, w)
 def finish(c, w=None):
     """Solves a clip with its ways, and lets its ends go over into the base poses."""
     if w is None: return c.settle(MESH)
-    weave(c, w); c.settle(MESH); loop_hold(c)
-    if c.about['in'] in REST_: melt(c, rest_pose(c.about['in']), 1 - ease((c.time - c.time[0]) / .30))
-    if c.about['out'] in REST_ and w.get('back', .8): melt(c, rest_pose(c.about['out']), ease((c.time - (c.time[-1] - .30)) / .22))
+    if w.get('fixed'): c.about.update({'in': w['start'], 'out': w['stop']}); c.path_begin = c.path_end = (0, 0, 0)
+    else: weave(c, w)
+    c.settle(MESH); loop_hold(c)
+    if c.about['in'] in REST_: melt(c, rest_pose(c.about['in']), 1 - ease((c.time - c.time[0]) / .15))
+    if c.about['out'] in REST_ and w.get('back', .8): melt(c, rest_pose(c.about['out']), ease((c.time - (c.time[-1] - .16)) / .14))
     return c
 def round_trip(f, name, w):
     """A loop with the way into it before its first row and the way out of it behind its last one."""
     _, item, L, _l, speed, about = CLIPS[name]; c = Clip(name, L, True, 0., item=item, **about); f(c); sh = w.get('shift', (0, 0))
-    if sh != (0, 0): v = {**w, 'loop': L, 'back': 0, 'start': None, 'stop': None}; T0, fr, sp = c.T0, c.frames, c.span; weave(c, v); c.T0, c.frames, c.span, c.hold_ = T0, fr, sp, None
+    if sh != (0, 0): v = {'shift': sh, 'loop': L, 'back': 0, 'start': None, 'stop': None}; T0, fr, sp = c.T0, c.frames, c.span; weave(c, v); c.T0, c.frames, c.span, c.hold_ = T0, fr, sp, None
     c.settle(MESH); b = Clip(name, L, False, 0., item=item, **about); f(b)
     for n, ks in b.K.items():
         if ks: ks = sorted(ks, key=lambda k: k[0]); b.K[n] = ks + [(ks[0][0] + L, ks[0][1])]
-    weave(b, {**w, 'loop': L}); b.hold_ = None; b.settle(MESH); n0 = round(-b.time[0] * FPS); i = np.arange(b.frames) - n0; w_ = np.where(i < 0, ease((b.time + .45) / .45), np.where(i >= c.frames, 1 - ease((b.time - L) / .45), 1.)); melt(b, (c.D[i % c.frames], c.p[i % c.frames]), w_)
-    melt(b, rest_pose(b.about['in']), 1 - ease((b.time - b.time[0]) / .30)); melt(b, rest_pose(b.about['out']), ease((b.time - (b.time[-1] - .30)) / .22)); b.about.update(way_in=n0, way_out=b.frames - n0 - c.frames, whole=c.frames); return b
+    weave(b, {**w, 'loop': L}); b.hold_ = None; b.settle(MESH); n0 = round(-b.time[0] * FPS); i = np.arange(b.frames) - n0; on = (i >= 0) & (i < c.frames)
+    for k, w_ in ((n0, np.where(i < 0, ease((b.time + .5) / .5), 0.)), (n0 + c.frames, np.where(i >= c.frames, 1 - ease((b.time - L) / .5), 0.))): nudge(b, k, c.D[0], c.p[0], w_)
+    b.D[on], b.p[on] = c.D, c.p
+    melt(b, rest_pose(b.about['in']), 1 - ease((b.time - b.time[0]) / .15)); melt(b, rest_pose(b.about['out']), ease((b.time - (b.time[-1] - .16)) / .14)); b.about.update(way_in=n0, way_out=b.frames - n0 - c.frames, whole=c.frames); return b
 WAYS = {}
 def kneeling(c, side='l', knee=(.10, -.16), front=(-.13, .33), back=4, out=-7, down=(-9, 99), low=0.):
     """On one knee with the other boot flat ahead: the pose of most of these shots."""
@@ -154,19 +169,19 @@ def kneelUp(c):
     c.hip((-.5, a['hip']), (.02, a['hip']), (.20, (-.01, -.42, .10)), (.46, (-.055, -.24, .16)), (.74, (-.09, -.07, .13)), (.98, (.0, -.03, .02)), (1.26, b['hip']), (1.8, b['hip'])); c.body((-.5, a['body']), (.0, a['body']), (.25, (0, 22, 0)), (.55, (0, 17, 0)), (.95, (0, 4, 0)), (1.28, b['body']), (1.8, b['body']))
     c.chest((-.5, a['chest']), (-.02, a['chest']), (.22, (-4, 36, -1)), (.50, (-3, 32, -2)), (.85, (0, 12, 0)), (1.28, b['chest']), (1.8, b['chest'])); c.look((-.5, a['look']), (.18, (3, 14, 0)), (.55, (2, 14, 0)), (1.1, b['look']), (1.8, b['look']))
     c.hands('l', (-.5, a['l']), (.05, a['l']), (.36, H((.33, 1.0, .20), 'relaxed', palm=(-1, -.3, 0), flex=6)), (.80, H((.29, .95, .02), 'relaxed', palm=(-1, 0, 0), flex=6)), (1.3, DOWN), (1.8, DOWN)); c.hands('r', (.5, H((.29, 1.0, .24), 'relaxed', palm=(-.6, -1, 0))), (.88, H((.29, .96, .10), 'relaxed', palm=(-1, -.2, 0))), (1.3, DOWN), (1.8, DOWN)); c.hold('r', -9, .52, on_thigh('r'), fout=.30)
-WAYS.update(kneelSweep=dict(start='kneel', into=PAD, hold=2.0, back=.75), kneelSweepR=dict(start='kneel', into=PAD, hold=2.0, back=.75))
+WAYS.update(kneelDown=dict(start='stand', stop='kneel', fixed=True), kneelUp=dict(start='kneel', stop='stand', fixed=True), kneelSweep=dict(start='kneel', into=PAD, hold=2.0, back=.75), kneelSweepR=dict(start='kneel', into=PAD, hold=2.0, back=.75))
 
 # ---------------------------------------------------------------------------- 9 to 13, 32: work with hands and loads
 def stride(c, P, swing, ahead, width, start=.05, out=6., **step):
     """Steps of one stride pair at the speed of the clip. ahead: how far in front of the hips a boot lands."""
     for s, t0 in (('l', start), ('r', start + P / 2)): c.step(s, t0, t0 + swing, width * (1 if s == 'l' else -1), c.speed * (t0 + swing) + ahead, out * (1 if s == 'l' else -1), **step)
 CART = dict(speed=1.2, pair=1.1)
-@clip(9, 1.1, loop=True, speed=1.2, jersey='red', shots='rc35', rank='A', grips='palms at (+-0.215, 0.70, 0.745) on the tails of the two bombs of the cart in Stores, facing ahead and down, measured from the clip origin that moves at 1.2 m/s')
+@clip(9, 1.1, loop=True, speed=1.2, jersey='red', shots='rc35', rank='A', grips='palms at (+-0.215, 0.70, 0.72) on the tails of the two bombs of the cart in Stores, facing ahead and down, measured from the clip origin that moves at 1.2 m/s')
 def pushLow(c):
     """Pushes a cart with long steps on the balls of the feet, the body 30 degrees above level."""
     stride(c, 1.1, .42, .20, .105, lift=.07, off=52, on=8, flat=.12, rise=.26, mid=.8)
     c.hip((0, (0, -.10, .0)), (.26, (0, -.078, .012)), (.55, (0, -.10, .0)), (.81, (0, -.078, .012))); c.body((0, (0, 40, 0))); c.chest((0, (0, 60, 0)), (.27, (0, 57.5, 0)), (.55, (0, 60, 0)), (.82, (0, 57.5, 0))); c.look((0, (0, 74, 0)), (.3, (0, 70, 1)), (.6, (-1, 74, 0)), (.85, (1, 71, -1)))
-    for s, g in (('l', 1), ('r', -1)): c.hold(s, -9, 99, fixed(s, (.215 * g, .70, .745), hand_turn(s, (-.05 * g, .42, .90), palm=(0, -.90, .42)), grip='open', elbow=(.9 * g, -.55, -.1), speed=1.2))
+    for s, g in (('l', 1), ('r', -1)): c.hold(s, -9, 99, fixed(s, (.215 * g, .70, .72), hand_turn(s, (-.05 * g, .42, .90), palm=(0, -.90, .42)), grip='open', elbow=(.9 * g, -.55, -.1), speed=1.2))
 @clip(10, 1.1, loop=True, speed=1.2, jersey='red', view=60, shots='rc35, rc36', rank='A', grips='left palm at (0.50, 0.712, 0.53) on top of a bomb, middle of the cart 0.715 m to the left, facing down, measured from the moving clip origin')
 def pushSide(c):
     """Walks beside the cart, deeply bent and half turned to it, one hand flat on the bomb."""
@@ -186,10 +201,6 @@ def handset(c):
     """Stands with a telephone handset at the left ear and follows a jet with the head by 5 degrees."""
     c.stand('l', .125, .06, 14); c.stand('r', -.12, -.02, -16); c.hip((0, (-.022, -.012, 0)), (2., (-.012, -.012, .006))); c.body((0, (0, 1, -1.5))); c.chest((0, (2, 4, 1.5)), (2.1, (3.5, 4.5, 2)))
     c.look((0, (4, 4, 5)), (1.2, (9, 2.5, 5.5)), (2.3, (8.5, 3, 5)), (3.5, (4, 4, 5))); c.hold('l', -9, 99, palm_on_head('l', **PHONE)); c.hands('r', (0, DOWN), (2., H((.262, .905, .045), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), flex=9)))
-@clip(12, 4., loop=True, jersey='white', view=155, shots='rc55, rc68', rank='A')
-def handsetR(c):
-    """The same at the right ear."""
-    b = Clip('handset', 4., True); handset(b); return mirror(b.settle(MESH), c.name)
 
 @clip(32, 2.3, jersey='yellow', view=60, shots='rc03', rank='A', grips='right hand: a bar of 1 m, 3 to 4 cm thick; the hand works at (-0.13, 0.175, 0.43), the far end 0.62 m ahead of it on the deck')
 def shuttleReach(c):
@@ -207,7 +218,7 @@ def shuttleReach(c):
 @clip(14, 1.3, jersey='black', view=-70, shots='rc29', rank='A')
 def blastSit(c):
     """Sits on one heel with the other leg stretched along the deck, the rear arm swings over the head and points at the foot."""
-    c.knee('l', -9, 99, .13, .315, back=12, toe=66); c.stand('l', .13, -.1); c.stand('r', -.13, .80, -10, heel=-54); c.out('r', (0, -2))
+    c.knee('l', -9, 99, .13, .315, back=4, toe=66); c.stand('l', .13, -.1); c.stand('r', -.13, .80, -10, heel=-54); c.out('r', (0, -2))
     c.hip((-.3, (0, 0, -.035)), (.10, (0, 0, -.030)), (.5, (0, 0, -.012)), (1.3, (0, 0, -.018))); c.body((0, (4, -14, 0)), (.18, (2, -15, 0)), (.55, (-3, 4, 0)), (1.2, (-3, 3, 0)))
     c.chest((-.2, (12, -20, 2)), (.12, (14, -23, 3)), (.36, (0, -4, 0)), (.60, (-16, 22, -3)), (1.05, (-14, 24, -3)), (1.35, (-10, 20, -2))); c.look((-.2, (-6, -12, 0)), (.2, (-6, -12, 0)), (.6, (-10, 18, 0)), (1.3, (-9, 20, 0)))
     spread = H((.665, 1.36, -.08), 'open', palm=(0, -1, .2), elbow=(0, -.6, -1))
@@ -217,7 +228,7 @@ def blastSit(c):
 @clip(15, 1.3, jersey='green', view=165, shots='rc29', rank='A')
 def blastKneel(c):
     """On one knee, upright: two thumbs, arms in, hand to the edge of the helmet, hand to the thigh."""
-    kneeling(c, 'r', knee=(-.12, -.14), front=(.13, .31), back=-4, out=9); c.hip((-.3, (.01, 0, .03)), (.4, (0, 0, .02)), (.8, (-.008, 0, .02)), (1.4, (0, 0, .018))); c.body((0, (0, 4, 0)))
+    kneeling(c, 'r', knee=(-.10, -.16), front=(.13, .33), back=-4, out=10); c.hip((-.3, (.01, 0, .03)), (.4, (0, 0, .02)), (.8, (-.008, 0, .02)), (1.4, (0, 0, .018))); c.body((0, (0, 4, 0)))
     c.chest((-.3, (-5, 2, -4)), (.08, (-6, 1, -5)), (.42, (3, 7, 1)), (.75, (6, 6, -3)), (1.15, (3, 9, 0))); c.look((-.3, (-8, -6, 0)), (.3, (0, -2, 0)), (.65, (8, 4, 2)), (1.2, (5, 6, 0)))
     c.hands('r', (-.3, H((.50, 1.56, .10), 'thumbUp', thumb=(-.2, 1, 0), fingers=(-.25, .35, 1), elbow=(.8, -1, -.2))), (.10, H((.505, 1.60, .10), 'thumbUp', thumb=(-.2, 1, 0), fingers=(-.25, .35, 1), elbow=(.8, -1, -.2))), (.36, H((.31, 1.36, .27), 'loose', thumb=(-.3, 1, .1), elbow=(1, -.6, -.2))), (.7, H((.30, 1.50, .20), 'flat', palm=(-.4, -.4, 1), elbow=(1, -.3, -.2))), (1.14, H((.34, 1.24, .30), 'relaxed', palm=(-.5, -1, .2), elbow=(1, -.4, -.3))), (1.32, H((.23, .90, .12), 'relaxed', palm=(-.6, -.3, -1), elbow=(1, -.1, -.6))))
     c.hold('r', .56, .99, palm_on_head('r', (.146, 1.640, .085), (-.34, .75, .18), (-.72, -.10, -.10), 'flat', (1, -.15, .0)), fin=.22, fout=.24)
@@ -243,11 +254,11 @@ def highFiveB(c):
 @clip(27, .5, jersey='yellow', view=150, shots='rc23, rc47', rank='A')
 def touchPoint(c):
     """Low on the front leg, the hand comes up from the deck to a level point with two fingers."""
-    c.stand('l', .12, .36, 6); c.stand('r', -.12, -.62, -14, heel=52); c.out('r', (0, 2)); c.out('l', (0, 10))
+    c.stand('l', .13, .33, 10); x, z, g = kneel_place('r', -.10, -.16, -4, 66); c.stand('r', x, z, g, heel=56); c.knee('r', -9, -.66, -.10, -.16, back=-4, up=.42); c.knee('r', 3.05, 99, -.10, -.16, back=-4, drop=.50); c.out('r', (0, 2)); c.out('l', (0, 10))
     c.hip((-.3, (.02, -.43, .02)), (.0, (.02, -.435, .03)), (.25, (.02, -.405, .0)), (.5, (.02, -.40, -.01))); c.body((-.3, (-4, 34, 0)), (.02, (-5, 34, 0)), (.32, (4, 20, 0)), (.55, (4, 19, 0)))
     c.chest((-.3, (6, 62, 0)), (.02, (7, 63, 0)), (.33, (20, 33, -2)), (.52, (17, 35, -2))); c.look((-.3, (0, 20, 0)), (.05, (0, 18, 0)), (.3, (0, 4, 0)), (.55, (0, 5, 0)))
     c.hands('r', (-.3, H((-.20, .335, .62), 'open', palm=(-.1, -1, -.2), elbow=(1, .3, -.5), world=True)), (.0, H((-.20, .325, .64), 'open', palm=(-.1, -1, -.2), elbow=(1, .3, -.5), world=True)), (.15, H((-.27, .55, .76), 'loose', palm=(-.2, -1, -.1), elbow=(1, -.2, -.4), world=True)), (.31, H((-.215, 1.035, .83), 'two', palm=(-.35, -1, 0), elbow=(1, -.8, 0), world=True, flex=-4)), (.50, H((-.20, 1.01, .84), 'two', palm=(-.35, -1, 0), elbow=(1, -.8, 0), world=True)))
-    c.hold('l', -9, 99, on_thigh('l', along=.84, front=.088))
+    c.hold('l', -9, 99, on_thigh('l', along=.80, front=.088))
 @clip(35, .7, loop=True, speed=4.5, jersey='green', view=90, shots='rc81, rc31', rank='A')
 def runLow(c):
     """Runs low and fast with long flat strides, one hand free for a bar. 4.5 m/s, 3.15 m for a stride pair."""
@@ -281,17 +292,17 @@ def followJet(c):
 
 # ---------------------------------------------------------------------------- 2 to 8: hand signals, the rest
 def low(c):
-    kneeling(c, knee=(.11, -.20), front=(-.13, .30), out=-8); c.hold('l', -9, 99, on_thigh('l', 'r', along=.97, front=.088, across=.75, out=-.1)); c.body((0, (0, 22, 0))); c.look((0, (-3, 24, 0)), (.8, (-6, 22, 0)), (1.5, (-5, 23, 0)))
+    kneeling(c, knee=(.10, -.16), front=(-.13, .33), out=-10); c.hold('l', -9, 99, on_thigh('l', 'r', along=.97, front=.088, across=.75, out=-.1)); c.body((0, (0, 22, 0))); c.look((0, (-3, 24, 0)), (.8, (-6, 22, 0)), (1.5, (-5, 23, 0)))
 @clip(2, 1.4, jersey='green', view=50, shots='rc76', rank='A')
 def kneelThumb(c):
     """Low on one knee, bent over the front thigh, a thumb held out level."""
     low(c); c.hip((0, (-.01, 0, .02)), (.7, (-.014, 0, .032)), (1.4, (-.01, 0, .026))); c.chest((0, (8, 55, 0)), (.65, (10, 57.5, 0)), (1.4, (9, 56, 0)))
-    c.hands('r', *[(t, H((-.215, y, z), 'thumbUp', thumb=(0, 1, -.15), elbow=(1, -.7, 0), world=True)) for t, y, z in ((-.2, .745, .80), (.35, .760, .815), (.75, .775, .835), (1.1, .765, .825), (1.6, .755, .815))])
+    c.hands('r', *[(t, H((-.215, y, z), 'thumbUp', thumb=(0, 1, -.15), elbow=(1, -.7, 0), world=True)) for t, y, z in ((-.2, .745, .83), (.35, .760, .845), (.75, .775, .865), (1.1, .765, .855), (1.4, .755, .845))])
 @clip(2, 1.4, jersey='green', view=50, shots='rc69', rank='A')
 def kneelThumbSwing(c):
     """The same person, the arm drops to 40 degrees below level and comes back three times."""
     low(c); P = 1.4 / 3; c.hip((0, (-.01, 0, .024)), (1.4, (-.012, 0, .028))); c.chest(*[(k * P + d, (8 + 3 * u, 55 - 3.5 * u, 1.5 * u)) for k in range(-1, 5) for d, u in ((-.05, 1), (P * .45, 0))])
-    up, dn = H((-.225, .785, .815), 'thumbUp', thumb=(0, 1, -.15), elbow=(1, -.6, 0), world=True, dev=5), H((-.245, .50, .69), 'thumbUp', thumb=(0, .85, .5), elbow=(1, -.4, 0), world=True, dev=-6); c.hands('r', *[(k * P + d, h) for k in range(-1, 5) for d, h in ((0, up), (P * .5, dn))])
+    up, dn = H((-.225, .785, .845), 'thumbUp', thumb=(0, 1, -.15), elbow=(1, -.6, 0), world=True, dev=5), H((-.245, .50, .72), 'thumbUp', thumb=(0, .85, .5), elbow=(1, -.4, 0), world=True, dev=-6); c.hands('r', *[(k * P + d, h) for k in range(-1, 5) for d, h in ((0, up), (P * .5, dn))])
 @clip(3, .9, jersey='white', view=10, shots='rc17', rank='B')
 def lungeThumb(c):
     """Low lunge to the side, one arm from level to nearly straight up with a thumb. Play the second person 0.15 s later."""
@@ -331,14 +342,10 @@ def fingerUp(c):
 def fists(c, late):
     c.stand('l', .14, .03, 12); c.stand('r', -.13, -.02, -14); L = late; c.hip((-.2 + L, (.01, -.012, 0)), (.40 + L, (-.012, -.018, .004)), (.8 + L, (-.008, -.014, .004))); c.chest((-.3 + L, (-8, -2, -6)), (.05 + L, (-9, -2, -7)), (.38 + L, (3, 1, -1)), (.7 + L, (2, 0, -2))); c.look((-.2, (-2, -8, 0)), (.45 + L, (2, -5, 0)))
     c.hands('r', (-.3 + L, H((.545, 1.655, .06), 'spread', palm=(-.1, 0, 1), elbow=(.6, -1, -.4))), (.02 + L, H((.555, 1.67, .05), 'spread', palm=(-.1, 0, 1), elbow=(.6, -1, -.4))), (.20 + L, H((.50, 1.66, .10), 'spread', palm=(-.2, 0, 1), elbow=(.9, -1, -.2))), (.36 + L, H((.415, 1.615, .15), 'open', palm=(-.25, 0, 1), fingers=(0, 1, .02), elbow=(1, -.62, .1))), (.47 + L, H((.41, 1.60, .155), 'fist', palm=(-.25, 0, 1), fingers=(0, 1, .06), elbow=(1, -.62, .1))), (.7 + L, H((.412, 1.605, .15), 'fist', palm=(-.25, 0, 1), fingers=(0, 1, .05), elbow=(1, -.62, .1)))); c.hands('l', (0, DOWN))
-@clip(16, .7, jersey='yellow', view=0, shots='rc39', rank='A', pair='fistsCloseR')
+@clip(16, .7, jersey='yellow', view=0, shots='rc39', rank='A', pair='fistsCloseR', note='fistsCloseR starts 0.1 s later')
 def fistsClose(c):
     """An open hand wide apart from the head comes in and closes to a fist. Right arm."""
     fists(c, 0)
-@clip(16, .7, jersey='green', view=0, shots='rc39', rank='A', pair='fistsClose')
-def fistsCloseR(c):
-    """The same with the left arm, 0.1 s later."""
-    b = Clip('fists', .7); fists(b, .1); return mirror(b.settle(MESH), c.name)
 @clip(19, .7, jersey='yellow', view=215, shots='rc73', rank='A')
 def fistSwing(c):
     """A fist at the visor swings across and out, like a cheer, then two steps away."""
@@ -404,7 +411,7 @@ def pullHose(c):
     for s in 'lr': c.hold(s, -9, 99, hose_hand(s))
 def hose_line(t):
     """Middle of the grip and the way the hose goes ahead, in the space of the clip."""
-    K = [(-.5, (-.01, .56, .33, 0, -.42, .90)), (.03, (-.01, .56, .33, 0, -.42, .90)), (.36, (-.08, .90, .16, .06, -.46, .88)), (.6, (-.25, .95, .06, .14, -.44, .88)), (.85, (-.43, .955, -.02, .20, -.42, .88)), (1.3, (-.52, .95, -.08, .22, -.42, .87))]; X = gaussian_filter1d(curve([k[0] for k in K], [k[1] for k in K], t), .03 / (t[1] - t[0]) if len(t) > 1 else .01, axis=0, mode='nearest') if len(t) > 1 else curve([k[0] for k in K], [k[1] for k in K], t); return X[:, :3], unit(X[:, 3:])
+    K = [(-.5, (-.01, .56, .33, 0, -.42, .90)), (.03, (-.01, .56, .33, 0, -.42, .90)), (.36, (-.08, .90, .16, .06, -.46, .88)), (.6, (-.25, .95, .06, .14, -.44, .88)), (.85, (-.43, .955, -.02, .20, -.42, .88)), (1.25, (-.52, .95, -.08, .22, -.42, .87)), (2.62, (-.52, .95, -.08, .22, -.42, .87)), (3.06, (-.45, .60, .17, .1, -.42, .88)), (3.25, (-.45, .60, .17, .1, -.42, .88))]; X = gaussian_filter1d(curve([k[0] for k in K], [k[1] for k in K], t), .03 / (t[1] - t[0]) if len(t) > 1 else .01, axis=0, mode='nearest') if len(t) > 1 else curve([k[0] for k in K], [k[1] for k in K], t); return X[:, :3], unit(X[:, 3:])
 def hose_hand(s):
     sg = 1 if s == 'l' else -1
     def fn(t, c): m, d = hose_line(t); return dict(q=bar_turn(s, d, np.array([-sg, -.05, 0.])), bar=m + d * .14 * sg, grip='grip6', elbow=np.array([.8, -.4, -1.]) if s == 'l' else np.array([-1., -.2, -.2]))
@@ -454,18 +461,18 @@ def barPull(c):
     c.chest((-.5, (-45, 34, 0)), (.2, (-22, 44, 0)), (.62, (-4, 36, 0)), (1.0, (-3, 48, 0)), (1.35, (-2, 50, 0)), (2.2, (-3, 46, 0))); c.look((-.5, (-40, 12, 0)), (.3, (-8, 14, 0)), (1., (0, 26, 0)), (1.5, (1, 12, 0)), (2.3, (1, 10, 0))); c.couple = .5
     for s, d in (('l', .40), ('r', .77)): c.hold(s, .55 if s == 'l' else .60, 99, on_bar(s, d), fin=.30)
     c.hands('l', (-.5, H((.32, 1.0, .20), 'open', palm=(-.6, -.8, 0), flex=0)), (.35, H((.24, 1.15, .42), 'open', palm=(-.6, -.8, 0)))); c.hands('r', (-.5, H((.36, 1.0, .12), 'open', palm=(-.6, -.8, 0))), (.35, H((.26, 1.10, .36), 'open', palm=(-.6, -.8, 0))))
-FITTING = np.array([-.06, .60, .55])
-@clip(30, .5, jersey='green', view=60, shots='rc40', rank='A', grips='right palm under the bar at (-0.06, 0.600, 0.55) until 0.18 s, level bar along +Z, underside there')
+FITTING = np.array([-.05, .60, .46])
+@clip(30, .5, jersey='green', view=60, shots='rc40', rank='A', grips='right palm under the bar at (-0.05, 0.600, 0.46) until 0.18 s, level bar along +Z, underside there')
 def barFit(c):
     """Macro: the right glove pushes the holdback bar up on to its fitting, taps it with open fingers and leaves downwards."""
-    kneeling(c, 'r', knee=(-.12, -.06), front=(.14, .38), back=-4, out=8); c.hold('l', -9, 99, on_thigh('l')); c.hip((0, (0, 0, .03))); c.body((0, (0, 12, 0))); c.chest((-.2, (6, 30, 0)), (.2, (8, 29, 0)), (.5, (4, 31, 0))); c.look((0, (0, 34, 0))); c.still = .3
+    kneeling(c, 'r', knee=(-.10, -.16), front=(.13, .33), back=-4, out=10); c.hold('l', -9, 99, on_thigh('l')); c.hip((0, (0, 0, .03))); c.body((0, (0, 12, 0))); c.chest((-.2, (6, 30, 0)), (.2, (8, 29, 0)), (.5, (4, 31, 0))); c.look((0, (0, 34, 0))); c.still = .3
     y = lambda t: FITTING + np.c_[0 * t, -.022 * (1 - ease((t + .02) / .17)) - .055 * ease((t - .19) / .06) * (1 - ease((t - .255) / .045)) - .20 * ease((t - .335) / .24), -.10 * ease((t - .335) / .24)]
     c.hold('r', -9, 99, fixed('r', y, hand_turn('r', (.62, .10, .78), palm=(0, 1, -.08)), 'palm', None, (-1, -1.1, -.2))); c.hands('r', (-.3, H((.1, 1.0, .4), 'cup')), (.17, H((.1, 1.0, .4), 'cup')), (.24, H((.1, 1.0, .4), 'open')), (.36, H((.1, 1.0, .4), 'open')), (.5, H((.1, 1.0, .4), 'relaxed')))
-@clip(31, 3., loop=True, jersey='green', view=70, shots='rc10', rank='B', grips='left palm on top of the nose tire at (0.12, 0.56, 0.66)')
+@clip(31, 3., loop=True, jersey='green', view=70, shots='rc10', rank='B', grips='left palm on top of the nose tire at (0.10, 0.56, 0.60)')
 def gearHand(c):
     """Kneels beside the nose wheel with a glove on top of the tire, a small shift of the fingers, then still."""
-    kneeling(c, 'l', knee=(.12, -.10), front=(-.14, .36)); c.hold('r', -9, 99, on_thigh('r')); c.hip((0, (0, 0, .035))); c.body((0, (-4, 10, 0))); c.chest((0, (-10, 26, 0)), (1.5, (-10, 27, 0))); c.look((0, (4, 24, 0)), (1.5, (0, 27, 0)))
-    c.hold('l', -9, 99, fixed('l', (.12, .56, .66), hand_turn('l', (-.35, -.06, 1), palm=(0, -1, -.05)), 'palm', None, (.8, .2, -.6))); f, o_ = FINGERS['open'].copy(), FINGERS['open'].copy(); f[[0, 1, 3, 4, 6, 7, 9, 10]] += (10, 16, 13, 18, 14, 18, 14, 16); o_[:12] += 5; c.hands('l', *[(t, H((.2, 1.1, .4), g)) for t, g in ((0, o_), (.5, o_), (.68, f), (.92, o_), (2.4, o_))])
+    kneeling(c, 'l', knee=(.10, -.16), front=(-.13, .33), out=-10); c.hold('r', -9, 99, on_thigh('r')); c.hip((0, (0, 0, .035))); c.body((0, (-4, 10, 0))); c.chest((0, (-10, 26, 0)), (1.5, (-10, 27, 0))); c.look((0, (4, 24, 0)), (1.5, (0, 27, 0)))
+    c.hold('l', -9, 99, fixed('l', (.10, .56, .60), hand_turn('l', (-.35, -.06, 1), palm=(0, -1, -.05)), 'palm', None, (.8, .2, -.6))); f, o_ = FINGERS['open'].copy(), FINGERS['open'].copy(); f[[0, 1, 3, 4, 6, 7, 9, 10]] += (10, 16, 13, 18, 14, 18, 14, 16); o_[:12] += 5; c.hands('l', *[(t, H((.2, 1.1, .4), g)) for t, g in ((0, o_), (.5, o_), (.68, f), (.92, o_), (2.4, o_))])
 @clip(33, 4., loop=True, jersey='black', view=60, shots='rc46', rank='A', grips='right hand on top of an upright bar at (-0.22, 0.93, 0.36), axis up')
 def leanBar(c):
     """Stands relaxed with one hand on top of an upright bar and the other in the vest. The head is free: add followJet at double speed."""
@@ -501,10 +508,6 @@ def pointing(c):
 def walkPoint(c):
     """Long steps at 1.8 m/s, the rear arm swings out to 45 degrees below level with an open hand."""
     pointing(c)
-@clip(36, 1.0, jersey='yellow', view=270, shots='rc72', rank='B')
-def walkPointR(c):
-    """For the person who crosses the other way."""
-    b = Clip('walkPoint', 1.); pointing(b); return mirror(b.settle(MESH), c.name)
 def pair(c, arms):
     stride(c, 32 / 30, .40, .41, .085, start=.05, lift=.055, off=58, on=-21, rise=.30, mid=.75); c.hip(*[(t, (0, y, 0)) for t, y in ((.02, -.030), (.287, -.006), (.553, -.030), (.82, -.006))]); c.body((0, (0, 3, 0))); c.chest((0, (0, 5, 0))); c.look((0, (0, 2, 0))); c.swing = {'l': arms[0], 'r': arms[1]}
     for s in 'lr': c.hands(s, (0, H((.245, .92, .075), 'relaxed', palm=(-1, 0, -.15), elbow=(.45, 0, -1), flex=8)))
@@ -534,18 +537,18 @@ def signalLeave(c):
     c.hands('r', (-.3, H((.235, 1.845, .05), 'open', palm=(-.2, 0, 1), elbow=(1, 0, -.4))), (.03, H((.235, 1.845, .05), 'open', palm=(-.2, 0, 1), elbow=(1, 0, -.4))), (.22, H((.33, 1.66, .24), 'open', palm=(-.6, -.3, .6), elbow=(1, -.4, 0))), (.41, H((.115, 1.44, .285), 'loose', palm=(-.4, -.3, -1), elbow=(1, -.8, .1))), (.62, H((.18, 1.225, .43), 'open', palm=(-.8, -.6, 0), elbow=(.8, -1, 0))), (.95, H((.27, 1.0, .20), 'relaxed', palm=(-1, -.2, 0), flex=8)), (1.3, DOWN)); c.hands('l', (-.2, DOWN), (.3, H((.28, .98, .16), 'relaxed', palm=(-1, 0, -.1), flex=8)), (.62, H((.185, 1.21, .425), 'open', palm=(-.8, -.6, 0), elbow=(.8, -1, 0))), (.95, H((.27, 1.0, .20), 'relaxed', palm=(-1, -.2, 0), flex=8)), (1.3, DOWN))
 
 # ---------------------------------------------------------------------------- 42 to 45: crouching and seated
-@clip(42, 4., loop=True, jersey='green', view=70, shots='rc78', rank='B', pair='crouchPairB', gap=-.64)
+@clip(42, 4., loop=True, jersey='green', view=70, shots='rc78', rank='B', pair='crouchPairB', gap=-.72)
 def crouchPairA(c):
     """The front person: deep crouch with the head down."""
     c.stand('l', .15, .06, 14, heel=16); c.stand('r', -.15, .0, -14, heel=20); c.hip((0, (-.01, -.525, -.20)), (2.1, (.012, -.53, -.195))); c.body((0, (0, 22, -1)), (2.1, (0, 23, 1))); c.chest((0, (0, 57, -1)), (2., (0, 59, 1))); c.look((0, (0, 52, 0)), (1.6, (5, 48, 0)), (2.8, (0, 53, 0)))
     for s, x, z in (('l', .055, .33), ('r', -.075, .30)): c.hands(s, (0, H((x, .405, z), 'relaxed', palm=(-.8, -.6, -.2), elbow=(1, -.1, -.3), world=True, flex=10)))
-@clip(42, 4., loop=True, jersey='white', view=70, shots='rc78', rank='B', pair='crouchPairA', grips='the left hand lies on the shoulder of the front person, 0.64 m ahead')
+@clip(42, 4., loop=True, jersey='white', view=70, shots='rc78', rank='B', pair='crouchPairA', grips='the left hand lies on the shoulder of the front person, 0.72 m ahead')
 def crouchPairB(c):
     """The rear person: on one knee, a hand on the shoulder in front, head down."""
-    kneeling(c, 'l', knee=(.12, -.14), front=(-.14, .30)); c.hip((0, (-.006, 0, .03)), (2., (.006, 0, .035))); c.body((0, (0, 18, 0))); c.chest((0, (-4, 44, 0)), (2., (-4, 46, 0))); c.look((0, (0, 46, 0)), (1.8, (-4, 43, 0))); c.hold('r', -9, 99, on_thigh('r', along=.6)); c.hold('l', -9, 99, front_shoulder)
+    kneeling(c, 'l', knee=(.10, -.16), front=(-.13, .33), out=-10); c.hip((0, (-.006, 0, .03)), (2., (.006, 0, .035))); c.body((0, (0, 18, 0))); c.chest((0, (-4, 44, 0)), (2., (-4, 46, 0))); c.look((0, (0, 46, 0)), (1.8, (-4, 43, 0))); c.hold('r', -9, 99, on_thigh('r', along=.6)); c.hold('l', -9, 99, front_shoulder)
 def front_shoulder(t, c):
-    f = front_shoulder; f.c = getattr(f, 'c', None) or build('crouchPairA'); k = np.mod(t, 4.) * FPS; i = np.floor(k).astype(int) % 120; j = (i + 1) % 120; u = (k - np.floor(k))[:, None]; b = ID['spine_03']; g = lambda n: turn(f.c.D[n, b], np.array([.165, 1.455, -.015]) - REST[b]) + f.c.p[n, b]
-    return dict(q=hand_turn('l', (-.10, -.12, 1), palm=(0, -1, -.25)), palm=g(i) * (1 - u) + g(j) * u + (0, 0, .64), grip='cup', elbow=np.array([.8, -.3, -.4]))
+    f = front_shoulder; f.c = getattr(f, 'c', None) or build('crouchPairA'); k = np.mod(t, 4.) * FPS; i = np.floor(k).astype(int) % 120; j = (i + 1) % 120; u = (k - np.floor(k))[:, None]; b = ID['spine_03']; i, j = i + f.c.about['way_in'], j + f.c.about['way_in']; g = lambda n: turn(f.c.D[n, b], np.array([.165, 1.455, -.015]) - REST[b]) + f.c.p[n, b]
+    return dict(q=hand_turn('l', (-.10, -.12, 1), palm=(0, -1, -.25)), palm=g(i) * (1 - u) + g(j) * u + (0, 0, .72), grip='cup', elbow=np.array([.8, -.3, -.4]))
 def sit(c): c.hip((0, (-.008, -.765, -.42)), (3., (.008, -.765, -.42)))
 @clip(43, 6., loop=True, jersey='green', view=50, shots='rc78', rank='B')
 def sitDeckA(c):
@@ -555,8 +558,8 @@ def sitDeckA(c):
 @clip(43, 6., loop=True, jersey='green', view=50, shots='rc78', rank='B')
 def sitDeckB(c):
     """Sits with one leg flat on the deck."""
-    c.stand('l', .18, .10, 8); c.stand('r', -.20, .40, -14, heel=-56); c.out('r', (0, 16)); sit(c); c.body((0, (0, -14, 0))); c.chest((0, (-6, 4, -8)), (3., (-8, 6, -8))); c.look((0, (-10, 4, 0)), (2., (-14, 6, 0)), (3.6, (22, 3, 0)), (5.2, (20, 5, 0)))
-    c.hands('l', (0, H((.13, .565, .14), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.2), world=True, flex=14))); c.hold('r', -9, 99, fixed('r', (-.31, .062, -.43), hand_turn('r', (-.9, -.42, -.35), palm=(-.40, -1, -.15)), 'palm', 'open', (-.3, .3, -1)))
+    c.stand('l', .172, .096, 4.5); c.stand('r', -.20, .40, -14, heel=-56); c.out('r', (0, 16)); sit(c); c.body((0, (0, -14, 0))); c.chest((0, (-6, 4, -8)), (3., (-8, 6, -8))); c.look((0, (-10, 4, 0)), (2., (-14, 6, 0)), (3.6, (22, 3, 0)), (5.2, (20, 5, 0)))
+    c.hands('l', (0, H((.13, .565, .14), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.2), world=True, flex=14))); c.hold('r', -9, 99, fixed('r', (-.30, .062, -.40), hand_turn('r', (-.9, -.42, -.35), palm=(-.40, -1, -.15)), 'palm', 'open', (-.3, .3, -1)))
 def seated(c):
     """Chair 0.46 m high, boots flat, console 0.76 m high."""
     c.stand('l', .15, .42, 8); c.stand('r', -.15, .38, -8); c.hip((0, (0, -.385, -.05)))
@@ -574,20 +577,45 @@ def pilotGlance(c):
     """Only spine, neck and head: looks ahead and turns by 15 degrees."""
     c.still = 0; c.chest((-.1, (0, 0, 0)), (.7, (2, 0, 0)), (1.5, (2, 0, 0))); c.look((-.1, (0, 0, 0)), (.15, (0, 0, 0)), (.7, (15, 0, 0)), (1.5, (15.5, .5, 0)))
 
+# ---------------------------------------------------------------------------- how each clip comes in and goes out
+SIT = {'hip': [(-1.45, (-.02, -.30, -.20)), (-.95, (-.01, -.60, -.42)), (-.70, (-.008, -.71, -.53)), (-.45, (-.008, -.765, -.62))], 'body': [(-1.45, (0, 26, 0)), (-.95, (0, 6, 0)), (-.70, (0, -6, 0)), (-.45, (0, -13, 0))], 'chest': [(-1.45, (0, 48, 0)), (-.95, (-6, 34, -4)), (-.45, (-4, 14, -4))], 'look': [(-1.45, (0, 34, 0)), (-.95, (-10, 24, 0)), (-.45, (-6, 8, 0))]}
+RISE = {'hip': [(.14, (-.008, -.762, -.62)), (.36, (-.008, -.72, -.57)), (.85, (0, -.56, -.36)), (1.30, (-.03, -.24, -.16))], 'body': [(.32, (0, -4, 0)), (.85, (0, 24, 0)), (1.30, (0, 20, 0))], 'chest': [(.35, (-4, 34, -3)), (.85, (-3, 56, -2)), (1.30, (0, 36, 0))], 'look': [(.35, (-6, 20, 0)), (.85, (0, 34, 0)), (1.30, (0, 20, 0))]}
+FLOOR = H((.34, .60, -.30), 'open', palm=(0, -1, 0), elbow=(.4, .1, -1)); KNEES = H((.17, 1.16, .43), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.3))
+def sitting(z, **k): return dict(shift=(0, z), into=2.1, back=1.95, pre={**SIT, 'l': [(-1.4, KNEES), (-.8, KNEES)], **({'r': [(-1.4, KNEES), (-.8, KNEES)]} if 'r' not in k else {})}, post={**RISE, 'l': [(.4, KNEES), (1.1, KNEES)], **({'r': [(.4, KNEES), (1.1, KNEES)]} if 'r' not in k else {})}, **{n: v for n, v in k.items() if n != 'r'})
+K, KR = dict(start='kneel', into=.8, back=.8), dict(start='kneelR', into=.8, back=.8); S = dict(start='stand', into=1.0, back=.85)
+ACROSS = [(-.52, H((.20, .98, .36), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.3))), (-.2, H((.10, .98, .40), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.3)))]; EAR = [(-.62, H((.33, 1.33, .33), 'phone', palm=(-1, 0, -.1), elbow=(.8, -1, -.1))), (-.30, H((.24, 1.53, .16), 'phone', palm=(-1, 0, -.1), elbow=(.8, -1, .2)))]; BACK = {'l': [(.05, ACROSS[1][1]), (.32, ACROSS[0][1])]}
+WAYS.update(kneelThumb={**K, 'during': {'l': ACROSS[1][1]}, 'hold': 2., 'pre': {'l': ACROSS}, 'post': BACK}, kneelThumbSwing={**K, 'during': {'l': ACROSS[1][1]}, 'at': 0., 'hold': 1.4, 'pre': {'l': ACROSS}, 'post': BACK}, lungeThumb={**S, 'into': 1.2, 'hold': 1.6, 'back': 1.05}, walkInThumb=dict(start='walk', stop='stand', hold=2., end=(0, .205, 0)), thumbHip={**S, 'hold': 2.}, thumbHigh={**S, 'hold': 2.}, thumbOver={**S, 'at': .8, 'hold': 1.4}, fingerUp={**S, 'hold': 1.6},
+    fistsClose={**S, 'into': 1.1, 'hold': 1.6}, fistSwing={**S, 'stop': 'stand', 'at': 1.32, 'hold': 0., 'back': .75, 'end': (0, 1.31, 0)}, waveSalute={**S, 'at': 1.45, 'hold': 0., 'back': .6}, beckonOne={**S, 'into': 1.1, 'at': 2.02, 'hold': 0.}, pointBeckon=S, pointBeckonW=S, armHigh={**S, 'lead': 'l'}, handsUp=S, handsUpOne=S,
+    pullHose={**S, 'into': 1.1, 'at': 1.25, 'hold': 1.4, 'back': 1.4, 'end': (-.41, -.02, -10), 'leave': {'l': (.46, .34), 'r': (.44, .34)}, 'steps_out': (.72, 1.02), 'post': {'hip': [(.42, (-.40, -.25, -.16)), (.62, (-.40, -.20, -.12))], 'body': [(.42, (-10, 34, 0)), (.60, (-10, 30, 0))], 'chest': [(.42, (-9, 66, 0)), (.60, (-9, 56, 0))], 'look': [(.42, (-6, 46, 0)), (.7, (-8, 30, 0))]}},
+    handset={**S, 'during': {'l': EAR[1][1]}, 'into': 1.1, 'pre': {'l': EAR}, 'post': {'l': [(.02, EAR[1][1]), (.34, EAR[0][1])]}}, handsetCord={**S, 'during': {'l': EAR[1][1]}, 'hold': 1.6, 'into': 1.25, 'pre': {'l': EAR}, 'post': {'l': [(.02, EAR[1][1]), (.34, EAR[0][1])]}}, blastSit={**K, 'shift': (-.03, -.475), 'at': 1.5, 'hold': 1.4, 'back': .95, 'into': .9}, blastKneel={**KR, 'at': 1.55, 'hold': 0., 'back': .5}, highFiveA={**S, 'hold': 1.6}, highFiveB={**S, 'hold': 0.}, handPassA={**S, 'at': 1.3, 'hold': 0., 'back': .5}, handPassB={**S, 'at': 1.3, 'hold': 0., 'back': .5},
+    barShoulder=dict(start='walk', stop='stand', hold=1.8, back=1.2, end=(0, .09, 0), post={'l': [(.36, H((.47, 1.46, .28), 'grip3', palm=(-.6, -.3, -.7), elbow=(1, -.7, -.1))), (.72, H((.43, 1.08, .30), 'grip3', palm=(-.9, -.4, 0), elbow=(.8, -.6, -.4)))]}), dropKneel=dict(start='run', stop='kneelR', at=.85, hold=1.2, back=1.2, steps_out=(.30, .30), end=(.126, -.0955, 92), leave={'r': (.02, .42)}, post={'l': [(.34, H((.50, 1.22, .10), 'relaxed', palm=(-.5, -1, 0), elbow=(.4, -.4, -1))), (.62, H((.36, 1.05, .30), 'relaxed', palm=(-.3, -1, 0), elbow=(.8, -.3, -.8))), (.82, H((.28, 1.07, .32), 'relaxed', palm=(-.3, -1, 0), elbow=(1, .1, -.6)))], 'r': [(.18, H((.36, 1.32, .36), 'open', palm=(-.2, -.3, 1), fingers=(.2, 1, .2), elbow=(1, .1, -.3))), (.46, H((.36, 1.28, .34), 'relaxed', palm=(-.4, -.6, .6), fingers=(0, .6, .8), elbow=(1, .1, -.5))), (.84, H((.33, 1.0, .20), 'relaxed', palm=(-.6, -.8, 0), elbow=(.8, 0, -.8)))]}), touchPoint={**KR, 'at': .62, 'hold': 1.4, 'back': 1.1},
+    squatReach={**S, 'shift': (0, -.10), 'into': 1.2, 'hold': 1.5, 'back': 1.0}, barPull=dict(start='stand', stop='kneelR', into=1.0, begin=(.69, -.48, -40), hold=1.4, back=1.1, end=(-.051, .267, -4), leave={'l': (.04, .3), 'r': (.04, .3)}, steps_out=(.16, .16), post={'l': [(.42, H((.32, 1.14, .36), 'relaxed', palm=(-.3, -1, 0), elbow=(1, .1, -.6))), (.70, H((.28, 1.07, .32), 'relaxed', palm=(-.3, -1, 0), elbow=(1, .1, -.6)))]}), barFit={**KR, 'at': .62, 'hold': 0.}, gearHand=K, shuttleReach=dict(start='walk', stop='walk', back=0.), leanBar=S, riseWalk={**S, 'stop': 'walk', 'back': 0.}, signalLeave={**S, 'stop': 'walk', 'back': 0.}, walkPoint=dict(start='walk', stop='walk', back=0.),
+    watchArms=S, watchVest=S, watchSides=S, crouchPairA={**S, 'shift': (0, -.10), 'into': 1.2, 'back': 1.0}, crouchPairB=K, sitDeckA=sitting(-.22), sitDeckB=sitting(-.17, r=1, steps_in=(-1.0, -1.72), take={'r': (-.06, .50)}, leave={'r': (.0, .30)}, steps_out=(.35, 1.4)))
+GAIT, FILM = ('pushLow', 'pushSide', 'pushUpright', 'runLow', 'walkPairA', 'walkPairB'), ('stepAcross', 'armIn', 'sitConsole')      # joined by the gait of the scene; for the film alone
+
 # ---------------------------------------------------------------------------- writing
 def pack(clips, stem='Crew-Opening'):
     """The two files, in the format of Crew-Motion."""
     rows, meta, at_ = [], {}, 0
     for n, (c, m) in clips.items():
-        i = dict(start=at_, frames=c.frames, item=CLIPS[n][1], rank=c.about.get('rank', 'B'), length=c.length)
-        if c.loop: i['loop'] = True
-        else: i['once'] = True; i['zero'] = PAD
+        i = dict(start=at_, frames=c.frames, item=CLIPS[n][1], rank=c.about.get('rank', 'B'), length=c.length); q = c.about.get('whole')
+        if q: i.update(start=at_ + c.about['way_in'], frames=q, loop=True, wayIn=dict(start=at_, frames=c.about['way_in']), wayOut=dict(start=at_ + c.about['way_in'] + q, frames=c.about['way_out']))
+        elif CLIPS[n][3]: i['loop'] = True
+        else: i['once'] = True; i['zero'] = round(-c.T0, 4)
+        if c.hold_: i['hold'] = [round(v, 4) for v in c.hold_]
+        i['in'], i['out'] = [c.about.get(k) or ('gait' if n in GAIT else 'overlay' if c.about.get('overlay') else 'film') for k in ('in', 'out')]
         if c.speed: i['speed'] = c.speed
         elif np.abs(c.route).max() > 1e-6: i['path'] = [[round(float(v), k) for v, k in zip(r, (4, 4, 2))] for r in c.route]
         for k in ('jersey', 'shots', 'pair', 'gap', 'grips', 'note'):
             if k in c.about: i[k] = c.about[k]
         if c.about.get('overlay'): i['overlay'] = True
         i['slide'] = round(max([0] + list(m['slide_mm'].values())) / 1000, 4); meta[n] = i; at_ += c.frames; rows.append(c.rows(overlay=c.about.get('overlay')))
+    late = dict(fistsClose=.1)
+    for n in [n for n in clips if n not in FILM and not n.startswith('kneelSweep')]:                       # the other side needs no rows of its own
+        flip = lambda v: {'kneel': 'kneelR', 'kneelR': 'kneel'}.get(v, v); i = dict(mirror=n, item=meta[n]['item'], **{'in': flip(meta[n]['in']), 'out': flip(meta[n]['out'])})
+        if n in late: i['late'] = late[n]
+        if 'pair' in meta[n]: i['pair'] = meta[n]['pair'] + 'R'
+        meta[n + 'R'] = i
     np.concatenate(rows).tofile(os.path.join(WEB, stem + '.bin')); json.dump({**{k: INFO[k] for k in ('fps', 'bones', 'above', 'rest', 'neck', 'grip')}, 'frames': at_, 'clips': meta}, open(os.path.join(WEB, stem + '.json'), 'w'), separators=(',', ':')); return at_
 
 def one(n): c = build(n); m = measure(c, MESH); c.holds = c.after = []; c.about = {k: v for k, v in c.about.items() if not callable(v)}; return n, (c, m)
