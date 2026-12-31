@@ -615,7 +615,7 @@ def pack(clips, stem='Crew-Opening'):
     for n in [n for n in clips if n not in FILM and not n.startswith('kneelSweep')]:                       # the other side needs no rows of its own
         flip = lambda v: {'kneel': 'kneelR', 'kneelR': 'kneel'}.get(v, v); i = dict(mirror=n, item=meta[n]['item'], **{'in': flip(meta[n]['in']), 'out': flip(meta[n]['out'])})
         if n in late: i['late'] = late[n]
-        if 'pair' in meta[n]: i['pair'] = meta[n]['pair'] + 'R'
+        if 'pair' in meta[n]: i['pair'] = n if meta[n]['pair'] == n + 'R' else meta[n]['pair'] + 'R'
         meta[n + 'R'] = i
     np.concatenate(rows).tofile(os.path.join(WEB, stem + '.bin')); json.dump({**{k: INFO[k] for k in ('fps', 'bones', 'above', 'rest', 'neck', 'grip')}, 'frames': at_, 'clips': meta}, open(os.path.join(WEB, stem + '.json'), 'w'), separators=(',', ':')); return at_
 

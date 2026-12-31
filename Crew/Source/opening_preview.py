@@ -87,18 +87,20 @@ class Library:
 FONT = next((f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',) if os.path.exists(f)), None); font = lambda s: ImageFont.truetype(FONT, s) if FONT else ImageFont.load_default(s)
 
 # How each clip is looked at: heading of the camera as in the film shot (0 = from the front, 90 = from the left hand), closeness, height of the aim.
-VIEWS = {'kneelSweep': (160, 1.15, .82, (.22, 0, 0)), 'kneelSweepR': (200, 1.15, .82, (-.22, 0, 0))}; ALONE = {}   # a thing without a person: heading, distance, aim, height of the camera, field of view
+VIEWS = {'kneelSweep': (160, 1.15, .82, (.22, 0, 0)), 'kneelSweepR': (200, 1.15, .82, (-.22, 0, 0))}; ALONE = {}; AROUND = dict(squatReach=[(-.15, .5, 1.15)], barFit=[(-.05, .6, .95)], gearHand=[(.12, .6, .85)], barPull=[(0, .5, 1.05)], pullHose=[(0, .1, .8)], leanBar=[(-.22, 0, .4)], sitConsole=[(.4, .7, .8)])   # a thing without a person: heading, distance, aim, height of the camera, field of view
 
 def camera(az, dist, aim, up=.2): a = rad(az); return np.asarray(aim) + np.array([math.sin(a) * dist, up, math.cos(a) * dist])
 def view_of(L, name):
     """Heading of the camera from the clip, closeness so that the people fill the picture."""
-    if name in VIEWS: return VIEWS[name]
+    key = (name, True) if L.whole else name
+    if key in VIEWS or not L.whole and name in VIEWS: return VIEWS[key]
     import opening; about = opening.CLIPS[name][5]; c = L.info['clips'][name]; lo, hi = np.full(3, 9.), np.full(3, -9.)
-    for t in np.linspace(0, c['length'], 9):
+    for t in np.linspace(*(L.ends(name) if L.whole else (0, c['length'])), 9):
         P = [];
         for n, place, _ in cast_of(L, name): D, p, r = L.pose(n, t); P.append(turn(qaxis((0, 1, 0), rad(place[2] + r[2])), p[1:]) + np.array([place[0], 0, place[1]]) + (np.array([r[0], 0, r[1]]) if len(cast_of(L, name)) == 1 else 0) * 0)
         P = np.concatenate(P); lo, hi = np.minimum(lo, P.min(0)), np.maximum(hi, P.max(0))
-    hi[1] += .24; lo[1] = min(lo[1], 0); wide = max(hi[0] - lo[0], hi[2] - lo[2]) + .22; span = max(hi[1] - lo[1] + .10, wide * 1.05); VIEWS[name] = (about.get('view', 25), 2.0 / span, (hi[1] + lo[1]) / 2 - .02, ((hi[0] + lo[0]) / 2, 0, (hi[2] + lo[2]) / 2)); return VIEWS[name]
+    for q in AROUND.get(name, []): lo, hi = np.minimum(lo, q), np.maximum(hi, q)
+    hi[1] += .24; lo[1] = min(lo[1], 0); wide = max(hi[0] - lo[0], hi[2] - lo[2]) + .22; span = max(hi[1] - lo[1] + .10, wide * (1.28 if L.whole else 1.05)); VIEWS[key] = (about.get('view', VIEWS.get(name, (25,))[0]), 2.0 / span, (hi[1] + lo[1]) / 2 - .02, ((hi[0] + lo[0]) / 2, 0, (hi[2] + lo[2]) / 2)); return VIEWS[key]
 def scene(L, cast, t, clock=None):
     """All people and things of a clip at a second of the film. cast: [(clip, place, jersey)]."""
     parts, mid = [], []
@@ -108,24 +110,33 @@ def scene(L, cast, t, clock=None):
 def folk(L, *rows): return [(n, place, L.info['clips'][n].get('jersey', 'yellow')) for n, place in rows]
 class Casts(dict):
     def __missing__(self, k): raise KeyError(k)
-CAST = {'highFiveA': [('highFiveA', (0, 0, 0), 'yellow'), ('highFiveB', (0, .90, 180), 'yellow')], 'handPassA': [('handPassA', (0, 0, 0), 'black'), ('handPassB', (0, 1.04, 180), 'green')], 'blastSit': [('blastSit', (0, 0, 0), 'black'), ('blastKneel', (-1.25, .15, 0), 'brown')], 'walkPairA': [('walkPairA', (0, 0, 0), 'red'), ('walkPairB', (-.40, -.40, 0), 'red')], 'crouchPairA': [('crouchPairA', (0, 0, 0), 'green'), ('crouchPairB', (0, -.64, 0), 'white')]}
+CAST = {'highFiveA': [('highFiveA', (0, 0, 0), 'yellow'), ('highFiveB', (0, .90, 180), 'yellow')], 'handPassA': [('handPassA', (0, 0, 0), 'black'), ('handPassB', (0, 1.04, 180), 'green')], 'blastSit': [('blastSit', (0, 0, 0), 'black'), ('blastKneel', (-1.25, .15, 0), 'brown')], 'walkPairA': [('walkPairA', (0, 0, 0), 'red'), ('walkPairB', (-.40, -.40, 0), 'red')], 'crouchPairA': [('crouchPairA', (0, 0, 0), 'green'), ('crouchPairB', (0, -.72, 0), 'white')]}
 THINGS = {}                                        # clips with more than one person, and what they hold: name -> fn(library, t) -> parts
 def cast_of(L, name): return CAST.get(name, [(name, (0, 0, 0), L.info['clips'][name].get('jersey', 'yellow'))])
 def shot(L, name, t, size, az, mode=0, fov=30):
     v = view_of(L, name); parts, mid = scene(L, cast_of(L, name), t); mid = mid - [np.mean([q[1][0] for q in cast_of(L, name)]), 0, np.mean([q[1][1] for q in cast_of(L, name)])]; parts += THINGS[name](L, t) if name in THINGS else []; aim = mid + np.array([0, v[2], 0]) + (np.array(v[3]) if len(v) > 3 else 0); return picture(parts, size, camera(az, 3.9 / v[1], aim), aim, fov, mode, sun=(math.sin(rad(az + 48)), .95, math.cos(rad(az + 48))), origin=mid)
 def label(im, text, sub=''):
     d = ImageDraw.Draw(im); w, h = im.size; d.text((w * .035, h * .022), text, font=font(int(w * .045)), fill=(255, 255, 255), stroke_width=2, stroke_fill=(20, 24, 28)); d.text((w * .035, h * .022 + w * .06), sub, font=font(int(w * .032)), fill=(255, 226, 150), stroke_width=2, stroke_fill=(20, 24, 28)); return im
-def film(L, name, out, size=(720, 900), slow=.3):
-    """Normal speed twice, slow once, both from the side of the film, then normal and slow from the side."""
-    c = L.info['clips'][name]; loop = c.get('loop'); a, b = (0, max(c['length'], 1.4) if not loop else max(2.4, c['length'])) if loop else (-.25, c['length'] + .3); az = view_of(L, name)[0]; plan = []
-    for view, rate, times in ((az, 1, 2 if b - a < 3 else 1), (az, slow, 1), ((az + 90) % 360, 1, 1), ((az + 90) % 360, slow, 1)):
-        for _ in range(times): plan += [(view, rate, a + i * rate / FPS) for i in range(int((min(b, a + 1.6) if rate < 1 and loop else b) * FPS / rate - a * FPS / rate))]
-    pipe = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size[0]}x{size[1]}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE); memo = {}
-    for view, rate, t in plan:
-        k = (view, round(t, 4))
-        if k not in memo: memo[k] = shot(L, name, t, size, view)
-        im = memo[k].copy(); pipe.stdin.write(label(im, name, 'x1' if rate == 1 else f'x{rate}').tobytes())
-    pipe.stdin.close(); pipe.wait(); return len(plan)
+def write(out, size, frames):
+    pipe = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size[0]}x{size[1]}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '22', '-preset', 'veryfast', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
+    for im in frames: pipe.stdin.write(im.tobytes())
+    pipe.stdin.close(); pipe.wait()
+def film(L, name, out, size=(640, 800), slow=.3):
+    """The whole clip at normal speed with its way in, hold and way back, the film part slowly, then both from the right angle. For things alone: normal twice, slow, from the side."""
+    alone = name in PARTS; c = MOVES[name] if alone else L.info['clips'][name]; L.whole = not alone; loop = not alone and c.get('loop'); plan = []
+    if alone: a, b = -c['zero'] * .6, c['length'] + .3; views = (0, 60)
+    else: a, b = L.ends(name); a, b = (0, max(b, 2.2)) if 'gait' in (c['in'], c['out']) else (max(a, -1.1), b); az = view_of(L, name)[0]; views = (az, (az + 90) % 360)
+    low, high = (max(a, -.1), min(b, c['length'] + .1, 1.7 if loop or c['length'] > 2 else 9)); high = min(high, low + 1.6)
+    for view in views:
+        plan += [(view, 1, a + i / FPS) for i in range(round((b - a) * FPS))] * (2 if b - a < 2.3 and view == views[0] else 1)
+        plan += [(view, slow, low + i * slow / FPS) for i in range(round((high - low) * FPS / slow))]
+    def frames():
+        memo = {}
+        for view, rate, t in plan:
+            k = (view, round(t, 4))
+            if k not in memo: memo[k] = shot_alone(name, t, size, 0, view) if alone else shot(L, name, t, size, view)
+            yield label(memo[k].copy(), f"{c['item']}  {name}", 'normal speed' if rate == 1 else f'slow, x{rate}')
+    write(out, size, frames()); L.whole = False; return len(plan)
 def sheet(L, name, out, size=(300, 375), n=6):
     """Six pictures from the side of the film, six from its right angle, six as a black shape against the light."""
     c = L.info['clips'][name]; ts = np.linspace(0, c['length'] * (1 - 1 / n if c.get('loop') else 1), n); az = view_of(L, name)[0]; im = Image.new('RGB', (size[0] * n, size[1] * 3)); d = ImageDraw.Draw(im)
@@ -161,7 +172,8 @@ def carts(t, which=(0, 1)): v = value('cartRoll', t); return [q for k in which f
 def holdback(t): v = value('barDrop', t); p, q = v[:3], unit(v[3:]); return [lathe([(0, .02), (.08, .03), (.16, .0225), (.90, .0225), (.96, .030)], p, q, STEEL), lathe([(.96, .034), (1.03, .056), (1.31, .054), (1.33, .044)], p, q, RED), lathe([(1.33, .040), (1.40, .024), (1.52, .022)], p, q, STEEL)]
 def launch_bar(t): a, s = value('barLower', t); b = MOVES['barLower']['bar']; h = np.array(b['hinge']); d = np.array([0, -math.sin(rad(a)), -math.cos(rad(a))]); e = h + d * b['length']; end = h + b['length'] * np.array([0, -math.sin(rad(45)), -math.cos(rad(45))]); return [bar(h, e, .03, WHITE), bar(h - [.16, 0, 0], h + [.16, 0, 0], .035, WHITE), bar(e - [.06, 0, 0], e + [.06, 0, 0], .028, STEEL), box((end[0], .055, end[2] + .16 - s), (.20, .11, .34), STEEL), box((end[0], .004, end[2] - .2), (.09, .008, 3.), DARK)]
 def handset(L, clip, t, side):
-    D, p, r = L.pose(clip, t); h = D[ID['head']]; m = 1 if side == 'l' else -1; f = lambda a: p[ID['head']] + turn(h, np.array(a) * [m, 1, 1] - REST[ID['head']]); return [bar(f((.165, 1.66, .02)), f((.15, 1.50, .085)), .016, DARK), ball(f((.150, 1.655, .022)), .032, DARK), ball(f((.135, 1.500, .092)), .030, DARK)]
+    m = 1 if side == 'l' else -1; i = ID['hand_' + side]; D, p, _ = L.pose(clip, .5); h = D[ID['head']]; back = D[i] * [-1, -1, -1, 1]; D1, p1, _ = L.pose(clip, t)   # it goes with the hand that holds it at 0.5 s
+    f = lambda a: p1[i] + turn(D1[i], turn(back, p[ID['head']] + turn(h, np.array(a) * [m, 1, 1] - REST[ID['head']]) - p[i])); return [bar(f((.165, 1.66, .02)), f((.15, 1.50, .085)), .016, DARK), ball(f((.150, 1.655, .022)), .032, DARK), ball(f((.135, 1.500, .092)), .030, DARK)]
 def swept(L, clip, t, side, a, b, r, color): D, p, q = L.pose(clip, t); return []
 THINGS.update(pushLow=lambda L, t: carts(t, (0,)), pushSide=lambda L, t: [(v + np.array([.715, 0, -1.6]), n, f, c) for v, n, f, c in carts(t, (0,))], pullHose=lambda L, t: line('hoseDrag', t, (.20, .19, .15)), barPull=lambda L, t: launch_bar(t), barShoulder=lambda L, t: tool_in_hand(L, 'barShoulder', t), shuttleReach=lambda L, t: tool_in_hand(L, 'shuttleReach', t), runLow=lambda L, t: tool_in_hand(L, 'runLow', t),
     handset=lambda L, t: handset(L, 'handset', t, 'l'), handsetR=lambda L, t: handset(L, 'handsetR', t, 'r'), handsetCord=lambda L, t: handset(L, 'handsetCord', t, 'l'),
@@ -172,5 +184,8 @@ PARTS = {**{n: (lambda t, n=n: line(n, t, (.20, .19, .15) if n == 'hoseDrag' els
 def shot_alone(name, t, size, mode=0, side=0):
     az, dist, aim, up, fov = ALONE[name]; aim = np.array(aim, float) + ([0, 0, 1.2 * t - .4] if name == 'cartRoll' else 0); return picture(PARTS[name](t), size, camera(az + side, dist * (1.25 if size[1] > size[0] else 1.), aim, up), aim, fov, mode, sun=(math.sin(rad(az + 48)), .95, math.cos(rad(az + 48))), origin=aim * [1, 0, 1])
 if __name__ == '__main__':
-    what, folder, names = sys.argv[1], sys.argv[2], sys.argv[3:]; L = Library(); os.makedirs(folder, exist_ok=True)
-    for n in names or L.info['clips']: (sheet if what == 'sheets' else film)(L, n, os.path.join(folder, n + ('.jpg' if what == 'sheets' else '.mp4'))); print(n, flush=True)
+    what, folder, names = sys.argv[1], sys.argv[2], sys.argv[3:]; L = Library(); os.makedirs(folder, exist_ok=True); partners = {q[0] for v in CAST.values() for q in v[1:]} - {'blastKneel'}
+    for n in names or [n for n, c in L.info['clips'].items() if 'mirror' not in c and n not in partners] + list(PARTS):
+        if what == 'films': film(L, n, os.path.join(folder, n + '.mp4'))
+        elif n not in PARTS: sheet(L, n, os.path.join(folder, n + '.jpg'))
+        print(n, flush=True)
