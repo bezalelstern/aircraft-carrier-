@@ -11,12 +11,36 @@ export function machinePositions(app) {
     app.model.worldToLocal(part.node.getWorldPosition(point))
     return { n, part, point }
   })
+  // The arresting wires are driven from below the deck. The slack lies between the housings and
+  // the hook point, so the sound comes from halfway.
+  const wires = [1, 2, 3].map(n => app.machinery.parts['wire_' + n]).filter(p => p?.ends)
   return () => lifts.map(({ part, x, z }) => ({
     id: part.id, value: part.value, max: part.max, x, y: 20 - part.value, z,
   })).concat(panels.map(({ n, part, point }) => ({
     id: part.id, value: part.value, max: part.max, x: point.x, y: point.y, z: point.z,
     owned: !app.live?.on && ['launch', 'hawk'].includes(app.flight.mode()) && +app.flight.catapult() === n,
+  }))).concat(wires.map(part => ({
+    id: part.id, value: part.value, max: part.max, y: 20,
+    x: (part.ends[0][0] + part.ends[1][0] + part.axis[0] * part.value) / 2,
+    z: (part.ends[0][2] + part.ends[1][2] + part.axis[2] * part.value) / 2,
   })))
+}
+
+// The engine winds the slack wire back after a landing. flight.js owns the pull before it.
+const WIND = 7 // metres a second at the fastest
+function winder(world) {
+  const voice = world.voice([['motor', 'drive', ['lowpass', 1500]], ['drum', 'hoist', ['lowpass', 700]],
+    ['rope', 'track', ['bandpass', 1500, .7]], ['strands', 'air', ['bandpass', 3100, 2.5]]], { reach: 14, send: .1 })
+  return (s, p, w, speed, at, hit, last, reset) => {
+    // Faster than this is a jump of the scene and not the engine.
+    const back = -speed
+    if (reset || !(back > .03) || back > 3 * WIND) return voice.set(0, { ...w, cut: w.cut || reset }, {}, at)
+    const v = Math.min(1, back / WIND)
+    if (p.before > .6 && p.value <= .6) hit([['clang', .5, .82], ['pipe', .5, .62, .03], ['clang', .22, 1.25, .21]], .34)
+    voice.set(.5 + .75 * v, w, {
+      motor: [.8, .5 + .5 * v], drum: [.8, .55 + .4 * v], rope: [.95 * v, .35 + .5 * v], strands: [.5 * v, .8 + .3 * v],
+    }, at)
+  }
 }
 
 function platform(world) {
@@ -93,7 +117,7 @@ export function machineSound(world, spot) {
       (live && (live.t < last || live.t - last > dt + .01))
     if (skip) quiet()
     for (const p of s.machines || []) {
-      if (!rows.has(p.id)) rows.set(p.id, { sound: p.id.startsWith('lift_') ? platform(world) : panel(world) })
+      if (!rows.has(p.id)) rows.set(p.id, { sound: (p.id.startsWith('lift_') ? platform : p.id.startsWith('wire_') ? winder : panel)(world) })
       const row = rows.get(p.id), w = spot(s, p)
       const hit = (parts, gain) => world.hit(parts, w, gain, at, { send: .22, group: hits })
       const before = row.before

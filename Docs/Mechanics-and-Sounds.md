@@ -78,7 +78,11 @@ The weapon mounts stay at rest in the integrated viewer. They move in the ship v
 
 Wind for each ear, whistling antennas, water along the sides, bow wave, wake, island fans, two F/A-18F at idle, tractor diesels, start unit, chains and tools, shuttle in its slot, recorded steel under the hits, echo from island and sea. In the cockpit, a push in the back at both ends of the launch. See `apps/experience/SOUND.md`.
 
+## Landing and engine start, I70
+
+Arresting wire winding back, missed wire and wave-off at full power, small turbine of a starting aircraft, engines that start and stop one after the other. The landing officer calls "bolter" and "wave off". All of it waits for approval by ear. See `apps/experience/SOUND.md`.
+
 ## Not built anywhere
 
 - **Motion:** hangar and its doors, weapons lifts, anchors, propellers and rudders of the ship, a catch in the barricade.
-- **Sound:** lifts, barricade, deflectors moved by hand, voices of people, weapons.
+- **Sound:** barricade, a catapult fired by hand, weapons.

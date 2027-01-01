@@ -153,7 +153,39 @@ with sync_playwright() as p:
     # The landing is heard, and pause is silent.
     x, _ = render(6, "flightQA.start('landing');flightQA.choose('deck');flightQA.seek(11);")
     assert level(x, 2, 4) > level(x, 0.3, 1) + 4, (level(x, 0.3, 1), level(x, 2, 4))
+    # The wire is heard while the engine winds it back beside the landing area. Only the wire
+    # makes a sound here, so the jet and the bed of the deck do not cover it.
+    wind = js("""async()=>{const audio=flightQA.audio
+      const b=await audio.render(9,t=>{const value=t<1?90:Math.max(0,90-(t-1)*15)
+        audio.world.frame({dt:1/30,rate:1,speed:0,storm:0,over:0,jets:[],tractors:[],people:[],
+          cam:{x:90,y:22,z:8},right:{x:0,y:0,z:1},ahead:{x:1,y:0,z:0},
+          machines:[{id:'wire_2',value,max:110,x:75+value/2,y:20,z:-5}]})})
+      const x=b.getChannelData(0),level=(a,z)=>{let e=0;for(let i=a*b.sampleRate|0;i<(z*b.sampleRate|0);i++)e+=x[i]*x[i];return 10*Math.log10(e/((z-a)*b.sampleRate)+1e-14)}
+      return [level(.3,.9),level(2,6),level(8.3,9)]}""")
+    print('wire winds back', [round(v, 1) for v in wind])
+    assert wind[1] > wind[0] + 2 and wind[1] > wind[2] + 2, wind
     js("()=>{flightQA.stop()}")
+
+    # A missed wire and a wave-off are flown at full power, and the hook is silent in the air.
+    x, _ = render(8, "const S=flightQA.app.flight;S.settings.landing.aim=22;S.settings.landing.rough=0;flightQA.start('landing');flightQA.choose('deck');flightQA.seek(11);")
+    print('bolter', round(level(x, 0.5, 1.5), 1), round(level(x, 4, 7), 1))
+    assert level(x, 4, 7) > level(x, 0.5, 1.5) + 10
+    js("()=>{const S=flightQA.app.flight.settings.landing;S.aim=0;S.rough=.3;flightQA.stop()}")
+
+    # On the living deck an aircraft starts its engines: the small turbine first, then the jet.
+    near = "document.getElementById('live').click();flightQA.choose('orbit');flightQA.live.go(AT);const p=flightQA.live.at('217');flightQA.stand([p.x+8,22,p.z+7],[p.x,21,p.z]);"
+    tone = lambda x: (lambda f: 10 * np.log10(f[1780 * 2:1900 * 2].mean() / f[1500 * 2:1700 * 2].mean()))(abs(np.fft.rfft(x[R * 1:R * 3, 0])) ** 2)
+    off, s0 = render(3, near.replace('AT', '5996'))
+    apu, s1 = render(3, near.replace('AT', '6009').replace("document.getElementById('live').click();", ''))
+    lit, s2 = render(3, near.replace('AT', '6033').replace("document.getElementById('live').click();", ''))
+    print('start: turbine tone', round(tone(off), 1), round(tone(apu), 1), 'level', round(level(off, 1), 1), round(level(lit, 1), 1))
+    assert tone(apu) > tone(off) + 4 and level(lit, 1) > level(off, 1) + 2
+    assert not [q for q in s0['propulsion'] if q['id'] == '217'] and [q for q in s2['propulsion'] if q['id'] == '217'][0]['spool'] > .4
+    # With sound on the day waits for the engines, without it the quiet minutes are skipped.
+    pace = js("""()=>{const L=flightQA.live,cam=flightQA.app.cam,out=[];for(const on of [false,true]){L.hears=on;L.go(5900);for(let i=0;i<60;i++)L.step(.5,cam);out.push(L.t)}L.hears=false;return out}""")
+    print('quiet minutes', pace)
+    assert pace[0] > 6200 and 5990 < pace[1] < 6040, pace
+    js("()=>{document.getElementById('live').click();flightQA.stop()}")
     x2, _ = render(3, '', 'Q.audio.world.world.mix(0,0,false,0,false);Q.audio.world.world.mix=()=>{}')
     assert level(x2, 1) < -80, level(x2, 1)
     # Five event calls at 48 m. Use short gaps to check each one in isolation.

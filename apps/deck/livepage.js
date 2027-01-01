@@ -134,12 +134,14 @@ export function createLivePage(map, told, news = () => {}) {
       return wave ? wave.sure : 0
     },
     // The next second at which something moves again, or 0 when something moves now.
-    quietUntil(t) {
+    // engines: engines that start count as movement, for those who listen.
+    quietUntil(t, engines = false) {
       let next = Infinity
       for (const a of all.values())
         for (const p of a.parts) {
-          if (p.t1 <= t || WAIT.includes(p.state)) continue
-          if (p.t0 <= t && moves(p, t)) return 0
+          const starts = engines && p.state === 'starting'
+          if (p.t1 <= t || (WAIT.includes(p.state) && !starts)) continue
+          if (p.t0 <= t && (starts || moves(p, t))) return 0
           next = Math.min(next, p.state === 'flight' ? p.t1 - 60 : p.t0)
         }
       return next

@@ -219,6 +219,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       if (!gone) guests.push(g)
       if (gone || flying?.jet === id) continue
       const { turned, rate } = spin(a, type)
+      g.rate = rate
       place(craft.root, p, -craft.sink)
       // Wheels on deck are pressed flat and have a shade.
       craft.press.aboard.value = p.y < 0.5 ? 1 : 0
@@ -298,7 +299,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   }
 
   // ---------------------------------------------------------------- what happens
-  const WORTH = { power: 9, launch: 9, final: 9, landing: 9, lift: 7, spreading: 6, taxi_in: 5, hover: 5, unfolding: 4, towed: 4, pushed: 5, taxi: 4, catapult: 3, chained: 2, hooking: 2, unhooking: 2, flight: 1 }
+  const WORTH = { power: 9, launch: 9, final: 9, landing: 9, lift: 7, spreading: 6, taxi_in: 5, hover: 5, unfolding: 4, towed: 4, pushed: 5, taxi: 4, catapult: 3, chained: 2, starting: 2, hooking: 2, unhooking: 2, flight: 1 }
   const BELOW = { towed: 6, pushed: 6, chained: 3, unhooking: 3 }
   // What is worth a look now, best first: {id, state, worth, since}.
   function events() {
@@ -315,7 +316,7 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
   }
   const far = (l, p) => Math.hypot((l.min[0] + l.max[0]) / 2 - p.x, (l.min[1] + l.max[1]) / 2 - p.z)
   const last = () => (news?.done ? Math.max(...[...page.all.values()].filter((a) => a.kind && a.parts.length).map((a) => a.parts.at(-1).t1)) : Infinity)
-  let quiet = 0, skipQuiet = true
+  let quiet = 0, skipQuiet = true, hears = false
 
   return {
     hangarBatches: [below.tugs.group],
@@ -350,13 +351,15 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
     // Walking keeps the real quiet intervals; other cameras skip them by default.
     get skipQuiet() { return skipQuiet },
     set skipQuiet(value) { skipQuiet = !!value },
+    // With sound on, engines that start are worth staying for.
+    set hears(value) { hears = !!value },
     // dt: seconds on deck. Never past what is decided; optionally skip empty hours.
     step(dt, cam) {
       if (!on || !ready) return
       model.worldToLocal(double.eye.copy(cam.position))
       if (dt) {
         t = Math.min(t + dt, Math.max(t, (news.done ? last() + 20 : news.sure) - 0.01))
-        const next = page.quietUntil(t)
+        const next = page.quietUntil(t, hears)
         // The minutes below deck are worth a look, too.
         if (skipQuiet && hangar.works(news.rides, t) < 0 && next && next !== Infinity && next - t > 25 && next - 8 <= (news.done ? Infinity : news.sure)) {
           quiet = next - 8 - t
@@ -438,6 +441,11 @@ export function createLiveDeck({ model, jet, flight, crafts, fleet, squad, machi
       return { u: (l.min[0] + l.max[0]) / 2, side: Math.sign(l.min[1] + l.max[1]) }
     },
     guests: () => guests,
+    // How long this part has lasted and how long it still lasts, in seconds.
+    part(id) {
+      const q = page.all.get(id)?.parts.findLast((p) => p.t0 <= t)
+      return q && t < q.t1 ? { since: t - q.t0, left: q.t1 - t } : null
+    },
     recovering,
     // Whose lamps are allowed to burn now, for the tests.
     shows: () => [...shown.filter((r) => r.lit).map((r) => r.id), ...(flying?.lit ? [flying.jet] : []), ...guests.filter((g) => g.lit).map((g) => g.id)],

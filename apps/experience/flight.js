@@ -592,7 +592,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
       {
         // The turbofans are silent while another type flies.
         engines: guest ? [{ dry: 0, ab: 0 }, { dry: 0, ab: 0 }] : [E, E],
-        takeoff: mode === 'launch',
+        // A missed wire and a wave-off are flown at full power, too.
+        takeoff: mode === 'launch' || (!guest && !!called()),
         dist: guest ? 1e7 : e.dist,
         angle,
         pan: e.pan,
@@ -651,7 +652,8 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
           trapping() &&
           t > S.td &&
           val('hook') > 0.3 &&
-          (S.hit == null || t < S.hit + 0.05)
+          (S.hit == null || t < S.hit + 0.05) &&
+          !(S.off && t > S.off)
             ? 1
             : 0,
         wind: S.wind,
@@ -669,6 +671,17 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
             : deck.hit(n, p, g * (inside ? 0.6 : 1), when + 0.004, r)
     prevT = t
     prevRun = run
+  }
+
+  // What the landing officer says now, for landing-officer.js.
+  const PLATFORM = at('landing', -25, 17.6, 1.4)
+  function called() {
+    const S = run?.sum,
+      say = (what, from) => (t >= from ? { what, since: t - from, at: PLATFORM } : null)
+    if (mode === 'circuit') return run.again ? say('waveoff', 0) : null
+    if (!trapping()) return null
+    if (S.wave != null) return say('waveoff', S.wave)
+    return S.bolter && S.td != null ? say('bolter', S.td + 0.5) : null
   }
 
   // Between the flights of a story only wind and sea are heard from the deck.
@@ -693,6 +706,7 @@ export function createFlight({ model, jet, machinery, audio, supported, night, l
   const subject = () => guest || jet
   const ended = () => t >= duration
   return {
+    called,
     settings,
     contact,
     spraying: () => effects.visible && spray.visible,

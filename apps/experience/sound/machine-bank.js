@@ -8,5 +8,6 @@ import boots from './recordings/boots.mp3'
 import hey from './recordings/hey.mp3'
 import call from './recordings/call.mp3'
 import whistle from './recordings/whistle.mp3'
+import officer from './recordings/officer.mp3'
 
-export const machines = { boots, hey, call, whistle, pump, hoist, drive, horn }
+export const machines = { boots, hey, call, whistle, officer, pump, hoist, drive, horn }

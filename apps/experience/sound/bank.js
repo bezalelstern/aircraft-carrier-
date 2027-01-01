@@ -85,6 +85,15 @@ export function createBank(ctx, rec) {
     }
     Object.assign(B, { hey: rec.hey, call: rec.call, whistle: rec.whistle })
   }
+  // The landing officer: three takes of each call, in slots of 1.6 s.
+  if (rec.officer) {
+    const n = Math.round(1.6 * R)
+    for (let i = 0; i < 6; i++) {
+      const take = ctx.createBuffer(1, n, R)
+      take.copyToChannel(of(rec.officer).subarray(i * n, (i + 1) * n), 0)
+      B[(i < 3 ? 'bolter' : 'waveoff') + (i % 3)] = take
+    }
+  }
   // Loops
   B.diesel = put(ctx, stretch(of(rec.diesel), R, 8, 0.9, 5))
   B.idle = put(ctx, stretch(of(rec.idle), R, 9, 0.36, 3))

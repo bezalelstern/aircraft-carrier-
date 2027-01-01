@@ -31,3 +31,9 @@ Checked on 27 December 2026. New cuts are mono at 24 kHz. Times refer to Freesou
 | rain-drops.mp3 | Project synthesis for [rain.js](../rain.js) | Original, no sample | 152 shaped noise taps with damped resonances over 10 s |
 | thunder.mp3 | [Rain and distant thunder by kvgarlic](https://freesound.org/people/kvgarlic/sounds/349454/) | CC0 | 23–31 s, 31–220 Hz, soft saturation, shifted cuts and shaped noise. Four six-second rolls |
 | crack.mp3 | Project synthesis for [thunder.js](../thunder.js) | Original, no sample | 860 ms noise burst with three short returns |
+
+## Landing officer, round I70
+
+| File | Source | License | Edits |
+| --- | --- | --- | --- |
+| officer.mp3 | Six takes supplied by Bezalel on 1 January 2027 (`LSO-Calls.zip`): "Bolter, bolter, bolter!" and "Wave off! Wave off!", generated with ChatGPT ([OpenAI](https://openai.com/)) from our script | Generated speech, free to use as stated by Bezalel. No external recording | 330 to 3300 Hz with a lift at 1.9 kHz, compression, saturation, equal loudness, slots of 1.6 s. Mono 24 kHz, 56 kbps |

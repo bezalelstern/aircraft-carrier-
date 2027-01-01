@@ -235,7 +235,7 @@ export function jetPanel(app) {
     if (moving) shadows.redraw()
     return moving
   }
-  function hearManual(paused, v = manual.values, running = v.throttle > 0.01 || v.ab > 0.01) {
+  function hearManual(paused, v = manual.values, running = v.throttle > 0.01 || v.ab > 0.01, spool = [1, 1]) {
     if (!audio.on || !audio.engine) return
     audio.engine.setVolume(running && !paused ? 0.52 : 0)
     const p = V(-6, 2.1, 0)
@@ -245,7 +245,7 @@ export function jetPanel(app) {
       E = { dry: Math.max(v.throttle ** 0.55, 0.3), ab: v.ab }
     audio.engine.update(
       {
-        engines: [E, E],
+        engines: spool.map((n) => ({ ...E, n })),
         dist,
         angle:
           Math.acos(

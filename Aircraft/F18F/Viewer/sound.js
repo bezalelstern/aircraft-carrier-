@@ -47,22 +47,23 @@ export function jetSound(ctx,out,rec){                    // rec: {idle, turbine
  return{bus:dc,impact:hitV,out,duck:(at,to_,back)=>{dip.gain.setTargetAtTime(to_,at,.004);dip.gain.setTargetAtTime(1,at+.10,back)},noise:(sec,f0,seed)=>buffer(ctx,jetNoise(R,sec,f0,0,seed),.1),
   setVolume(v,at=ctx.currentTime){V=v;to(vol.gain,v*v*1.25,at,.08);to(hitV.gain,v*v*2.04,at,.08)},
   // s: {engines:[{dry,ab}], dist, angle, pan, air, slow}. angle: 0 straight behind the jet, 180 in front of the nose. dist in metres.
+  // n: speed of an engine that starts or stops, 0..1 of idle. Without it the engine runs.
   // Optional: inside (cockpit), cut (camera jumped: hide the pitch slide), quiet (do not play a light-off), front (level of the roar in front, 0 to 1).
   update(s,at=ctx.currentTime){
    const d=Math.max(2.5,s.dist),near=(13/(d+1.5))**.45,a=s.angle,g=(m,w)=>Math.exp(-(((a-m)/w)**2))
    const floor=s.front??.24,jet=floor+(1-floor)*Math.max(g(48,46),a<48?.70:0),whine=.42+.58*ss(a,55,150),hi=1500+8500*(.25+.75*g(52,50))*Math.exp(-d/160)
    to(muf.frequency,s.inside?620:s.slow?620:18000,at,s.cut?.01:.12);if(s.cut){to(dip.gain,0,at,.006);to(dip.gain,1,at+.04,.015)};to(wind.gain,s.air&&!s.inside?(s.slow?.05:.16):.012,at,.4)
-   s.engines.forEach((e,i)=>{const q=E[i],L=q.L,x=e.dry,b=e.ab,h=s.slow?.55:1,k=near*h
+   s.engines.forEach((e,i)=>{const q=E[i],L=q.L,x=e.dry,b=e.ab,h=s.slow?.55:1,n=e.n??1,k=near*h*n,sp=.3+.7*n
     to(q.air.frequency,hi,at,.1);s.cut?q.del.delayTime.setValueAtTime(clamp(d/SPEED,0,1.1),at+.03):to(q.del.delayTime,clamp(d/SPEED,0,1.1),at,.12);if(q.pan.pan)to(q.pan.pan,clamp(s.pan*.75+(i?.16:-.16),-1,1),at,.08)
-    to(L.idle.g.gain,k*whine*(.62-.42*x),at);to(L.idle.s.playbackRate,.92+.34*x+i*.007,at)
-    to(L.turb.g.gain,k*whine*(.03+.30*x**1.6),at);to(L.turb.s.playbackRate,.60+.38*x-i*.006,at)
+    to(L.idle.g.gain,k*whine*(.62-.42*x),at);to(L.idle.s.playbackRate,(.92+.34*x+i*.007)*sp,at)
+    to(L.turb.g.gain,k*whine*(.03+.30*x**1.6),at);to(L.turb.s.playbackRate,(.60+.38*x-i*.006)*sp,at)
     to(L.roar.g.gain,k*jet*(1.05*x**2.4*(1-.35*b)),at);to(L.roar.s.playbackRate,.80+.22*x,at)
     const f=b>0?.34+.66*Math.sqrt(b):0;to(L.burn.g.gain,k*jet*1.95*f,at,.05);to(L.burn.s.playbackRate,1.10-.12*b,at)
     to(L.low.g.gain,near*h*(.10*x*x+1.0*f)*(.55+.45*jet),at,.08)
     if(L.exhaust){
      // Throttle changes lead the wash. Keep the light-off transient separate.
      to(L.exhaust.g.gain,k*jet*(.29*x+.92*f),at,.18)
-     to(L.exhaust.s.playbackRate,.65+.27*x+.065*b+i*.009,at,.22)
+     to(L.exhaust.s.playbackRate,(.65+.27*x+.065*b+i*.009)*sp,at,.22)
      to(L.burn.g.gain,k*jet*1.32*f,at,.06)
      to(L.low.g.gain,k*(.31*x*x+.86*f)*(.55+.45*jet),at,.12)
     }
