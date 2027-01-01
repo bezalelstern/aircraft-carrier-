@@ -16,6 +16,7 @@ Build the viewer with `node Crew/build.mjs` (after `npm ci` in `Ocean`). It writ
 | `Web/Crew-C01-web.glb` | Three detail levels: 18,694, 4,599 and 640 triangles. 53 bones. The second texture channel numbers the equipment |
 | `Web/Crew-C01-*.webp` | Colour, relief, surface and tint maps |
 | `Web/Crew-Motion.bin`, `.json` | Turn of every bone against its parent at 30 frames per second, 1.5 MB |
+| `Web/Crew-Opening.bin`, `.json`, `Opening-Moves.json` | Clips and moving things for the opening match and the deck story, see [OPENING.md](OPENING.md). Not loaded by any scene yet |
 | `Viewer/` | The test page |
 | `Source/` | The whole build, in the order below |
 
