@@ -63,6 +63,7 @@ export function soundPanel(app) {
         return { id: t.id, x: t.x, y: t.dy, z: t.z, v, on: works || (ops && STANDBY.includes(t.name)), pull: hauls(t) }
       }),
       starting: s && s.engines > 0 && s.engines < 1 && s.state === 'starting' ? { x: s.at.x - 2, z: s.at.z + 6, spool: s.engines } : null,
+      call: flight.called(),
       people: people.places(),
       crew: people.soundRows(ear.cam),
     })

@@ -33,6 +33,7 @@ import { towPanel } from './panels/tow.js'
 import { lightsPanel } from './panels/lights.js'
 import { dockPanel } from './panels/dock.js'
 import { createDeckWalk } from './walk.js'
+import { both } from './sound/startup.js'
 import { soundPanel } from './panels/sound.js'
 import { qaPanel } from './panels/qa.js'
 import { filmPanel } from './panels/film.js'
@@ -471,7 +472,7 @@ registerExperience(async (api) => {
         if (!quiet) flight.hear(cam, director.active, app.rate)
       } else {
         flight.hush(cam)
-        hearManual(quiet, s.v, s.engines > 0.05)
+        hearManual(quiet, s.v, s.engines > 0.01, both(s.engines))
       }
     }
     hearDeck(dt, paused || !!s.fault)

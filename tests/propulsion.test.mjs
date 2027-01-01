@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { collectPropulsion, createPropulsion, propulsionState, selectPropulsion, PROPULSION_LIMITS } from '../apps/experience/sound/propulsion.js'
+import { collectPropulsion, createPropulsion, propulsionState, selectPropulsion, PROPULSION_LIMITS, STARTERS } from '../apps/experience/sound/propulsion.js'
 
 const cam = { x: 0, y: 21, z: 0 }
 const row = (spot, x, active = true, y = 20) => ({ spot, active, at: { x, y, z: 0 }, heading: 0 })
@@ -53,7 +53,7 @@ test('voice assignment remains stable when nearest order changes; pause and remo
   const spot = (s,p,cut) => ({ dist: Math.hypot(p.x-s.cam.x,p.y-s.cam.y,p.z-s.cam.z),pan:0,muffle:1,cut })
   const tick = () => mixer.frame(s, spot, () => 1, {dist:0}, 0)
   tick()
-  assert.equal(made.length, Object.values(PROPULSION_LIMITS).reduce((a,b)=>a+b,0))
+  assert.equal(made.length, Object.values(PROPULSION_LIMITS).reduce((a,b)=>a+b,0) + STARTERS)
   assert.equal(mixer.state().length,4)
   assert.ok(mixer.pool.propeller[0].values.left[1] > 1)
   const first = mixer.pool.jet.find(v=>v.id==='one')

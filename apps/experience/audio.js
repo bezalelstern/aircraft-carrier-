@@ -48,7 +48,7 @@ export function createAudio(button) {
   // jet: also the recorded approach of a jet, before the touchdown.
   audio.sync = (s, t, prev, jump, rate, jet = true) => {
     if (jump) audio.reset()
-    const starts = [s.td - 3, s.td, s.hit]
+    const starts = [s.td == null ? null : s.td - 3, s.td, s.hit] // a wave-off has no touchdown
     clips.forEach((clip, i) => {
       const begin = starts[i],
         offset = t - begin

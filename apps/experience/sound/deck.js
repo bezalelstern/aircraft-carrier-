@@ -3,6 +3,7 @@
 import { thunderSound } from './thunder.js'
 import { rainSound } from './rain.js'
 import { crewSound } from './footsteps.js'
+import { officerSound } from './landing-officer.js'
 import { machineSound } from './machines.js'
 import { chance, createBank } from './bank.js'
 import { clamp, createWorld } from './world.js'
@@ -49,6 +50,7 @@ export function createDeck(ctx, out, recordings) {
     starter = voice([['turbine', 'start']], { send: 0.05, reach: 12, fall: 0.8 }),
     track = voice([['slot', 'track', ['lowpass', 2600]], ['hum', 'fans', ['lowpass', 500]]], { send: 0.12, reach: 16, fall: 0.7, through: true })
   const machines = machineSound(world, spot), crew = crewSound(world, spot)
+  const officer = officerSound(world, spot, bank)
   const rain = rainSound(world)
   const thunder = thunderSound(world)
   const held = new Map(), // tractor id -> voice
@@ -192,6 +194,7 @@ export function createDeck(ctx, out, recordings) {
     }
     machines.frame(s, at)
     crew.frame(s, at)
+    officer.frame(s, at)
     rain(s, at)
     thunder.frame(s, at)
     sounding = world.settle(at)
@@ -215,7 +218,7 @@ export function createDeck(ctx, out, recordings) {
   }
   return {
     bank,
-    quietMachines() { machines.quiet(); crew.quiet(); thunder.quiet() },
+    quietMachines() { machines.quiet(); crew.quiet(); officer.quiet(); thunder.quiet() },
     world,
     frame,
     // speed of the shuttle in m/s and its place, once per frame while a flight is heard

@@ -188,6 +188,7 @@ export function livePanel(app) {
     app.stepLights()
     const sky = env(),
       { lamps } = app
+    live.hears = audio.on
     live.step(dt, cam)
     const set = lamps.aircraft('F18F'),
       f = live.flight(),
