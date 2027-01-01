@@ -74,6 +74,18 @@ test('a hold can be repeated', () => {
   for (const [n, c] of own) if (c.hold) { const [a, b] = c.hold.map((s) => c.start + Math.round((s + c.zero) * info.fps)); assert.ok(b - a > 20 && angle(a, b) < 1.5, `${n}: ${angle(a, b).toFixed(1)} degrees between the ends of the hold`) }
 })
 
+// Its hold covers the whole shot. When the keys behind the start of the hold were lost once, the arm stood still and nothing else failed.
+for (const [name, s] of [['kneelThumbSwing', 'r'], ['kneelThumbSwingR', 'l']]) test(name + ' drops the arm three times', () => {
+  const c = clips[name]; let down = false, drops = 0, low = 0, high = -90
+  for (let t = 0; t <= c.length + 1e-9; t += 1 / 60) {
+    rig.solve(0, { clip: name, time: c.zero + t, airborne: true })
+    const [a, h] = ['upperarm_', 'hand_'].map((b) => rig.joint(info.bones.indexOf(b + s)).slice()), level = Math.asin((h[1] - a[1]) / far(a, h)) * 180 / Math.PI
+    low = Math.min(low, level); high = Math.max(high, level)
+    if (!down && level < -30) { down = true; drops++ } else if (down && level > -10) down = false
+  }
+  assert.equal(drops, 3, `${drops} drops, between ${low.toFixed(0)} and ${high.toFixed(0)} degrees`)
+})
+
 for (const [name, c] of own) if (!c.overlay) test(name, () => {
   const T = c.frames / info.fps, H = 1 / 60, run = [[0, 0], [0, 0]], end = c.loop ? T : (c.frames - 1) / info.fps; let last, deepest = 0, slid = 0, before = []
   for (let t = 0; t <= end + 1e-9; t += H) {

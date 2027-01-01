@@ -50,7 +50,7 @@ def weave(c, w):
     """Puts the way in before the shot, and the hold and the way back behind it, into the keys of a clip."""
     L, a = c.length, w.get('into', PAD); start, stop = w.get('start', 'stand'), w.get('stop', w.get('start', 'stand')); h0 = w.get('at', L + .10) if 'loop' not in w else 0.; h1 = h0 + w.get('hold', 0.) if 'loop' not in w else w['loop']; back = w.get('back', .8); E = (h1 + back + .12) if stop in REST_ and back else max(h1, L) + PAD; A, B = placed(REST_.get(start), w.get('begin')), placed(REST_.get(stop), w.get('end')) if back else None
     for n, k in w.get('during', {}).items(): c.K[n] = [(-.05, k), (h1, k)]
-    c.window(-a, E); keep = h1 if 'loop' in w else h0; sx, sz = w.get('shift', (0, 0)); c.hold_ = (round(h0 * FPS) / FPS, round(h1 * FPS) / FPS) if h1 > h0 else None
+    c.window(-a, E); keep = h1 if 'loop' in w else w.get('keep', h0); sx, sz = w.get('shift', (0, 0)); c.hold_ = (round(h0 * FPS) / FPS, round(h1 * FPS) / FPS) if h1 > h0 else None
     if sx or sz:
         c.K['hip'] = [(t, (v[0] + sx, v[1], v[2] + sz)) for t, v in c.K['hip']] or [(0, (sx, 0, sz))]; c.kneels = [(*k[:3], k[3] + sx, k[4] + sz, *k[5:]) for k in c.kneels]
         for s in 'lr':
@@ -302,7 +302,7 @@ def kneelThumb(c):
 def kneelThumbSwing(c):
     """The same person, the arm drops to 40 degrees below level and comes back three times."""
     low(c); P = 1.4 / 3; c.hip((0, (-.01, 0, .024)), (1.4, (-.012, 0, .028))); c.chest(*[(k * P + d, (8 + 3 * u, 55 - 3.5 * u, 1.5 * u)) for k in range(-1, 5) for d, u in ((-.05, 1), (P * .45, 0))])
-    up, dn = H((-.225, .785, .845), 'thumbUp', thumb=(0, 1, -.15), elbow=(1, -.6, 0), world=True, dev=5), H((-.245, .50, .72), 'thumbUp', thumb=(0, .85, .5), elbow=(1, -.4, 0), world=True, dev=-6); c.hands('r', *[(k * P + d, h) for k in range(-1, 5) for d, h in ((0, up), (P * .5, dn))])
+    up, dn = H((-.225, .785, .845), 'thumbUp', thumb=(0, 1, -.15), elbow=(1, -.6, 0), world=True, dev=5), H((-.25, .44, .70), 'thumbUp', thumb=(0, .85, .5), elbow=(1, -.4, 0), world=True, dev=-6); c.hands('r', *[(k * P + d, h) for k in range(-1, 5) for d, h in ((0, up), (P * .5, dn))])
 @clip(3, .9, jersey='white', view=10, shots='rc17', rank='B')
 def lungeThumb(c):
     """Low lunge to the side, one arm from level to nearly straight up with a thumb. Play the second person 0.15 s later."""
@@ -333,7 +333,7 @@ def thumbOver(c):
     """A thumb ahead at the height of the chin, then the wind of the jet pushes the body and the hand sinks 5 cm."""
     c.stand('l', .14, .06, 12); c.stand('r', -.13, -.10, -14); c.hip((0, (0, -.02, .01)), (.33, (0, -.02, .01)), (.50, (.012, -.03, -.022)), (.75, (.008, -.028, -.012))); c.body((0, (0, 1, 0)), (.33, (0, 1, 0)), (.5, (3, -2, 1)))
     c.chest((0, (-4, 2, 0)), (.33, (-4, 2, 0)), (.49, (1, -5, 2.5)), (.72, (-1, -3, 1.5))); c.look((-.1, (10, 0, 0)), (.55, (-10, 0, 1)), (.9, (-11, 0, 0)))
-    a = lambda y, z: H((.315, y, z), 'thumbUp', thumb=(-.1, 1, -.1), elbow=(1, -.35, 0)); c.hands('r', (-.2, a(1.455, .445)), (.35, a(1.455, .445)), (.55, a(1.42, .435)), (.8, a(1.425, .438))); c.hands('l', (0, DOWN), (.5, H((.30, .92, .02), 'relaxed', palm=(-1, 0, -.1), flex=10)))
+    a = lambda y, z: H((.315, y, z), 'thumbUp', thumb=(-.1, 1, -.1), elbow=(1, -.35, 0)); c.hands('r', (-.2, a(1.455, .515)), (.35, a(1.455, .515)), (.55, a(1.365, .51)), (.8, a(1.37, .512))); c.hands('l', (0, DOWN), (.5, H((.30, .92, .02), 'relaxed', palm=(-1, 0, -.1), flex=10)))
 @clip(8, .9, jersey='green', view=180, shots='rc19', rank='A')
 def fingerUp(c):
     """The hand comes from the chin past the ear, the arm goes up with one finger."""
@@ -388,7 +388,7 @@ def pointBeckonW(c):
 def armHigh(c):
     """Stands on one leg's weight with one arm curved over the head, the palm to the front, swaying by 10 cm."""
     c.stand('l', .16, .06, 18); c.stand('r', -.12, -.02, -10); c.hip((0, (-.045, -.008, 0)), (1.5, (-.036, -.008, .004))); c.body((0, (0, 0, -3.5))); c.chest((0, (2, 0, 2.5)), (1.5, (-1, 0, -1.5))); c.look((0, (0, -4, 1)), (1.5, (3, -4, -1)))
-    c.hands('r', (0, H((.225, 1.815, .10), 'open', palm=(-.1, -.25, 1), fingers=(-.62, .75, .12), elbow=(1, -.05, -.2))), (1.5, H((.125, 1.832, .115), 'open', palm=(-.1, -.3, 1), fingers=(-.82, .55, .15), elbow=(1, .05, -.2)))); c.hands('l', (0, DOWN), (1.5, H((.263, .905, .045), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), flex=9)))
+    c.hands('r', (0, H((.262, 1.803, .10), 'open', palm=(-.1, -.25, 1), fingers=(-.62, .75, .12), elbow=(1, -.05, -.2))), (1.5, H((.09, 1.838, .115), 'open', palm=(-.1, -.3, 1), fingers=(-.82, .55, .15), elbow=(1, .05, -.2)))); c.hands('l', (0, DOWN), (1.5, H((.263, .905, .045), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), flex=9)))
 def up_two(t0, tilt): return H((.275, 1.60, .135), 'two', palm=(-.25 + tilt, 0, 1), fingers=(-.08 + .22 * tilt, 1, -.05), elbow=(1, -.75, .0)), t0
 @clip(25, 4., loop=True, jersey='green', view=0, shots='rc03, rc14', rank='B')
 def handsUp(c):
@@ -401,20 +401,20 @@ def handsUpOne(c):
     watcher(c); c.chest((0, (0, 0, 1)), (2.2, (0, -1, -1))); c.hands('r', *[(t, up_two(t, k)[0]) for t, k in ((0, 0), (1.4, 0), (1.75, .9), (2.1, -.1), (3.4, 0))]); c.hands('l', (0, DOWN), (2., H((.263, .905, .045), 'relaxed', palm=(-1, 0, -.15), elbow=(.55, 0, -1), flex=9)))
 
 # ---------------------------------------------------------------------------- 11, 13, 18, 20, 28 to 31, 33: hands on things
-@clip(11, .8, jersey='green', view=70, shots='rc34', rank='A', grips='hose 6 cm thick, left hand 0.20 m ahead and right hand 0.20 m behind the middle, see Opening-Moves.json, hoseDrag')
+@clip(11, .8, jersey='green', view=70, shots='rc34', rank='A', grips='hose 6 cm thick, the gloves close around it 0.10 m ahead of and behind the middle of hoseDrag, see Opening-Moves.json')
 def pullHose(c):
     """Lifts a hose from knee height, leans back and takes two steps to the right with stretched arms."""
     c.stand('l', .17, .16, 10); c.stand('r', -.16, -.12, -24); c.step('r', .28, .53, -.44, -.22, -26, off=22, on=6, lift=.06); c.step('l', .52, .78, -.10, .10, 6, off=30, on=4, lift=.06); c.step('r', .80, 1.08, -.72, -.32, -28, off=26, on=6)
-    c.hip((-.3, (0, -.25, -.16)), (.02, (0, -.24, -.16)), (.35, (-.03, -.10, -.15)), (.6, (-.20, -.12, -.21)), (.85, (-.36, -.12, -.27)), (1.2, (-.44, -.13, -.32))); c.body((-.3, (-2, 40, 0)), (.05, (-3, 38, 0)), (.38, (-10, 2, -5)), (.8, (-12, -4, -8)))
-    c.chest((-.3, (-2, 72, 0)), (.05, (-4, 70, 0)), (.38, (-14, 6, -8)), (.6, (-12, -4, -11)), (.85, (-15, -7, -13)), (1.2, (-14, -5, -12))); c.look((-.3, (0, 50, 0)), (.1, (2, 40, 0)), (.42, (6, 8, 0)), (1., (8, 6, 0)))
+    c.hip((-.3, (0, -.25, -.16)), (.02, (0, -.24, -.16)), (.35, (-.03, -.10, -.15)), (.6, (-.20, -.12, -.21)), (.85, (-.36, -.12, -.27)), (1.2, (-.44, -.13, -.32))); c.body((-.3, (-2, 40, 0)), (.05, (-3, 38, 0)), (.38, (-12, -4, -5)), (.8, (-16, -11, -8)))
+    c.chest((-.3, (-2, 72, 0)), (.05, (-4, 70, 0)), (.38, (-42, -1, -8)), (.6, (-49, -11, -11)), (.85, (-55, -14, -13)), (1.2, (-53, -12, -12))); c.look((-.3, (0, 50, 0)), (.1, (2, 40, 0)), (.42, (6, 8, 0)), (1., (8, 6, 0)))
     c.couple = .5
     for s in 'lr': c.hold(s, -9, 99, hose_hand(s))
 def hose_line(t):
     """Middle of the grip and the way the hose goes ahead, in the space of the clip."""
-    K = [(-.5, (-.01, .56, .33, 0, -.42, .90)), (.03, (-.01, .56, .33, 0, -.42, .90)), (.36, (-.08, .90, .16, .06, -.46, .88)), (.6, (-.25, .95, .06, .14, -.44, .88)), (.85, (-.43, .955, -.02, .20, -.42, .88)), (1.25, (-.52, .95, -.08, .22, -.42, .87)), (2.62, (-.52, .95, -.08, .22, -.42, .87)), (3.06, (-.45, .60, .17, .1, -.42, .88)), (3.25, (-.45, .60, .17, .1, -.42, .88))]; X = gaussian_filter1d(curve([k[0] for k in K], [k[1] for k in K], t), .03 / (t[1] - t[0]) if len(t) > 1 else .01, axis=0, mode='nearest') if len(t) > 1 else curve([k[0] for k in K], [k[1] for k in K], t); return X[:, :3], unit(X[:, 3:])
+    K = [(-.5, (-.01, .56, .33, 0, -.42, .90)), (.03, (-.01, .56, .33, 0, -.42, .90)), (.36, (-0.025, 0.88, 0.1, .06, -0.4, .91)), (.6, (-0.140, 0.88, 0.03, .14, -0.34, .92)), (.85, (-0.320, 0.87, -0.05, .20, -0.34, .92)), (1.25, (-0.410, 0.86, -0.12, .22, -0.34, .92)), (2.62, (-0.410, 0.86, -0.12, .22, -0.34, .92)), (3.06, (-.45, .60, .17, .1, -.42, .88)), (3.25, (-.45, .60, .17, .1, -.42, .88))]; X = gaussian_filter1d(curve([k[0] for k in K], [k[1] for k in K], t), .03 / (t[1] - t[0]) if len(t) > 1 else .01, axis=0, mode='nearest') if len(t) > 1 else curve([k[0] for k in K], [k[1] for k in K], t); return X[:, :3], unit(X[:, 3:])
 def hose_hand(s):
     sg = 1 if s == 'l' else -1
-    def fn(t, c): m, d = hose_line(t); return dict(q=bar_turn(s, d, np.array([-sg, -.05, 0.])), bar=m + d * .14 * sg, grip='grip6', elbow=np.array([.8, -.4, -1.]) if s == 'l' else np.array([-1., -.2, -.2]))
+    def fn(t, c): m, d = hose_line(t); return dict(q=bar_turn(s, d, np.array([-sg, -.05, 0.])), bar=m + d * 0.1 * sg, grip='grip6', elbow=np.array([.8, -.4, -1.]) if s == 'l' else np.array([-1., -.2, -.2]))
     return fn
 @clip(13, .7, jersey='white', view=10, shots='rc53', rank='A', grips='handset as in handset; the right hand holds the cord, axis up')
 def handsetCord(c):
@@ -446,7 +446,7 @@ def barShoulder(c):
 def squatReach(c):
     """Deep squat, heels a little up, back round: the hand goes from the shin back and out to a thumb."""
     c.stand('l', .15, .04, 16, heel=15); c.stand('r', -.15, .04, -16, heel=15); c.out('l', (0, 12)); c.out('r', (0, 12)); c.hip((0, (0, -.555, -.215)), (.5, (.01, -.555, -.220))); c.body((0, (0, 18, 0))); c.chest((-.2, (0, 58, 0)), (.16, (-2, 60, 0)), (.55, (10, 55, 3)), (.8, (9, 56, 3))); c.look((0, (0, 40, 0)), (.6, (5, 38, 0)))
-    c.hands('l', (-.3, H((.21, .27, .24), 'relaxed', palm=(-1, 0, -.2), elbow=(1, .2, -.3), world=True)), (.16, H((.215, .265, .235), 'relaxed', palm=(-1, 0, -.2), elbow=(1, .2, -.3), world=True)), (.36, H((.44, .36, .12), 'loose', thumb=(.1, .5, .9), elbow=(.4, .3, -1), world=True)), (.60, H((.625, .60, -.13), 'thumbUp', thumb=(-.1, 1, .25), elbow=(.1, .0, -1), world=True)), (.8, H((.62, .595, -.125), 'thumbUp', thumb=(-.1, 1, .25), elbow=(.1, .0, -1), world=True)))
+    c.hands('l', (-.3, H((.21, .27, .24), 'relaxed', palm=(-1, 0, -.2), elbow=(1, .2, -.3), world=True)), (.16, H((.215, .265, .235), 'relaxed', palm=(-1, 0, -.2), elbow=(1, .2, -.3), world=True)), (.36, H((.44, .36, .12), 'loose', thumb=(.1, .5, .9), elbow=(.4, .3, -1), world=True)), (.58, H((.70, .60, -.21), 'thumbUp', thumb=(-.1, 1, .25), elbow=(.1, .0, -1), world=True)), (.8, H((.695, .595, -.205), 'thumbUp', thumb=(-.1, 1, .25), elbow=(.1, .0, -1), world=True)))
     c.hands('r', (0, H((-.09, .43, .34), 'relaxed', palm=(-.8, -.6, -.2), elbow=(1, -.1, -.3), world=True, flex=10)))
 HINGE, BAR_LONG, DOWN_BAR = np.array([.02, .86, 1.16]), 1.07, lambda t: np.radians(5 + 40 * ease((t - .60) / .70))   # launch bar: upper end, length and angle below level
 def on_bar(s, d):
@@ -585,7 +585,7 @@ FLOOR = H((.34, .60, -.30), 'open', palm=(0, -1, 0), elbow=(.4, .1, -1)); KNEES 
 def sitting(z, **k): return dict(shift=(0, z), into=2.1, back=1.95, pre={**SIT, 'l': [(-1.4, KNEES), (-.8, KNEES)], **({'r': [(-1.4, KNEES), (-.8, KNEES)]} if 'r' not in k else {})}, post={**RISE, 'l': [(.4, KNEES), (1.1, KNEES)], **({'r': [(.4, KNEES), (1.1, KNEES)]} if 'r' not in k else {})}, **{n: v for n, v in k.items() if n != 'r'})
 K, KR = dict(start='kneel', into=.8, back=.8), dict(start='kneelR', into=.8, back=.8); S = dict(start='stand', into=1.0, back=.85)
 ACROSS = [(-.52, H((.20, .98, .36), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.3))), (-.2, H((.10, .98, .40), 'relaxed', palm=(-.2, -1, 0), elbow=(1, -.2, -.3)))]; EAR = [(-.62, H((.33, 1.33, .33), 'phone', palm=(-1, 0, -.1), elbow=(.8, -1, -.1))), (-.30, H((.24, 1.53, .16), 'phone', palm=(-1, 0, -.1), elbow=(.8, -1, .2)))]; BACK = {'l': [(.05, ACROSS[1][1]), (.32, ACROSS[0][1])]}
-WAYS.update(kneelThumb={**K, 'during': {'l': ACROSS[1][1]}, 'hold': 2., 'pre': {'l': ACROSS}, 'post': BACK}, kneelThumbSwing={**K, 'during': {'l': ACROSS[1][1]}, 'at': 0., 'hold': 1.4, 'pre': {'l': ACROSS}, 'post': BACK}, lungeThumb={**S, 'into': 1.2, 'hold': 1.6, 'back': 1.05}, walkInThumb=dict(start='walk', stop='stand', hold=2., end=(0, .205, 0)), thumbHip={**S, 'hold': 2.}, thumbHigh={**S, 'hold': 2.}, thumbOver={**S, 'at': .8, 'hold': 1.4}, fingerUp={**S, 'hold': 1.6},
+WAYS.update(kneelThumb={**K, 'during': {'l': ACROSS[1][1]}, 'hold': 2., 'pre': {'l': ACROSS}, 'post': BACK}, kneelThumbSwing={**K, 'during': {'l': ACROSS[1][1]}, 'at': 0., 'hold': 1.4, 'keep': 1.4, 'pre': {'l': ACROSS}, 'post': BACK}, lungeThumb={**S, 'into': 1.2, 'hold': 1.6, 'back': 1.05}, walkInThumb=dict(start='walk', stop='stand', hold=2., end=(0, .205, 0)), thumbHip={**S, 'hold': 2.}, thumbHigh={**S, 'hold': 2.}, thumbOver={**S, 'at': .8, 'hold': 1.4}, fingerUp={**S, 'hold': 1.6},
     fistsClose={**S, 'into': 1.1, 'hold': 1.6}, fistSwing={**S, 'stop': 'stand', 'at': 1.32, 'hold': 0., 'back': .75, 'end': (0, 1.31, 0)}, waveSalute={**S, 'at': 1.45, 'hold': 0., 'back': .6}, beckonOne={**S, 'into': 1.1, 'at': 2.02, 'hold': 0.}, pointBeckon=S, pointBeckonW=S, armHigh={**S, 'lead': 'l'}, handsUp=S, handsUpOne=S,
     pullHose={**S, 'into': 1.1, 'at': 1.25, 'hold': 1.4, 'back': 1.4, 'end': (-.41, -.02, -10), 'leave': {'l': (.46, .34), 'r': (.44, .34)}, 'steps_out': (.72, 1.02), 'post': {'hip': [(.42, (-.40, -.25, -.16)), (.62, (-.40, -.20, -.12))], 'body': [(.42, (-10, 34, 0)), (.60, (-10, 30, 0))], 'chest': [(.42, (-9, 66, 0)), (.60, (-9, 56, 0))], 'look': [(.42, (-6, 46, 0)), (.7, (-8, 30, 0))]}},
     handset={**S, 'during': {'l': EAR[1][1]}, 'into': 1.1, 'pre': {'l': EAR}, 'post': {'l': [(.02, EAR[1][1]), (.34, EAR[0][1])]}}, handsetCord={**S, 'during': {'l': EAR[1][1]}, 'hold': 1.6, 'into': 1.25, 'pre': {'l': EAR}, 'post': {'l': [(.02, EAR[1][1]), (.34, EAR[0][1])]}}, blastSit={**K, 'shift': (-.03, -.475), 'at': 1.5, 'hold': 1.4, 'back': .95, 'into': .9}, blastKneel={**KR, 'at': 1.55, 'hold': 0., 'back': .5}, highFiveA={**S, 'hold': 1.6}, highFiveB={**S, 'hold': 0.}, handPassA={**S, 'at': 1.3, 'hold': 0., 'back': .5}, handPassB={**S, 'at': 1.3, 'hold': 0., 'back': .5},

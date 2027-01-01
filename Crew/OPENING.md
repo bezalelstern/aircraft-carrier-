@@ -52,7 +52,7 @@ Measured on the model at every frame. **Slide** is how far a boot or a knee on t
 | 8 | `fingerUp` | 0.9 s | 1.0 to 2.6 s | stand → stand | yes | 2 | 1 | 0 |  |
 | 9 | `pushLow` | 1.1 s | loop | gait → gait 1.20 m/s | yes | 1 | 0 | 16 | lean of the body |
 | 10 | `pushSide`, `pushUpright` | 1.1 s | loop | gait → gait 1.20 m/s | yes | 1 | 1 | 0 | `pushSide` lays the palm on the bomb. `pushUpright` needs a load of about 1.0 m, the bombs of our cart are 0.71 m high |
-| 11 | `pullHose` | 0.8 s | 1.3 to 2.7 s | stand → stand path | yes | 4 | 6 | 18 | pull of the hose on the body. The left hand stops 18 mm short of the hose, its wrist bends up to 90 degrees |
+| 11 | `pullHose` | 0.8 s | 1.3 to 2.7 s | stand → stand path | yes | 4 | 6 | 8 | pull of the hose on the body, which leans back by 17 degrees. A hand stops at most 8 mm short of the hose, the right wrist bends up to 88 degrees |
 | 12 | `handset` | 4.0 s | loop | stand → stand | yes | 0 | 1 | 0 | place of the handset at the ear |
 | 13 | `handsetCord` | 0.7 s | 0.8 to 2.4 s | stand → stand | yes | 2 | 0 | 0 | the cord itself is not there |
 | 14 | `blastSit` | 1.3 s | 1.5 to 2.9 s | kneel → kneel | yes | 1 | 5 | 0 | timing of the two arms |

@@ -72,7 +72,7 @@ def cartRoll(t):
     o = []
     for f in (0., 1.7): w = 1.2 * t; o += [w, w / CART['rolling'], .0016 * math.sin(2 * math.pi * 7.3 * t + f) + .0014 * math.sin(2 * math.pi * 11.7 * t + 2.1 * f + 1), .0022 * math.sin(2 * math.pi * 5.1 * t + f), .0010 * math.sin(2 * math.pi * 6.3 * t + 1.3 * f)]
     return np.array(o)
-@move(54, 'rc34', 3.8, zero=1.1, kind='line', thick=2 * HOSE, space='clip origin of pullHose. Its path is not added: place it like the person at 0 s', grips='pullHose holds it at the points `hands` (left, right)', hands=[17, 20])
+@move(54, 'rc34', 3.8, zero=1.1, kind='line', thick=2 * HOSE, space='clip origin of pullHose. Its path is not added: place it like the person at 0 s', grips='pullHose holds it 4 cm inside the points `hands` (left, right)', hands=[17, 20])
 def hoseDrag(t):
     """The hose lies flat ahead, rises to the hands in a curve and slides away behind. It goes with the hands, so its length stays."""
     c, i = HOLD['clip'], 0; T = np.asarray([t, t + 1e-3]); m, d = O.hose_line(T); m, d = m[0], d[0]; m = m - np.array([0, min(.5 * G * max(0, t - 3.14) ** 2, m[1] - HOSE - .005), 0]); d = unit(d * np.array([1, min(1, (m[1] - HOSE) / .30), 1])); far = m + np.array([d[0] * 1.6, 0, 1.75]); far[1] = HOSE; low = m[1] - HOSE
