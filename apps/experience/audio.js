@@ -115,6 +115,7 @@ export function createAudio(button) {
     boost.connect(jetOut)
     // The focal flight and the spatial deck mixer share these decoded I23 recordings.
     const jet = jetSound(c, boost, { idle: fanBank, turbine: thrustBank, exhaust: thrustBank })
+    world.world.yield = jet.duck // for the voice of the landing officer
     // Beside the engine volume, so that a parked aircraft is heard when it moves something.
     audio.mechanisms = mechanismMixer(c, pre, travel)
     audio.pa = deckPA(c, pre, calls, Math.random, await c.decodeAudioData(eventCalls.buffer.slice(0)))

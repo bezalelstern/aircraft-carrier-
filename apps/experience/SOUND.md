@@ -52,7 +52,7 @@ Added on 1 January 2027. **Waits for approval by ear.** All tones, times and lev
 | --- | --- | --- |
 | Arresting wire winds back | Lift motor, freight lift, the rushing of the shuttle slot and filtered air. A light knock when it lies in place | The length of wire on deck, in every mode and by hand. Silent while an aircraft pulls it |
 | Missed wire and wave-off | The flying jet, louder at full power as on a launch | The solved flight. The hook no longer scrapes once the aircraft has left the deck |
-| Call of the landing officer, "bolter" and "wave off" | **No recording yet.** `sound/landing-officer.js` plays `bank.bolter` and `bank.waveoff` once they exist | 0.12 s after the wave-off, 0.6 s after the touchdown of a bolter. From the platform to port of the landing area, in the cockpit from the radio |
+| Call of the landing officer, "bolter" and "wave off" | Generated voice that Bezalel supplied, three takes of each call, band of a radio. `sound/landing-officer.js` | 0.12 s after the wave-off, 0.6 s after the touchdown of a bolter. From the platform to port of the landing area, in the cockpit from the radio |
 | Small turbine that starts the engines | The computed start unit | Living deck: 0 to 87 s of the 90 s start, at the aircraft |
 | Engines start and stop one after the other | The engine recordings, slower and quieter below idle speed | Living deck: `sound/startup.js` inside the 90 s and 60 s of the rulebook. Deck story: its own short start and stop |
 | E-2D and MH-60 start and stop | Their own loops | How fast their blades turn in the picture |

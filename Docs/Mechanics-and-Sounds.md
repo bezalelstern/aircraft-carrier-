@@ -80,7 +80,7 @@ Wind for each ear, whistling antennas, water along the sides, bow wave, wake, is
 
 ## Landing and engine start, I70
 
-Arresting wire winding back, missed wire and wave-off at full power, small turbine of a starting aircraft, engines that start and stop one after the other. They wait for approval by ear. The calls of the landing officer wait for a recording. See `apps/experience/SOUND.md`.
+Arresting wire winding back, missed wire and wave-off at full power, small turbine of a starting aircraft, engines that start and stop one after the other. The landing officer calls "bolter" and "wave off". All of it waits for approval by ear. See `apps/experience/SOUND.md`.
 
 ## Not built anywhere
 

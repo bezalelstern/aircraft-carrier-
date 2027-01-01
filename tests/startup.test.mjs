@@ -65,16 +65,16 @@ test('the small turbine is heard before an engine turns, and only then', () => {
 test('the landing officer speaks once, and not after a jump', () => {
   const said = [], felt = []
   const world = { hit: ([[n]], w, g, at) => said.push([n, at]), feel: ([[n]], g, at) => felt.push([n, at]) }
-  const officer = officerSound(world, (_, p) => p, { bolter: {}, waveoff: {} })
+  const officer = officerSound(world, (_, p) => p, Object.fromEntries(['bolter', 'waveoff'].flatMap((n) => [0, 1, 2].map((k) => [n + k, {}]))))
   const go = (what, from, to, extra) => { for (let t = from; t < to; t += 1 / 30) officer.frame({ rate: 1, call: { what, since: t, at: {} }, ...extra }, t) }
   go('waveoff', 0, 5)
-  assert.deepEqual(said.map(([n]) => n), ['waveoff'])
+  assert.deepEqual(said.map(([n]) => n.slice(0, -1)), ['waveoff'])
   officer.frame({ rate: 1, call: null }, 0)
   go('bolter', 3, 6) // in the middle
   assert.equal(said.length, 1)
   officer.frame({ rate: 1, call: null }, 0)
   go('bolter', 0, 2, { inside: true })
-  assert.deepEqual([said.length, felt.map(([n]) => n)], [1, ['bolter']])
+  assert.deepEqual([said.length, felt.map(([n]) => n.slice(0, -1))], [1, ['bolter']])
   officer.frame({ rate: 1, call: null }, 0)
   go('bolter', 0, 2, { paused: true })
   assert.equal(said.length + felt.length, 2)
