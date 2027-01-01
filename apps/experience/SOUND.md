@@ -44,6 +44,25 @@ Added on 26 December 2026. **Waits for approval by ear.** Sources and estimates:
 - The hits at fixed times of a flight are still there. Listen for a latch that is heard twice.
 - The loudspeaker is not dulled behind the island.
 
+## Landing and engine start, round I70
+
+Added on 1 January 2027. **Waits for approval by ear.** All tones, times and levels are estimates.
+
+| Sound | Made from | Follows |
+| --- | --- | --- |
+| Arresting wire winds back | Lift motor, freight lift, the rushing of the shuttle slot and filtered air. A light knock when it lies in place | The length of wire on deck, in every mode and by hand. Silent while an aircraft pulls it |
+| Missed wire and wave-off | The flying jet, louder at full power as on a launch | The solved flight. The hook no longer scrapes once the aircraft has left the deck |
+| Call of the landing officer, "bolter" and "wave off" | **No recording yet.** `sound/landing-officer.js` plays `bank.bolter` and `bank.waveoff` once they exist | 0.12 s after the wave-off, 0.6 s after the touchdown of a bolter. From the platform to port of the landing area, in the cockpit from the radio |
+| Small turbine that starts the engines | The computed start unit | Living deck: 0 to 87 s of the 90 s start, at the aircraft |
+| Engines start and stop one after the other | The engine recordings, slower and quieter below idle speed | Living deck: `sound/startup.js` inside the 90 s and 60 s of the rulebook. Deck story: its own short start and stop |
+| E-2D and MH-60 start and stop | Their own loops | How fast their blades turn in the picture |
+
+- On the living deck the small turbine stands at the aircraft and not at a tractor, because no start unit is drawn there.
+- The day used to skip every engine start as a quiet minute. With sound on it now stays for them, about two minutes before the second wave. With sound off nothing changed.
+- At most two aircraft have the extra start voice, the nearest ones.
+- A landing played on its own ends about ten seconds after the stop, when the wire is half in. The living deck shows the whole way.
+- A wave-off used to play the recorded approach at a wrong time. It has none now.
+
 ## How it works
 
 | File | Contents |
